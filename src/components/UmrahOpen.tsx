@@ -1,6 +1,7 @@
 // «Ищут людей»: open umrah groups. The list for everyone, the amir's switch for his own trip,
 // and the requests the amir answers. Server side: supabase/umrah-open.sql.
 import { useEffect, useState } from 'react';
+import { IcT } from './LIcon';
 import { _t, _tj } from '../i18n';
 import { askAnswer, askCancel, askJoin, asksChanged, openList, openMine, openSet, type AskToMe, type OpenGroup, type Who } from '../umrahOpen';
 
@@ -67,7 +68,7 @@ export function OpenGroups({ list, reload }: { list: OpenGroup[] | null; reload:
             {g.note && <p className="uo-note">«{g.note}»</p>}
             {g.mine?.reply && st === 'pending' && <p className="uo-reply"><b>{g.amir || _t("Амир")}:</b> {g.mine.reply}</p>}
             {st === 'pending' ? (
-              <div className="uo-b"><span className="uo-sent">{_t("✓ Просьба отправлена")}</span><button type="button" className="link-btn" onClick={() => cancel(g.mine!.id)}>{_t("Отменить")}</button></div>
+              <div className="uo-b"><span className="uo-sent"><IcT t={_t("✓ Просьба отправлена")} /></span><button type="button" className="link-btn" onClick={() => cancel(g.mine!.id)}>{_t("Отменить")}</button></div>
             ) : st === 'accepted' ? (
               <p className="uo-ok">{_t("Амир принял! Приглашение в круг ждёт тебя в «Круге».")}</p>
             ) : st === 'declined' ? (
@@ -179,7 +180,7 @@ export function OpenSwitch({ code, going, title, month, amir }: { code: string; 
         </>
       )}
       {st && <small className="uo-st" role="status">{st}</small>}
-      <p className="uo-lock">{_tj("🔒 Чужим видно только: название, месяц, город, твоё имя, сколько едут ({0}) и сколько мест. Остальные имена, чат, документы и касса видны только тем, кого ты примешь.", going)}</p>
+      <p className="uo-lock"><IcT t={_tj("🔒 Чужим видно только: название, месяц, город, твоё имя, сколько едут ({0}) и сколько мест. Остальные имена, чат, документы и касса видны только тем, кого ты примешь.", going)} /></p>
     </div>
   );
 }

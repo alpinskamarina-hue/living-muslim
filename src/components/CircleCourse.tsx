@@ -1,4 +1,5 @@
 import type { Member } from '../circle';
+import { Ic } from './LIcon';
 import { courseOfCircle, type CCourse } from '../courseSocial';
 import { fromKey, plural } from '../dates';
 import { _t, _tj, LOC } from '../i18n';
@@ -35,7 +36,7 @@ export function CircleCourse({ members, me, today, isOwner, nameOf, onOpen, onCh
         {rows.map(({ m, d, ok }) => (
           <div key={m.id} className={`wc-row${!d && !ok ? ' none' : ''}`}>
             <div className="wc-who">
-              <b>{nameOf(m.id)}{m.bd && <span className="wc-bd">{m.bd.ic} {m.bd.t}</span>}</b>
+              <b>{nameOf(m.id)}{m.bd && <span className="wc-bd"><Ic e={m.bd.ic} cls="lead" />{m.bd.t}</span>}</b>
               <span className={ok ? 'ok' : ''}>{ok ? _t("прошёл курс") : d ? _t("урок {0} из {1}", d, c.n) : _t("ещё не начал")}</span>
             </div>
             {(d > 0 || ok) && <div className="wc-bar"><i style={{ width: `${ok ? 100 : Math.round((d / c.n) * 100)}%` }} /></div>}

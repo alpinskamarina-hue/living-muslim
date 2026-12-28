@@ -1,4 +1,5 @@
 -- Living Muslim: «Личные» in Circles (22.11.2026).
+-- 27.12.2026: after this file run dm-free.sql again (the newest rules of who may write to whom live there).
 -- Chats of two get their own tab. They are marked on the server (table dms), so another phone sees them as «Личные» too.
 -- «Написать» from a circle: a brother writes to a brother (a sister to a sister) of a shared circle at once, without a request.
 -- Everyone else: a request with a topic, as before. A brother and a sister: only a request about something practical,

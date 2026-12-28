@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic } from './LIcon';
 import type { Anchor, AppState, Kid } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
 import type { CircleApi, KidSummary } from '../circle';
@@ -200,7 +201,7 @@ function KidScreen({ kid, update, today, praise, onClose }: { kid: Kid; update: 
   return (
     <div className="sess light-sess kid-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <div><b>{_tj("Ас-саляму алейкум, {0}!", kid.name)}</b><small>{done.length ? _t("Сегодня сделано {0} из {1}", done.length, kid.tasks.length) : _t("Что сделаем сегодня?")}</small></div>
         <button type="button" className="link-btn" onClick={() => setEdit(!edit)}>{edit ? _t("Готово") : _t("Дела")}</button>
       </div>

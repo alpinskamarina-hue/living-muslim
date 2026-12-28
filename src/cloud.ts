@@ -2,12 +2,16 @@
 // window.claude; everywhere else this module installs a small stand-in with the same db/user
 // surface, backed by Supabase RPC functions. Identity is an anonymous id + secret kept on the device.
 
+import { needConsent } from './consent';
 import { avatarUrl, type AvatarPick } from './avatar';
 import { authMe, accessToken } from './auth';
 import { _t } from './i18n';
+import { snapDrop, snapGet, snapPut, snapReady } from './snap';
 
 const URL_ = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+/** The file storage of the same Supabase project (src/media.ts). */
+export const STORE = { url: `${URL_}/storage/v1`, headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } };
 const LS = 'lm.cloud';
 const POLL_MS = 8000;
 
@@ -39,7 +43,7 @@ export const KIND_INFO: Record<CircleKind, { sub: string; caps: string[] }> = {
   startup: { sub: _t("от идеи до запуска"), caps: [_t("🪜 Путь из 5 ступеней: от идеи до роста"), _t("📄 Идея на одной странице, помощник ищет слабые места"), _t("⏱ Проверка идеи за 7 дней и разговоры с клиентами"), _t("🤲 Истихара и голос команды перед большим решением"), _t("🎙 Демо-день по четвергам и пульс недели"), _t("📋 Дела и календарь команды вокруг намаза")] },
   friends: { sub: _t("поддержка"), caps: [_t("👀 Итог дня друг друга, без подробностей"), _t("🎯 Цель недели и вызовы"), _t("🤲 Дуа и чат")] },
   masjid: { sub: _t("община, уроки"), caps: [_t("📖 Общий хатм: каждый берёт свой джуз"), _t("🍲 Ифтары в Рамадан"), _t("💬 Чат общины и опросы"), _t("🤲 Просьбы о дуа")] },
-  study: { sub: _t("Хифз, таджвид, арабский"), caps: [_t("📅 План учёбы: что учим, темп, кто где"), _t("🎙 Хифз: сдача голосом, устаз отмечает ошибки, повторение"), _t("📝 Устаз и домашка со сроком «до Иши»"), _t("⏱ «Сажусь учить»: учимся вместе по 25 минут"), _t("❓ Вопросы устазу, конспекты уроков, пятничный квиз")] },
+  study: { sub: _t("учиться вместе"), caps: [_t("📅 План учёбы: что учим, темп, кто где"), _t("🎙 Хифз: сдача голосом, устаз отмечает ошибки, повторение"), _t("📝 Устаз и домашка со сроком «до Иши»"), _t("⏱ «Сажусь учить»: учимся вместе по 25 минут"), _t("❓ Вопросы устазу, конспекты уроков, пятничный квиз")] },
   work: { sub: _t("коллеги"), caps: [_t("👀 Итог дня, цель недели"), _t("💬 Чат")] },
   other: { sub: _t("своя цель"), caps: [_t("🎯 Итог дня, цель недели и вызовы"), _t("🤲 Дуа, чат и опросы")] },
 };
@@ -88,6 +92,38 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string
   return (await r.json()) as T;
 }
 
+/** Progress of a long call: 0..1 while sending, then 0..1 while the answer comes back. */
+export interface Prog { up?: (f: number) => void; down?: (f: number) => void; expect?: number; signal?: AbortSignal }
+
+/** Same as rpc(), over XHR so the bytes going up and coming down can be counted (fetch cannot count uploads). */
+function rpcX<T>(fn: string, args: Record<string, unknown>, p: Prog, bearer?: string): Promise<T> {
+  return new Promise<T>((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${URL_}/rest/v1/rpc/${fn}`);
+    x.setRequestHeader('apikey', KEY);
+    x.setRequestHeader('Content-Type', 'application/json');
+    if (bearer) x.setRequestHeader('Authorization', `Bearer ${bearer}`);
+    if (p.up) x.upload.onprogress = (e) => { if (e.lengthComputable && e.total) p.up!(Math.min(1, e.loaded / e.total)); };
+    if (p.up) x.upload.onload = () => p.up!(1);
+    if (p.down) x.onprogress = (e) => {
+      // a gzipped answer has no total: then guess from the size we expect, and never claim more than 97%
+      const tot = e.lengthComputable && e.total ? e.total : p.expect ?? 0;
+      if (tot) p.down!(Math.min(e.lengthComputable ? 1 : 0.97, e.loaded / tot));
+    };
+    x.onload = () => {
+      let j: unknown = null;
+      try { j = x.responseText ? JSON.parse(x.responseText) : null; } catch { /* */ }
+      if (x.status < 200 || x.status >= 300) { const m = String((j as { message?: string } | null)?.message || ''); rej(new Error(`rpc ${fn} ${x.status}${m ? ` ${m}` : ''}`)); return; }
+      p.down?.(1);
+      res(j as T);
+    };
+    x.onerror = () => rej(new Error(`rpc ${fn} net`));
+    x.onabort = () => rej(new DOMException('aborted', 'AbortError'));
+    if (p.signal) { if (p.signal.aborted) { rej(new DOMException('aborted', 'AbortError')); return; } p.signal.addEventListener('abort', () => x.abort(), { once: true }); }
+    x.send(JSON.stringify(args));
+  });
+}
+
 /** True on the standalone site, false inside claude.ai (which has its own runtime). */
 export const isCloud = typeof window !== 'undefined' && !window.claude && !/claude|anthropic/.test(location.hostname);
 
@@ -102,37 +138,53 @@ export function pendingInvite(): string {
 
 export function cloudMe(): CloudId | null { return load(); }
 
-export function inviteLink(code: string) {
+export function inviteLink(code: string, extra: Record<string, string> = {}) {
   const c = load()?.circles?.find((x) => x.code === code);
-  const q = new URLSearchParams({ c: code });
+  // /circle/<code> (api/_svc.js) only adds a nice preview in WhatsApp / Telegram and opens the circle in the app.
+  const q = new URLSearchParams();
   if (c?.title) q.set('n', c.title);
   if (c?.kind) q.set('k', c.kind);
-  return `${location.origin}/app/?${q}`;
+  for (const [k, v] of Object.entries(extra)) q.set(k, v);
+  const qs = q.toString();
+  return `${location.origin}/circle/${encodeURIComponent(code)}${qs ? `?${qs}` : ''}`;
 }
 
-/** Title and kind that came with the invite link (?n=…&k=…). */
-export function pendingInviteMeta(): { title: string; kind?: CircleKind } {
+/** Title, kind and who invites, as they came with the invite link (?n=…&k=…&by=…). */
+export function pendingInviteMeta(): { title: string; kind?: CircleKind; by?: string } {
   try {
     const u = new URLSearchParams(location.search);
-    if (u.get('c')) sessionStorage.setItem('lm.inviteMeta', JSON.stringify({ title: u.get('n') || '', kind: u.get('k') || undefined }));
+    if (u.get('c')) sessionStorage.setItem('lm.inviteMeta', JSON.stringify({ title: u.get('n') || '', kind: u.get('k') || undefined, by: u.get('by') || undefined }));
     const m = JSON.parse(sessionStorage.getItem('lm.inviteMeta') || 'null');
-    return { title: String(m?.title || '').slice(0, 40), kind: CIRCLE_KINDS.some((k) => k.id === m?.kind) ? m.kind : undefined };
+    return { title: String(m?.title || '').slice(0, 40), kind: CIRCLE_KINDS.some((k) => k.id === m?.kind) ? m.kind : undefined, by: String(m?.by || '').trim().slice(0, 30) || undefined };
   } catch { return { title: '' }; }
 }
 
 export function myCircles(): CircleRef[] { return load()?.circles ?? []; }
+/** My circles without the chats of two. */
+export function realCircles(): CircleRef[] { return myCircles().filter((c) => !isDm(c.code)); }
 export function currentCircle(): CircleRef | null { const me = load(); return me?.circles?.find((c) => c.code === me.circle) ?? null; }
 
-/** Makes another of my circles the open one. The page reloads to reconnect. */
 /** Makes another of my circles the current one; `to` opens that page instead of the Circle tab (e.g. the umrah). */
 export function switchCircle(code: string, to?: string) {
   const me = load();
-  if (!me || !me.circles?.some((c) => c.code === code)) return;
+  if (!me || !me.circles?.some((c) => c.code === code) || !callGuard.ask()) return;
   save({ ...me, circle: code });
   if (to) { location.assign(to); return; }
   try { sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
-  location.reload();
+  reopen();
 }
+
+/** Builds the app anew without reloading the page; set by boot.tsx. `opened`: the circle was opened this way (Circle.tsx reads it once). */
+export const soft: { go: (() => void) | null; opened: boolean; /** it is being built anew right now: the live talk goes on (components/LiveTalk.tsx) */ moving: boolean } = { go: null, opened: false, moving: false };
+/** Connects to the circle that is current now and opens the app again from the start, as a reload would, only at once. */
+function reopen() {
+  if (!soft.go || callGuard.live()) { location.reload(); return; }
+  // a moment later, so what was changed in the same tap is saved first
+  setTimeout(() => { soft.opened = true; connect(); if (soft.go) { soft.moving = true; soft.go(); } else location.reload(); }, 0);
+}
+
+/** A voice call is a live connection of this page: a reload cuts it. Filled in by calls.ts. */
+export const callGuard: { ask: () => boolean; live: () => boolean } = { ask: () => true, live: () => false };
 
 const DM = 'lm.dm';
 /** Chats of two opened by an ask: joined without the «Присоединиться» card. */
@@ -148,7 +200,7 @@ export function addCircleQuiet(ref: CircleRef) {
   if (me.circles?.some((c) => c.code === ref.code)) return;
   save({ ...me, circle: me.circle ?? ref.code, circles: [...(me.circles ?? []), ref] });
 }
-/** Adds a circle and opens its chat (the page reloads). */
+/** Adds a circle and opens its chat. */
 export function openCircleChat(ref: CircleRef) {
   const me = load();
   if (!me) return;
@@ -173,12 +225,16 @@ function pushMeta(me: CloudId, c: CircleRef) {
   rpc('lm_circle_meta', { p_uid: me.uid, p_token: me.token, p_code: c.code, p_title: c.title, p_kind: c.kind ?? '' }).catch(() => { /* older server */ });
 }
 
-async function ensureId(name: string): Promise<CloudId> {
+/** `byUser`: the person typed this name themselves (Profile, circle form). Only then is an existing name changed:
+ *  a name from Google or the email account must never overwrite the one the person chose (07.12). */
+async function ensureId(name: string, byUser = false): Promise<CloudId> {
   let me = load();
   if (!me) {
+    // GDPR (07.12.2026): a circle identity is the first thing on the server for many people: ask consent once.
+    if (!(await needConsent('circle'))) throw new Error('consent');
     const r = await rpc<{ uid: string; token: string }>('lm_register', { p_name: name });
     me = { uid: r.uid, token: r.token, name };
-  } else if (name && name !== me.name) {
+  } else if (name && name !== me.name && (byUser || !me.name)) {
     await rpc('lm_set_name', { p_uid: me.uid, p_token: me.token, p_name: name });
     me = { ...me, name };
   }
@@ -188,17 +244,28 @@ async function ensureId(name: string): Promise<CloudId> {
 
 const addCircle = (me: CloudId, ref: CircleRef): CloudId => ({ ...me, circle: ref.code, circles: [...(me.circles ?? []).filter((c) => c.code !== ref.code), ref] });
 
+/** «Почта в нужный момент»: after creating or joining a circle (once, see emailAsk.ts). Loaded lazily: cloud.ts is imported by EmailSheet. */
+function circleMoment() { setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('circle')); }, 1200); }
+
+/** The circle forms are prefilled; a prefilled name that is just the Google one is not the person's own choice. */
+const typed = (name: string) => Boolean(name.trim()) && name.trim() !== (authMe()?.name || '').trim();
+
+/** «1 действие = 1 день» (src/rewards.ts): a circle or a message is worth asking the server about. */
+export const did = () => { try { window.dispatchEvent(new Event('lm:did')); } catch { /* */ } };
+
 export async function createCircle(name: string, title = _t("Мой круг"), kind?: CircleKind): Promise<string> {
-  const me = await ensureId(name);
+  const me = await ensureId(name, typed(name));
   const code = await rpc<string>('lm_create_circle', { p_uid: me.uid, p_token: me.token });
   const ref = { code, title: title.trim().slice(0, 40) || _t("Мой круг"), kind };
   save(addCircle(me, ref));
   pushMeta(me, ref);
+  circleMoment();
+  did();
   return code;
 }
 
 export async function joinCircle(name: string, code: string, title = '', kind?: CircleKind): Promise<boolean> {
-  const me = await ensureId(name);
+  const me = await ensureId(name, typed(name));
   const c = code.toLowerCase().trim();
   const ok = await rpc<boolean>('lm_join', { p_uid: me.uid, p_token: me.token, p_code: c });
   if (ok) {
@@ -206,33 +273,54 @@ export async function joinCircle(name: string, code: string, title = '', kind?: 
     const ref = { code: c, title: title.trim().slice(0, 40) || old?.title || _t("Круг друзей"), kind: kind ?? old?.kind };
     save(addCircle(me, ref));
     pushMeta(me, ref);
+    did();
     try { sessionStorage.removeItem('lm.invite'); sessionStorage.removeItem('lm.inviteMeta'); } catch { /* */ }
+    circleMoment();
   }
   return ok;
 }
 
-export async function setName(name: string) { await ensureId(name); }
+export async function setName(name: string) { await ensureId(name, true); }
 
 /** Makes sure I have an identity (open circles, the common circle). */
 export async function ensureMe(name: string): Promise<CloudId> { return ensureId(name || load()?.name || signupName() || _t("Участник")); }
-/** A circle the server already let me into (an open circle): add it, open its chat. The page reloads. */
+/** A circle the server already let me into (an open circle): add it, open its chat. */
 export function enterCircle(ref: CircleRef) {
   const me = load();
-  if (!me) return;
+  if (!me || !callGuard.ask()) return;
   save(addCircle(me, ref));
   pushMeta(me, ref);
   try { sessionStorage.setItem('lm.chat', ref.code); sessionStorage.setItem('lm.autojoin', '1'); sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
-  location.reload();
+  reopen();
 }
+
+/** What this phone kept of a circle (src/snap.ts): gone when I am no longer in it. */
+const forgetCopies = (code: string) => snapDrop(`state.${code}`, `chat.${code}`, `posts.${code}.`, 'rows', 'uposts.');
 
 /** Leaves the circle on the server and forgets it here. */
 export async function leaveCircle() {
   const me = load();
   if (!me?.circle) return;
   try { await rpc('lm_leave', { p_uid: me.uid, p_token: me.token, p_code: me.circle }); } catch { /* still forget locally */ }
-  const rest = (me.circles ?? []).filter((c) => c.code !== me.circle);
-  save({ ...me, circle: rest[0]?.code, circles: rest });
+  forgetCircle(me.circle);
 }
+
+/** Takes a circle out of the list on this phone. True when it was the current one. */
+export function forgetCircle(code: string): boolean {
+  const me = load();
+  if (!me?.circles?.some((c) => c.code === code)) return false;
+  forgetCopies(code);
+  const rest = me.circles.filter((c) => c.code !== code);
+  save({ ...me, circle: me.circle === code ? rest[0]?.code : me.circle, circles: rest });
+  return me.circle === code;
+}
+/** A deleted circle its owner brought back: it is in my list again, nothing opens. */
+export function keepCircle(ref: CircleRef) {
+  const me = load();
+  if (!me || me.circles?.some((c) => c.code === ref.code)) return;
+  save({ ...me, circle: me.circle ?? ref.code, circles: [...(me.circles ?? []), { ...ref, title: ref.title || _t("Круг") }] });
+}
+export const kindId = (k: string): CircleKind | undefined => (CIRCLE_KINDS.some((x) => x.id === k) ? (k as CircleKind) : undefined);
 
 export async function cloudSummaries(): Promise<any[]> {
   try { return await rpc<any[]>('lm_summaries', {}); } catch { return []; }
@@ -280,7 +368,7 @@ export async function nickFree(nick: string): Promise<string> {
 /** Saves profile fields; creates my identity on first use. Returns 'ok' or a reason (nick_taken, nick_bad, photo_big, error). */
 export async function saveProfile(p: Partial<Profile>, name: string): Promise<string> {
   try {
-    const me = await ensureId(p.name ?? name);
+    const me = await ensureId(p.name ?? name, p.name !== undefined);
     const r = await rpc<string>('lm_profile_set', { p_uid: me.uid, p_token: me.token, p });
     if (r === 'ok' && p.name) save({ ...me, name: p.name });
     return r;
@@ -312,7 +400,7 @@ export async function circleMates(code: string): Promise<Found[]> {
 export async function sendInvite(code: string, to: string): Promise<string> {
   const me = load();
   const c = me?.circles?.find((x) => x.code === code);
-  if (!me || !c) return 'error';
+  if (!me || !c || isDm(code)) return 'error';
   try { return await rpc<string>('lm_invite', { p_uid: me.uid, p_token: me.token, p_code: code, p_to: to, p_title: c.title, p_kind: c.kind ?? '' }); } catch { return 'error'; }
 }
 
@@ -322,7 +410,7 @@ export async function inbox(): Promise<Invite[]> {
   try { return (await rpc<Invite[]>('lm_inbox', { p_uid: me.uid, p_token: me.token })) ?? []; } catch { return []; }
 }
 
-/** Accepting adds the circle here and opens it (the page reloads). */
+/** Accepting adds the circle here and opens it. */
 export async function answerInvite(inv: Invite, accept: boolean): Promise<boolean> {
   const me = load();
   if (!me) return false;
@@ -333,7 +421,7 @@ export async function answerInvite(inv: Invite, accept: boolean): Promise<boolea
       const kind = CIRCLE_KINDS.some((k) => k.id === r.kind) ? (r.kind as CircleKind) : undefined;
       save(addCircle(me, { code: r.code, title: r.title || _t("Круг"), kind }));
       try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ }
-      location.reload();
+      reopen();
     }
     return true;
   } catch { return false; }
@@ -342,7 +430,11 @@ export async function answerInvite(inv: Invite, accept: boolean): Promise<boolea
 export async function blockUser(uid: string): Promise<boolean> {
   const me = load();
   if (!me) return false;
-  try { return await rpc<boolean>('lm_block', { p_uid: me.uid, p_token: me.token, p_other: uid }); } catch { return false; }
+  try {
+    const ok = await rpc<boolean>('lm_block', { p_uid: me.uid, p_token: me.token, p_other: uid });
+    if (ok) snapDrop('chat.', 'rows', 'posts.', 'uposts.'); // their messages are not shown from the copies either
+    return ok;
+  } catch { return false; }
 }
 
 /**
@@ -387,13 +479,17 @@ interface State { owner: string; members: { uid: string; name: string; color: st
 type Listener = { coll: string; next: (snap: any) => void; err: (e: any) => void };
 
 function makeRuntime(me: CloudId & { circle: string }) {
-  let state: State | null = null;
+  const copy = `state.${me.circle}`;
+  // what this phone saw last is shown at once; `old` until the server has answered
+  let state: State | null = snapGet<State>(copy);
+  let old = Boolean(state);
+  let stopped = false;
   const listeners = new Set<Listener>();
   let timer: number | undefined;
   let failing = false;
 
   const snapOf = (coll: string) => ({
-    metadata: { fromCache: false },
+    metadata: { fromCache: old },
     docs: (state?.docs ?? []).filter((d) => d.coll === coll).map((d) => ({ id: d.key, exists: true, data: () => d.data })),
   });
   const emit = () => listeners.forEach((l) => l.next(snapOf(l.coll)));
@@ -401,18 +497,29 @@ function makeRuntime(me: CloudId & { circle: string }) {
   async function refresh() {
     try {
       const s = await rpc<State | null>('lm_state', { p_uid: me.uid, p_token: me.token, p_code: me.circle });
-      if (!s) throw new Error('not a member');
-      state = s; failing = false; emit();
+      if (stopped) return;
+      if (!s) {
+        // I am not in this circle any more: what the copy showed goes off the screen too
+        forgetCopies(me.circle);
+        if (state) { state = { owner: '', members: [], docs: [] }; old = false; emit(); }
+        throw new Error('not a member');
+      }
+      state = s; old = false; failing = false; emit();
+      snapPut(copy, s);
     } catch (e) {
-      if (!failing) { failing = true; listeners.forEach((l) => l.err(e)); }
+      if (!failing && !stopped) { failing = true; listeners.forEach((l) => l.err(e)); }
     }
   }
   function schedule() {
     clearTimeout(timer);
+    if (stopped) return;
     timer = window.setTimeout(async () => { if (document.visibilityState === 'visible') await refresh(); schedule(); }, POLL_MS);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
-  const first = refresh().then(schedule);
+  const vis = () => { if (document.visibilityState === 'visible') refresh(); };
+  document.addEventListener('visibilitychange', vis);
+  const fresh = refresh().then(schedule);
+  const first = old ? Promise.resolve() : fresh;
+  const stop = () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); listeners.clear(); };
 
   async function write(path: string, data: any) {
     const [coll, key] = path.split('/');
@@ -424,6 +531,7 @@ function makeRuntime(me: CloudId & { circle: string }) {
       state.docs = state.docs.filter((d) => !(d.coll === coll && d.key === key));
       if (data !== null) state.docs.push({ coll, key, data });
       emit();
+      snapPut(copy, state);
     }
     refresh();
   }
@@ -461,7 +569,15 @@ function makeRuntime(me: CloudId & { circle: string }) {
       return out;
     },
   };
-  return { db, user };
+  return { db, user, stop };
+}
+
+let rt: ReturnType<typeof makeRuntime> | null = null;
+/** Connects to the circle that is current now. */
+function connect() {
+  rt?.stop();
+  const me = load();
+  rt = me?.circle ? makeRuntime(me as CloudId & { circle: string }) : null;
 }
 
 /** Sign-up from the landing page: retry sending it if the first attempt failed. */
@@ -484,10 +600,9 @@ if (isCloud) {
   flushSignup();
   const a = authMe();
   if (a && localStorage.getItem(CLAIMED) !== a.id) accessToken().then((t) => { if (t) void claimByEmail(t, a.id, signupName() || a.name || ''); });
-  const me = load();
-  const rt = me?.circle ? makeRuntime(me as CloudId & { circle: string }) : null;
+  const up = snapReady.then(connect);
   window.claude = {
-    use: async (name: string) => (name === 'db' ? rt?.db ?? null : name === 'user' ? rt?.user ?? null : null),
+    use: async (name: string) => { await up; return name === 'db' ? rt?.db ?? null : name === 'user' ? rt?.user ?? null : null; },
   };
 }
 
@@ -507,6 +622,8 @@ export function forgetIdentity() {
 
 /** Any RPC, as anyone or with a bearer token. */
 export const cloudRpc = <T,>(fn: string, args: Record<string, unknown>, bearer?: string) => rpc<T>(fn, args, bearer);
+/** cloudRpc() with progress of the bytes going up / coming down. */
+export const cloudRpcProg = <T,>(fn: string, args: Record<string, unknown>, p: Prog, bearer?: string) => rpcX<T>(fn, args, p, bearer);
 
 /** Calls an RPC as me (uid + token added). Throws when there is no identity or the call fails. */
 export async function meRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -514,7 +631,26 @@ export async function meRpc<T>(fn: string, args: Record<string, unknown> = {}): 
   if (!me) throw new Error('no identity');
   return rpc<T>(fn, { p_uid: me.uid, p_token: me.token, ...args });
 }
-/** Probes for a server function without an identity: true when it exists. */
+/** An RPC as me that still leaves when the page is closing. */
+export function meBeacon(fn: string, args: Record<string, unknown>) {
+  const me = load();
+  if (!me) return;
+  try { void fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: true, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_uid: me.uid, p_token: me.token, ...args }) }).catch(() => {}); } catch { /* */ }
+}
+/** meRpc() with progress (uploads and big downloads: files, voice, stories). */
+export async function meRpcProg<T>(fn: string, args: Record<string, unknown>, p: Prog): Promise<T> {
+  const me = load();
+  if (!me) throw new Error('no identity');
+  return rpcX<T>(fn, { p_uid: me.uid, p_token: me.token, ...args }, p);
+}
+const HAS = 'lm.has';
+/** Probes for a server function without an identity: true when it exists. A «yes» is remembered on this phone for a month:
+ *  functions are only added, and asking again before every first request made the feed and the chats wait. */
 export async function serverHas(fn: string, args: Record<string, unknown>): Promise<boolean> {
-  try { await rpc(fn, args); return true; } catch { return false; }
+  const k = `${fn}(${Object.keys(args).sort().join()})`;
+  const seen = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(HAS) || '{}') ?? {}; } catch { return {}; } };
+  if (Date.now() - (seen()[k] ?? 0) < 30 * 86400000) return true;
+  try { await rpc(fn, args); } catch { return false; }
+  try { localStorage.setItem(HAS, JSON.stringify({ ...seen(), [k]: Date.now() })); } catch { /* */ }
+  return true;
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { KhatmApi } from '../khatm';
 import { addDays, fromKey } from '../dates';
 import { _t, _tj, LOC } from '../i18n';
@@ -28,7 +29,7 @@ export function KhatmSection({ api, nameOf, today }: { api: KhatmApi; nameOf: (i
             <button type="button" className="pri-btn" disabled={!title.trim()} onClick={() => { api.start({ title: title.trim(), due, dedicate: dedicate.trim() || undefined, created: new Date().toISOString() }); setForm(false); }}>{_t("Начать хатм")}</button>
           </div>
         </div>
-      ) : <button type="button" className="pri-btn big-btn" onClick={() => setForm(true)}>{_t("📖 Начать общий хатм")}</button>)}
+      ) : <button type="button" className="pri-btn big-btn" onClick={() => setForm(true)}><IcT t={_t("📖 Начать общий хатм")} /></button>)}
     </section>
   );
 }
@@ -58,7 +59,7 @@ function KhatmCard({ host, api, nameOf }: { host: string; api: KhatmApi; nameOf:
   return (
     <div className="trip">
       <button type="button" className="trip-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="trip-ic">📖</span>
+        <span className="trip-ic"><Ic e="📖" /></span>
         <span className="q-t">
           <b>{k.title}</b>
           <small>{_tj("до {0} · собирает {1}", fmt(k.due), host === me ? _t("ты") : nameOf(host))}</small>

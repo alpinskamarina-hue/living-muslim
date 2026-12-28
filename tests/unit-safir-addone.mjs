@@ -1,0 +1,31 @@
+// «+ пост» на день и «Другая тема» у Сафира (14.12.2026). node tests/unit-safir-addone.mjs
+import assert from 'node:assert/strict';
+const calls = [];
+const items = [{ id: 7, at: '2026-12-18T07:30:00Z', status: 'sched', kind: 'tg', plats: ['tg', 'fb'], topic: 'Джума: мечеть рядом', script: {} }];
+globalThis.fetch = async (url, o) => {
+  const fn = String(url).split('/rpc/')[1]; const b = JSON.parse(o.body || '{}'); calls.push([fn, b]);
+  if (fn === 'lm_safir_data') return new Response(JSON.stringify({ cfg: { hired: true }, st: {}, items, tok: {}, news: [], past: [] }));
+  if (fn === 'lm_safir_srv') return new Response(JSON.stringify({ ids: (b.p_new || []).map((_, i) => 50 + i) }));
+  return new Response('null');
+};
+let prompt = ''; const take = (p) => { const m = JSON.stringify(p.messages); if (p.tools?.[0]?.name === 'save_post_idea') prompt = m; };
+const client = { messages: { create: async (p) => { take(p); return { usage: {}, content: [{ type: 'tool_use', name: 'save_post_idea', input: { topic: 'Фаджр зимой', idea: 'x', src: 'svc', link: '/' } }] }; } } };
+const { safirAddOne } = await import('../api/_safir.js');
+const at = new Date(Date.now() + 2 * 86400000).toISOString();
+let r = await safirAddOne('s', client, '', { at, kind: 'tg', wish: 'Как не пропускать Фаджр зимой' });
+assert.equal(r.ok, true); assert.equal(r.id, 50);
+assert.ok(prompt.includes('Как не пропускать Фаджр зимой'), 'идея в запросе');
+assert.ok(prompt.includes('Джума: мечеть рядом'), 'соседние темы не повторять');
+const add = calls.find(([f, b]) => f === 'lm_safir_srv' && b.p_new)[1].p_new[0];
+assert.equal(add.status, 'todo'); assert.deepEqual(add.plats, ['tg']); assert.equal(add.at, at);
+r = await safirAddOne('s', client, '', { at: '2020-01-01T00:00:00Z' });
+assert.equal(r.error, 'time', 'прошлое время нельзя');
+r = await safirAddOne('s', client, '', { at, kind: 'ig' });
+assert.equal(r.error, 'noig', 'Instagram не подключён');
+calls.length = 0;
+r = await safirAddOne('s', client, '', { at, kind: 'tg', instead: items[0] });
+assert.ok(prompt.includes('DIFFERENT topic'));
+const skip = calls.find(([f, b]) => f === 'lm_safir_srv' && b.p_upd)?.[1].p_upd[0];
+assert.deepEqual(skip, { id: 7, patch: { status: 'skip' } }, 'старый пост убран');
+assert.deepEqual(calls.find(([f, b]) => f === 'lm_safir_srv' && b.p_new)[1].p_new[0].plats, ['tg', 'fb'], 'сети те же');
+console.log('unit-safir-addone: 11/11 ok');

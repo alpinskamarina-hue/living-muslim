@@ -2,12 +2,14 @@
 // Open circles: an owner shows his circle in «Найти круг»; strangers see only its public card. Brothers never
 // see sisters' circles and the other way round. The common circle: everyone is in it, no free chat.
 import { useCallback, useEffect, useState } from 'react';
-import { cloudMe, cloudRpc, isCloud, meRpc, type CircleKind } from './cloud';
+import { cloudMe, cloudRpc, isCloud, meRpc, type CircleKind, serverHas } from './cloud';
 
 export type OWho = 'brothers' | 'sisters' | 'all';
 export interface OpenCard {
   id: string; title: string; kind: CircleKind; about: string; who: OWho; join: 'open' | 'ask'; lang: string; city: string;
   max: number; verified: boolean; n: number; today: number; member: boolean; asked: 'pending' | 'accepted' | 'declined' | 'cancelled' | null; post_at?: string | null;
+  /** From sisters-circles.sql: the theme, and whether the owner is a teacher checked by the team. */
+  topic?: string; teacher?: boolean; tsub?: string[];
 }
 export interface OpenView extends OpenCard { rules: string[]; amir: string; fajr: number; days: number; code: string | null }
 export interface OpenSettings { id?: string; about: string; rules: string[]; who: OWho; wants_all?: boolean; join: 'open' | 'ask'; lang: string; city: string; max: number; helpers: string[]; verified?: boolean }
@@ -33,8 +35,7 @@ export function useOpenReady(): boolean {
     if (ready !== null) { setOk(ready); return; }
     waiters.add(setOk);
     if (waiters.size === 1) {
-      cloudRpc('lm_common', { p_uid: null, p_token: null, p_day: '2000-01-01', p_month: '2000-01' })
-        .then(() => true, () => false)
+      serverHas('lm_common', { p_uid: null, p_token: null, p_day: '2000-01-01', p_month: '2000-01' })
         .then((v) => { ready = v; waiters.forEach((f) => f(v)); waiters.clear(); });
     }
     return () => { waiters.delete(setOk); };

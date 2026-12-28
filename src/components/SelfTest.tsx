@@ -1,4 +1,6 @@
+import { ShareBtn } from './SvcShare';
 import { useState } from 'react';
+import { Ic, IcT } from './LIcon';
 import type { AppState, Sphere } from '../types';
 import { _t, _tj, LOC } from '../i18n';
 import { addDays } from '../dates';
@@ -6,21 +8,22 @@ import {
   BARRIERS, PARTS, QUESTIONS, SCALE, STRONG_TEXT, applyPlan, goalIdea, lastRun, partLow, partName, planReport,
   proposals, repeatIn, REPEAT_DAYS, result, runsOf, saveRun, zoneText, type Barrier, type Proposal, type TestRun,
 } from '../selftest';
+import { track } from '../usage';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; standalone?: boolean }
 
 type View = { v: 'intro' } | { v: 'q'; i: number } | { v: 'result'; run: TestRun; prev?: TestRun } | { v: 'plan'; run: TestRun; prev?: TestRun } | { v: 'done'; n: number; goal: boolean };
 
 const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
 
-export function SelfTest({ state, update, today, onExit }: Props) {
+export function SelfTest({ state, update, today, onExit, standalone }: Props) {
   const last = lastRun(state);
   const runs = runsOf(state);
   const [view, setView] = useState<View>(() => (last ? { v: 'result', run: last, prev: runs[runs.length - 2] } : { v: 'intro' }));
   const [a, setA] = useState<number[]>([]);
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
 
-  const back = <button type="button" className="link-btn pro-back" onClick={onExit}>{_t("← Практика")}</button>;
+  const back = standalone ? null : <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>;
 
   if (view.v === 'intro') return (
     <div className="page sx">
@@ -30,7 +33,7 @@ export function SelfTest({ state, update, today, onExit }: Props) {
       <div className="sx-box">
         <p>{_t("В конце ты увидишь свою сильную сторону и две части, где сейчас труднее всего. Под них сразу будет план на месяц: 2–3 маленькие привычки и одна цель.")}</p>
         <p>{_t("Здесь нет правильных ответов и нет «типов». Отвечай, как есть сейчас, а не как хотелось бы.")}</p>
-        <p className="sx-muted">{_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")}</p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>
@@ -50,12 +53,13 @@ export function SelfTest({ state, update, today, onExit }: Props) {
       const before = runs.filter((r) => r.day !== today);
       const prev = before[before.length - 1];
       update((s) => saveRun(s, run));
+      track('tests', 'test_done');
       go({ v: 'result', run, prev });
     };
     return (
       <div className="page sx">
         <div className="sx-top">
-          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}>←</button>
+          <button type="button" className="sx-x" aria-label={_t("Назад")} onClick={() => (i === 0 ? (last ? go({ v: 'result', run: last, prev: runs[runs.length - 2] }) : go({ v: 'intro' })) : go({ v: 'q', i: i - 1 }))}><Ic e="←" /></button>
           <span>{_tj("Вопрос {0} из {1}", i + 1, n)}</span>
         </div>
         <div className="sx-prog"><i style={{ width: `${((i + 1) / n) * 100}%` }} /></div>
@@ -90,7 +94,7 @@ export function SelfTest({ state, update, today, onExit }: Props) {
         <p>{view.n ? _tj("Привычки ({0}) уже на «Сегодня».", view.n) : ''} {view.goal ? _t("Цель на месяц ждёт во вкладке «Цели».") : ''}</p>
         <p className="sx-muted">{_tj("Через 30 дней, {0}, напомним пройти тест снова. Тогда увидишь, что изменилось.", fmt(addDays(today, REPEAT_DAYS)))}</p>
       </div>
-      <button type="button" className="pri-btn sx-wide" onClick={onExit}>{_t("Вернуться в Практику")}</button>
+      <button type="button" className="pri-btn sx-wide" onClick={onExit}>{standalone ? _t("Открыть Living Muslim") : _t("Вернуться в Практику")}</button>
     </div>
   );
 
@@ -148,6 +152,9 @@ export function SelfTest({ state, update, today, onExit }: Props) {
       </div>
 
       <button type="button" className="pri-btn sx-wide" onClick={() => go({ v: 'plan', run, prev })}>{run.habits ? _t("Посмотреть план ещё раз") : _t("Мой план на месяц")}</button>
+      <ShareBtn ghost label={_t("Позвать друга пройти тест")} spec={{ s: 'test', k: 'hard', sec: 'tests', kick: _t("Тест"), foot: _t("Пройди тест за 3 минуты"),
+        body: <><b className="sv-pc-h">{_t("Что мне даётся труднее?")}</b><span className="sv-pc-r">{_tj("Моя сильная сторона: {0}", partLow(res.strong))}</span><small>{_t("Без ответов и цифр.")}</small></>,
+        text: _tj("Тест «Что мне даётся труднее?» показал мою сильную сторону: {0}. Узнай свою, это 3 минуты:", partLow(res.strong)) }} />
       {isOld && (
         <button type="button" className="ghost-btn" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>
           {left <= 0 ? _t("Пора пройти снова") : _tj("Пройти снова (рекомендуем через {0} дн.)", left)}
@@ -179,7 +186,7 @@ function Plan({ state, update, today, run, onBack, onDone }: { state: AppState; 
 
   return (
     <div className="page sx">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Результат")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Результат")} /></button>
       <h1 className="page-h sx-h">{_tj("{0} шага, которые тебе по силам", list.length)}</h1>
       <div className="sx-quote">{_tj("Твой ответ: «{0}». ", barrier.label.toLowerCase())}{barrier.tip}</div>
 

@@ -3,6 +3,7 @@ import { aiName } from './assistant';
 import { isCloud } from './cloud';
 import type { Anchor, AppState, Ping, RamadanPush, ReminderPrefs, Settings } from './types';
 import { adhanServer } from './adhan';
+import { _t } from './i18n';
 import type { PlanRing } from './plans';
 export type { ReminderPrefs, RamadanPush };
 
@@ -35,6 +36,7 @@ export async function promptInstall() {
   deferred.prompt();
   const r = await deferred.userChoice.catch(() => null);
   deferred = null; listeners.forEach((f) => f());
+  if (r?.outcome === 'accepted') setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('install')); }, 1500);
   return r?.outcome === 'accepted';
 }
 
@@ -49,6 +51,7 @@ function b64ToBytes(s: string) {
 async function rpc(fn: string, args: Record<string, unknown>) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(`rpc ${fn} ${r.status}`);
+  return r;
 }
 
 export async function currentSubscription() {
@@ -77,28 +80,90 @@ export function nudgeOf(st: AppState, today: string): Nudge {
   return { d: today, b, p };
 }
 let nudge: Nudge | null = null;
+let tips: string[] = [];
+/** Topic codes for the assistant's message of the day (src/tips.ts); they go to the server with the next save. */
+export const setTips = (list: string[]) => { tips = list; };
 /** The app keeps this current; it goes to the server with the next save. */
+let days: { h: number; next: string } | null = null;
+/** «Мои часы» (src/rewards.ts): how many wait and the code of the next step, for the message of day 2. */
+export const setDaysPush = (d: typeof days) => { days = d; };
 export const setNudge = (n: Nudge) => { nudge = n; };
 
 /** Server copy of what it needs to compute prayer times: place, method, offsets, time zone, and counts for habit nudges. No habit names or notes. */
-let pings: { k: string; at: number; t: string; pl?: string; d?: string; a?: string; w?: 1 }[] = [];
+let pings: { k: string; at: number; t: string; pl?: string; d?: string; a?: string; w?: 1; m?: 1 }[] = [];
 /** Upcoming reminders the server should send (next 14 days, at most 30): the person's own and those of plans (⏰). */
-export function setPings(list: Ping[] | undefined, plans: PlanRing[] = [], workouts: { k: string; at: number; t: string; w: 1 }[] = [], extra: { k: string; at: number; t: string }[] = []) {
+export function setPings(list: Ping[] | undefined, plans: PlanRing[] = [], workouts: { k: string; at: number; t: string; w: 1 }[] = [], extra: { k: string; at: number; t: string; m?: 1 }[] = []) {
   const now = Date.now();
   const own = (list ?? []).filter((x) => x.at > now - 15 * 60000 && x.at < now + 14 * 864e5).map((x) => ({ k: x.id, at: x.at, t: x.text.slice(0, 160) }));
   const pl = plans.map((x) => ({ k: x.id, at: x.at, t: x.text.slice(0, 160), pl: x.plan, d: x.day, ...(x.prayer ? { a: x.prayer } : {}) }));
-  const ex = extra.filter((x) => x.at > now - 15 * 60000 && x.at < now + 14 * 864e5);
+  const ex = extra.filter((x) => x.at > now - 15 * 60000 && x.at < now + 14 * 864e5).map((x) => ({ ...x, t: x.t.slice(0, 200) }));
   pings = [...own, ...ex, ...pl, ...workouts.slice(0, 7)].sort((a, b) => a.at - b.at).slice(0, 30);
   return pings;
 }
-function serverPrefs(s: Settings, p: ReminderPrefs) {
+// «Без звука» in the main circle «Living Muslim»: no pushes of its posts on this phone (api/push-tick.js postPush).
+const COMMON_MUTE = 'lm.commonMute';
+export const commonMuted = () => { try { return localStorage.getItem(COMMON_MUTE) === '1'; } catch { return false; } };
+let lastPrefs: [Settings, ReminderPrefs] | null = null;
+export async function setCommonMuted(on: boolean) {
+  try { if (on) localStorage.setItem(COMMON_MUTE, '1'); else localStorage.removeItem(COMMON_MUTE); } catch { /* */ }
+  if (lastPrefs) await syncPush(...lastPrefs);
+}
+export function serverPrefs(s: Settings, p: ReminderPrefs) {
+  lastPrefs = [s, p];
   return {
+    common: !commonMuted(),
     lat: s.lat, lng: s.lng, method: s.method, madhab: s.madhab, offsets: s.offsets ?? {},
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, prayers: p.prayers, before: p.before, muhasaba: p.muhasaba,
     ramadan: rpushOf(p), chat: p.chat !== false, quiet: Boolean(s.quiet), lang: s.lang ?? (/^en\b/i.test(navigator.language) ? 'en' : 'ru'),
     adhan: adhanServer(s),
-    habits: p.habits !== false, courses: p.courses !== false, back: p.back !== false, seen: nudge?.d, nudge: p.habits !== false ? nudge : null, pings, ainame: aiName(s).slice(0, 30),
+    freq: p.freq ?? 'all', tips: p.tips !== false ? tips : [], back: p.back !== false, friday: p.friday !== false,
+    seen: nudge?.d ?? '', she: s.me === 'f', city: s.placeBy && s.place !== _t("Моё место") ? (s.place ?? '').slice(0, 40) : '', ok: p.since ?? '',
+    habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, pings, days, ainame: aiName(s).slice(0, 30),
   };
+}
+
+const saveSub = (sub: PushSubscription, prefs: Record<string, unknown>) => {
+  const j = sub.toJSON();
+  return rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: prefs });
+};
+/** Does the server still have this phone? null: could not ask (offline, or supabase/push-heal.sql not run yet). */
+async function known(endpoint: string): Promise<boolean | null> {
+  try { return (await (await rpc('lm_push_known', { p_endpoint: endpoint })).json()) === true; } catch { return null; }
+}
+
+let healed = ''; // the endpoint already checked since the app was opened
+let healing: Promise<PushSubscription | null> | null = null;
+/**
+ * A living subscription of this phone, saved on the server (24.12.2026: all 6 subscriptions ever made were gone and
+ * the app kept saying «on»). The push service can drop a phone (404/410): the server then deletes it, but the browser
+ * may still return the dead one, so saving it again helps nobody. Unknown to the server → subscribe anew; none at all
+ * but notifications are allowed → subscribe quietly. Never asks for permission. One at a time.
+ */
+function healSub(prefs: () => Record<string, unknown>): Promise<PushSubscription | null> {
+  healing ??= (async () => {
+    if (!pushSupported() || Notification.permission !== 'granted') return null;
+    const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.endpoint === healed) return sub;
+    if (sub && (await known(sub.endpoint)) !== false) { healed = sub.endpoint; return sub; }
+    if (sub) await sub.unsubscribe().catch(() => {});
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    await saveSub(sub, prefs());
+    healed = sub.endpoint;
+    // The new subscription must belong to the person again, or circle messages would not come.
+    void import('./chat').then((m) => m.linkPush(true)).catch(() => {});
+    return sub;
+  })().finally(() => { healing = null; });
+  return healing;
+}
+
+/** Can reminders reach this phone now? 'off': allowed, but there is no subscription; 'denied': blocked or never allowed here. */
+export async function pushState(): Promise<'on' | 'off' | 'denied' | 'no'> {
+  if (!pushSupported()) return 'no';
+  if (Notification.permission !== 'granted') return 'denied';
+  const sub = await currentSubscription().catch(() => null);
+  return sub && (await known(sub.endpoint)) !== false ? 'on' : 'off';
 }
 
 /** Asks permission if needed, subscribes and saves preferences on the server. Returns '' or an error message. */
@@ -106,21 +171,17 @@ export async function enablePush(s: Settings, p: ReminderPrefs): Promise<string>
   if (!pushSupported()) return isIOS() && !isStandalone() ? 'ios-install' : 'unsupported';
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return 'denied';
-  const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.register('/sw.js'));
-  await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
-  const j = sub.toJSON();
-  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: serverPrefs(s, p) });
+  const sub = await healSub(() => serverPrefs(s, p));
+  if (!sub) return 'unsupported';
+  await saveSub(sub, serverPrefs(s, p));
   return '';
 }
 
-/** Re-sends preferences after a settings change (city, offsets, toggles). */
+/** Re-sends preferences after a settings change (city, offsets, toggles). A lost subscription is made again on the way. */
 export async function syncPush(s: Settings, p: ReminderPrefs) {
-  const sub = await currentSubscription();
+  const sub = p.on ? await healSub(() => serverPrefs(s, p)).catch(() => null) : await currentSubscription();
   if (!sub) return;
-  const j = sub.toJSON();
-  await rpc('lm_push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_prefs: serverPrefs(s, p) }).catch(() => {});
+  await saveSub(sub, serverPrefs(s, p)).catch(() => {});
 }
 
 export async function disablePush() {
@@ -128,4 +189,43 @@ export async function disablePush() {
   if (!sub) return;
   await rpc('lm_push_delete', { p_endpoint: sub.endpoint }).catch(() => {});
   await sub.unsubscribe().catch(() => {});
+}
+
+/**
+ * The owner's phone and the team's pushes (08.12.2026, разбор команды: since 07.12 no push of Хадиджа reached
+ * Ильгиз, his phone's subscription was gone and nothing said so). On every visit to «Штаб» this links a living
+ * subscription of this phone to the team's pushes (hakim_subs), quietly. Returns 'on' (pushes come here),
+ * 'off' (this phone has no subscription: show «Включить»), 'denied' (notifications blocked in the browser's settings),
+ * 'no' (this browser cannot get pushes).
+ */
+export async function ownerPushCheck(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<'on' | 'off' | 'denied' | 'no'> {
+  if (!pushSupported()) return 'no';
+  if (Notification.permission === 'denied') return 'denied';
+  if (Notification.permission !== 'granted') return 'off';
+  // Штаб links only a phone that already gets pushes: with no subscription at all the owner decides («Включить»).
+  const old = await currentSubscription().catch(() => null);
+  if (!old) return 'off';
+  const prefs = () => (lastPrefs ? serverPrefs(...lastPrefs) : {});
+  const sub = await healSub(prefs).catch(() => null);
+  if (!sub) return 'off';
+  const linked = sub.endpoint === old.endpoint && Boolean(await call('lm_admin_hakim_has_sub', { p_endpoint: sub.endpoint }).catch(() => true));
+  if (!linked) {
+    if (sub.endpoint === old.endpoint) await saveSub(sub, prefs()).catch(() => {});
+    const r = await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => 'err');
+    if (r !== 'ok') return 'off';
+  }
+  return 'on';
+}
+
+/** «Включить» on the owner's banner: ask, subscribe this phone and link it to the team's pushes. '' or an error. */
+export async function ownerPushOn(call: (fn: string, a: Record<string, unknown>) => Promise<unknown>): Promise<string> {
+  if (!pushSupported()) return isIOS() && !isStandalone() ? 'На iPhone пуши работают только из установленного приложения (Поделиться → На экран «Домой»).' : 'Этот браузер не умеет пуши.';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return 'Телефон не разрешил уведомления. Разреши их для living-muslim.app в настройках браузера.';
+  const prefs = () => (lastPrefs ? serverPrefs(...lastPrefs) : {});
+  const sub = await healSub(prefs);
+  if (!sub) return 'Телефон не дал подписку. Попробуй ещё раз.';
+  await saveSub(sub, prefs());
+  const r = await call('lm_admin_hakim_sub', { p_endpoint: sub.endpoint, p_on: true }).catch(() => 'err');
+  return r === 'ok' ? '' : 'Подписка есть, но не привязалась к Штабу. Попробуй ещё раз.';
 }

@@ -2,6 +2,7 @@
 // catches the code by itself, the product with numbers from its label, portions, «Проверь состав», and the
 // way out when a product is not in the open database (photo of the label, or three numbers typed in).
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { Ic } from './LIcon';
 import type { FoodItem, Meal } from '../types';
 import { flagName, flagWhy, lookup, makeDetector, marks, portion, remember, validCode, type Product } from '../barcode';
 import { _t, _tj } from '../i18n';
@@ -109,9 +110,9 @@ export function BarcodeScan({ meal, mealLabel, onAdd, onClose, onPhoto }: { meal
       <video ref={video} playsInline muted />
       <div className="bc-frame"><u /></div>
       <div className="bc-hd">
-        <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}>✕</button>
+        <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
         <b>{_t("Штрихкод")}</b>
-        {torch !== null && <button type="button" className={`icon-btn bc-torch${torch ? ' on' : ''}`} onClick={toggleTorch} aria-label={_t("Фонарик")}>🔦</button>}
+        {torch !== null && <button type="button" className={`icon-btn bc-torch${torch ? ' on' : ''}`} onClick={toggleTorch} aria-label={_t("Фонарик")}><Ic e="🔦" /></button>}
       </div>
       <p className="bc-msg">
         {camErr === 'denied' ? <><b>{_t("Нет доступа к камере")}</b><small>{_t("Разреши камеру для этого сайта в настройках браузера или введи цифры под штрихкодом.")}</small></>
@@ -127,7 +128,7 @@ export function BarcodeScan({ meal, mealLabel, onAdd, onClose, onPhoto }: { meal
 
   const head = (title: string, sub: string) => (
     <div className="sess-top">
-      <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}>✕</button>
+      <button type="button" className="icon-btn" onClick={close} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
       <div><b>{title}</b><small>{sub}</small></div>
     </div>
   );
@@ -158,7 +159,7 @@ export function BarcodeScan({ meal, mealLabel, onAdd, onClose, onPhoto }: { meal
     body = (<>
       {head(_t("Штрихкод"), group(stage.code))}
       <div className="fp-body"><div className="fp-err">
-        <div className="fp-big">📶</div><b>{_t("Не получилось связаться")}</b><p>{_t("Проверь интернет и попробуй ещё раз.")}</p>
+        <div className="fp-big"><Ic e="📶" /></div><b>{_t("Не получилось связаться")}</b><p>{_t("Проверь интернет и попробуй ещё раз.")}</p>
         <button type="button" className="pri-btn" onClick={() => find(stage.code)}>{_t("Попробовать ещё раз")}</button>
         <button type="button" className="link-btn fp-center" onClick={close}>{_t("Написать текстом")}</button>
       </div></div>
@@ -178,7 +179,7 @@ export function BarcodeScan({ meal, mealLabel, onAdd, onClose, onPhoto }: { meal
       <div className="fp-body">
         <div className="bc-prod">
           <span><b>{p.n}</b><small>{[p.brand, p.pack ? _tj("{0} {1}", p.pack, unit(p)) : '', p.own ? _t("записано тобой") : ''].filter(Boolean).join(' · ')}</small>
-            {p.halal && <em className="bc-halal">☪ {_t("Знак «Халяль» на упаковке")}</em>}</span>
+            {p.halal && <em className="bc-halal"><Ic e="☪" cls="lead" />{_t("Знак «Халяль» на упаковке")}</em>}</span>
         </div>
         <small className="fd-lbl">{p.ml ? _t("На 100 мл") : _t("На 100 г")}</small>
         <div className="bc-per">
@@ -218,7 +219,7 @@ export function BarcodeScan({ meal, mealLabel, onAdd, onClose, onPhoto }: { meal
       {head(_t("Штрихкод"), group(stage.code))}
       <div className="fp-body">
         <div className="fp-err" style={{ paddingTop: 8 }}>
-          <div className="fp-big">📦</div>
+          <div className="fp-big"><Ic e="📦" /></div>
           <b>{_t("Этого товара пока нет в базе")}</b>
           <p>{_t("Так бывает с местными и новыми товарами. Можно записать по-другому:")}</p>
         </div>

@@ -4,6 +4,7 @@ import { addDays, daysBetween } from './dates';
 import { consistency, isCounted } from './store';
 import { isTripDay } from './safar';
 import { dayLight, journey, garden } from './gamify';
+import { sisDay } from './sisters';
 
 /**
  * «С возвращением» (23.11): someone who was away for 3+ days gets one warm sheet instead of a screen of empty days.
@@ -33,7 +34,7 @@ function lastActive(s: AppState, today: string): string | null {
   return last || null;
 }
 
-const paused = (s: AppState, d: string) => isTripDay(s, d) || (s.hard[d]?.length ?? 0) > 0;
+const paused = (s: AppState, d: string) => isTripDay(s, d) || (s.hard[d]?.length ?? 0) > 0 || sisDay(s, d);
 export const MIN_GAP = 3;
 /** Travel or illness up to this many days becomes hard days, so the streak goes on. */
 export const FORGIVE_DAYS = 10;

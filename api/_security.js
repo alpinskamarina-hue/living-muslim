@@ -1,0 +1,119 @@
+// Хаким → «Безопасность» (аудит 09.12.2026, шаг 4).
+// - secRound: every round of Hakim (15 min) reads lm_hakim_security (supabase/security-watch.sql) and raises an alarm:
+//   a flood of refused requests (a robot or an attack), a burst of new sign-ins, the database filling up.
+//   Red alarms go to the owner as «безопасность» through Хадиджа (api/_hakim.js → notify).
+// - secOwner (api/ask.js op 'sec', owner only): the numbers for the tab, the state of Vercel Firewall, and two buttons:
+//   «Режим атаки» on for an hour / off, and «Заблокировать адрес» (a deny rule in Vercel Firewall, removable there).
+//   Uses the owner's Vercel token (VERCEL_TOKEN / VERSEL_TOKEN, the same as api/_task_pr.js).
+const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
+const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+const TEAM = 'team_5AeV5NIiQQNi3idPkPxlcqCU';
+const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
+const FW = `https://vercel.com/habibi9/living-muslim/firewall`;
+
+// When Hakim speaks up. A normal day: a few refusals, a handful of new sign-ins an hour, the base around 50 MB of 500.
+export const SEC_LIMITS = { denyHour: 200, denyOne: 100, authHour: 30, dbYellow: 350, dbRed: 450, aiTool: 120 };
+
+/** Names of the limits, for people. */
+export const KIND = {
+  guest: 'помощник на лендинге', ai_tool: 'обход лимита помощника', khutba: 'перевод хутбы', translate: 'перевод в чатах',
+  remember: 'память помощника', food_text: 'еда по тексту', users: 'новые профили', signups: 'почты с лендинга',
+  invest_leads: 'заявки инвесторов', lm_move: 'перенос данных', lm_errors: 'отчёты об ошибках', usage_batches: 'счётчик разделов',
+  usage: 'счётчик разделов', circle_post_hits: 'просмотры постов', lm_poster_hits: 'плакаты', lm_ref_hits: 'личные ссылки', mail_prefs: 'согласие на письма',
+};
+
+export const isIp = (s) => /^(\d{1,3}\.){3}\d{1,3}$/.test(String(s)) || /^[0-9a-f:]{3,39}$/i.test(String(s)) && String(s).includes(':');
+/** «1.2.3.x» for the screen and pushes: enough to tell addresses apart. */
+export const mask = (s) => (isIp(s) ? String(s).replace(/\.\d+$/, '.x').replace(/(:[0-9a-f]*){3}$/i, ':…') : 'аккаунт ' + String(s).slice(0, 6));
+
+async function rpc(fn, args, token) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+/**
+ * One security look for hakimRound. `raise(k, level, row, extra)` and `settle(k)` are Hakim's own (api/_hakim.js).
+ * Returns null when security-watch.sql is not run yet.
+ */
+export async function secRound(secret, raise, settle) {
+  const s = await rpc('lm_hakim_security', { p_secret: secret }).catch(() => null);
+  if (!s) return null;
+  const L = SEC_LIMITS;
+  const top = (s.top || [])[0];
+  const topHour = (s.top || []).find((x) => Date.parse(x.last) >= Date.now() - 2 * 3600e3);
+  const who = (x) => (x ? `${KIND[x.kind] || x.kind}, ${mask(x.who)}: ${x.n}` : '');
+  if (s.deny_hour > L.denyHour || (topHour && topHour.n > L.denyOne)) {
+    await raise('sec:flood', 'red', null, { title: `Всплеск запросов: ${s.deny_hour} отказов лимитов за час`, sample: who(topHour || top), todo: 'Хаким → Безопасность: заблокировать адрес или включить «Режим атаки» на час.' });
+  } else if (s.deny_hour < L.denyHour / 4) await settle('sec:flood');
+  if (s.new_auth_hour > L.authHour) {
+    await raise('sec:signups', 'red', null, { title: `Много новых входов: ${s.new_auth_hour} за час`, sample: `за сутки ${s.new_auth_day}`, todo: 'Похоже на роботов-регистраторов. Хаким → Безопасность: «Режим атаки»; Штаб → Пользователи: посмотреть новых.' });
+  } else if (s.new_auth_hour < L.authHour / 2) await settle('sec:signups');
+  if (s.db_mb > L.dbYellow) {
+    await raise('sec:db', s.db_mb > L.dbRed ? 'red' : 'yellow', null, { title: `База заполнена: ${s.db_mb} МБ из 500`, sample: `перенос данных: ${s.move_mb} МБ`, todo: 'Supabase → Database → размер таблиц; при 500 МБ бесплатная база перестаёт сохранять.' });
+  } else await settle('sec:db');
+  if (s.ai_tool_max > L.aiTool) {
+    await raise('sec:ai', 'yellow', null, { title: `Помощник: у одного человека ${s.ai_tool_max} ходов инструментов за день`, todo: 'Похоже на попытку обойти лимит. Хаким → Безопасность.' });
+  } else await settle('sec:ai');
+  return s;
+}
+
+// ===== the owner's tab =====
+
+const vtok = () => process.env.VERCEL_TOKEN || process.env.VERSEL_TOKEN || '';
+async function vercel(path, method = 'GET', body) {
+  const tok = vtok();
+  if (!tok) return { na: 'нет токена Vercel (VERCEL_TOKEN)' };
+  const sep = path.includes('?') ? '&' : '?';
+  const r = await fetch(`https://api.vercel.com${path}${sep}teamId=${TEAM}`, {
+    method, headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { na: `Vercel ответил ${r.status}${j?.error?.message ? `: ${String(j.error.message).slice(0, 120)}` : ''}` };
+  return j;
+}
+
+async function firewall() {
+  const c = await vercel(`/v1/security/firewall/config/active?projectId=${PROJECT}`);
+  if (c.na) return { na: c.na, url: FW };
+  const p = await vercel(`/v9/projects/${PROJECT}`);
+  const am = p?.security?.attackModeEnabled && (!p.security.attackModeActiveUntil || p.security.attackModeActiveUntil > Date.now());
+  return {
+    bot: c.managedRules?.bot_protection?.active ? c.managedRules.bot_protection.action : 'off',
+    rules: (c.rules || []).filter((r) => r.active).map((r) => r.name),
+    blocked: (c.rules || []).filter((r) => r.active && String(r.name).startsWith('Блок: ')).length,
+    attack: am ? { until: p.security.attackModeActiveUntil || null } : null,
+    url: FW,
+  };
+}
+
+/** api/ask.js op 'sec': { act: 'state' | 'attack' (on: bool) | 'block' (ip) }. Owner only. */
+export async function secOwner(res, b, token) {
+  if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
+  const act = String(b.act || 'state');
+  if (act === 'attack') {
+    const on = b.on !== false;
+    const r = await vercel('/v1/security/attack-mode', 'POST', { projectId: PROJECT, attackModeEnabled: on, ...(on ? { attackModeActiveUntil: Date.now() + 3600e3 } : {}) });
+    if (r.na) return res.status(502).json({ error: r.na, url: FW });
+    return res.json({ ok: true, fw: await firewall() });
+  }
+  if (act === 'block') {
+    const ip = String(b.ip || '').trim();
+    if (!isIp(ip)) return res.status(400).json({ error: 'Это не адрес: аккаунт закрывается в Штабе → Пользователи.' });
+    const r = await vercel(`/v1/security/firewall/config?projectId=${PROJECT}`, 'PATCH', {
+      action: 'rules.insert', id: null,
+      value: { name: `Блок: ${ip}`, description: `Заблокировал Ильгиз из Хакима ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. ${String(b.why || '').slice(0, 120)}`, active: true,
+        conditionGroup: [{ conditions: [{ type: 'ip_address', op: 'eq', value: ip }] }], action: { mitigate: { action: 'deny' } } },
+    });
+    if (r.na) return res.status(502).json({ error: r.na, url: FW });
+    return res.json({ ok: true, fw: await firewall() });
+  }
+  const [s, fw] = await Promise.all([rpc('lm_admin_security', {}, token).catch(() => null), firewall().catch((e) => ({ na: String(e?.message || e).slice(0, 80), url: FW }))]);
+  if (!s) return res.status(503).json({ error: 'nosql' });
+  return res.json({ ...s, top: (s.top || []).map((x) => ({ ...x, name: KIND[x.kind] || x.kind, shown: mask(x.who), ip: isIp(x.who) ? x.who : null })), fw, limits: SEC_LIMITS });
+}

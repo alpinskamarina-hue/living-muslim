@@ -7,6 +7,7 @@ import { addDays, keyOf, weekStart } from '../plans';
 import { anchorLabel, dueLabel, eventAt, isLate, jumuahClash, type BizApi, type BizEvent, type BizGoal, type BizTask, type TaskStatus } from '../bizWork';
 import { _t, _tj, LOC } from '../i18n';
 import { Ic, IcT } from './LIcon';
+import { useSec } from '../usage';
 
 type Names = Record<string, { name: string } | undefined>;
 export type BizTab = 'chat' | 'path' | 'tasks' | 'cal' | 'plan';
@@ -22,6 +23,7 @@ const PR_SHORT: Record<Anchor, () => string> = { fajr: () => _t("Фаджр"), d
 const AFTER_P: Record<Anchor, () => string> = { fajr: () => _t("после Фаджра"), dhuhr: () => _t("после Зухра"), asr: () => _t("после Асра"), maghrib: () => _t("после Магриба"), isha: () => _t("после Иши") };
 
 export function BizTabs({ tab, onTab, counts, startup, study }: { tab: BizTab; onTab: (t: BizTab) => void; counts: { tasks: number; path?: number }; startup?: boolean; study?: boolean }) {
+  useSec('biz');
   const T: [BizTab, string][] = study
     ? [['chat', _t("Чат")], ['path', _t("Учёба")], ['cal', _t("Занятия")]]
     : startup
@@ -165,7 +167,7 @@ export function BizPlanPane({ api, me, names, people, onDraft }: Common) {
                 </select>
                 <input type="range" min={0} max={100} step={5} value={g.p} onChange={(e) => setG(i, { p: Number(e.target.value) })} aria-label={_t("Готово, %")} />
                 <b>{g.p}%</b>
-                <button type="button" className="link-btn" aria-label={_t("Убрать цель")} onClick={() => setF({ ...f, goals: f.goals.filter((_, j) => j !== i) })}>✕</button>
+                <button type="button" className="link-btn" aria-label={_t("Убрать цель")} onClick={() => setF({ ...f, goals: f.goals.filter((_, j) => j !== i) })}><Ic e="✕" /></button>
               </div>
             </div>
           ))}

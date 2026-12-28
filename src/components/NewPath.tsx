@@ -1,4 +1,5 @@
 import type { Anchor, AppState } from '../types';
+import { IcT } from './LIcon';
 import { ANCHOR_LABEL } from '../types';
 import { _t, _tj } from '../i18n';
 import { giveGift } from '../plan';
@@ -106,7 +107,7 @@ export function PathToday({ state, update, today, prayer }: { state: AppState; u
         )}
         {p.todayDone && (
           <div className="np-lesson done">
-            <small>{_t("✓ Шаг дня пройден")}</small>
+            <small><IcT t={_t("✓ Шаг дня пройден")} /></small>
             <b>{p.last ? gx(p.last.t, f) : ''}</b>
             {p.next && <span>{_tj("Завтра: {0}. Можно и не ждать, но спешить некуда.", gx(p.next.t, f))}</span>}
             {p.next && <button type="button" className="link-btn" onClick={() => openPath({ v: 'lesson', n: p.next!.n })}>{_t("Открыть следующий шаг")}</button>}

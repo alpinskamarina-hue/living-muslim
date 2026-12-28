@@ -1,0 +1,81 @@
+// The exam of Марьям and Юсуф (27.12.2026): what an ordinary person asks, and the taps their knowledge must hold for it.
+// It checks what they are given, not how the model says it. Run: node tests/unit-assistants-know.mjs
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { APP_GUIDE, CLOSED, SUGGEST } from '../api/_appguide.js';
+import { svcGuide } from '../api/_svcguide.js';
+import { NEWS, WHATS_NEW_DAYS, whatsNew } from '../api/_whatsnew.js';
+import { names, peoples, words } from '../scripts/check-guide.mjs';
+
+let n = 0;
+const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++; console.log('✓', m); };
+
+// [the question, words that stand together in one line of the general guide (asked from any screen), the section that explains it in depth]
+const EXAM = [
+  ['Как сменить шрифт в чате?', ['«Вид»', '«Шрифт»'], 'circle'],
+  ['Как поставить фон в переписке?', ['«Вид»', '«Фон»'], 'circle'],
+  ['Как выйти из круга?', ['«Данные круга»', '«Выйти из круга»'], 'circle'],
+  ['Я удалил круг случайно, можно вернуть?', ['7 days', '«Удалённые круги»'], 'circle'],
+  ['Как переслать сообщение в другой круг?', ['long press', '«Переслать»'], 'circle'],
+  ['Где найти фото, которое мне прислали месяц назад?', ['⋯', '«Медиа и файлы»', 'Only personal chats have it'], 'circle'],
+  ['Как позвать подругу в круг?', ['«Позвать»', 'by nick'], 'circle'],
+  ['Как создать круг?', ['«＋»', '«Новый круг»'], 'circle'],
+  ['Как сделать, чтобы братья мне не писали?', ['«Приватность»|Приватность', '«Братья могут мне писать»', 'switches it OFF'], 'circle'],
+  ['Где посмотреть пропущенные звонки?', ['«Звонки»', '«Пропущенные»'], 'circle'],
+  ['Как отправить, где я нахожусь?', ['«＋»', '«Место»'], 'circle'],
+  ['Как написать пост для всех?', ['«Чем поделишься?»', '«Всему миру»'], 'circle'],
+  ['Где азкары, раньше были в «Практике»?', ['СЕРВИСЫ|Время намаза', 'Азкары'], 'practice'],
+  ['Как поставить сервис рядом с Кораном?', ['«Мои сервисы»', '«Добавить в'], 'services'],
+  ['Где дуа на дорогу?', ['Сервисы → Дуа'], 'dua'],
+  ['Кто может вести меня каждый день по плану?', ['Наставник', 'weekly plan'], 'mentor'],
+  ['Как составить меню на неделю?', ['Питание', 'week\'s menu'], 'food'],
+  ['Как поговорить на английском?', ['Английский', '«Разговор»'], 'english'],
+  ['Где в Никахе анкеты?', ['Никах', 'Анкеты'], 'nikah'],
+  ['Что такое «Мои часы»?', ['«Мои часы»', '3 hours'], null],
+  ['Куда делись мои привычки после перерыва?', ['«На паузе после перерыва»', '«Вернуть»', 'nothing is deleted'], 'today'],
+  ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
+];
+const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
+const has = (l, w) => w.split('|').some((x) => l.includes(x));
+for (const [q, need, sec] of EXAM) {
+  ok(lines.some((l) => need.every((w) => has(l, w))), q);
+  if (sec) ok(svcGuide(sec).length > 200, `  «${sec}» is explained in depth`);
+}
+
+// news
+const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
+ok(whatsNew(day(0)).includes(NEWS.find((x) => !x.who).t), 'a fresh change is in the prompt at once');
+ok(!NEWS.filter((x) => x.who === 'closed').some((x) => whatsNew(day(0)).includes(x.t)), 'what is closed is not told as news');
+ok(NEWS.filter((x) => x.who === 'closed').every((x) => CLOSED.includes(names(x.t)[0])), 'what is closed is named in CLOSED');
+ok(/only for sisters/.test(whatsNew(day(0))), 'news for sisters are marked');
+ok(whatsNew(day(WHATS_NEW_DAYS + 1)) === '', 'old news leave the prompt by themselves');
+for (const f of ['ask.js', '_guest.js']) { const s = readFileSync(new URL(`../api/${f}`, import.meta.url), 'utf8'); ok(s.includes('${CLOSED}') && s.includes('${whatsNew()}'), `api/${f} gives them the news`); }
+
+// the guard, on a copy with its own history
+ok([...words(`_t("Вид") + _tj('Фон {0}', x)`)].join() === 'Вид,Фон {0}', 'the words of a screen are read');
+ok(peoples('src/components/Circle.tsx') && !peoples('src/components/SafirPost.tsx') && !peoples('src/en.ts'), 'the rooms of the team do not count');
+const root = new URL('..', import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), 'know-'));
+try {
+  for (const d of ['src', 'landing', 'public', 'api', 'scripts']) { mkdirSync(join(dir, d)); cpSync(join(root, d), join(dir, d), { recursive: true, filter: (f) => !/\.(png|webp|jpe?g|mp[34]|glb|bin|woff2?|enc|pdf|wasm)$/.test(f) }); }
+  writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+  const env = { ...process.env, VERCEL: '', GUIDE_OK: '', GITHUB_BASE_REF: '' };
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, env, stdio: 'pipe' });
+  const run = (e = {}) => spawnSync(process.execPath, ['scripts/check-guide.mjs'], { cwd: dir, env: { ...env, ...e }, encoding: 'utf8' });
+  git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'main'); git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  ok(run().status === 0, 'nothing changed: the build goes on');
+  const f = join(dir, 'src/components/Dm.tsx'), src = readFileSync(f, 'utf8');
+  writeFileSync(f, `${src}\nexport const x1 = () => _t("Новая волшебная кнопка");\n`);
+  let r = run();
+  ok(r.status === 1 && r.stderr.includes('+ Новая волшебная кнопка'), 'a new button without a word to them stops the build');
+  ok(run({ VERCEL: '1' }).status === 0, 'on Vercel a release is not stopped');
+  git('commit', '-qam', 'fix\n\nGuide: nothing new'); ok(run().status === 0, '«Guide: nothing new» in the commit lets it through');
+  git('commit', '-q', '--amend', '-m', 'fix'); ok(run().status === 1, 'without the line it stops again');
+  const w = join(dir, 'api/_whatsnew.js'), news = readFileSync(w, 'utf8');
+  const add = (t) => writeFileSync(w, news.replace('export const NEWS = [', `export const NEWS = [\n  { at: '${NEWS[0].at}', t: '${t}' },`));
+  add('In a chat: «Новая волшебная кнопка».'); ok(run().status === 0, 'told to them: the build goes on');
+  add('In a chat: «Кнопка, которой нет».'); r = run();
+  ok(r.status === 1 && r.stderr.includes('«Кнопка, которой нет»'), 'a button that does not exist is caught');
+} finally { rmSync(dir, { recursive: true, force: true }); }
+console.log(`ALL OK, ${n}`);

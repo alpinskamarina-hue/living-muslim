@@ -1,5 +1,6 @@
 import { signupName } from './cloud';
 import { useCallback, useEffect, useState } from 'react';
+import { phMilestones } from './usage';
 import type { Anchor, AppState, Habit, Mark, PrayerMark } from './types';
 import { addDays, dayKey, daysBetween } from './dates';
 import { isTripDay } from './safar';
@@ -45,6 +46,8 @@ export function useAppState() {
     } catch {
       /* ignore */
     }
+    // PostHog funnel: the first habit and the first ticked habit on this device (src/usage.ts).
+    phMilestones(state.habits.length, () => Object.values(state.log || {}).some((d) => Object.values(d || {}).some((m) => isCounted(m as Mark))));
   }, [state]);
   const update = useCallback((fn: (s: AppState) => AppState) => setState((s) => promote(fn(s))), []);
   return [state, update, setState] as const;

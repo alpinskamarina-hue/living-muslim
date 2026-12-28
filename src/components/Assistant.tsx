@@ -1,17 +1,36 @@
 import { planRings, editPlan } from '../plans';
+import { Ic } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
-import { bookGoal, pingWhen, runTool } from '../aiActions';
-import { isBookFile, readBook } from '../bookFile';
-import { limitOf } from '../plan';
+import { type FbOut, bookGoal, pingWhen, runTool } from '../aiActions';
+import { askingOn, errLineDue, fbRead, fbSeen, moodAsk, pulseAsks, pulseDue, pulseShown, secName, sendFeedback, setAsking, shotFrom, type Mood } from '../feedback';
+import { freeNicks, localNick, openNick, takeNick } from '../nickPick';
+import { track } from '../usage';
+import { type Facts, type Step, type Task, mayNudge, newsOn, nextTask, nickNow, ruleStep, saidNo, stepAnswer, stepDay, stepShown, stepState, syncSteps, taskMark, taskSkip } from '../steps';
+import { InstallSheet } from './InstallBanner';
+import { canPrompt, promptInstall } from '../push';
+import { readBook } from '../bookFile';
+import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, peekAskDoc, readAttachment, setAskDoc } from '../aiAttach';
+import { isOwner, limitOf, openPro } from '../plan';
+import { renewDue, renewShown } from '../cryptoPay';
 import type { GoTo } from '../guide';
 import { dayKey } from '../dates';
-import { type AiConfig, type AiMsg, addDuePings, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onMemory, onUnread, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
-import { authMe } from '../auth';
-import { _t, _tj, LANG } from '../i18n';
+import { type AiConfig, type AiMsg, addDuePings, attsOf, aiName, ask, fold, getAiConfig, getMemory, getUnread, loadChat, onChat, onMemory, onUnread, answerTold, saveChat, setAiConfig, setMemory, setUnread } from '../assistant';
+import { authMe, mailMe, mailSet } from '../auth';
+import { mailRemind } from '../mailRemind';
+import { askEmail } from '../emailAsk';
+import { _t, _tj, LANG, LOC } from '../i18n';
 import { hush, listen, speak, sttAvailable, ttsAvailable, type Listening } from '../speech';
+import { meetWho } from '../meet';
+import { EarsSwitch } from './Ears';
 import { useOnb } from './Onboard';
+import { FbReacts } from './FbReacts';
+import { aiTopics, openLabel, splitOffer } from '../aiTopics';
+import { SCREENS } from '../aiActions';
 import { AI_COLORS, AI_FINISHES, AI_PEOPLE, AI_STYLES, Ai3D, AiFace, aiDefaultStyle, badgeUrl, photoToUrl, setAiPhoto, useAiPhoto } from '../aiLook';
+import { useSec } from '../usage';
+import { AiWork, she as fem, toolStep } from './Prog';
+import { type Nudge, adviceFor, adviceGiven, currentSec, firstName as firstNameOf, greeting, onSection, quietToday, sectionLine, sectionShown } from '../aiNudge';
 
 interface Props {
   state: AppState;
@@ -26,6 +45,10 @@ interface Props {
   onGo?: (t: GoTo) => void;
   /** Opened from the umrah section: umrah questions first, the trip in the summary. */
   topic?: 'umrah';
+  /** Starts the live talk by voice over the app (components/LiveTalk.tsx); only where it is open for this person. */
+  onVoice?: () => void;
+  /** The live talk is on: the chat does not begin with advice of its own. */
+  talking?: boolean;
   /** A question to send as soon as the chat opens («Спросить помощника про таваф»). */
   question?: string;
 }
@@ -42,12 +65,16 @@ const ERR: Record<string, () => string> = {
 };
 
 /** Full-screen chat with the assistant. The conversation stays on this device. */
-export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topic, question }: Props) {
+export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topic, question, onVoice, talking = false }: Props) {
+  useSec('assistant');
   const s = state.settings;
-  const name = aiName(s);
+  const name = aiName(s) === _t("Помощник") && meetWho() ? _t("Марьям") : aiName(s);
   const [msgs, setMsgs] = useState<AiMsg[]>(loadChat);
+  const unread0 = useRef(getUnread());
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // what the assistant has really done for this question (shown instead of three dots)
+  const [work, setWork] = useState<{ steps: string[]; now: number }>({ steps: [], now: 0 });
   const [err, setErr] = useState('');
   const [left, setLeft] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -71,6 +98,16 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     const t = setInterval(tick, 20000);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => onChat((m) => setMsgs((h) => [...h, ...m])), []);
+
+  // News from the team about the person's message is read once the chat is open (24.12.2026, «Прочитано» in «Обращения»).
+  const readSent = useRef(new Set<number>());
+  useEffect(() => {
+    const ids = msgs.flatMap((m) => (m.fb && !m.fb.read && !readSent.current.has(m.fb.id) ? [m.fb.id] : []));
+    if (!ids.length || !signed) return;
+    ids.forEach((id) => readSent.current.add(id));
+    fbRead(ids).then(() => setMsgs((h) => h.map((x) => (x.fb && ids.includes(x.fb.id) ? { ...x, fb: { ...x.fb, read: true } } : x)))).catch(() => { /* tried again next time the chat opens */ });
+  }, [msgs, signed]);
 
   const say = (i: number, t: string) => {
     if (saying === i) { hush(); setSaying(null); return; }
@@ -108,11 +145,24 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(window.innerHeight * 0.42))}px`;
   }, [text]);
 
-  const send = async (q = text, voice = false) => {
+  // The section the chat was opened from (its guide goes with every question); advice asked on opening.
+  const secAt = useRef(currentSec());
+  const adviseNext = useRef(false);
+  const send = async (q = text, voice = false, withAtt = false) => {
     const v = q.trim();
-    if (!v || busy) return;
-    let hist: AiMsg[] = [...msgs, { role: 'user', content: v, at: Date.now(), ...(voice ? { voice: true } : {}) }];
+    const advise = adviseNext.current; adviseNext.current = false;
+    const att = withAtt ? pending : [];
+    if ((!v && !att.length) || busy || reading) return;
+    const at = Date.now();
+    const books = att.filter((x) => x.file).map((x) => x.file!);
+    if (books.length) files.current.set(at, books);
+    let hist: AiMsg[] = [...msgs, { role: 'user', content: v, at, ...(voice ? { voice: true } : {}), ...(att.length ? { atts: att.map((x) => x.a) } : {}) }];
     setMsgs(hist); setText(''); setVoiced(false); setErr(''); setBusy(true); setUndo(null);
+    const female = isOwner() || s.me === 'f';
+    const sent = fem(att.length ? (att.some((x) => x.a.kind === 'img') ? _t("Отправил вопрос с фото") : _t("Отправил вопрос с документом")) : _t("Получил вопрос"), female);
+    let wsteps = [sent, _t("Думаю")];
+    setWork({ steps: wsteps, now: 1 });
+    if (att.length) setPending([]);
     let cur = live.current;
     let go: GoTo | undefined;
     // The data summary is built once per question: the tool rounds that follow must see the same system prompt,
@@ -120,7 +170,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     let ctx = '';
     try { ctx = context?.(cur) ?? ''; } catch { /* answer without it */ }
     for (let round = 0; round < 5; round++) {
-      const r = await ask(hist.slice(-40), s, ctx);
+      const r = await ask(hist.slice(-40), s, ctx, secAt.current, advise);
       // After actions the model may have nothing more to say: that is not a refusal.
       if ('error' in r && r.error === 'refused' && round > 0) break;
       if ('error' in r) {
@@ -141,16 +191,33 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
       const acts: string[] = [];
       const drafts: { to: string; text: string }[] = [];
       let planned = false;
-      const results = r.calls.map((c) => {
+      const fbs: { k: number; fb: FbOut }[] = [];
+      const labels: string[] = [];
+      const results = r.calls.map((c, k) => {
         const out = runTool(cur, c, today);
         cur = out.s;
         if (out.go) go = out.go;
         if (out.draft) drafts.push(out.draft);
+        if (out.fb) fbs.push({ k, fb: out.fb });
         if (out.done.ok && (c.name === 'add_plan' || c.name === 'update_plan')) planned = true;
         if (out.done.ok && out.done.line) acts.push(out.done.line);
-        return { type: 'tool_result', tool_use_id: c.id, content: out.done.result, ...(out.done.ok ? {} : { is_error: true }) };
+        if (out.done.ok) labels.push(toolStep(c.name, out.done.line, female));
+        return { type: 'tool_result', tool_use_id: c.id, content: out.done.result, ...(out.done.ok ? {} : { is_error: true }) } as { type: string; tool_use_id: string; content: string; is_error?: boolean };
       });
+      // Messages for the team go out now (with the screenshot from this chat, the device and the last error).
+      for (const { k, fb } of fbs) {
+        const shot = fb.shot ? await shotFrom(hist) : '';
+        const id = await sendFeedback({ kind: fb.kind, sec: fb.sec || secAt.current, title: fb.title, body: fb.body, anon: fb.anon, notify: fb.notify, shot });
+        results[k] = id
+          ? { ...results[k], content: `sent to the team, number ${id}${shot ? ', with the screenshot' : ''}; the phone model and the last error went with it` }
+          : { ...results[k], content: 'error: not sent (no connection or the daily limit); ask them to try again later', is_error: true };
+        if (!id) { const t = fb.kind === 'idea' ? _t("Идея передана команде: «{0}»", fb.title) : _t("Передано команде: «{0}»", fb.title); const j = acts.indexOf(t); if (j >= 0) acts.splice(j, 1); }
+      }
       if (cur !== before) { apply(cur); setUndo({ i: hist.length, prev: before }); }
+      // done actions become ticked steps, then the answer is written
+      const doneNow = labels.filter((x, k, a) => a.indexOf(x) === k && !wsteps.includes(x));
+      wsteps = [...wsteps.slice(0, -1), ...(wsteps.length > 2 ? [] : [fem(_t("Подумал"), female)]), ...doneNow, _t("Пишу ответ")];
+      setWork({ steps: wsteps, now: wsteps.length - 1 });
       hist = [...hist,
         { role: 'assistant', content: r.text, at: Date.now(), raw: r.content, ...(acts.length ? { acts } : {}), ...(drafts.length ? { drafts } : {}), ...(planned ? { plans: true } : {}) },
         { role: 'user', content: '', at: Date.now(), raw: results, hidden: true }];
@@ -170,13 +237,40 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
     setUndo(null);
   };
 
-  // 📎 A book file: it goes straight onto the shelf in Книги on this phone. No AI call, the file is not sent anywhere.
-  const bookIn = useRef<HTMLInputElement>(null);
+  // 📎 A photo (gallery or camera) or a document: it waits above the field and goes with the next question.
+  // A PDF or TXT can also be put on the shelf in Книги from the chat («📚 На полку»); that file stays on this phone.
+  const attIn = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<{ a: AiAttach; file?: File }[]>(() => { const d = peekAskDoc(); return d ? [{ a: d }] : []; });
+  useEffect(() => { if (peekAskDoc()) { setAskDoc(null); setTimeout(() => field.current?.focus(), 300); } }, []);
+  const [reading, setReading] = useState(false);
+  const files = useRef(new Map<number, File[]>());
   const [adding, setAdding] = useState(false);
-  const attach = async (f?: File) => {
-    if (!f || !apply) return;
+  const attach = async (list: File[]) => {
+    if (!list.length) return;
     setErr('');
-    if (!isBookFile(f)) { setErr(_t("Можно прикрепить книгу в PDF или TXT.")); return; }
+    const room = MAX_ATTACH - pending.length;
+    if (room <= 0) { setErr(_t("Можно прикрепить до {0} фото и файлов за раз.", MAX_ATTACH)); return; }
+    setReading(true);
+    const got: { a: AiAttach; file?: File }[] = [];
+    let why = '';
+    for (const f of list.slice(0, room)) {
+      try { got.push({ a: await readAttachment(f), ...(isBookLike(f) ? { file: f } : {}) }); }
+      catch (e) { why ||= (e as Error).message; }
+    }
+    setPending((p) => [...p, ...got].slice(0, MAX_ATTACH));
+    setReading(false);
+    if (list.length > room) why = 'many';
+    if (got.length) field.current?.focus();
+    if (why) {
+      setErr(why === 'many' ? _t("Можно прикрепить до {0} фото и файлов за раз.", MAX_ATTACH)
+        : why === 'type' ? _t("Можно прикрепить фото или документ: PDF, Word (.docx), TXT.")
+        : why === 'empty' ? _t("В этом PDF нет текста (похоже, это скан). Сфотографируй нужную страницу и прикрепи фото.")
+        : why === 'big' ? _t("Файл слишком большой. Попробуй файл поменьше.")
+        : _t("Не получилось открыть файл. Возможно, он защищён паролем или повреждён."));
+    }
+  };
+  const toShelf = async (i: number, f: File) => {
+    if (!apply) return;
     if ((live.current.books ?? []).length >= limitOf('books')) { setErr(_t("Полка в Книгах заполнена. Убери одну книгу или открой Pro.")); return; }
     setAdding(true);
     try {
@@ -184,8 +278,9 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
       const cur = live.current;
       apply({ ...cur, books: [...(cur.books ?? []), b] });
       setUndo(null);
+      const left = (files.current.get(msgs[i]?.at) ?? []).filter((x) => x !== f);
+      if (left.length) files.current.set(msgs[i].at, left); else files.current.delete(msgs[i]?.at);
       setMsgs((m) => [...m,
-        { role: 'user', content: `📎 ${f.name}`, at: Date.now() },
         { role: 'assistant', content: _t("Книга «{0}» на полке в разделе Книги, страниц: {1}. Файл хранится только на этом телефоне.", b.title, b.pages), at: Date.now(), book: b.id }]);
     } catch {
       setErr(_t("Не получилось открыть файл. Возможно, он защищён паролем или повреждён."));
@@ -210,6 +305,16 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   // A question from a rite page goes out at once (only signed in: otherwise the hello asks to sign in).
   const asked = useRef(false);
   useEffect(() => { if (question && signed && !asked.current) { asked.current = true; void send(question); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened in a section for the first time today: advice from the person's own data there, without being asked
+  // (05.12.2026, Nasim: «открываешь помощника, а он уже тебе говорит, что лучше сделать»). Once per section a day, 4 a day.
+  useEffect(() => {
+    // Unread news from her (a reminder, «Спасибо, починили») comes first: no advice on top of it this time.
+    if (talking || question || !signed || asked.current || um || s.aiData === false || unread0.current > 0) return;
+    const a = adviceFor();
+    if (!a) return;
+    asked.current = true; adviceGiven(a.sec); adviseNext.current = true;
+    void send(a.q);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={`sess light-sess ai-sess ai-glow-${s.aiGlow || 'ring'}`}>
@@ -218,21 +323,69 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
         <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}>✕</button>
         <AiFace s={s} size={40} className="ai-head-face" />
         <div className="ai-head"><b>{um ? _tj("{0} · Умра", name) : name}</b><small>{_t("Ответы ИИ, не фетва. Важное уточняй у имама")}</small></div>
+        {signed && onVoice && meetWho() !== '' && <button type="button" className="ai-clear ai-voice" onClick={() => { hush(); setSaying(null); onVoice(); }} aria-label={_t("Разговор голосом")}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg></button>}
         {msgs.length > 0 && <button type="button" className="ai-clear" onClick={clear}>{_t("Очистить")}</button>}
       </div>
 
       <div className="ai-list" aria-live="polite">
-        {msgs.length === 0 && (
+        {msgs.length === 0 && (um ? (
           <div className="ai-hello">
             <p>{_t("Ас-саляму алейкум! Я {0}, помощник Living Muslim. Задай вопрос о намазе, привычках, Коране или о приложении.", name)}</p>
             {signed && <div className="ai-chips">{starters.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}</div>}
           </div>
-        )}
+        ) : (
+          <>
+            <div className="ai-row"><AiFace s={s} size={26} /><div className="ai-msg it">{s.me === 'f'
+              ? _t("Ас-саляму алейкум! Я {0}. Здесь есть всё для жизни мусульманки, а я помогу этим пользоваться. С чего начнём?", name)
+              : _t("Ас-саляму алейкум! Я {0}. Здесь есть всё для жизни мусульманина, а я помогу этим пользоваться. С чего начнём?", name)}</div></div>
+            <div className="ai-topics">
+              {aiTopics(s).map((t) => (
+                <button key={t.title} type="button" disabled={!signed} onClick={() => send(t.ask)}>
+                  <b><Ic e={t.ic} cls="lead" />{t.title}</b>{t.line} <em>«{t.ask}»</em>
+                </button>
+              ))}
+            </div>
+          </>
+        ))}
         {msgs.map((m, i) => m.hidden ? null : m.role === 'user'
-          ? <div key={i} className="ai-msg me">{m.voice && <span className="ai-vo" aria-label={_t("Голосом")}>🎙 </span>}{m.content}</div>
+          ? (() => {
+            const atts = attsOf(m);
+            const imgs = atts.filter((a) => a.kind === 'img' && a.thumb);
+            const shelf = files.current.get(m.at) ?? [];
+            return (
+            <div key={i} className={`ai-msg me${atts.length ? ' ai-has-att' : ''}`}>
+              {imgs.length > 0 && <div className={`ai-att-imgs n${Math.min(imgs.length, 3)}`}>{imgs.map((a, k) => <img key={k} className="ai-att-img" src={a.thumb} alt={_t("Фото")} />)}</div>}
+              {atts.filter((a) => a.kind === 'doc').map((a, k) => <span key={k} className="ai-att-doc">📄 {a.name}{a.pages ? ` · ${_t("{0} стр.", a.pages)}` : ''}</span>)}
+              {m.voice && <span className="ai-vo" aria-label={_t("Голосом")}>🎙 </span>}{m.content}
+              {atts.some((a) => a.cut) && <small className="ai-att-cut">{_t("Документ длинный: помощник прочитал начало, примерно 10 страниц.")}</small>}
+              {apply && !busy && shelf.map((f, k) => (
+                <button key={k} type="button" className="ai-att-shelf" disabled={adding} onClick={() => toShelf(i, f)}>{shelf.length > 1 ? _t("📚 На полку: {0}", f.name) : _t("📚 Положить на полку в Книги")}</button>
+              ))}
+            </div>);
+          })()
           : (!m.content && !m.acts?.length && !m.drafts?.length) ? null
           : <div key={i} className="ai-row"><AiFace s={s} size={26} /><div className={`ai-msg it${m.content ? '' : ' ai-bare'}`}>
-              {rich(m.content)}
+              {rich(splitOffer(m.content).text)}
+              {(() => {
+                // «Кстати, для этого есть …»: the assistant ends the answer with [[open:screen]] → a button, never a jump.
+                const sc = splitOffer(m.content).screen;
+                const g = sc ? SCREENS[sc] : undefined; const lb = sc ? openLabel(sc) : null;
+                if (!g || !lb || m.off || !onGo) return null;
+                const off = () => setMsgs((h) => h.map((x, k) => (k === i ? { ...x, off: true } : x)));
+                return (
+                  <div className="ai-offer">
+                    <button type="button" className="go" onClick={() => { off(); onGo(g); }}>{lb}</button>
+                    <button type="button" onClick={off}>{_t("Не сейчас")}</button>
+                  </div>
+                );
+              })()}
+              {(() => {
+                // [[ask:…|…]] at the end of the last answer: one tap answers it.
+                const asks = splitOffer(m.content).asks;
+                if (!asks || i !== msgs.length - 1 || !signed || busy) return null;
+                return <div className="ai-book-acts ai-asks">{asks.map((a) => <button key={a} type="button" onClick={() => send(a)}>{a}</button>)}</div>;
+              })()}
+              {m.fb && signed && <FbReacts fb={m.fb} onSave={(react, t) => setMsgs((h) => h.map((x, k) => (k === i && x.fb ? { ...x, fb: { ...x.fb, react, text: t || undefined } } : x)))} />}
               {m.ping && i === msgs.length - 1 && signed && !busy && (
                 <div className="ai-book-acts">
                   <button type="button" onClick={() => send(_t("Сделано ✓"))}>{_t("Сделано ✓")}</button>
@@ -263,32 +416,46 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
                 </div>
               ))}
             </div>
-            {ttsAvailable() && m.content && <button type="button" className={`ai-say${saying === i ? ' on' : ''}`} onClick={() => say(i, m.content)} aria-label={saying === i ? _t("Остановить") : _t("Прослушать")}>{saying === i ? '■' : '🔊'}</button>}</div>)}
-        {busy && <div className="ai-row"><AiFace s={s} size={26} /><div className="ai-msg it ai-typing" aria-label={_t("Пишет…")}><i /><i /><i /></div></div>}
+            {ttsAvailable() && m.content && <button type="button" className={`ai-say${saying === i ? ' on' : ''}`} onClick={() => say(i, splitOffer(m.content).text)} aria-label={saying === i ? _t("Остановить") : _t("Прослушать")}>{saying === i ? '■' : '🔊'}</button>}</div>)}
+        {busy && <div className="ai-row"><AiFace s={s} size={26} />{work.steps.length ? <AiWork steps={work.steps} now={work.now} typical={_t("обычно до 20 с")} /> : <div className="ai-msg it ai-typing" aria-label={_t("Пишет…")}><i /><i /><i /></div>}</div>}
         {err && <div className="ai-err">{err}{!signed && <button type="button" className="ghost-btn" onClick={onSignIn}>{_t("Войти по почте")}</button>}</div>}
         <div ref={end} />
       </div>
 
       {signed && um && msgs.length > 0 && !busy && <div className="ai-chips ai-um-chips">{starters.slice(0, 4).map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}</div>}
+      {signed && pending.length > 0 && (
+        <div className="ai-pending">
+          <div className="ai-pend-row">
+            {pending.map((x, k) => (
+              <div key={k} className="ai-pend-it" title={x.a.name}>
+                {x.a.kind === 'img' ? <img src={x.a.thumb} alt="" /> : <span className="ai-pending-doc">📄<small>{x.a.name}</small></span>}
+                <button type="button" onClick={() => setPending((p) => p.filter((_, j) => j !== k))} aria-label={_t("Убрать")}>✕</button>
+              </div>
+            ))}
+            {pending.length < MAX_ATTACH && <button type="button" className="ai-pend-add" disabled={reading} onClick={() => attIn.current?.click()} aria-label={_t("Добавить ещё")}>{reading ? <i className="ai-clip-spin" /> : '＋'}</button>}
+          </div>
+          <small>{pending.length > 1 ? _t("{0} из {1}. Напиши вопрос или просто отправь", pending.length, MAX_ATTACH) : pending[0].a.kind === 'img' ? _t("Напиши вопрос или просто отправь") : pending[0].a.cut ? _t("Длинный: прочитаю начало") : _t("Напиши, что сделать с документом")}</small>
+        </div>
+      )}
       {signed ? (
-        <form className={`ai-input${rec ? ' ai-rec' : ''}`} onSubmit={(e) => { e.preventDefault(); if (rec) stopMic(); else send(text, voiced); }}>
+        <form className={`ai-input${rec ? ' ai-rec' : ''}`} onSubmit={(e) => { e.preventDefault(); if (rec) stopMic(); else send(text, voiced, true); }}>
           {rec && <button type="button" className="ai-mic-x" onClick={cancelMic} aria-label={_t("Отменить запись")}>✕</button>}
-          {!rec && apply && <button type="button" className="ai-clip" disabled={busy || adding} onClick={() => bookIn.current?.click()} aria-label={_t("Прикрепить книгу (PDF или TXT)")} title={_t("Прикрепить книгу (PDF или TXT)")}>
-            {adding ? <i className="ai-clip-spin" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7L10.2 17.7a1.7 1.7 0 0 1-2.4-2.4L15.5 7.6" /></svg>}
+          {!rec && <button type="button" className="ai-clip" disabled={busy || reading} onClick={() => attIn.current?.click()} aria-label={_t("Прикрепить фото или документ")} title={_t("Прикрепить фото или документ")}>
+            {reading ? <i className="ai-clip-spin" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7L10.2 17.7a1.7 1.7 0 0 1-2.4-2.4L15.5 7.6" /></svg>}
           </button>}
-          <input ref={bookIn} type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ''; }} />
+          <input ref={attIn} type="file" accept={ATTACH_ACCEPT} multiple hidden onChange={(e) => { void attach(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
           <textarea ref={field} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} readOnly={rec}
             enterKeyHint={touch ? 'enter' : 'send'}
-            placeholder={rec ? _t("Говори, я слушаю… Нажми ■, когда закончишь") : _t("Напиши или скажи вопрос…")}
+            placeholder={rec ? _t("Говори, я слушаю… Нажми ■, когда закончишь") : pending.length ? (pending.some((x) => x.a.kind === 'img') ? _t("Например: сколько калорий?") : _t("Например: кратко перескажи")) : _t("Напиши или скажи вопрос…")}
             onKeyDown={(e) => {
               // On a phone Enter is a new line (long tasks are written in several lines); ➤ sends. On a computer Enter sends, Shift+Enter is a new line.
-              if (e.key === 'Enter' && !e.shiftKey && !touch && !e.nativeEvent.isComposing) { e.preventDefault(); if (!rec) send(text, voiced); }
+              if (e.key === 'Enter' && !e.shiftKey && !touch && !e.nativeEvent.isComposing) { e.preventDefault(); if (!rec) send(text, voiced, true); }
             }} />
           {rec
             ? <button key="stop" type="submit" className="ai-mic on" aria-label={_t("Остановить запись")}><i /></button>
-            : text.trim()
+            : text.trim() || pending.length
               ? <>
-                  {voiced && <button key="more" type="button" className="ai-mic ai-mic-more" disabled={busy} onClick={startMic} aria-label={_t("Договорить")}>
+                  {voiced && text.trim() && <button key="more" type="button" className="ai-mic ai-mic-more" disabled={busy} onClick={startMic} aria-label={_t("Договорить")}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
                   </button>}
                   <button key="send" type="submit" disabled={busy} aria-label={_t("Отправить")}>➤</button>
@@ -410,6 +577,19 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
 
       <AiMemoryBox on={s.aiMemory !== false} set={(v) => set({ aiMemory: v })} />
 
+      <h4 className="ai-h">{_t("Доступ к данным")}</h4>
+      <label className="ai-switch">
+        <span><b>{_t("Полный доступ к данным")}</b><small>{s.aiData !== false
+          ? _t("Помощник видит всю твою историю во всех разделах за любой период и может ответить, что было месяц или год назад.")
+          : _t("Выключено: помощник видит только короткую сводку за сегодня и последние дни.")}</small></span>
+        <input type="checkbox" checked={s.aiData !== false} onChange={(e) => set({ aiData: e.target.checked })} />
+      </label>
+      {s.aiData !== false && <p className="tiny ai-data-list">{_t("Намазы и сунна · привычки · мухасаба · цели и шаги · планы, идеи, напоминания · здоровье: сон, вода, тренировки, пост, вес · питание · садака · азкары · Коран · курсы, языки, книги, тесты · Корзина · Рамадан · умра · поездки · «Хочу оставить» · семья · «Новый путь» · хутбы · мечеть")}</p>}
+      <p className="tiny">{_t("Данные не копируются на сервер: помощник читает нужный кусок с телефона только когда ты спрашиваешь, и только для этого ответа. Дни без намаза в «Для сестёр» он не видит никогда.")}</p>
+
+      <AskingSwitch />
+      <EarsSwitch />
+
       <h4 className="ai-h">{_t("Кнопка")}</h4>
       <label className="ai-switch">
         <span><b>{_t("Кружок справа внизу")}</b><small>{_t("На всех вкладках, кроме открытого чата круга. В чате группы умры: над полем ввода")}</small></span>
@@ -423,14 +603,227 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
   );
 }
 
-/** The round button at the bottom right, on every tab. First time it greets once. */
-export function AssistantFab({ s, onOpen }: { s: AppState['settings']; onOpen: () => void }) {
+/** The round button at the bottom right, on every tab. It speaks first: a greeting (first time, and on a new person's
+ *  first 3 days once a day) and one line the first time a section is opened (aiNudge.ts). */
+export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { state: AppState; onOpen: (q?: string) => void; newbie?: boolean; facts?: Facts; onGo?: (t: GoTo) => void }) {
+  const s = state.settings;
   const onb = useOnb();
-  const [hint0, setHint] = useState(() => { try { return !localStorage.getItem('lm.ai.hint'); } catch { return false; } });
+  const day = dayKey(new Date());
+  const tipOf = () => { try { const x = JSON.parse(localStorage.getItem('lm.ai.tipd') || '{}'); return { d: String(x.d || ''), n: Number(x.n) || 0 }; } catch { return { d: '', n: 3 }; } };
+  const first0 = (() => { try { return !localStorage.getItem('lm.ai.hint'); } catch { return false; } })();
+  const [greet, setGreet] = useState(() => {
+    if (first0) return true;
+    const t = tipOf(); return newbie && t.n < 3 && t.d !== day;
+  });
   // While the first-day card is on Today, it does the greeting: the bubble would cover it.
-  const hint = hint0 && (onb === 'done' || onb === 'skip');
-  const seen = () => { setHint(false); try { localStorage.setItem('lm.ai.hint', '1'); } catch { /* */ } };
-  useEffect(() => { if (!hint) return; const t = setTimeout(seen, 9000); return () => clearTimeout(t); }, [hint]);
+  const ready = onb === 'done' || onb === 'skip';
+  const [nudge, setNudge] = useState<Nudge | null>(null);
+  const [typing, setTyping] = useState(false);
+  const seenGreet = () => {
+    setGreet(false);
+    try { localStorage.setItem('lm.ai.hint', '1'); const t = tipOf(); if (newbie && t.d !== day) localStorage.setItem('lm.ai.tipd', JSON.stringify({ d: day, n: t.n + 1 })); } catch { /* */ }
+  };
+  const show = (n: Nudge) => { setNudge(n); setTyping(true); };
+  useEffect(() => { if (!typing) return; const t = setTimeout(() => setTyping(false), 1300); return () => clearTimeout(t); }, [typing, nudge]);
+  // A: a moment after the app opens.
+  useEffect(() => {
+    if (!greet || !ready) return;
+    const t = setTimeout(() => { show(greeting(s, newbie, first0)); seenGreet(); }, 2500);
+    return () => clearTimeout(t);
+  }, [greet, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «За 3 дня до конца» (оплата криптой, 06.12.2026): Pro ends within 3 days; once a day; nothing renews by itself.
+  useEffect(() => {
+    if (!ready || s.aiFab === false) return;
+    const t = setTimeout(() => {
+      const r = renewDue();
+      if (!r || nudgeNow.current) return;
+      renewShown();
+      const when = r.until.toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+      show({ key: 'renew', text: _t("Ассаляму алейкум! Твой Pro заканчивается {0}. Ничего само не спишется. Продлить?", when), yes: _t("Продлить"), ask: '', act: openPro });
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // C: the first time a section is opened.
+  const nudgeNow = useRef<Nudge | null>(null);
+  nudgeNow.current = nudge;
+  useEffect(() => onSection((sec) => {
+    if (!ready || s.aiFab === false) return;
+    const n = sectionLine(sec);
+    if (!n) return;
+    // Wait while a phrase or hadith card (Words.tsx) is on the screen, so the two do not cover each other.
+    let tries = 0;
+    const go = () => {
+      if (document.querySelector('.wd') && tries++ < 12) { setTimeout(go, 1000); return; }
+      if (nudgeNow.current && !nudgeNow.current.key.startsWith('sec:')) return;
+      sectionShown(sec); show(n);
+    };
+    setTimeout(go, 1500);
+  }), [ready, s.aiFab]);
+  // «Всё ли получается?» (src/feedback.ts): a moment after the app opens or a section opens, when it is due and
+  // nothing else is in the bubble. Rare: day 3, day 7, the second day in a service, then once a month.
+  const askPulse = (sec: string) => {
+    if (!ready || s.aiFab === false || nudgeNow.current) return;
+    const p = pulseDue(sec, firstNameOf());
+    if (!p) return;
+    pulseShown(p);
+    show({ key: `pulse:${p.key}`, text: p.text, yes: '', ask: '', pulse: { trig: p.trig, sec: p.sec } });
+  };
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => askPulse(currentSec()), 9000);
+    return () => clearTimeout(t);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onSection((sec) => { fbSeen(sec); setTimeout(() => askPulse(sec), 4000); }), [ready, s.aiFab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // When another bubble (the greeting, a section line) has just gone, ask a little later instead.
+  useEffect(() => {
+    if (nudge || !ready) return;
+    const t = setTimeout(() => askPulse(currentSec()), 20000);
+    return () => clearTimeout(t);
+  }, [nudge, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An error on the screen: a quiet «Похоже, что-то пошло не так. Рассказать мне?» (once a day).
+  useEffect(() => {
+    const f = () => {
+      if (!ready || s.aiFab === false || (nudgeNow.current && !nudgeNow.current.key.startsWith('sec:'))) return;
+      const sec = currentSec();
+      if (!errLineDue(sec)) return;
+      const where = sec ? secName(sec) : '';
+      setTimeout(() => show({ key: 'err', text: _t("Похоже, что-то пошло не так. Рассказать мне?"), yes: _t("Да, расскажу"), ask: where ? _t("У меня что-то не сработало в разделе «{0}»", where) : _t("У меня что-то не сработало") }), 1500);
+    };
+    window.addEventListener('lm:err', f);
+    return () => window.removeEventListener('lm:err', f);
+  }, [ready, s.aiFab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Забытые шаги (src/steps.ts, 07.12.2026): an answer from «Обращения» first, then a campaign the owner approved,
+  // then the phone's own rule (account, city, nick, letters, install). One at a time, rarely, never in worship or a chat.
+  const factsNow = useRef(facts);
+  factsNow.current = facts;
+  const [install, setInstall] = useState(false);
+  const stepNudge = (k: Step, taskId: number | null, nick?: string): Nudge | null => {
+    const n = firstNameOf();
+    const she = s.me === 'f';
+    const hi = (x: string) => (n ? `${n}, ${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
+    const base = { key: `step:${k}`, ask: '', step: k, taskId };
+    if (k === 'acct') return { ...base, text: _t("Ты с нами уже несколько дней, МашаАллах 🤍 Сейчас всё лежит только на этом телефоне: если он потеряется, путь пропадёт. Сохрани аккаунт, это 10 секунд и без пароля."), yes: _t("Сохранить аккаунт"), act: () => { void askEmail('profile'); } };
+    if (k === 'city') return { ...base, text: hi(_t("Время намаза у тебя сейчас примерное: я не знаю твой город точно. Выберем город, чтобы время было точным?")), yes: _t("Выбрать город"), act: () => onGo?.({ profile: 'prayer' }) };
+    if (k === 'nick') {
+      const why = she ? _t("Сестра, в Круге сёстры общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.") : s.me === 'm' ? _t("Брат, в Круге братья общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.") : _t("В Круге общаются, ставят общие цели и делают дуа друг за друга. Но без ника тебя там не найти.");
+      return { ...base, nick, text: nick ? `${why} ${she ? _t("Я уже подобрала: @{0}. Берём?", nick) : _t("Я уже подобрал: @{0}. Берём?", nick)}` : `${why} ${_t("Придумаем за минуту?")}`, yes: nick ? _t("Взять @{0}", nick) : _t("Придумать ник"), act: () => openNick('nudge') };
+    }
+    if (k === 'news') return { ...base, text: hi(_t("Хочешь раз в неделю короткое письмо: что нового в приложении и одна полезная мысль? Без спама, отписаться можно в один тап.")), yes: _t("Да, присылай"), act: () => { void mailRemind(true, s, dayKey(new Date()), 'nudge', true).then((ok) => { if (!ok) void mailSet({ news: true, why: 'nudge' }); }); } };
+    if (k === 'install') return { ...base, text: hi(_t("Поставь Living Muslim на телефон как приложение: откроется в одно касание и не потеряется среди вкладок. Показать, как?")), yes: _t("Показать"), act: () => { if (canPrompt()) void promptInstall(); else setInstall(true); } };
+    return null;
+  };
+  const taskNudge = (t: Task): Nudge => {
+    const n = firstNameOf();
+    const she = s.me === 'f';
+    const topic = t.topic.replace(/[?？.!…\s]+$/u, '');
+    const asked = topic ? (she ? _t("помнишь, ты спрашивала: «{0}»?", topic) : _t("помнишь, ты спрашивал: «{0}»?", topic)) : '';
+    const lead = asked ? (n ? `${n}, ${asked}` : asked.charAt(0).toUpperCase() + asked.slice(1)) : (n ? `${n}, ` : '');
+    const learned = she ? _t("Я узнала у команды:") : _t("Я узнал у команды:");
+    const text = `${lead} ${learned} ${t.brief}`.trim();
+    const go = t.go === 'me' ? { profile: 'me' } as GoTo : SCREENS[t.go];
+    return { key: `task:${t.id}`, text, ask: '', task: t, yes: go ? _t("Открыть") : _t("Спасибо"), act: () => { if (go) onGo?.(go); } };
+  };
+  const tryStep = async (sec: string) => {
+    if (!ready || s.aiFab === false || nudgeNow.current) return;
+    const f = factsNow.current;
+    if (!f) return;
+    const news = await newsOn(mailMe);
+    const nick = localNick() || (f.nick !== undefined ? f.nick : await nickNow());
+    const st = stepState({ ...f, nick, news });
+    void syncSteps(st);
+    if (nudgeNow.current) return;
+    const t = await nextTask();
+    if (nudgeNow.current) return;
+    if (t?.src === 'fb') {
+      if (!mayNudge(sec, [], true)) return;
+      // Told once (27.12 bug): the server gives an answer again until it is «done», and a person who read it in the chat
+      // or closed the app without a tap on the bubble got one more copy at every opening.
+      const nd = taskNudge(t);
+      if (answerTold(t.id)) { taskMark(t.id, 'done'); return; }
+      taskMark(t.id, 'shown');
+      // The answer stays in the chat too, as the assistant's own message.
+      saveChat([...loadChat(), { role: 'assistant', content: nd.text, at: Date.now() }]);
+      show(nd); return;
+    }
+    if (!mayNudge(sec, pulseAsks(), false, 1)) return;
+    // A free nick to offer at once; the person may have moved to another screen meanwhile, so the rules are checked again.
+    const showStep = async (k: Step, id: number | null) => {
+      const free = k === 'nick' ? (await freeNicks(state, 1))[0] : undefined;
+      if (nudgeNow.current || !mayNudge(currentSec(), pulseAsks(), false, stepDay(k))) return;
+      const nd = stepNudge(k, id, free);
+      if (!nd) return;
+      if (k === 'nick') track('nick', 'ask_nudge');
+      void stepShown(k, id); show(nd);
+    };
+    if (t?.src === 'camp') {
+      const k = t.step as Step;
+      if (st[k] === true || saidNo(k)) { taskSkip(t.id); }
+      else { await showStep(k, t.id); return; }
+    }
+    const k = ruleStep(st);
+    if (!k) return;
+    await showStep(k, null);
+  };
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => { void tryStep(currentSec()); }, 12000);
+    return () => clearTimeout(t);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onSection((sec) => { setTimeout(() => { void tryStep(sec); }, 6000); }), [ready, s.aiFab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!ready) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void tryStep(currentSec()); }, 11 * 60000);
+    return () => clearInterval(t);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stepAns = (a: 'go' | 'later' | 'no' | 'x') => {
+    const nd = nudge;
+    if (!nd) return;
+    setNudge(null);
+    if (nd.task) { taskMark(nd.task.id, 'done'); if (a === 'go' && nd.act) nd.act(); return; }
+    if (nd.step) { stepAnswer(nd.step, a); if (a === 'go' && nd.act) nd.act(); }
+  };
+  // «Взять @timur» right in the bubble; if it does not work out (just taken, no connection), the sheet opens with the field.
+  const [taking, setTaking] = useState(false);
+  const takeNow = async (nick: string) => {
+    if (taking) return;
+    setTaking(true);
+    const r = await takeNick(nick, state, 'nudge');
+    setTaking(false); setNudge(null);
+    stepAnswer('nick', 'go');
+    openNick('nudge', r === 'ok' ? 'done' : 'ask');
+  };
+  const [thanks, setThanks] = useState(false);
+  const answerPulse = (m: Mood) => {
+    const p = nudge?.pulse;
+    if (!p) return;
+    void sendFeedback({ kind: 'mood', mood: m, trig: p.trig, sec: p.sec });
+    if (m === 'good') { setThanks(true); setTimeout(() => { setThanks(false); setNudge(null); }, 3500); return; }
+    setNudge(null); onOpen(moodAsk(m, p.sec));
+  };
+  // A section line belongs to its screen: it goes when the person moves on.
+  useEffect(() => onSection((sec) => { if (nudgeNow.current?.key.startsWith('sec:') && nudgeNow.current.key !== `sec:${sec}`) setNudge(null); }), []);
+  // The bubble sits just above the round button, wherever the button is on this screen.
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const [bottom, setBottom] = useState(150);
+  useEffect(() => {
+    if (!nudge) return;
+    // Inside a full-screen section the round button is covered: then the bubble sits at the bottom, over the section.
+    // The bubble itself is left out of the check, and once it has moved over the section it stays there: before
+    // (05.12 bug) the bubble over the button counted as «not covered», so it jumped up and down every 0.4 s and
+    // could not be tapped.
+    let over = false;
+    const f = () => {
+      if (over) return;
+      const b = fabRef.current; const r = b?.getBoundingClientRect();
+      if (!b || !r || !r.height) return;
+      const hit = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((e) => !e.closest('.ai-nudge'));
+      const covered = !hit || !(b === hit || b.contains(hit));
+      if (covered) over = true;
+      setBottom(covered ? -1 : Math.round(window.innerHeight - r.top + 10));
+    };
+    f(); const t = setInterval(f, 400);
+    return () => clearInterval(t);
+  }, [nudge]);
   // Hide while scrolling down (reading), come back on the first scroll up or at the top.
   const [away, setAway] = useState(false);
   useEffect(() => {
@@ -453,17 +846,59 @@ export function AssistantFab({ s, onOpen }: { s: AppState['settings']; onOpen: (
   }, []);
   if (s.aiFab === false) return null;
   const name = aiName(s);
+  const close = (quiet: boolean) => { if (nudge?.step || nudge?.task) { stepAns('x'); return; } setNudge(null); if (quiet) quietToday(); };
   return (
     <>
-      {hint && (
-        <button type="button" className="ai-tip" onClick={() => { seen(); onOpen(); }}>
-          <b>{name}</b>{_t("Ас-саляму алейкум! Спроси меня о чём угодно.")}
-        </button>
+      {nudge && (
+        <div className={`ai-nudge${bottom < 0 ? ' over' : ''}`} role="dialog" aria-label={name} style={bottom < 0 ? undefined : { bottom }}>
+          <div className="ai-nudge-who"><AiFace s={s} size={28} /><b>{name}</b><small>{_t("сейчас")}</small></div>
+          <button type="button" className="ai-nudge-x" onClick={() => close(true)} aria-label={_t("Закрыть")}>✕</button>
+          {typing ? <span className="ai-typing"><i /><i /><i /></span> : nudge.pulse ? (thanks ? <p>{s.me === 'f' ? _t("Альхамдулиллях, очень рада! Если что-то появится, просто напиши мне.") : _t("Альхамдулиллях, очень рад! Если что-то появится, просто напиши мне.")}</p> : <>
+            <p>{nudge.text}</p>
+            <div className="ai-pulse">
+              <button type="button" onClick={() => answerPulse('good')}>😊 {_t("Всё нравится")}</button>
+              <button type="button" onClick={() => answerPulse('small')}>🙂 {_t("Есть мелочи")}</button>
+              <button type="button" onClick={() => answerPulse('bug')}>😕 {_t("Что-то не работает")}</button>
+              <button type="button" onClick={() => answerPulse('idea')}>💡 {_t("Есть идея")}</button>
+            </div>
+            <button type="button" className="ai-pulse-never" onClick={() => { setAsking(false); setNudge(null); }}>{_t("Не спрашивай меня больше")}</button>
+          </>) : nudge.step || nudge.task ? <>
+            <p>{nudge.text}</p>
+            <div className={`ai-nudge-bt${nudge.nick ? ' three' : ''}`}>
+              {nudge.nick
+                ? <><button type="button" disabled={taking} onClick={() => void takeNow(nudge.nick!)}>{taking ? _t("Сохраняю…") : nudge.yes}</button><button type="button" onClick={() => stepAns('go')}>{_t("Придумать свой")}</button></>
+                : <button type="button" onClick={() => stepAns('go')}>{nudge.yes}</button>}
+              {nudge.step && <button type="button" onClick={() => stepAns('later')}>{_t("Не сейчас")}</button>}
+            </div>
+            {nudge.step && <button type="button" className="ai-pulse-never" onClick={() => stepAns('no')}>{_t("Мне это не нужно")}</button>}
+          </> : <>
+            <p>{nudge.text}</p>
+            <div className="ai-nudge-bt">
+              <button type="button" onClick={() => { setNudge(null); if (nudge.act) nudge.act(); else onOpen(nudge.ask || undefined); }}>{nudge.yes}</button>
+              <button type="button" onClick={() => close(false)}>{nudge.key.startsWith('sec:') ? _t("Не сейчас") : _t("Позже")}</button>
+            </div>
+          </>}
+        </div>
       )}
-      <button type="button" className={`ai-fab${away && !hint && !unread ? ' away' : ''}`} onClick={() => { seen(); onOpen(); }} aria-label={_t("Открыть помощника: {0}", name)}>
+      {install && <InstallSheet onClose={() => setInstall(false)} />}
+      <button ref={fabRef} type="button" className={`ai-fab${away && !nudge && !unread ? ' away' : ''}`} onClick={() => { setNudge(null); if (greet) seenGreet(); onOpen(); }} aria-label={_t("Открыть помощника: {0}", name)}>
         <AiFace s={s} size={50} live />
-        {unread > 0 ? <i className="ai-unread">{unread > 9 ? '9+' : unread}</i> : hint && <i className="ai-dot" />}
+        {unread > 0 ? <i className="ai-unread">{unread > 9 ? '9+' : unread}</i> : nudge && <i className="ai-unread">1</i>}
       </button>
+    </>
+  );
+}
+
+/** Профиль → Помощник: «Иногда спрашивать, всё ли получается» (src/feedback.ts). */
+function AskingSwitch() {
+  const [on, setOn] = useState(askingOn);
+  return (
+    <>
+      <h4 className="ai-h">{_t("Обратная связь")}</h4>
+      <label className="ai-switch">
+        <span><b>{_t("Иногда спрашивать, всё ли получается")}</b><small>{_t("Редко: на 3-й и 7-й день, когда осваиваешь новый сервис, потом раз в месяц. Не во время намаза, умры и чтения. Если что-то не работает или есть идея, просто напиши помощнику: он передаст команде.")}</small></span>
+        <input type="checkbox" checked={on} onChange={(e) => { setAsking(e.target.checked); setOn(e.target.checked); }} />
+      </label>
     </>
   );
 }
@@ -517,6 +952,7 @@ export function PingsPage({ state, update, onAsk, onRemind }: { state: AppState;
   const all = [...soon.map((p) => ({ ...p, plan: '' })), ...rings].sort((a, b) => a.at - b.at);
   return (
     <>
+      <button type="button" className="rmd-to" onClick={onRemind}><span><b>{_t("Куда и как часто напоминать")}</b><small>{_t("намаз, привычки, польза в пятницу, выбор частоты")}</small></span><em aria-hidden="true">›</em></button>
       {all.length === 0 ? <p className="tiny">{_t("Скажи помощнику «напомни…», например «напомни в пятницу после Джумы позвонить брату».")}</p> : (
         <div className="ai-ideas">
           {all.map((p) => (
@@ -542,7 +978,6 @@ export function PingsPage({ state, update, onAsk, onRemind }: { state: AppState;
       )}
       <div className="ai-photo-acts">
         <button type="button" className="ghost-btn" onClick={onAsk}>{_t("Сказать помощнику")}</button>
-        {!state.settings.reminders?.on && <button type="button" className="link-btn" onClick={onRemind}>{_t("Включить уведомления")}</button>}
       </div>
     </>
   );

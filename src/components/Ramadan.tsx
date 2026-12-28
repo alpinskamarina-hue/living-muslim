@@ -1,6 +1,9 @@
+import { TgStart } from './Together';
 import { useEffect, useState } from 'react';
+import { Ic } from './LIcon';
 import { ayahIndex } from '../goals';
 import type { AppState, FastMark, RamadanPush, RDua, ReminderPrefs } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey, hhmm } from '../dates';
 import { type DayTimes, prayerTimes } from '../prayer';
 import { here } from '../safar';
@@ -17,6 +20,7 @@ import { type Lang, durL, langOf, nw, tr, _t } from '../i18n';
 import { loadQuran } from './Quran';
 import { rpushOf } from '../push';
 import { isCloud } from '../cloud';
+import { useSec } from '../usage';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 type Tab = 'prep' | 'day' | 'fast' | 'quran' | 'nights' | 'eid';
@@ -82,7 +86,7 @@ export function RamadanToday({ state, update, today, now, times, onOpen }: { sta
     const pr = prepDone(state, mon.year).length;
     return (
       <button type="button" className="rm-card soft rm-btn" onClick={() => onOpen('prep')}>
-        <div className="meal-h"><b>🌙 {t(`До Рамадана ${mon.daysTo} дн.`, `${nw(l, mon.daysTo, ['', '', ''], ['day', 'days'])} to Ramadan`)}</b><small>{t(`подготовка ${pr} из ${PREP.length} ›`, `ready ${pr} of ${PREP.length} ›`)}</small></div>
+        <div className="meal-h"><b><Ic e="🌙" cls="lead" />{t(`До Рамадана ${mon.daysTo} дн.`, `${nw(l, mon.daysTo, ['', '', ''], ['day', 'days'])} to Ramadan`)}</b><small>{t(`подготовка ${pr} из ${PREP.length} ›`, `ready ${pr} of ${PREP.length} ›`)}</small></div>
         <small>{t('Шаабан: время возместить долги постов, разогнать Коран и решить, какие привычки взять в Рамадан.', 'Sha‘ban: time to make up missed fasts, build up your Quran reading and decide which habits to take into Ramadan.')}</small>
       </button>
     );
@@ -129,11 +133,11 @@ export function RamadanToday({ state, update, today, now, times, onOpen }: { sta
       </div>
       {day && mark && mark !== 'fast' && <small>{t(`Сегодня без поста: ${missL(l, mark).toLowerCase()}. Это видишь только ты.`, `Not fasting today: ${missL(l, mark).toLowerCase()}. Only you can see this.`)}</small>}
       {day && afterMaghrib && (() => { const w = health(state).water[today] ?? 0; const g = health(state).waterGoal; return (
-        <div className="rm-water"><small>💧 {t(`Вода до сухура: ${w} из ${g}`, `Water before suhoor: ${w} of ${g}`)}</small><button type="button" className="rm-chip" onClick={() => update((s) => patchHealth(s, (x) => ({ water: { ...x.water, [today]: (x.water[today] ?? 0) + 1 } })))}>{t('+ стакан', '+ glass')}</button></div>
+        <div className="rm-water"><small><Ic e="💧" cls="lead" />{t(`Вода до сухура: ${w} из ${g}`, `Water before suhoor: ${w} of ${g}`)}</small><button type="button" className="rm-chip" onClick={() => update((s) => patchHealth(s, (x) => ({ water: { ...x.water, [today]: (x.water[today] ?? 0) + 1 } })))}>{t('+ стакан', '+ glass')}</button></div>
       ); })()}
       {pd && (
         <div className="rm-deed">
-          <button type="button" className="rm-link" onClick={() => onOpen('day')}>✨ {t('Дело дня', 'Deed of the day')}: {pd.deed[l === 'en' ? 1 : 0]}</button>
+          <button type="button" className="rm-link" onClick={() => onOpen('day')}><Ic e="✨" cls="lead" />{t('Дело дня', 'Deed of the day')}: {pd.deed[l === 'en' ? 1 : 0]}</button>
           <button type="button" className={`rm-chip${deedDone ? ' on' : ''}`} onClick={() => update(toggleDeed(mon.year, day!))}>{deedDone ? t('Сделал ✓', 'Done ✓') : t('Сделал', 'Done')}</button>
         </div>
       )}
@@ -161,23 +165,25 @@ function FastLine({ l, now, times }: { l: Lang; now: Date; times: DayTimes }) {
   );
 }
 
-export function Ramadan({ state, update, today, onClose, start }: { state: AppState; update: Update; today: string; onClose: () => void; start?: Tab }) {
+/** `page`: on its own address (/ramadan) the page has its own header and language, so no ✕ and no RU/EN here. */
+export function Ramadan({ state, update, today, onClose, start, page }: { state: AppState; update: Update; today: string; onClose: () => void; start?: Tab; page?: boolean }) {
+  useSec('ramadan');
   const l = langOf(state);
   const t = tr(l);
   const mon = ramadanMonth(today);
   const h = hOf(today);
-  const [tab, setTab] = useState<Tab>(start ?? (h?.month === 10 ? 'eid' : mon.state === 'next' ? 'prep' : mon.state === 'now' ? 'day' : 'fast'));
+  const [tab, setTab] = useState<Tab>(() => start ?? askedTab<Tab>('ramadan') ?? (h?.month === 10 ? 'eid' : mon.state === 'next' ? 'prep' : mon.state === 'now' ? 'day' : 'fast'));
   const sub = mon.state === 'now' ? t(`День ${ramadanDay(today)} из ${mon.days.length}`, `Day ${ramadanDay(today)} of ${mon.days.length}`) : mon.state === 'past' ? t(`Рамадан ${mon.year} прошёл`, `Ramadan ${mon.year} has ended`) : t(`До Рамадана ${mon.daysTo} дн.`, `${nw(l, mon.daysTo, ['', '', ''], ['day', 'days'])} to Ramadan`);
   const setLang = (x: Lang) => { if (x === l) return; update((s) => ({ ...s, settings: { ...s.settings, lang: x } })); setTimeout(() => location.reload(), 200); };
   const tabs: [Tab, string][] = [['prep', t('Старт', 'Prep')], ['day', t('День', 'Today')], ['fast', t('Пост', 'Fast')], ['quran', t('Коран', 'Quran')], ['nights', t('Ночи', 'Nights')], ['eid', t('Ид', 'Eid')]];
   return (
     <div className="sess light-sess">
       <div className="sess-top">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Закрыть', 'Close')}>✕</button>
+        {!page && <button type="button" className="icon-btn" onClick={onClose} aria-label={t('Закрыть', 'Close')}><Ic e="✕" /></button>}
         <div><b>{t('Рамадан', 'Ramadan')}</b><small>{sub}</small></div>
-        <div className="rm-lang" role="group" aria-label={t('Язык', 'Language')}>
+        {!page && <div className="rm-lang" role="group" aria-label={t('Язык', 'Language')}>
           {(['ru', 'en'] as const).map((x) => <button key={x} type="button" aria-pressed={l === x} onClick={() => setLang(x)}>{x.toUpperCase()}</button>)}
-        </div>
+        </div>}
       </div>
       <div className="seg six">
         {tabs.map(([k, lb]) => (
@@ -188,6 +194,7 @@ export function Ramadan({ state, update, today, onClose, start }: { state: AppSt
         {tab === 'prep' && <Prep state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'day' && <DayTab state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'fast' && <Fasts state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
+        {tab === 'fast' && !page && isCloud && <TgStart k="fast" state={state} today={today} />}
         {tab === 'quran' && <Khatm state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'nights' && <Nights state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'eid' && <Eid state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
@@ -243,7 +250,7 @@ function DayTab({ state, update, today, mon, l, go }: P) {
       </div>
       {night && night >= 21 && night <= 30 && n === cur && (
         <button type="button" className="h-card rm-tonight" onClick={() => go('nights')}>
-          <b>🌙 {night % 2 ? t(`Сегодня ${night}-я ночь, нечётная`, `Tonight is night ${night}, an odd night`) : t(`Сегодня ${night}-я ночь`, `Tonight is night ${night}`)}</b>
+          <b><Ic e="🌙" cls="lead" />{night % 2 ? t(`Сегодня ${night}-я ночь, нечётная`, `Tonight is night ${night}, an odd night`) : t(`Сегодня ${night}-я ночь`, `Tonight is night ${night}`)}</b>
           <small>{t('План ночи и твой список дуа ›', 'Night plan and your du‘a list ›')}</small>
         </button>
       )}
@@ -490,7 +497,7 @@ function DuaList({ state, update, l, today }: { state: AppState; update: Update;
         <div key={d.id} className="rm-dua-row">
           <span>{d.t}</span>
           <button type="button" className="link-btn" onClick={() => set(d.id, (x) => ({ ...x, ok: today }))}>{t('Принято ✓', 'Answered ✓')}</button>
-          <button type="button" className="link-btn" aria-label={t('Удалить', 'Delete')} onClick={() => set(d.id, () => null)}>✕</button>
+          <button type="button" className="link-btn" aria-label={t('Удалить', 'Delete')} onClick={() => set(d.id, () => null)}><Ic e="✕" /></button>
         </div>
       ))}
       <div className="rm-dua-add">
@@ -567,7 +574,7 @@ function Nights({ state, update, today, mon, l }: P) {
           </div>
         );
       })}
-      {!plan.length && <p className="q-msg left tiny-note">{t('План садаки на эти ночи можно задать в Практике → Садака → Рамадан.', 'You can set a sadaqah plan for these nights in Practice → Sadaqah → Ramadan.')}</p>}
+      {!plan.length && <p className="q-msg left tiny-note">{t('План садаки на эти ночи можно задать в Сервисах → Садака → Рамадан.', 'You can set a sadaqah plan for these nights in Practice → Sadaqah → Ramadan.')}</p>}
     </>
   );
 }
@@ -637,7 +644,7 @@ function ZakatCard({ state, update, l }: { state: AppState; update: Update; l: L
     <>
       <button type="button" className="h-card rm-zk" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="meal-h"><b>{t('Закят аль-маль', 'Zakat al-mal')}</b><small>{open ? t('свернуть', 'close') : t('посчитать ›', 'calculate ›')}</small></span>
-        <small>{t('Закят с имущества. Многие отдают его в Рамадан. Тот же калькулятор есть в Практике → Садака → Закят.', 'Zakat on wealth. Many give it in Ramadan. The same calculator is in Practice → Sadaqah → Zakat.')}</small>
+        <small>{t('Закят с имущества. Многие отдают его в Рамадан. Тот же калькулятор есть в Сервисах → Садака → Закят.', 'Zakat on wealth. Many give it in Ramadan. The same calculator is in Practice → Sadaqah → Zakat.')}</small>
       </button>
       {open && <Zakat state={state} update={update} l={l} />}
     </>
@@ -652,7 +659,7 @@ export const PREP: { id: string; t: [string, string]; why?: [string, string] }[]
   { id: 'sleep', t: [_t("Сдвигать сон: раньше ложиться, раз в неделю вставать на тахаджуд"), 'Shift your sleep: go to bed earlier and wake for tahajjud once a week'] },
   { id: 'coffee', t: [_t("Постепенно меньше кофе и сладкого, чтобы первые дни поста дались легче"), 'Gradually cut down on coffee and sweets so the first fasts are easier'] },
   { id: 'habits', t: [_t("Решить, какие привычки на минимум, а какие взять на 30 дней"), 'Decide which habits go to minimum and which to take on for 30 days'], why: [_t("Ниже на этом экране"), 'Below on this screen'] },
-  { id: 'sadaqa', t: [_t("Составить план садаки на последние 10 ночей"), 'Plan your sadaqah for the last ten nights'], why: [_t("Практика → Садака → Рамадан"), 'Practice → Sadaqah → Ramadan'] },
+  { id: 'sadaqa', t: [_t("Составить план садаки на последние 10 ночей"), 'Plan your sadaqah for the last ten nights'], why: [_t("Сервисы → Садака → Рамадан"), 'Practice → Sadaqah → Ramadan'] },
   { id: 'duas', t: [_t("Записать свой список дуа на Рамадан"), 'Write your du‘a list for Ramadan'], why: [_t("Вкладка «Ночи». Отметка ставится сама, когда в списке три дуа"), 'Nights tab. Ticks itself once the list has three du‘as'] },
   { id: 'iftar', t: [_t("Договориться об ифтаре с братьями или сёстрами"), 'Arrange an iftar with brothers or sisters'], why: [_t("Вкладка «Круг»"), 'Circle tab'] },
 ];

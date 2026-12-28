@@ -3,6 +3,7 @@ import type { AppState } from '../types';
 import { cardOfDay, g, pick, type Card, type Mode, type SayDetail, type Sex, type Trigger } from '../words';
 import { shareCard, SITE } from '../share';
 import { _t } from '../i18n';
+import { Ic } from './LIcon';
 
 export const modeOf = (s: AppState): Mode => s.settings.words ?? 'calm';
 export const sexOf = (s: AppState): Sex => s.settings.me ?? '';
@@ -68,7 +69,7 @@ export function WordCard({ t, state, today, className }: { t: Trigger; state: Ap
   const hide = () => { setHidden(true); try { localStorage.setItem(key, '1'); } catch { /* */ } };
   return (
     <div className={`wc ${className ?? ''}`}>
-      <div className="wc-top"><em>{KIND[c.kind] || _t("Напоминание")}</em><span><button type="button" className="wc-share" onClick={() => shareWord(c, sex)} aria-label={_t("Поделиться картинкой")}>↗</button><button type="button" onClick={hide} aria-label={_t("Скрыть на сегодня")}>×</button></span></div>
+      <div className="wc-top"><em>{KIND[c.kind] || _t("Напоминание")}</em><span><button type="button" className="wc-share" onClick={() => shareWord(c, sex)} aria-label={_t("Поделиться картинкой")}><Ic e="share" /></button><button type="button" onClick={hide} aria-label={_t("Скрыть на сегодня")}>×</button></span></div>
       {c.head && c.kind !== 'phrase' && <b>{g(c.head, sex)}</b>}
       {c.ar && <span className="wd-ar" lang="ar">{c.ar}</span>}
       <p>{c.kind === 'phrase' ? `${g(c.head ?? '', sex)}. ` : ''}{g(c.ru, sex)}</p>

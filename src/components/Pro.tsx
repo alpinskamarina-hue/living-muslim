@@ -1,7 +1,11 @@
 import { useState } from 'react';
+import { IcT } from './LIcon';
 import { plural } from '../dates';
 import { FREE, PRO as PRO_LIM, PRICES, type PlanId, usePlan, joinEarly, earlyPlan, leftLabel, inviteFriend } from '../plan';
 import { _t, _tj, LOC } from '../i18n';
+import { CryptoPay } from './CryptoPay';
+import { CryptoSubs } from './CryptoSubs';
+import { cachedFounder } from '../founders';
 
 // Pricing screen. 7 days of Pro open from the first day, then Free «по 3». No payments yet:
 // «Оформить» puts the person on the list of first buyers and keeps Pro open until payment starts.
@@ -27,15 +31,16 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
   const [note, setNote] = useState('');
   const mine = earlyPlan();
 
-  const buy = () => {
-    joinEarly(plan);
-    setNote(_t("Ты в списке первых. Оплату ещё не подключили, поэтому Pro остаётся открытым, пока она не появится. Тогда приложение спросит тебя, само ничего не спишется."));
-  };
+  // 06.12.2026: оплата криптой через NOWPayments (CryptoPay.tsx). Nothing renews by itself.
+  const [paying, setPaying] = useState(false);
+  const [bump, setBump] = useState(0);
+  const buy = () => setPaying(true);
+  const paid = p.founder && !cachedFounder()?.tier; // Pro I paid for (crypto) or got as a gift, not a founder level
   const soon = (what: string) => setNote(_t("{0} появится, когда подключим оплату.", what));
 
   return (
     <div className="page pro">
-      <button type="button" className="link-btn pro-back" onClick={onBack}>{_t("← Профиль")}</button>
+      <button type="button" className="link-btn pro-back" onClick={onBack}><IcT t={_t("← Профиль")} /></button>
       <div className="pro-hero">
         <span className="pro-badge">PRO</span>
         <h1>Living Muslim Pro</h1>
@@ -43,11 +48,15 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       </div>
 
       {p.owner ? (
-        <div className="pro-on">{_t("✓ Ты владелец приложения: всё открыто, тарифов для тебя нет")}</div>
+        <div className="pro-on"><IcT t={_t("✓ Ты владелец приложения: всё открыто, тарифов для тебя нет")} /></div>
+      ) : paid ? (
+        <div className="pro-on">{p.founderUntil ? _tj("✓ Pro до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ Pro навсегда")}<small>{_t("Ничего не продлится само. Продлить можно здесь в любой момент")}</small></div>
+      ) : p.founder ? (
+        <div className="pro-on"><IcT t={p.founderUntil ? _tj("✓ «Всё включено» от Круга основателей, до {0}", p.founderUntil.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })) : _t("✓ «Всё включено» навсегда: вы в Круге основателей")} /><small>{_t("ДжазакаЛлаху хайран за вклад в приложение")}</small></div>
       ) : p.gift && p.giftEnds ? (
-        <div className="pro-on">{_tj("✓ Pro в подарок на первый год, до {0}", p.giftEnds.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }))}<small>{_t("Для тех, кто недавно принял ислам. Платить ничего не нужно")}</small></div>
+        <div className="pro-on"><IcT t={_tj("✓ Pro в подарок на первый год, до {0}", p.giftEnds.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }))} /><small>{_t("Для тех, кто недавно принял ислам. Платить ничего не нужно")}</small></div>
       ) : p.early ? (
-        <div className="pro-on">{_tj("✓ Ты в списке первых ({0}). Pro открыт, пока не подключим оплату", NAME[mine ?? 'year'])}</div>
+        <div className="pro-on"><IcT t={_tj("✓ Ты в списке первых ({0}). Pro открыт, пока не подключим оплату", NAME[mine ?? 'year'])} /></div>
       ) : p.trial ? (
         <div className="pro-on">{_tj("Pro открыт ещё {0}  {1} · {2}", p.daysLeft, plural(p.daysLeft, _t("день"), _t("дня"), _t("дней")), leftLabel(p.msLeft))}<small>{_tj("Потом тариф Free: по {0}", FREE.habits)}</small></div>
       ) : (
@@ -69,7 +78,11 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
         <small>{PRICES[plan].note}</small>
       </div>
 
-      {!p.early && !p.owner && !p.gift && <button type="button" className="pri-btn big-btn" onClick={buy}>{_tj("{0} за {1}", p.trial ? _t("Оставить Pro") : _t("Вернуть Pro"), PRICES[plan].price)}</button>}
+      {!p.owner && !p.gift && (!p.founder || paid) && <button type="button" className="pri-btn big-btn" onClick={buy}>{_tj("{0} за {1}", paid ? _t("Продлить") : p.trial ? _t("Оставить Pro") : _t("Оформить Pro"), PRICES[plan].price)}</button>}
+      {p.owner && <button type="button" className="ghost-btn big-btn" onClick={buy}>{_tj("Проверить оплату криптой за {0} (видишь только ты)", PRICES[plan].price)}</button>}
+      {paying && <CryptoPay order={{ kind: 'pro', plan, monthly: plan === 'month' }} onClose={() => { setPaying(false); setBump((x) => x + 1); }} />}
+      {plan === 'month' && <p className="tiny pro-month-note">{_t("Месяц криптой: раз в месяц пришлём письмо и уведомление со ссылкой на оплату. Ничего не спишется само, остановить можно в один тап.")}</p>}
+      <CryptoSubs only="pro" bump={bump} />
       {note && <p className="pro-note">{note}</p>}
 
       <div className="pro-cols">
@@ -86,7 +99,7 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       <div className="pro-card pro-ultra">
         <b>Ultra <small>{_t("€19.99 в месяц или €149 в год")}</small></b>
         <ul>
-          <li><b>{_t("🕋 1 Умра в год включена: Umrah Pass на твою поездку")}</b></li>
+          <li><b><IcT t={_t("🕋 1 Умра в год включена: Umrah Pass на твою поездку")} /></b></li>
           <li>{_t("Помощник без ограничений, помнит тебя и твои цели")}</li>
           <li>{_t("Наставник: Коран, арабский, английский")}</li>
         </ul>
@@ -94,13 +107,13 @@ export function ProPlans({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="pro-card">
-        <b>{_t("🤝 Позови друга")}</b>
+        <b><IcT t={_t("🤝 Позови друга")} /></b>
         <p>{_t("Без бонусов и баллов: просто хорошее дело. Друг получит те же 7 дней Pro с первого дня.")}</p>
         <button type="button" className="ghost-btn" onClick={async () => { const r = await inviteFriend(); if (r === 'copied') setNote(_t("Ссылка скопирована. Отправь её другу.")); }}>{_t("Отправить ссылку")}</button>
       </div>
 
       <div className="pro-card">
-        <b>{_t("🎁 Подари Pro")}</b>
+        <b><IcT t={_t("🎁 Подари Pro")} /></b>
         <p>{_t("Год Pro брату или сестре как садака. Человек получит ссылку и откроет Pro без оплаты.")}</p>
         <button type="button" className="ghost-btn" onClick={() => soon(_t("Подарок Pro"))}>{_tj("Подарить год за {0}", PRICES.year.price)}</button>
       </div>

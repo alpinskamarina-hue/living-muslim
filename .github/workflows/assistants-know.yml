@@ -1,0 +1,21 @@
+# Марьям and Юсуф must know every new thing (27.12.2026): a pull request that changes the words people see also changes
+# what they know. The rule and the way out («Guide: nothing new») are in CLAUDE.md, the check in scripts/check-guide.mjs.
+name: assistants-know
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-guide.mjs

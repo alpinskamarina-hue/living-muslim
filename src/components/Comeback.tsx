@@ -7,8 +7,8 @@ import { FORGIVE_DAYS, carryOn, laterBack, restoreHabit, startWithOne, steadiest
 
 type Update = (fn: (s: AppState) => AppState) => void;
 
-const WHY: [BackWhy, string][] = [
-  ['sick', _t("Болел")], ['road', _t("Дорога")], ['work', _t("Много работы")], ['slip', _t("Просто выпал")], ['none', _t("Не хочу говорить")],
+const whys = (she: boolean): [BackWhy, string][] => [
+  ['sick', she ? _t("Болела") : _t("Болел")], ['road', _t("Дорога")], ['work', _t("Много работы")], ['slip', she ? _t("Просто выпала") : _t("Просто выпал")], ['none', _t("Не хочу говорить")],
 ];
 
 /** «Рады тебе снова»: once, after 3+ missed days. Not a card on «Сегодня». */
@@ -43,7 +43,7 @@ export function ComebackSheet({ state, update, today, info, onClose }: { state: 
         )}
         <p className="cb-ask"><b>{_t("Что помешало?")}</b> <small>{_t("видно только тебе")}</small></p>
         <div className="cb-chips" role="radiogroup" aria-label={_t("Что помешало?")}>
-          {WHY.map(([k, t]) => (
+          {whys(state.settings.me === 'f').map(([k, t]) => (
             <button key={k} type="button" role="radio" aria-checked={why === k} className={why === k ? 'on' : ''} onClick={() => setWhy(why === k ? undefined : k)}>{t}</button>
           ))}
         </div>

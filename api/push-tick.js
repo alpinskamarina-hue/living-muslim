@@ -3,6 +3,36 @@
 import webpush from 'web-push';
 import adhan from 'adhan';
 import { BUILTIN_COURSES } from './_builtin-courses.js';
+import { gaCron, gaRefresh } from './_ga.js';
+import { aiClient } from './_aicost.js';
+import { setOidc } from './_models.js';
+import { callApi, callSweep } from './_call.js';
+import { dropSub, hakimCron, hakimOwner } from './_hakim.js';
+import { katibaCron } from './_katiba.js';
+import { aminCallback, aminCron } from './_amin.js';
+import { blogCron } from './_blog.js';
+import { khazinCron } from './_khazin.js';
+import { khabarCron } from './_khabar.js';
+import { bashirCron } from './_bashir.js';
+import { safirCron, safirCallback } from './_safir.js';
+import { cmHook } from './_safir_comments.js';
+import { HOOK as TG_HOOK, hookSecret, kutubiCron, kutubiHook } from './_kutubi.js';
+import { epHash, hookAlive, isAssist, remindHook, remindStranger, remindTg, tgList } from './_remind_tg.js';
+import { lettersCron, lettersTest, mailPage } from './_letters.js';
+import { nkGrowCron } from './_nkgrow.js';
+import { muallimTick } from './_muallim.js';
+import { rashidCron } from './_rashid.js';
+import { muhtasibCron, nkWatch } from './_muhtasib.js';
+import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
+import { khadijaCron } from './_khadija.js';
+import { ideasCron } from './_desk.js';
+import { pauseCron, pausedNow, pauseText } from './_pause.js';
+import { linksCron } from './_links.js';
+import { taskPrCron } from './_task_pr.js';
+import { fbLiveCron } from './_fb_live.js';
+import { shipCron } from './_ship.js';
+import { runsSave } from './_runs.js';
+import { daysText, freqOf, quietDays, tipOf } from './_tips.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -10,6 +40,8 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const WINDOW_MS = 15 * 60 * 1000;
 const NAMES = { fajr: 'Фаджр', dhuhr: 'Зухр', asr: 'Аср', maghrib: 'Магриб', isha: 'Иша' };
 const AFTER = { fajr: 'Фаджра', dhuhr: 'Зухра', asr: 'Асра', maghrib: 'Магриба', isha: 'Иши' };
+
+const rpcTargets = (secret) => rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -93,55 +125,22 @@ const ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const NUDGE_AFTER_MS = 25 * 60 * 1000;
 const ruDeeds = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'дело' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'дела' : 'дел');
 
-const BACK_FROM = 3;
-const BACK_UNTIL = 56;
 /**
- * «С возвращением» (23.11): someone who has not opened the app for a while gets a gentle ladder instead of silence.
- * Day 3 and day 7 after Dhuhr, then Friday mornings (09:00) up to 8 weeks; after that nothing.
- * `seen` is the last day the phone reported (the app sends it on every open with reminders on).
- */
-export function backEvents(prefs, day, tz, t) {
-  if (prefs.back === false) return [];
-  const seen = prefs.seen || prefs.nudge?.d;
-  if (!seen || !/^\d{4}-\d{2}-\d{2}$/.test(seen)) return [];
-  const quiet = Math.round((Date.parse(day.key) - Date.parse(seen)) / 86400000);
-  if (quiet < BACK_FROM || quiet > BACK_UNTIL) return [];
-  const en = prefs.lang === 'en';
-  const friday = new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay() === 5;
-  const afterDhuhr = t.dhuhr ? t.dhuhr.getTime() + 40 * 60000 : zoned(tz, day.y, day.m, day.d, 13, 30);
-  const ev = (k, at, title, body) => [{ key: `${day.key}:back-${k}`, at, title, body, tag: 'back', url: '/app/' }];
-  if (quiet === BACK_FROM) return ev('3', afterDhuhr,
-    en ? 'Your garden is waiting 🌱' : 'Твой сад ждёт 🌱',
-    en ? 'One minute is enough to come back. Even the smallest deed counts.' : 'Хватит одной минуты, чтобы вернуться. Засчитается даже самое малое дело.');
-  if (quiet === 7) return ev('7', afterDhuhr,
-    en ? 'Little but steady' : 'Мало, но постоянно',
-    en ? '"The deeds most loved by Allah are the most constant, even if small." Start again with one.' : '«Самые любимые дела у Аллаха — самые постоянные, даже если их мало». Начни снова с одного.');
-  if (friday && quiet > 7) return ev('fri', zoned(tz, day.y, day.m, day.d, 9, 0),
-    en ? "Jumu'ah Mubarak 🌙" : 'Джума мубарак 🌙',
-    en ? 'A good day to start again. One minute is enough.' : 'Хороший день, чтобы начать заново. Хватит одной минуты.');
-  return [];
-}
-
-/**
- * Habit nudges, 25 minutes after a prayer, at most 3 a day. The phone sends only counts per prayer
- * (b: all active habits, p: what is still open today, q: one of them is Quran), never habit names.
- * The 3 prayers are picked from b, Quran first, so the set stays the same all day.
- * If the phone has not reported for over 2 days, one nudge a day; after 14 days, none.
+ * Habit nudges, 25 minutes after a prayer, at most 3 a day (2 when the assistant also writes about the app that day).
+ * The phone sends only counts per prayer (b: all active habits, p: what is still open today, q: one of them is Quran),
+ * never habit names. The prayers are picked from b, Quran first, so the set stays the same all day.
+ * Two days without opening the app: silence here, the day 2 and day 7 messages (backEvents) speak instead.
  */
 export function nudgeEvents(prefs, day, t) {
   const N = prefs.nudge;
-  if (prefs.habits === false || !N || !N.b) return [];
+  if (prefs.habits === false || !N || !N.b || freqOf(prefs) !== 'all') return [];
+  if (quietDays(prefs, day.key) >= 2) return [];
   const en = prefs.lang === 'en';
-  const pick = ORDER.filter((a) => t[a] && N.b[a]?.n > 0)
+  const chosen = ORDER.filter((a) => t[a] && N.b[a]?.n > 0)
     .sort((x, y) => (N.b[y].q ? 1 : 0) - (N.b[x].q ? 1 : 0) || ORDER.indexOf(x) - ORDER.indexOf(y))
-    .slice(0, 3);
-  // Not opened for a while: one nudge a day, and none after two weeks of silence.
-  // With «Если я пропал» on (default), from day 3 the gentle ladder in backEvents takes over instead.
-  const quiet = Math.round((Date.parse(day.key) - Date.parse(N.d || day.key)) / 86400000);
-  if (quiet > 14 || (quiet >= BACK_FROM && prefs.back !== false)) return [];
+    .slice(0, Array.isArray(prefs.tips) && prefs.tips.length ? 2 : 3);
   const open = N.d === day.key ? N.p || {} : N.b;
   const out = [];
-  const chosen = quiet > 2 ? pick.slice(0, 1) : pick;
   for (const a of ORDER.filter((x) => chosen.includes(x))) {
     const v = open[a];
     if (!v || !(v.n > 0)) continue;
@@ -151,9 +150,41 @@ export function nudgeEvents(prefs, day, t) {
         : n > 1 ? `${n} small deeds are waiting. Even the minimum counts.` : 'One small deed is waiting. Even the minimum counts.'
       : q ? (n > 1 ? `Коран и ещё ${n - 1} ${ruDeeds(n - 1)}. Хватит и минимума.` : 'Время для Корана. Хватит и минимума.')
         : n > 1 ? `Тебя ждут ${n} ${ruDeeds(n)}. Хватит и минимума.` : 'Тебя ждёт одно маленькое дело. Хватит и минимума.';
-    out.push({ key: `${day.key}:h-${a}`, at: t[a].getTime() + NUDGE_AFTER_MS, title: en ? `After ${NAMES_EN[a]}` : `После ${AFTER[a]}`, body, tag: `habits-${a}`, url: '/app/' });
+    out.push({ key: `${day.key}:h-${a}`, at: t[a].getTime() + NUDGE_AFTER_MS, title: who(prefs) ? `${who(prefs)} · ${en ? 'after' : 'после'} ${en ? NAMES_EN[a] : AFTER[a]}` : en ? `After ${NAMES_EN[a]}` : `После ${AFTER[a]}`, body, tag: `habits-${a}`, url: '/app/?from=habits' });
   }
   return out;
+}
+
+/** The person's own assistant (Юсуф / Марьям or the name they gave), who signs what is not a prayer time. */
+const who = (prefs) => (typeof prefs.ainame === 'string' ? prefs.ainame.trim().slice(0, 30) : '');
+/** The first of these local times that is not close to a prayer (20 min before … 35 min after), always 9:00–21:00. */
+function calm(day, tz, t, hours) {
+  const ms = hours.map(([h, m]) => zoned(tz, day.y, day.m, day.d, h, m));
+  return ms.find((at) => ORDER.every((a) => at < t[a].getTime() - 20 * 60000 || at > t[a].getTime() + 35 * 60000)) ?? ms[0];
+}
+
+/** «Если меня давно нет»: day 2 and day 7 without opening the app, then silence. Not for «по пятницам». */
+export function backEvents(prefs, day, tz, t) {
+  if (prefs.back === false || freqOf(prefs) === 'fri') return [];
+  const n = quietDays(prefs, day.key);
+  if (n !== 2 && n !== 7) return [];
+  const en = prefs.lang === 'en', she = prefs.she === true;
+  // «Мои часы»: the hours that wait are the better reason to come back.
+  const dt = n === 2 ? daysText(prefs.days, en) : null;
+  const [title, body] = dt ? [dt.title, dt.body] : n === 2
+    ? en ? ['Your path is right here', 'Go on from where you stopped. One prayer is enough.'] : ['Твой путь на месте', `Продолжи с того, где ${she ? 'остановилась' : 'остановился'}. Хватит одного намаза.`]
+    : en ? ['Start small?', 'One habit for the week. The rest can wait.'] : ['Начнём с малого?', 'Одна привычка на неделю. Остальные подождут.'];
+  return [{ key: `${day.key}:back`, at: calm(day, tz, t, [[12, 0], [11, 15], [14, 30], [10, 30]]), title, body, tag: `back-${n}`, url: `/app/?${dt ? 'go=days&' : ''}from=back${n}` }];
+}
+
+/** Once a day the assistant writes about the app: what the person has started or has not tried yet (api/_tips.js). */
+export function tipEvents(prefs, day, tz, t) {
+  if (freqOf(prefs) === 'fri' || quietDays(prefs, day.key) >= 2) return [];
+  if (prefs.friday !== false && isFriday(day)) return []; // the Friday message is the one of that day
+  const en = prefs.lang === 'en';
+  const x = tipOf(prefs.tips, day.key, en);
+  if (!x) return [];
+  return [{ key: `${day.key}:tip`, at: calm(day, tz, t, [[19, 0], [18, 0], [20, 0], [17, 15]]), title: who(prefs) || 'Living Muslim', body: x.body, tag: `tip-${x.code.slice(2)}`, url: `/app/?go=to&s=${x.go}&from=tip` }];
 }
 
 /** Courses added in the admin screen in the last 15 minutes (not changes to built-in ones, not hidden). */
@@ -169,7 +200,7 @@ async function freshCourses(now) {
 
 /** One notice per new course, in the person's app language, never in quiet mode. */
 export function courseEvents(prefs, day, tz, courses) {
-  if (prefs.courses === false || prefs.quiet) return [];
+  if (prefs.courses === false || prefs.quiet || freqOf(prefs) === 'fri' || quietDays(prefs, day.key) > 7) return [];
   const en = prefs.lang === 'en';
   return courses
     .filter((c) => (c.lang || 'ru') === (en ? 'en' : 'ru'))
@@ -181,6 +212,28 @@ export function courseEvents(prefs, day, tz, courses) {
       body: (en ? `“${c.title}”. The first lesson is ready.` : `«${c.title}». Первый урок уже ждёт.`).slice(0, 160),
       tag: `course-${c.id}`, url: `/app/?course=${encodeURIComponent(c.yt)}`,
     }));
+}
+
+const isFriday = (day) => new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay() === 5;
+
+/**
+ * «Польза в пятницу» and sadaqa. Friday 9:00 is one message: Surah al-Kahf one week, sadaqa the next (sadaqa «по
+ * пятницам» is the default in Садака); only the one the person kept on, if the other is off. Sadaqa «каждое утро»
+ * comes at 9:00 on the other days. Never in quiet mode.
+ */
+export function sadaqaEvents(prefs, day, tz) {
+  if (prefs.quiet) return [];
+  const v = prefs.sadaqa || 'fri', en = prefs.lang === 'en', at = zoned(tz, day.y, day.m, day.d, 9, 0);
+  const sadaqa = en ? 'Every morning two angels ask: "O Allah, give the one who spends a replacement." Sadaqa today, even €1?' : 'Каждое утро два ангела просят: «О Аллах, дай расходующему замену». Садака сегодня, даже €1?';
+  if (!isFriday(day)) return v === 'day' && freqOf(prefs) === 'all' ? [{ key: `${day.key}:sadaqa`, at, title: en ? 'Sadaqa today' : 'Садака сегодня', body: sadaqa, tag: 'sadaqa', url: '/app/?go=sadaqa' }] : [];
+  // Day 2 or 7 of silence on a Friday: that message is enough.
+  if (prefs.back !== false && freqOf(prefs) !== 'fri' && [2, 7].includes(quietDays(prefs, day.key))) return [];
+  const kahf = prefs.friday !== false, give = v !== 'off';
+  if (!kahf && !give) return [];
+  const title = en ? 'Jumu\'ah Mubarak' : 'Джума мубарак';
+  const week = Math.floor(Date.UTC(day.y, day.m - 1, day.d) / (7 * 864e5));
+  if (kahf && (!give || week % 2 === 0)) return [{ key: `${day.key}:friday`, at, title, body: en ? 'A good day to read Surah al-Kahf. You can start with the first ten ayahs.' : 'Сегодня хорошо прочитать суру «Аль-Кахф». Можно начать с первых десяти аятов.', tag: 'tip-quran', url: '/app/?go=to&s=quran&from=friday' }];
+  return [{ key: `${day.key}:sadaqa`, at, title, body: sadaqa, tag: 'sadaqa', url: '/app/?go=sadaqa&from=friday' }];
 }
 
 export function events(prefs, now, courses = []) {
@@ -198,7 +251,9 @@ export function events(prefs, now, courses = []) {
   const before = Number(prefs.before) || 0;
   // Adhan chosen in the app: the notification names the reciter and a tap opens the app playing it.
   const adhan = prefs.adhan && !prefs.quiet && Array.isArray(prefs.adhan.p) ? prefs.adhan : null;
-  for (const a of prefs.prayers || []) {
+  const freq = freqOf(prefs);
+  const city = typeof prefs.city === 'string' ? prefs.city.trim().slice(0, 40) : '';
+  for (const a of freq === 'all' ? prefs.prayers || [] : []) {
     if (!t[a]) continue;
     const at = t[a].getTime() - before * 60000;
     const withAdhan = adhan && adhan.p.includes(a);
@@ -206,16 +261,18 @@ export function events(prefs, now, courses = []) {
     const tap = !withAdhan ? '' : prefs.lang === 'en' ? ` Tap to play the adhan${who ? ` (${who})` : ''}.` : ` Нажми, чтобы включить азан${who ? ` (${who})` : ''}.`;
     out.push({
       key: `${day.key}:${a}`, at,
-      title: prefs.lang === 'en' ? (before ? `${NAMES_EN[a]} in ${before} min` : `Time for ${NAMES_EN[a]}`) : before ? `Через ${before} мин ${NAMES[a]}` : `Время намаза ${NAMES[a]}`,
-      body: (prefs.lang === 'en' ? `${NAMES_EN[a]} at ${hhmm(t[a].getTime(), tz)}.` : `${NAMES[a]} в ${hhmm(t[a].getTime(), tz)}.`) + (tap || (prefs.lang === 'en' ? ` Your small deeds are waiting after ${NAMES_EN[a]}.` : ` После ${AFTER[a]} тебя ждут твои маленькие дела.`)),
+      title: prefs.lang === 'en' ? (before ? `${NAMES_EN[a]} in ${before} min` : `Time for ${NAMES_EN[a]}`) : before ? `Через ${before} мин ${NAMES[a]}` : `Время ${AFTER[a]}`,
+      body: `${city ? `${city}, ` : prefs.lang === 'en' ? 'At ' : 'В '}${hhmm(t[a].getTime(), tz)}.` + (tap || (prefs.lang === 'en' ? ' Mark it once you have prayed.' : ' Отметь, когда прочитаешь.')),
       tag: `prayer-${a}`,
-      url: withAdhan ? `/app/?adhan=${a}` : '/app/',
+      url: withAdhan ? `/app/?adhan=${a}` : '/app/?from=prayer',
     });
   }
-  out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
+  if (freq === 'all') out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
   out.push(...nudgeEvents(prefs, day, t));
-  out.push(...backEvents(prefs, day, tz, t));
   out.push(...courseEvents(prefs, day, tz, courses));
+  out.push(...sadaqaEvents(prefs, day, tz));
+  out.push(...backEvents(prefs, day, tz, t));
+  out.push(...tipEvents(prefs, day, tz, t));
   if (/^\d\d:\d\d$/.test(prefs.muhasaba || '')) {
     const [hh, mm] = prefs.muhasaba.split(':').map(Number);
     out.push({ key: `${day.key}:muhasaba`, at: zoned(tz, day.y, day.m, day.d, hh, mm), title: prefs.lang === 'en' ? 'Muhasabah' : 'Мухасаба', body: prefs.lang === 'en' ? 'A couple of minutes to look back on the day: what went well and what you are grateful for.' : 'Пара минут, чтобы оглянуться на день: что получилось и за что ты благодарен.', tag: 'muhasaba', url: '/app/' });
@@ -232,6 +289,11 @@ export function events(prefs, now, courses = []) {
       const base = `/app/?go=plans&pl=${encodeURIComponent(pl)}&d=${d}`;
       out.push({ key: `${day.key}:pl-${pl}-${Math.round(r.at / 60000) % 1e6}`, at: r.at, title: `🗓 ${en ? 'Plan' : 'План'}${after}`, body: r.t.slice(0, 160), tag: `plan-${pl}`, url: base,
         actions: [{ action: 'done', title: en ? 'Done' : 'Сделано' }, { action: 'hour', title: en ? 'In an hour' : 'Через час' }, { action: 'tomorrow', title: en ? 'Tomorrow' : 'Завтра' }] });
+      continue;
+    }
+    if (r.m === 1) {
+      // «Наставник» (src/mentor.ts): the morning plan and the evening question, made on the phone from the plan.
+      out.push({ key: `${day.key}:m-${String(r.k).slice(0, 24)}`, at: r.at, title: en ? '🧭 Mentor' : '🧭 Наставник', body: r.t.slice(0, 200), tag: `mentor-${String(r.k).slice(0, 24)}`, url: '/app/?go=mentor' });
       continue;
     }
     if (r.w === 1) {
@@ -278,14 +340,21 @@ async function chatPush(secret, subs, now) {
     const prefs = s.prefs || {};
     if (inPrayer(prefs, now)) continue;
     const en = prefs.lang === 'en';
-    const what = c.kind === 'voice' ? (en ? '🎙 voice message' : '🎙 голосовое') : c.kind === 'event' ? `🤲 ${c.body}` : c.kind === 'photo' ? `📷 ${c.body || (en ? 'photo' : 'фото')}` : c.kind === 'file' ? `📄 ${c.body || (en ? 'file' : 'файл')}` : c.kind === 'ai' ? `✨ ${c.body}` : c.body;
+    // «Омар вступил в круг» (circle-invite.sql); «создал круг» is news to nobody
+    const joined = c.kind === 'event' && /^(вступила? в круг|теперь в круге)$/.test(c.body || '');
+    if (c.kind === 'event' && /^созда(ла?|ёт) круг$/.test(c.body || '')) continue;
+    // circle-leave.sql: «вышел из круга» alone does not ring, «передал круг. Теперь хозяин: Омар» does
+    const left = c.kind === 'event' && /^(вышла? из круга|вышел из круга|больше не в круге)$/.test(c.body || '');
+    if (left && c.n === 1) continue;
+    const owner = c.kind === 'event' && /^переда(ла?|ёт) круг\. Теперь хозяин: (.*)$/.exec(c.body || '');
+    const what = c.kind === 'voice' ? (en ? '🎙 voice message' : '🎙 голосовое') : c.kind === 'event' && String(c.body).startsWith('📞') ? (en ? (/Проп/.test(c.body) ? '📞 Missed call' : '📞 Call') : c.body) : c.kind === 'event' ? `🤲 ${c.body}` : c.kind === 'photo' ? `📷 ${c.body || (en ? 'photo' : 'фото')}` : c.kind === 'file' && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(c.body || '') ? (en ? '🎬 video' : '🎬 видео') : c.kind === 'file' ? `📄 ${c.body || (en ? 'file' : 'файл')}` : c.kind === 'ai' ? `✨ ${c.body}` : c.body;
     const title = prefs.quiet ? (en ? 'New message' : 'Новое сообщение') : c.title || (en ? 'Your circle' : 'Круг');
-    const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
+    const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : joined ? `👋 ${c.from} ${en ? 'joined the circle' : c.body}` : left ? `${c.from} ${en ? 'left the circle' : c.body}` : owner ? `${c.from} ${en ? `handed the circle over. New owner: ${owner[2]}` : c.body}` : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}` }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) { await rpc('lm_push_delete', { p_endpoint: s.endpoint }).catch(() => {}); continue; }
+      if (err.statusCode === 404 || err.statusCode === 410) { await dropSub(secret, s.endpoint, err.statusCode, 'chat'); continue; }
     }
     await rpc('lm_chat_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_code: c.code, p_id: c.last }).catch(() => {});
   }
@@ -303,7 +372,7 @@ async function aiPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ title: `⏰ ${p.title || (en ? 'Your circle' : 'Круг')}`, body: String(p.body || '').slice(0, 160), tag: `aip-${p.id}`, url: `/app/?chat=${p.code}` }), { TTL: 900 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'ai');
     }
     await rpc('lm_chat_ai_sent_mark', { p_secret: secret, p_id: p.id, p_endpoint: p.endpoint }).catch(() => {});
   }
@@ -328,7 +397,7 @@ async function umrahPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `um-${p.k}`, url: p.k === 'accepted' ? '/app/' : p.k === 'ask' ? '/app/?umrah=group' : '/app/?umrah=open' }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'umrah');
     }
   }
   return sent;
@@ -338,8 +407,8 @@ async function umrahPush(secret) {
 async function askPush(secret) {
   let list;
   try { list = (await rpc('lm_ask_push', { p_secret: secret })) || []; } catch { return 0; } // profile-path.sql not run yet
-  const RU = { meet: 'познакомиться', question: 'с вопросом', umrah: 'про умру', learn: 'учиться вместе', job: 'про работу', biz: 'про бизнес', dua: 'с просьбой о дуа', study: 'про учёбу' };
-  const EN = { meet: 'to get to know you', question: 'with a question', umrah: 'about umrah', learn: 'to study together', job: 'about work', biz: 'about business', dua: 'asking for dua', study: 'about studies' };
+  const RU = { meet: 'познакомиться', question: 'с вопросом', umrah: 'про умру', learn: 'учиться вместе', job: 'про работу', biz: 'про бизнес', dua: 'с просьбой о дуа', study: 'про учёбу', home: 'про жильё', ride: 'про поездку', advice: 'за советом', help: 'про помощь' };
+  const EN = { meet: 'to get to know you', question: 'with a question', umrah: 'about umrah', learn: 'to study together', job: 'about work', biz: 'about business', dua: 'asking for dua', study: 'about studies', home: 'about housing', ride: 'about a ride', advice: 'for advice', help: 'about help' };
   let sent = 0;
   for (const p of list) {
     const prefs = p.prefs || {};
@@ -351,7 +420,55 @@ async function askPush(secret) {
       await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: 'ask', url: '/app/?asks=1' }), { TTL: 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'ask');
+    }
+  }
+  return sent;
+}
+
+/** «Тимур зовёт тебя в круг» (supabase/circle-invite.sql): once per invitation, and once more after «Напомнить». */
+async function invitePush(secret, now) {
+  let list;
+  try { list = (await rpc('lm_invite_push', { p_secret: secret })) || []; } catch { return 0; } // circle-invite.sql not run yet
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    if (inPrayer(prefs, now)) continue; // after the prayer
+    const en = prefs.lang === 'en';
+    const who = p.who || (en ? 'A friend' : 'Друг');
+    const msg = { title: en ? `${who} invites you to a circle` : `${who} зовёт тебя в круг`, body: `${p.title || (en ? 'Circle' : 'Круг')}. ${p.again ? (en ? 'Still waiting for your answer.' : 'Ждёт твоего ответа.') : en ? 'Tap to answer.' : 'Нажми, чтобы ответить.'}` };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `inv-${p.id}`, url: '/app/?go=invites' }), { TTL: 43200 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) { await dropSub(secret, p.endpoint, err.statusCode, 'invite'); continue; }
+    }
+    await rpc('lm_invite_push_mark', { p_secret: secret, p_id: p.id }).catch(() => {});
+  }
+  return sent;
+}
+
+/** «Ищут» v2 (supabase/seek.sql): «тебя подсказали» and «спасибо, нашёл», once each. */
+async function seekPush(secret) {
+  let list;
+  try { list = (await rpc('lm_seek_push', { p_secret: secret })) || []; } catch { return 0; } // seek.sql not run yet
+  const RU = { umrah: 'умру', job: 'работу', biz: 'партнёра по бизнесу', study: 'напарника по учёбе', home: 'жильё', ride: 'попутчика', advice: 'совет', help: 'помощь' };
+  const EN = { umrah: 'umrah', job: 'a job', biz: 'a business partner', study: 'a study partner', home: 'housing', ride: 'a ride', advice: 'advice', help: 'help' };
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const what = (en ? EN : RU)[p.ikind] || (en ? 'something' : 'кое-что');
+    const msg = p.k === 'tip'
+      ? { title: en ? `↗ ${p.who} suggested you` : `↗ ${p.who} подсказал тебя`, body: en ? `${p.owner} is looking for ${what}${p.title ? `: ${p.title}` : ''}. Can you help?` : `${p.owner} ищет ${what}${p.title ? `: ${p.title}` : ''}. Сможешь помочь?` }
+      : { title: en ? `🤝 ${p.who} found it. Thank you!` : `🤝 ${p.who} нашёл. Спасибо тебе!`, body: en ? `${p.title || what}. Your profile now shows «Helped to find».` : `${p.title || what}. В твоём профиле теперь значок «Помог найти».` };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `seek-${p.k}`, url: '/app/?seek=1' }), { TTL: 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'seek');
     }
   }
   return sent;
@@ -364,15 +481,106 @@ async function postPush(secret) {
   let sent = 0;
   for (const p of list) {
     const prefs = p.prefs || {};
+    if (prefs.common === false) continue; // «Без звука» in the main circle
     const en = prefs.lang === 'en';
+    const text = en && p.en ? p.en : p.body;
     const msg = prefs.quiet
       ? { title: 'Living Muslim', body: en ? 'A new post from the team. Open the app to read it.' : 'Новый пост от команды. Открой приложение, чтобы прочитать.' }
-      : { title: en ? '📣 Common circle Living Muslim' : '📣 Общий круг Living Muslim', body: String(p.body || '').replace(/\s+/g, ' ').slice(0, 160) };
+      : p.byk === 'khabar'
+        // «Умма за день»: the first line is the title, the news follow.
+        ? { title: String(text || '').split('\n')[0].slice(0, 60), body: String(text || '').split('\n').slice(1).join(' ').replace(/\s+/g, ' ').slice(0, 160) }
+        : { title: 'Living Muslim', body: String(text || '').replace(/\s+/g, ' ').slice(0, 160) };
     try {
-      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: '/app/?common=1' }), { TTL: 6 * 3600 });
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `post-${p.id}`, url: p.byk === 'khabar' ? '/app/?news=1' : '/app/?common=1' }), { TTL: 6 * 3600 });
       sent++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) await rpc('lm_push_delete', { p_endpoint: p.endpoint }).catch(() => {});
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'post');
+    }
+  }
+  return sent;
+}
+
+/** Likes and comments on people's posts (supabase/post-social.sql): a comment at once, likes together. */
+async function socPush(secret) {
+  let list;
+  try { list = (await rpc('lm_soc_push', { p_secret: secret })) || []; } catch { return 0; } // post-social.sql not run yet
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const who = p.who || (en ? 'Someone' : 'Кто-то'), more = p.n - 1;
+    const body = String(p.body || '').replace(/\s+/g, ' ').slice(0, 140);
+    const msg = p.kind === 'like'
+      ? { title: en ? '♥ Your post' : '♥ Твой пост', body: en ? `Liked by ${who}${more > 0 ? ` and ${more} more` : ''}` : more > 0 ? `Понравился: ${who} и ещё ${more}` : `Понравился: ${who}` }
+      : { title: p.kind === 're' ? (en ? `💬 ${who} answered you` : `💬 ${who}: ответ тебе`) : (en ? `💬 ${who} commented on your post` : `💬 ${who}: комментарий к твоему посту`), body };
+    if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `soc-${p.kind}-${p.k}${p.id}`, url: `/app/?post=${p.k}${p.id}` }), { TTL: 6 * 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'soc');
+    }
+  }
+  return sent;
+}
+
+// Никах как мини-приложение (supabase/nikah-app.sql): interest, «да», a message in a room, the wali, a meeting, a closed room.
+// One push per person and kind each minute («3 новых сообщения», not three pushes). Rooms silent 14 days close here too.
+async function nikahPush(secret) {
+  let list;
+  try { list = (await rpc('lm_nikah_push', { p_secret: secret })) || []; } catch { return 0; } // nikah-app.sql not run yet
+  try { await rpc('lm_nikah_tick', { p_secret: secret }); } catch { /* */ }
+  const RU = {
+    like: (n, f) => [n > 1 ? `💍 Тобой заинтересовались: ${n}` : '💍 Тобой заинтересовались', f ? 'Открой анкету и ответь «да» или «с уважением, нет».' : 'Открой анкету и ответь.'],
+    yes: () => ['🌙 Ответ «да»', 'Знакомство открыто. Первый вопрос ждёт в комнате.'],
+    msg: (n) => [n > 1 ? `💬 Новых сообщений: ${n}` : '💬 Новое сообщение', 'В комнате знакомства.'],
+    wali: () => ['🕌 Вали написал в комнате', 'Открой знакомство.'],
+    contact_ask: () => ['🤝 Предложение обменяться контактами', 'Нажми «Обменяться», если тоже готов(а).'],
+    contact: () => ['🤝 Контакты открыты', 'Вы оба нажали «Обменяться». Контакты в комнате.'],
+    meet: () => ['👨‍👩‍👧 Встреча семей', 'Предложена дата или подтверждение. Посмотри в «Этапах».'],
+    stage: () => ['🪜 Новый этап', 'Пара перешла на следующий шаг. Открой «Этапы».'],
+    close: () => ['🌿 Знакомство завершено', 'Пусть Аллах даст тебе лучшее.'],
+    done: () => ['🎉 Никах!', 'Баракаллаху лякума. Анкеты закрыты, круг дуа рад за вас.'],
+    silence: () => ['⏳ Тишина 12 дней', 'Через 2 дня знакомство закроется само. Напиши или заверши его.'],
+    // Мухтасиб found a pair: the person's own assistant tells it (supabase/nikah-desk2.sql); a brother learns only from «like»
+    pair: (n, f, a) => [`💍 ${a || (f ? 'Марьям' : 'Юсуф')}: есть подходящая анкета`, 'Многое совпало с тем, кого ты ищешь. Посмотри, когда будет время.'],
+    pair_w: () => ['💍 Подходящая анкета для твоей подопечной', 'Она уже знает. Открой Никах и посмотрите вместе.'],
+    answer: () => ['💬 Ответ на твой вопрос', 'Открой Никах, чтобы прочитать.'],
+    // the story of a pair (supabase/nikah-grow.sql)
+    story: () => ['🌙 Баракаллаху лякума', 'Можно рассказать вашу историю без имён? Ответь в Никахе, когда будет время.'],
+    story_read: () => ['📝 Текст вашей истории готов', 'Прочитай его в Никахе. Без твоего согласия он не выйдет.'],
+  };
+  const EN = {
+    like: (n) => [n > 1 ? `💍 ${n} people are interested in you` : '💍 Someone is interested in you', 'Open the profile and answer.'],
+    yes: () => ['🌙 A «yes»', 'The room is open. The first question is waiting.'],
+    msg: (n) => [n > 1 ? `💬 ${n} new messages` : '💬 A new message', 'In your room.'],
+    wali: () => ['🕌 The wali wrote in the room', 'Open the room.'],
+    contact_ask: () => ['🤝 An offer to exchange contacts', 'Press «Exchange» if you are ready too.'],
+    contact: () => ['🤝 Contacts are open', 'You both pressed «Exchange». They are in the room.'],
+    meet: () => ['👨‍👩‍👧 Family meeting', 'A date was proposed or confirmed. See «Stages».'],
+    stage: () => ['🪜 A new stage', 'The pair moved to the next step.'],
+    close: () => ['🌿 The room is closed', 'May Allah give you the best.'],
+    done: () => ['🎉 Nikah!', 'Barakallahu lakuma. The profiles are closed.'],
+    silence: () => ['⏳ 12 days of silence', 'In 2 days the room closes by itself. Write or end it.'],
+    pair: (n, f, a) => [`💍 ${a || (f ? 'Maryam' : 'Yusuf')}: a profile that fits you`, 'Much of what you look for matches. Have a look when you have time.'],
+    pair_w: () => ['💍 A fitting profile for your ward', 'She already knows. Open Nikah and look at it together.'],
+    answer: () => ['💬 An answer to your question', 'Open Nikah to read it.'],
+    story: () => ['🌙 Barakallahu lakuma', 'May we tell your story without names? Answer in Nikah when you have time.'],
+    story_read: () => ['📝 The text of your story is ready', 'Read it in Nikah. It will not go out without your consent.'],
+  };
+  let sent = 0;
+  for (const p of list) {
+    const prefs = p.prefs || {};
+    const en = prefs.lang === 'en';
+    const f = (en ? EN : RU)[p.k];
+    if (!f) continue;
+    const [title, body] = f(Number(p.n) || 1, p.gender === 'f', who(prefs));
+    const msg = prefs.quiet ? { title: 'Living Muslim', body: en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.' } : { title, body };
+    try {
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `nikah-${p.k}`, url: p.room ? `/app/?go=nikah&room=${p.room}` : '/app/?go=nikah' }), { TTL: 6 * 3600 });
+      sent++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'nikah');
     }
   }
   return sent;
@@ -380,17 +588,108 @@ async function postPush(secret) {
 
 export default async function handler(req, res) {
   const secret = process.env.PUSH_SECRET;
+  const oidc = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
+  setOidc(oidc); // «Другая модель» через AI Gateway (api/_models.js)
+  // The owner's «Обновить» in «Для владельца» → Аналитика: Google Analytics summary (api/_ga.js).
+  if (req.query?.ga === '1') {
+    const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    try {
+      const out = await gaRefresh(secret, oidc, jwt);
+      return res.status(out.error ? 403 : 200).json(out);
+    } catch (e) {
+      return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
+    }
+  }
+  // The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким (api/_hakim.js).
+  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning' || req.query?.hakim === 'billing') {
+    const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const hp = await pausedNow('hakim');
+    if (hp) return res.status(423).json({ error: 'paused', text: `Хаким ${pauseText(hp)}. Включи его в Штабе → Команда.` });
+    try {
+      const out = await hakimOwner(secret, jwt, req.query.hakim, process.env.ANTHROPIC_API_KEY ? aiClient('hakim') : null, oidc);
+      return res.status(out.error ? 403 : 200).json(out);
+    } catch (e) {
+      return res.status(500).json({ error: String(e instanceof Error ? e.message : e).slice(0, 400) });
+    }
+  }
+  // Letters (api/_letters.js): «Отписаться» / «Писать реже» from a letter (vercel.json /mail), the owner's test letters.
+  if (req.query?.mail === 'page') return mailPage(req, res);
+  if (req.query?.mail === 'test') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const out = await lettersTest(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''), b).catch((e) => { console.error('letters test', e?.message); return { error: 'server' }; });
+    return res.status(out.error ? 403 : 200).json(out);
+  }
+  // Voice calls in chats of two (api/_call.js): from the app, checked by the person's own token.
+  if (req.query?.call) return callApi(req, res, secret, inPrayer);
+  // Амин: Zoho sends the owner back here after «Разрешить» (vercel.json /amin/zoho → ?amin=cb, api/_amin.js).
+  if (req.query?.amin === 'cb') {
+    const to = await aminCallback(secret, req.query).catch((e) => { console.error('amin cb', e?.message); return 'https://living-muslim.app/app/?go=amin&amin=error'; });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, to);
+  }
+  // Сафир: Google / Instagram / Threads send the owner back here after «Разрешить» (vercel.json /safir/yt|ig|th → ?safir=yt|ig|th).
+  if (['yt', 'ig', 'th'].includes(req.query?.safir)) {
+    const p = req.query.safir;
+    const to = await safirCallback(secret, p, req.query).catch((e) => { console.error('safir cb', e?.message); return `https://living-muslim.app/app/?go=safir&safir=${p}-error`; });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, to);
+  }
+  // Кутуби (библиотекарь): Telegram sends here what comes to @Living_muslim_bot (setWebhook in api/_kutubi.js tgLink,
+  // checked by the secret token in the header). Always 200 after the check, or Telegram repeats the update.
+  if (req.query?.tg === 'kutubi') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
+    if (!secret || req.headers['x-telegram-bot-api-secret-token'] !== hookSecret(secret)) return res.status(401).json({ ok: false, r: 'auth' });
+    // Reminders of people first (api/_remind_tg.js), the owner's books after. Any trouble there never stops Кутуби.
+    const u = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const rm = await remindHook(secret, u, { events }).catch((e) => { console.error('tg remind hook', e?.message); return null; });
+    if (rm) return res.status(200).json({ ok: true, r: rm });
+    // The comments of the channel live in its discussion group (Сафир → «Комментарии», api/_safir_comments.js).
+    const cr = await cmHook(secret, u).catch((e) => { console.error('cm hook', e?.message); return null; });
+    if (cr) return res.status(200).json({ ok: true, r: cr });
+    const kp = await pausedNow('kutubi').catch(() => null);
+    const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp), stranger: (m) => remindStranger(secret, m) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
+    return res.status(r === 'auth' ? 401 : 200).json({ ok: r !== 'auth', r });
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
-  webpush.setVapidDetails('mailto:alpinskamarina@gmail.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+  // Муаллим (курсы): his own minute from pg_cron 'lm-muallim' (supabase/muallim.sql): writes a course, draws, voices and
+  // assembles the video lessons step by step (api/_muallim.js). A lock in the base keeps two minutes from overlapping.
+  if (req.query?.muallim === '1') {
+    const mp = await pausedNow('muallim').catch(() => null);
+    const r = await muallimTick(secret, process.env.ANTHROPIC_API_KEY ? aiClient('muallim') : null, oidc, { paused: Boolean(mp), budgetMs: 150000 }).catch((e) => `error: ${String(e?.message || e).slice(0, 200)}`);
+    return res.status(200).json({ ok: true, muallim: r });
+  }
 
+  // Шаг 5 «Журнал запусков» (20.12.2026, supabase/team-runs.sql): every part is timed and its result written to lm_runs,
+  // and the parts that do not depend on each other run side by side (before: about 22 one after another, the minute
+  // often took longer than a minute). 3 errors in a row of one part → a card for the owner through Хаким.
+  const t0 = Date.now();
+  const parts = {};
+  const errOf = (e) => `error: ${String(e instanceof Error ? e.message : e).slice(0, 200)}`;
+  const run = async (name, fn) => {
+    const t = Date.now();
+    let r;
+    try { r = await fn(); } catch (e) { r = errOf(e); }
+    const txt = typeof r === 'string' ? r : r === undefined || r === null ? '' : typeof r === 'number' ? String(r) : JSON.stringify(r);
+    parts[name] = [Date.now() - t, !/^error/.test(txt), txt.slice(0, 160)];
+    return r;
+  };
+  const ai = (k) => (process.env.ANTHROPIC_API_KEY ? aiClient(k) : null);
+
+  // ----- волна 1: пуши людям (не зависят друг от друга) -----
   const now = Date.now();
   const subs = (await rpc('lm_push_list', { p_secret: secret })) || [];
-  const courses = await freshCourses(now);
+  const [courses, tgs] = await Promise.all([freshCourses(now), tgList(secret)]);
+  // Phones whose person also reads Telegram: the assistant writes there, not twice (api/_remind_tg.js).
+  const inTg = new Map(tgs.filter((s) => s.prefs?.ep).map((s) => [s.prefs.ep, s.over || {}]));
   let sent = 0, dropped = 0;
-  await Promise.all(subs.map(async (s) => {
-    const prefs = s.prefs || {};
+  const pushes = run('push', () => Promise.all(subs.map(async (s) => {
+    const over = inTg.size ? inTg.get(epHash(s.endpoint)) : undefined;
+    const prefs = { ...s.prefs, ...over };
     if (typeof prefs.lat !== 'number') return;
-    const { day, list } = events(prefs, now, courses);
+    const { day, list: all } = events(prefs, now, courses);
+    const list = over ? all.filter((e) => !isAssist(e)) : all;
     const done = (s.sent || []).filter((k) => k.startsWith(day));
     const due = list.filter((e) => now >= e.at && now - e.at < WINDOW_MS && !done.includes(e.key));
     if (!due.length) return;
@@ -400,16 +699,80 @@ export default async function handler(req, res) {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: q.title, body: q.body, tag: e.tag, url: prefs.quiet && !e.actions ? '/app/' : e.url || '/app/', ...(e.actions ? { actions: e.actions } : {}) }), { TTL: 900 });
         sent++;
       } catch (err) {
-        if (err.statusCode === 404 || err.statusCode === 410) { dropped++; await rpc('lm_push_delete', { p_endpoint: s.endpoint }).catch(() => {}); return; }
+        if (err.statusCode === 404 || err.statusCode === 410) { dropped++; await dropSub(secret, s.endpoint, err.statusCode, 'tick'); return; }
       }
       done.push(e.key);
     }
     await rpc('lm_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_sent: done }).catch(() => {});
-  }));
-  const chat = await chatPush(secret, subs, now);
-  const ai = await aiPush(secret);
-  const um = await umrahPush(secret);
-  const asks = await askPush(secret);
-  const posts = await postPush(secret);
-  res.status(200).json({ ok: true, subs: subs.length, sent, dropped, chat, ai, um, asks, posts });
+  })).then(() => `${sent} sent${dropped ? `, ${dropped} dropped` : ''}`));
+  const [, chat, aiN, um, asks, inv, seek, nikah, posts, ga, media] = await Promise.all([
+    pushes,
+    run('chat', async () => { await callSweep(secret); return chatPush(secret, subs, now); }),
+    run('ai', () => aiPush(secret)),
+    run('umrah', () => umrahPush(secret)),
+    run('asks', () => askPush(secret)),
+    run('invites', () => invitePush(secret, now)),
+    run('seek', () => seekPush(secret)),
+    run('nikah', () => nikahPush(secret)),
+    run('posts', async () => (await postPush(secret)) + (await socPush(secret))),
+    run('ga', () => gaCron(secret, oidc)),
+    run('media', () => mediaClean(secret)),
+    run('tg', () => remindTg(secret, tgs, new Set(subs.map((s) => epHash(s.endpoint))), now, courses, { events, quietText })),
+    new Date(now).getUTCMinutes() % 5 === 3 ? run('letters', () => lettersCron(secret, now)) : null,
+    new Date(now).getUTCMinutes() === 7 && process.env.TG_BOT_TOKEN ? run('tghook', () => hookAlive(TG_HOOK, hookSecret(secret))) : null,
+  ]);
+  // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.
+  const pz = await pauseCron(secret, await rpcTargets(secret)).catch((e) => ({ paused: new Set(), log: errOf(e) }));
+  const off = (a) => pz.paused.has(a);
+  const part = (name, agent, fn) => (agent && off(agent) ? Promise.resolve('paused') : run(name, fn));
+
+  // ----- волна 2: помощники, каждый со своими данными, рядом -----
+  const [hakim, blog, katiba, amin, khazin, khabar, bashir, safir, kutubi, muhtasib, uposts] = await (async () => {
+    // Хаким и блог (оба «hakim»), Мухтасиб и посты «для всех» (одни и те же посты) идут парами друг за другом.
+    const hb = (async () => [await part('hakim', 'hakim', () => hakimCron(secret, ai('hakim'), oidc)), await part('blog', 'hakim', () => blogCron(secret, ai('blog'), oidc))])();
+    const mu = (async () => [
+      off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await run('muhtasib', () => muhtasibCron(secret, ai('muhtasib'))),
+      // Posts «для всех» the app could not hand over to Мухтасиб at once: every minute (api/_upostAuto.js).
+      await part('uposts', 'muhtasib', async () => `${await upostAuto(secret, ai('muhtasib'), null, true)}; comments ${await socAuto(secret, ai('muhtasib'))}`),
+    ])();
+    const [[h, b], m, ...rest] = await Promise.all([
+      hb, mu,
+      part('katiba', 'katiba', () => katibaCron(secret, ai('katiba'))),
+      part('amin', 'amin', () => aminCron(secret, ai('amin'))),
+      // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
+      part('khazin', 'khazin', () => khazinCron(secret)),
+      // Хабар (новости уммы): the feeds every few hours, «Умма за день» at 18:30 (api/_khabar.js).
+      part('khabar', 'khabar', () => khabarCron(secret, ai('khabar'))),
+      // Башир (маркетолог): at the chosen hours finds questions online and drafts replies for the owner (api/_bashir.js). Never posts.
+      part('bashir', 'bashir', () => bashirCron(secret, ai('bashir'))),
+      // Сафир (соцсети): план недели, сценарии, видео через AI Gateway, публикация того, что владелец отправил (api/_safir.js).
+      run('safir', () => safirCron(secret, ai('safir'), oidc, { paused: off('safir') })),
+      // Кутуби (библиотекарь): поиск книг по задачам владельца в 09:03 (api/_kutubi.js). Telegram приходит вебхуком выше.
+      part('kutubi', 'kutubi', () => kutubiCron(secret, ai('kutubi'))),
+    ]);
+    const [kt, am, kz, kb, bs, sf, ku] = rest;
+    return [h, b, kt, am, kz, kb, bs, sf, ku, m[0], m[1]];
+  })();
+
+  // ----- волна 3: то, что читает сделанное помощниками, по очереди -----
+  // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
+  const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
+  // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
+  const rashid = await part('rashid', 'rashid', () => rashidCron(secret, ai('rashid'), req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN));
+  // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
+  // letters about interest, reminders of meetings (supabase/nikah-grow.sql)
+  const nkgrow = new Date(now).getUTCMinutes() % 5 === 1 ? await run('nkgrow', () => nkGrowCron(secret, { dropSub })) : null;
+  const links = await run('links', () => linksCron(secret, oidc, new Date().getUTCMinutes()));
+  // Карточки задач у Claude (09.12): тестовая ссылка готова → «Проверь», выложено → «На сайте ✓» (api/_task_pr.js).
+  const prs = await run('prs', () => taskPrCron(secret, new Date().getUTCMinutes()));
+  // «Обращения» (27.12): исправление на сайте → «Починили ✓», помощник сам скажет человеку (api/_fb_live.js).
+  const fblive = await run('fblive', () => fbLiveCron(secret, new Date().getUTCMinutes()));
+  // Шаг 7 (20.12): 10 minutes after «Выложить» Хаким checks the site; Monday 07:00 the old pull requests (api/_ship.js).
+  const ship = await run('ship', () => shipCron(secret));
+  // «Идеи» в Штабе (26.12): за день до срока напоминание Ильгизу и человеку команды (api/_desk.js).
+  const ideas = await run('ideas', () => ideasCron(secret));
+
+  const ms = Date.now() - t0;
+  const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, nkgrow, links, prs, fblive, ship, runs });
 }

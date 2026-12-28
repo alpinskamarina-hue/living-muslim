@@ -1,4 +1,5 @@
 import { _t } from '../i18n';
+import { Ic } from './LIcon';
 // The lap counter drawn as the place itself: the Kaaba seen from above with seven lanes of tawaf around it,
 // or the corridor between Safa and Marwa with seven passes. Finished laps turn gold, the newest one draws
 // itself counterclockwise from the Black Stone, as the pilgrim walked it.
@@ -42,7 +43,7 @@ export function TawafScene({ n }: { n: number }) {
       <text x={C} y={C + 62} className="sc-lbl" textAnchor="middle">{_t("Йеменский угол")}</text>
       <text x={C - 64} y={C - 52} className="sc-lbl" textAnchor="middle">{_t("Хиджр")}</text>
       <text x={C + 50} y={C - 44} className="sc-lbl" textAnchor="start">{_t("Макам")}</text>
-      <text x={C + 58} y={C + 24} className="sc-dir">↺</text>
+      <text x={C + 58} y={C + 24} className="sc-dir"><Ic e="↺" /></text>
     </svg>
   );
 }
