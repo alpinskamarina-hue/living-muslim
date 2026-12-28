@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Card, LangState, Mark, TalkState } from '../types';
+import { askedTab } from '../askedTab';
 import { uid } from '../store';
 import { addDays, plural } from '../dates';
 import { _t, _tj } from '../i18n';
@@ -16,6 +17,7 @@ import { access, eur, META, payMode, startTrial, storeSync, trialLeft, TRIAL_DAY
 import { Course, RecList } from './Course';
 import { INTERVAL, LESSON_REVIEW, Review, SESSION_MAX, langOf } from './Languages';
 import { PaySheet } from './Services';
+import { FreeNow } from './FreeNow';
 import { ShareBtn } from './SvcShare';
 import { englishSpec } from './SvcSpecs';
 import { dirOf } from '../mentor';
@@ -64,7 +66,7 @@ export function EnglishApp({ state, update, today, habitName, onExit, onFinish, 
   const due = deck.filter((x) => x.due <= today);
   const mins = ls.mins?.en ?? 10;
   const needsStart = ls.lvl?.en === undefined && !c;
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('english') ?? 'today');
   const [view, setView] = useState<View>('home');
   const [reviewed, setReviewed] = useState(0);
   const [revDone, setRevDone] = useState(false);
@@ -235,6 +237,7 @@ export function EnglishApp({ state, update, today, habitName, onExit, onFinish, 
         <>
           {top(_t("Английский"), finished ? _t("A1 пройден · говорим дальше") : _tj("День {0} из {1} · A1", day + 1, COURSE_DAYS), undefined,
             streak ? <span className="la-sk">🔥 {streak} {plural(streak, _t("день"), _t("дня"), _t("дней"))}</span> : undefined)}
+          <FreeNow />
           {acc === 'trial' && left !== undefined && left <= 1 && (
             <div className="la-ban">{_tj("Бесплатные дни заканчиваются {0}. Твои слова и разговоры останутся с тобой.", left === 1 ? _t("завтра") : _t("сегодня"))} <button type="button" onClick={() => setPay(true)}>{_t("Тарифы")}</button></div>
           )}

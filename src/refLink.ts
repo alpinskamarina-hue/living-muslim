@@ -11,6 +11,7 @@ const ON = 'lm.ref.on';
 const CAME = 'lm.ref.came';
 const SEEN = 'lm.ref.seen';
 const SAID = 'lm.ref.said';
+const IN = 'lm.ref.in';
 export const REF_RE = /^[a-z0-9]{4,10}$/;
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -72,6 +73,15 @@ export function refInUrl(): string | null {
     const f = (new URLSearchParams(location.search).get('f') || '').toLowerCase();
     return REF_RE.test(f) && f !== myRefCode() ? f : null;
   } catch { return null; }
+}
+
+/** The code left by the landing (an invite opened there first): goes into the address, so the rest works as usual. Once. */
+export function refFromLanding() {
+  const f = get(IN);
+  if (!f) return;
+  try { localStorage.removeItem(IN); } catch { /* */ }
+  if (!REF_RE.test(f) || f === myRefCode() || refInUrl()) return;
+  try { const u = new URL(location.href); u.searchParams.set('f', f); history.replaceState(history.state, '', u); } catch { /* */ }
 }
 
 /** A service page opened by someone's link: counted once per device and service; the first link is remembered. */
@@ -136,3 +146,5 @@ const DOT = 'lm.ref.dot';
 /** The dot on my avatar: somebody came by my link and I have not looked at «Твои ссылки» yet. */
 export const refDot = () => get(DOT) === '1';
 export const refDotOff = () => { put(DOT, '0'); window.dispatchEvent(new Event('lm:refdot')); };
+/** The code of the friend's link this phone first came by («1 действие = 1 день», src/rewards.ts). */
+export const cameCode = (): string | null => came()?.c ?? null;

@@ -40,6 +40,7 @@ export function Course({ state, update, habitName, onExit, onFinish, page, gate,
   const [slow, setSlow] = useState(false);
   const [finish, setFinish] = useState(false);
   const chips = useRef<HTMLDivElement>(null);
+  const opened = useRef(Date.now());
   const L = A1[day];
   const unlocked = (i: number) => dayOpen(c, i);
   const learnedSet = new Set(c.learned);
@@ -48,7 +49,7 @@ export function Course({ state, update, habitName, onExit, onFinish, page, gate,
     chips.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [day]);
 
-  const pick = (i: number) => { if (!unlocked(i)) return; if (gate && i - (c.from ?? 0) >= EN_FREE_DAYS && !gate()) return; setDay(i); setTab('lesson'); setC((x) => ({ ...x, day: i })); };
+  const pick = (i: number) => { if (!unlocked(i)) return; if (gate && i - (c.from ?? 0) >= EN_FREE_DAYS && !gate()) return; setDay(i); opened.current = Date.now(); setTab('lesson'); setC((x) => ({ ...x, day: i })); };
   const toggle = (key: string) => setC((x) => ({ ...x, learned: x.learned.includes(key) ? x.learned.filter((k) => k !== key) : [...x.learned, key] }));
   const learn = (key: string) => setC((x) => (x.learned.includes(key) ? x : { ...x, learned: [...x.learned, key] }));
 
@@ -72,7 +73,7 @@ export function Course({ state, update, habitName, onExit, onFinish, page, gate,
       return {
         ...s,
         course: { ...course, done, day: next },
-        langs: markLessonDay({ ...langs, current: langs.current || 'en', decks: { ...langs.decks, en: [...deck, ...add] } }, 'en', today),
+        langs: markLessonDay({ ...langs, current: langs.current || 'en', decks: { ...langs.decks, en: [...deck, ...add] } }, 'en', today, opened.current),
       };
     });
     setFinish(true);

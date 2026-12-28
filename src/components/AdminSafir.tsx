@@ -3,19 +3,25 @@
 // (paid video through Vercel AI Gateway) → video → «Опубликовать» (Instagram Reels, YouTube Shorts, Telegram at the
 // planned time), «Вышло» with links, «Комната»: money, places, rhythm, voice rules. Data: src/safir.ts, server: api/_safir.js.
 // Nothing goes out without the owner's «Опубликовать» (only ayah posts of the channel if he chose «Аят сам»).
-import { useEffect, useState } from 'react';
+import { hqLoad, hqPeek } from '../hqCache';
+import { useContext, useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
 import { SafirWriter } from './SafirWriter';
 import { ShotsRoom } from './SafirPics';
 import { NewPost } from './SafirNewPost';
+import { byOf } from './SafirOwn';
+import { SafirStats } from './SafirStats';
+import { SafirGroups, useGroups } from './SafirGroups';
+import { SafirComments, useCmCount } from './SafirComments';
+import { SafirFind, useFdCount } from './SafirFind';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
 } from '../safir';
 import { brandOf } from '../safirScenes';
 import { sfMissed, safirMiss, SF_NET_NAME, SF_SOUND_GROUP, type SfIdea } from '../safir';
-import { ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
+import { SfMember, ItemCard, NetChips, PostRow, dayOf, errText, fromLocal, hm, toLocal, kindLabel, netState, sfClean, usd, useSoundPreview, when } from './SafirPost';
 
 const nf = (n: number) => Number(n || 0).toLocaleString('ru-RU');
 
@@ -132,7 +138,30 @@ function IdeasBlock({ s, reload }: { s: SafirState; reload: () => void }) {
 
 // ===== places =====
 
-function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void; hire?: boolean }) {
+/** A person of the team only sees where the posts go. Connecting is the owner's: api/_safir.js and supabase/safir-places.sql refuse it too. */
+function PlacesSeen({ s }: { s: SafirState }) {
+  const tg = s.st?.tg;
+  const list: [SfPlat, string, boolean][] = [
+    ['ig', s.conn.ig.ok ? `@${s.conn.ig.name}` : '', s.conn.ig.ok], ['fb', s.conn.fb?.ok ? s.conn.fb.name : '', Boolean(s.conn.fb?.ok)],
+    ['th', s.conn.th?.ok ? `@${s.conn.th.name}` : '', Boolean(s.conn.th?.ok)], ['yt', s.conn.yt.ok ? s.conn.yt.name : '', s.conn.yt.ok], ['tg', tg?.ok ? tg.title || '' : '', Boolean(tg?.ok)],
+  ];
+  return (
+    <div className="kh-src sf-seen">
+      <div className="hq-sec"><span>Площадки</span><i>подключает Ильгиз</i></div>
+      {list.map(([p, sub, ok]) => <div key={p} className={`sf-place${ok ? ' ok' : ''}`}><i className={`p-${p}`}>{SF_PLAT[p][1]}</i><span>{SF_PLAT[p][0]}<small>{sub || 'пока не подключено'}</small></span><b>{ok ? 'готово ✓' : ''}</b></div>)}
+      <p className="tiny">Тебе ничего подключать и вводить не нужно: посты уходят отсюда сами.</p>
+    </div>
+  );
+}
+
+/** The browser must not put a saved email and password here: no password field, so nothing to fill in. */
+const KEEP_OFF = { autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'off', spellCheck: false, 'data-1p-ignore': true, 'data-lpignore': 'true', 'data-bwignore': true, 'data-form-type': 'other' } as const;
+
+function Places(p: { s: SafirState; reload: () => void; hire?: boolean }) {
+  return useContext(SfMember) ? <PlacesSeen s={p.s} /> : <PlacesSet {...p} />;
+}
+
+function PlacesSet({ s, reload, hire = false }: { s: SafirState; reload: () => void; hire?: boolean }) {
   const [open, setOpen] = useState<SfPlat | ''>('');
   const [chat, setChat] = useState(s.cfg.tg_chat || '');
   const [id, setId] = useState('');
@@ -150,7 +179,11 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
     setMsg(r.error ? errText(r) : r.ok ? `Готово: «${r.title}», бот может публиковать.` : `Пока нет: ${r.err}`);
     reload();
   };
-  const connect = async (p: 'yt' | 'ig' | 'fb') => {
+  const connect = async (p: 'yt' | 'ig' | 'fb' | 'th') => {
+    if (id.includes('@') || (p !== 'yt' && id.trim() && !/^\d+$/.test(id.trim()))) { setMsg('В первом поле должны быть только цифры ID, а там похоже на почту. Ничего не сохранил.'); return; }
+    // the keys look alike to a person: the wrong one is not saved over the right one
+    if (p === 'th' && sec.trim() && !/^[0-9a-f]{32}$/i.test(sec.trim())) { setMsg(errText({ error: 'thsecret' })); return; }
+    if ((p === 'ig' || p === 'fb') && sec.trim() && !/^EAA/.test(sec.trim())) { setMsg('Это не ключ Meta: он длинный и начинается с EAA. Ничего не сохранил.'); return; }
     setBusy(true); setMsg('');
     if (id.trim() || sec.trim()) await safirCfgSet({ apps: { [p]: { id: id.trim() || String(s.cfg.apps?.[p]?.id || ''), secret: sec.trim() } } }).catch(() => {});
     const r = await safirOp<{ url?: string; ok?: boolean; name?: string; m?: string }>({ act: 'auth', p });
@@ -159,7 +192,7 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
     else if (r.ok) { setMsg(p === 'fb' ? `Facebook подключён ✓ ${r.name || ''}` : `Instagram подключён ✓ @${r.name || ''}`); setId(''); setSec(''); reload(); }
     else setMsg(r.m ? `${errText(r)} (${r.m})` : errText(r));
   };
-  const app = (p: 'yt' | 'ig' | 'fb') => s.cfg.apps?.[p];
+  const app = (p: 'yt' | 'ig' | 'fb' | 'th') => s.cfg.apps?.[p];
   const row = (p: SfPlat, sub: string, ok: boolean) => (
     <button type="button" className={`sf-place${ok ? ' ok' : ''}`} onClick={() => { setOpen(open === p ? '' : p); setMsg(''); setId(''); setSec(''); }}>
       <i className={`p-${p}`}>{SF_PLAT[p][1]}</i><span>{SF_PLAT[p][0]}<small>{sub}</small></span><b>{ok ? 'готово ✓' : 'Подключить ›'}</b>
@@ -174,11 +207,11 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
           <ol>
             <li>Профиль Instagram (профессиональный) добавлен в бизнес-портфолио: <a href="https://business.facebook.com/latest/settings/instagram_account" target="_blank" rel="noopener">Meta Business → Профили Instagram</a>.</li>
             <li>Там же «Системные пользователи» → системный пользователь-админ → «Назначить объекты»: профиль Instagram и приложение.</li>
-            <li>«Сгенерировать маркер» → приложение, срок «Никогда», разрешения <code>instagram_basic</code>, <code>instagram_content_publish</code>.</li>
+            <li>«Сгенерировать маркер» → приложение, срок «Никогда», разрешения <code>instagram_basic</code>, <code>instagram_content_publish</code>, для просмотров <code>instagram_manage_insights</code>.</li>
             <li>Впиши сюда ID профиля Instagram (цифры) и вставь маркер, нажми «Подключить». Маркер не истекает.</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('ig')?.id ? `ID: ${app('ig')?.id}` : 'ID профиля Instagram (цифры)'} inputMode="numeric" {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('ig')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} className="sf-key" {...KEEP_OFF} />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('ig')}>Подключить Instagram</button>{s.conn.ig.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'ig' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
@@ -189,11 +222,26 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>Из Facebook-аккаунта на hello@ создай страницу «Living Muslim» (категория «Приложение»): <a href="https://www.facebook.com/pages/create" target="_blank" rel="noopener">facebook.com/pages/create</a>.</li>
             <li>Добавь страницу в бизнес-портфолио Living Muslim: <a href="https://business.facebook.com/latest/settings/pages" target="_blank" rel="noopener">Meta Business → Страницы</a>.</li>
             <li>«Системные пользователи» → Safir → «Назначить объекты» → страница, полный доступ: <a href="https://business.facebook.com/latest/settings/system_users" target="_blank" rel="noopener">Системные пользователи</a>.</li>
-            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
+            <li>«Сгенерировать маркер» (срок «Никогда»): к прежним правам Instagram добавь <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, для просмотров и сторис <code>read_insights</code> и <code>business_management</code>, для комментариев <code>instagram_manage_comments</code>, <code>ads_read</code>, <code>pages_read_user_content</code> и <code>pages_manage_engagement</code>. Вставь сюда и нажми «Подключить». Этот же маркер подойдёт и для Instagram.</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('fb')?.id ? `ID страницы: ${app('fb')?.id}` : 'ID страницы (можно пусто: найду сам)'} inputMode="numeric" {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('fb')?.secret ? 'маркер сохранён' : 'Маркер доступа (EAA…)'} className="sf-key" {...KEEP_OFF} />
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('fb')}>Подключить Facebook</button>{s.conn.fb?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'fb' }).then(reload)}>Отключить</button>}</div>
+        </div>
+      )}
+      {row('th', s.conn.th?.ok ? `@${s.conn.th.name} · посты, карусели, ролики` : 'профиль @livingmuslimapp', Boolean(s.conn.th?.ok))}
+      {open === 'th' && (
+        <div className="sf-how">
+          <ol>
+            <li>Войди в Threads через Instagram @livingmuslimapp: <a href="https://www.threads.com/login" target="_blank" rel="noopener">threads.com/login</a>. Профиль должен быть открытым, иначе доступ не продлится.</li>
+            <li>Прими приглашение: <a href="https://www.threads.com/settings/account" target="_blank" rel="noopener">настройки Threads</a> → «Разрешения сайта» → «Приглашения» → Living Muslim Safir.</li>
+            <li>Открой <a href="https://developers.facebook.com/apps/1028657862999947/use_cases/customize/settings/?use_case_enum=THREADS_API&business_id=1496187929335398" target="_blank" rel="noopener">Meta → Доступ к Threads API → Настройки</a>, скопируй сюда «ID приложения Threads» и «Секрет приложения Threads» (не общий ID приложения).</li>
+            <li>Нажми «Подключить Threads» и разреши доступ. Адрес возврата в Meta: <code>https://living-muslim.app/safir/th</code>.</li>
+          </ol>
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('th')?.id ? `ID: ${app('th')?.id}` : 'ID приложения Threads (цифры)'} inputMode="numeric" {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('th')?.secret ? 'секрет сохранён' : 'Секрет приложения Threads'} className="sf-key" {...KEEP_OFF} />
+          {s.conn.th?.ok && s.conn.th.exp && <p className="tiny">Доступ до {new Date(s.conn.th.exp).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, Сафир продлевает его сам.</p>}
+          <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('th')}>Подключить Threads</button>{s.conn.th?.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'th' }).then(reload)}>Отключить</button>}</div>
         </div>
       )}
       {row('yt', s.conn.yt.ok ? `${s.conn.yt.name} · Shorts` : 'вертикальные до 60 с', s.conn.yt.ok)}
@@ -205,8 +253,8 @@ function Places({ s, reload, hire = false }: { s: SafirState; reload: () => void
             <li>Адрес возврата (Authorized redirect URI): <code>https://living-muslim.app/safir/yt</code>. На экране согласия добавь hello@ в тестовые пользователи.</li>
             <li>Скопируй Client ID и Client secret сюда и нажми «Подключить».</li>
           </ol>
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('yt')?.id ? `ID: ${String(app('yt')?.id).slice(0, 18)}…` : 'Client ID'} />
-          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('yt')?.secret ? 'секрет сохранён' : 'Client secret'} type="password" autoComplete="off" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={app('yt')?.id ? `ID: ${String(app('yt')?.id).slice(0, 18)}…` : 'Client ID'} {...KEEP_OFF} />
+          <input value={sec} onChange={(e) => setSec(e.target.value)} placeholder={app('yt')?.secret ? 'секрет сохранён' : 'Client secret'} className="sf-key" {...KEEP_OFF} />
           <p className="tiny">Пока Google не проверил приложение, YouTube может делать загруженные ролики закрытыми. Тогда открой их вручную в YouTube Studio или пройди проверку.</p>
           <div className="kt-acts"><button type="button" className="p" disabled={busy} onClick={() => connect('yt')}>Подключить YouTube</button>{s.conn.yt.ok && <button type="button" onClick={() => safirCfgSet({ disc: 'yt' }).then(reload)}>Отключить</button>}</div>
         </div>
@@ -298,6 +346,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Роликов в неделю</b><div className="hq-tri">{[1, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.reels ?? 2) === n} onClick={() => set({ reels: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Постов в Instagram в неделю</b><div className="hq-tri">{[0, 2, 3, 5].map((n) => <button key={n} type="button" aria-pressed={(c.igs ?? 2) === n} onClick={() => set({ igs: n })}>{n}</button>)}</div><small>Карусели из 2–5 картинок с подписью. Ролики и так идут в Instagram Reels.</small></div>
       {s.conn.fb?.ok && <div className="hq-rule"><b>Facebook в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.fb_auto !== false} onClick={() => set({ fb_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.fb_auto === false} onClick={() => set({ fb_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет и свой текст для Facebook (≈ $0.005 за пост). В каждом посте Facebook можно выключить.</small></div>}
+      {s.conn.th?.ok && <div className="hq-rule"><b>Threads в плане</b><div className="hq-tri"><button type="button" aria-pressed={c.th_auto !== false} onClick={() => set({ th_auto: true })}>Каждый пост</button><button type="button" aria-pressed={c.th_auto === false} onClick={() => set({ th_auto: false })}>Только когда включу</button></div><small>Сафир сразу пишет для Threads свой короткий текст до 500 знаков.</small></div>}
       <div className="hq-rule"><b>Постов в Telegram в неделю</b><div className="hq-tri">{[3, 7, 14].map((n) => <button key={n} type="button" aria-pressed={(c.tgs ?? 7) === n} onClick={() => set({ tgs: n })}>{n}</button>)}</div></div>
       <div className="hq-rule"><b>Модель видео по умолчанию</b><div className="sf-models">{Object.entries(SF_VIDEO).map(([k, m]) => <button key={k} type="button" aria-pressed={(c.model || SF_DEF_VIDEO) === k} onClick={() => set({ model: k, dur: sfFitDur(k, c.dur || 8) })}><span>{m.n}<small>{m.note}</small></span><b>{usd(sfEst(k, c.dur || 8))}</b></button>)}</div></div>
       <Brand s={s} reload={reload} />
@@ -311,7 +360,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Сценарист в день</b><div className="hq-tri">{[10, 20, 40].map((n) => <button key={n} type="button" aria-pressed={(Number(c.wr_limit) || 20) === n} onClick={() => set({ wr_limit: n })}>{n} {n === 20 ? '★' : ''}</button>)}</div><p className="tiny">Каждая просьба к Сценаристу (5 идей, сценарий, правка) стоит 2–6 центов на Opus.</p></div>
       <div className="hq-rule"><b>Новость Хабара</b><div className="hq-tri"><button type="button" aria-pressed={c.news_auto !== false} onClick={() => set({ news_auto: true })}>Сам кладёт пост в план</button><button type="button" aria-pressed={c.news_auto === false} onClick={() => set({ news_auto: false })}>Только задача мне</button></div>
         {c.news_auto !== false && <div className="hq-tri"><button type="button" aria-pressed={(c.news_slot || 'morning') === 'morning'} onClick={() => set({ news_slot: 'morning' })}>Утром следующего дня 08:30</button><button type="button" aria-pressed={c.news_slot === 'next'} onClick={() => set({ news_slot: 'next' })}>В ближайший свободный час</button></div>}
-        <small>Когда Хабар публикует важную новость про Рамадан или умру, Сафир сам пишет пост о ней в Telegram{s.conn.fb?.ok ? ' и Facebook' : ''} со ссылкой на новость и ставит в план; выходит только после твоего «Опубликовать». Не больше одного такого поста в день. Работает, пока включена связь «Хабар → Сафир» в «Команда» → «Связи».</small></div>
+        <small>Когда Хабар публикует важную новость про Рамадан или умру, Сафир сам пишет пост о ней в Telegram{[s.conn.fb?.ok ? 'Facebook' : '', s.conn.th?.ok ? 'Threads' : ''].filter(Boolean).map((z) => ` + ${z}`).join('')} со ссылкой на новость и ставит в план; выходит только после твоего «Опубликовать». Не больше одного такого поста в день. Работает, пока включена связь «Хабар → Сафир» в «Команда» → «Связи».</small></div>
       <div className="hq-rule"><b>План недели</b><div className="hq-tri">{[[0, 'вс 18:00'], [6, 'сб 18:00'], [5, 'пт 15:00']].map(([d, t]) => <button key={d} type="button" aria-pressed={(c.plan_dow ?? 0) === d} onClick={() => set({ plan_dow: d as number, plan_hh: d === 5 ? 15 : 18 })}>{t}</button>)}</div></div>
       <div className="hq-rule"><b>Сафир работает</b><div className="hq-tri"><button type="button" aria-pressed={!c.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(c.off)} onClick={() => set({ off: true })}>Пауза</button></div><small>На паузе не пишет и не планирует; то, что ты уже отправил кнопкой «Опубликовать», всё равно выйдет.</small></div>
       <div className="hq-sec"><span>Как выглядит пост в Telegram</span></div>
@@ -352,7 +401,7 @@ function Hire({ s, onDone }: { s: SafirState; onDone: () => void }) {
 }
 
 const CB: Record<string, string> = {
-  'yt-ok': 'YouTube подключён ✓', 'ig-ok': 'Instagram подключён ✓', 'fb-ok': 'Facebook подключён ✓', 'yt-nochannel': 'Вход есть, но у аккаунта нет канала YouTube. Создай канал и подключи ещё раз.',
+  'yt-ok': 'YouTube подключён ✓', 'ig-ok': 'Instagram подключён ✓', 'fb-ok': 'Facebook подключён ✓', 'th-ok': 'Threads подключён ✓', 'yt-nochannel': 'Вход есть, но у аккаунта нет канала YouTube. Создай канал и подключи ещё раз.',
   'yt-norefresh': 'Google не дал постоянный доступ. Отключи приложение в myaccount.google.com/permissions и подключи ещё раз.',
 };
 const cbText = (r: string) => CB[r] ?? (r.endsWith('-denied') ? 'Ты отменил разрешение.' : r.endsWith('-state') ? 'Ссылка устарела, нажми «Подключить» ещё раз.' : `Не получилось подключить (${r}).`);
@@ -395,7 +444,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const [going, setGoing] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState('');
-  const [adding, setAdding] = useState('');
+  // «+ Новый пост» of «Мой день» (components/Desk.tsx): the window of a new post for today, at once
+  const [adding, setAdding] = useState(() => { try { const n = sessionStorage.getItem('lm.sfNew'); if (n) { setTimeout(() => sessionStorage.removeItem('lm.sfNew'), 0); return dkey(Date.now()); } } catch { /* */ } return ''; });
   /** A card dropped on another day: the same time on that day (own times of the networks move with it). */
   const moveTo = async (id: number, ymd: string) => {
     const x = items.find((z) => z.id === id);
@@ -408,7 +458,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
     if (!r) alert('Не получилось перенести. Обнови страницу.');
     reload();
   };
-  const [mode, setModeS] = useState<'list' | 'cal'>(() => { try { return localStorage.getItem('lm.safirView') === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } });
+  const [mode, setModeS] = useState<'list' | 'cal'>(() => { if (adding) return 'cal'; try { return localStorage.getItem('lm.safirView') === 'cal' ? 'cal' : 'list'; } catch { return 'list'; } });
   const setMode = (m: 'list' | 'cal') => { setModeS(m); setDay(''); setOpen(null); try { localStorage.setItem('lm.safirView', m); } catch { /* private mode */ } };
   const days = Array.from({ length: 7 }, (_, k) => mon + k * DAY);
   const inWeek = (x: SfItem) => { const t = Date.parse(x.at || ''); return t >= mon - DAY / 2 && t < mon + 7 * DAY - DAY / 2; };
@@ -448,7 +498,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
           <div className="h">{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></div>
           {its.map((x) => <button key={x.id} type="button" className={`sfp-cc ${cls(x)}${open === x.id ? ' on' : ''}`} aria-pressed={open === x.id} data-t={hm(x.at)}
             draggable={!['out', 'shoot'].includes(x.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(x.id)); e.dataTransfer.effectAllowed = 'move'; setDrag(x.id); }} onDragEnd={() => { setDrag(null); setOver(''); }} onClick={() => { setOpen(open === x.id ? null : x.id); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
-            <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}</small>
+            <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}<br /><span className={`sf-by${x.script?.own ? ' me' : ''}`}>{byOf(x)}</span>{x.script?.story?.length && !x.script.only ? ' · + сторис' : ''}</small>
             <span className="d">{sfNetsOf(x).map((p) => <i key={p} className={`p-${p}${netState(x, p).cls === 'off' ? ' off' : ''}`} />)}</span>
           </button>)}
           {k >= today && <button type="button" className={`sfp-add${adding === k ? ' on' : ''}`} onClick={() => { setAdding(adding === k ? '' : k); setOpen(null); setTimeout(() => document.querySelector('.sf-addsheet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>+ пост</button>}
@@ -469,7 +519,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
       {days.map((t) => { const k = dkey(t); const its = items.filter((x) => dkey(x.at!) === k); const pl = new Set(its.flatMap((x) => x.plats)); return (
         <button key={k} type="button" aria-pressed={day === k} className={k === today ? 'today' : ''} onClick={() => setDay(day === k ? '' : k)}>
           {new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b>
-          <span>{(['tg', 'ig', 'fb', 'yt'] as SfPlat[]).filter((p) => pl.has(p)).map((p) => <i key={p} className={`p-${p}`} />)}</span>
+          <span>{(['tg', 'ig', 'fb', 'th', 'yt'] as SfPlat[]).filter((p) => pl.has(p)).map((p) => <i key={p} className={`p-${p}`} />)}</span>
         </button>); })}
       <button type="button" className="nav" onClick={() => { setMon(mon + 7 * DAY); setDay(''); }}>›</button>
     </div>
@@ -481,21 +531,30 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   </>;
 }
 
-export function AdminSafir({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<SafirState | null>(null);
+/** member: a person of the team works here, not the owner. */
+export function AdminSafir({ onChange, member = false }: { onChange?: () => void; member?: boolean }) {
+  return <SfMember.Provider value={member}><SafirRoom onChange={onChange} /></SfMember.Provider>;
+}
+
+function SafirRoom({ onChange }: { onChange?: () => void }) {
+  const member = useContext(SfMember);
+  const [s, setS] = useState<SafirState | null>(() => hqPeek<SafirState>('safir'));
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'plan' | 'posts' | 'wr' | 'shots' | 'ask' | 'room'>('posts');
+  const [view, setView] = useState<'plan' | 'posts' | 'comments' | 'finds' | 'stats' | 'wr' | 'shots' | 'groups' | 'ask' | 'room'>(() => { try { const t = sessionStorage.getItem('lm.sfTab'); sessionStorage.removeItem('lm.sfTab'); return t === 'groups' || t === 'comments' || t === 'finds' ? t : 'posts'; } catch { return 'posts'; } });
+  const grp = useGroups();
+  const [cmN, setCmN] = useCmCount();
+  const [fdN, setFdN] = useFdCount();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => { try { const r = sessionStorage.getItem('lm.safirRes'); sessionStorage.removeItem('lm.safirRes'); return r ? cbText(r) : ''; } catch { return ''; } });
-  const reload = () => { safirLoad(14).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('safir', () => safirLoad(14), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // a video in work: look again every 30 s
     if (!s?.items.some((x) => x.status === 'shoot' || x.status === 'todo' || x.media?.mix === 'todo')) return undefined;
     const t = setInterval(reload, 30000);
     return () => clearInterval(t);
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Сафиру нужна своя таблица: запусти supabase/safir.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire s={s} onDone={reload} />;
   const op = async (act: 'plan' | 'run') => {
@@ -512,13 +571,17 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>План{w.plan.length ? ` · ${w.plan.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'posts'} onClick={() => setView('posts')}>Публикации{waitN ? ` · ${waitN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'comments'} onClick={() => setView('comments')}>💬 Комментарии{cmN ? ` · ${cmN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'finds'} onClick={() => setView('finds')}>🔎 Ветки{fdN ? ` · ${fdN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>📊 Статистика</button>
         <button type="button" aria-pressed={view === 'wr'} onClick={() => setView('wr')}>✦ Сценарист</button>
         <button type="button" aria-pressed={view === 'shots'} onClick={() => setView('shots')}>📱 Экраны{s.items.some((x) => x.script?.need && !['out', 'skip'].includes(x.status)) ? ' · !' : ''}</button>
+        <button type="button" aria-pressed={view === 'groups'} onClick={() => setView('groups')}>👥 Группы{grp.n ? ` · ${grp.n}` : ''}</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'room'} onClick={() => setView('room')}>Комната</button>
       </div>
       {msg && <p className="tiny" role="status">{msg}</p>}
-      {!s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
+      {!member && !s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && view !== 'groups' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
       {view === 'plan' && <>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Новый план каждое {['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'][s.cfg.plan_dow ?? 0]}.</p>
         <IdeasBlock s={s} reload={reload} />
@@ -527,8 +590,12 @@ export function AdminSafir({ onChange }: { onChange?: () => void }) {
         {!w.plan.length && <p className="hq-empty">Нового плана нет. Утверждённое — во вкладке «Публикации».</p>}
       </>}
       {view === 'posts' && <Week s={s} reload={reload} busy={busy} run={() => op('run')} />}
+      {view === 'comments' && <SafirComments s={s} reload={reload} onCount={setCmN} toRoom={() => setView('room')} />}
+      {view === 'finds' && <SafirFind s={s} reload={reload} onCount={setFdN} />}
+      {view === 'stats' && <SafirStats s={s} />}
       {view === 'wr' && <SafirWriter s={s} reload={reload} />}
       {view === 'shots' && <ShotsRoom s={s} reload={reload} />}
+      {view === 'groups' && <SafirGroups g={grp} />}
       {view === 'ask' && <AgentAsk agent="safir" />}
       {view === 'room' && <Room s={s} reload={reload} />}
     </div>

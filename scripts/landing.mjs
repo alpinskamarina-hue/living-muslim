@@ -17,6 +17,11 @@ const PRICES = JSON.parse(readFileSync('src/storePrices.json', 'utf8'));
     }
   }
 }
+{
+  // Сафир's posts in groups say «сейчас бесплатно» while PAY_ON is off: stop the build if his rules forgot the switch.
+  const on = (f, k) => (readFileSync(f, 'utf8').match(new RegExp(`export const ${k} = (true|false)`)) || [])[1];
+  if (on('src/svcStore.ts', 'PAY_ON') !== on('src/safirGroupsRules.js', 'GRP_PAY_ON')) throw new Error('prices: PAY_ON of src/svcStore.ts and GRP_PAY_ON of src/safirGroupsRules.js differ');
+}
 const ICONS = (() => {
   const src = readFileSync('src/components/SvcIcon.tsx', 'utf8');
   const grp = JSON.parse(src.match(/const GRP[^=]*=\s*(\{[^;]*\});/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
@@ -44,6 +49,7 @@ writeFileSync('dist/index.html', fillLanding(readFileSync('landing/index.html', 
     MGR_RU: 'Илгиз Юсупов', MGR_EN: 'Ilgiz Yusupov',
     HELLO: 'hello@living-muslim.app', ADMIN: 'admin@living-muslim.app',
     DATE_RU: '8 декабря 2026', DATE_EN: '8 December 2026',
+    PRIV_RU: '26 декабря 2026', PRIV_EN: '26 December 2026',
   };
   const PAGES = [
     ['privacy', 'Конфиденциальность', 'Privacy', 'Какие данные хранит Living Muslim, где и зачем. Privacy policy of Living Muslim.'],
@@ -122,11 +128,11 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
 const LANG_LANDINGS = {
   arabic: {
     langs: ['ru', 'en'], icon: ['Арабский', 'Arabic'], svcName: ['Арабский по дням', 'Arabic day by day'],
-    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. 3 дня бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
-    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. 3 days free.', og: 'Arabic, 10 minutes a day · Living Muslim' },
+    ru: { title: 'Арабский для намаза и Корана по 10 минут в день · Living Muslim', desc: 'Учи арабский с нуля: буквы, 30 уроков фусхи A1 со звуком, слова Фатихи и намаза, карточки и практика речи. Понимай намаз и Коран, общайся с мусульманами мира. Сейчас бесплатно.', og: 'Арабский по 10 минут в день · Living Muslim' },
+    en: { title: 'Arabic for prayer and the Quran, 10 minutes a day · Living Muslim', desc: 'Learn Arabic from zero: letters, 30 Fusha A1 lessons with audio, the words of Al-Fatiha and the prayer, cards and speaking practice. Understand your prayer, talk with Muslims worldwide. Free now.', og: 'Arabic, 10 minutes a day · Living Muslim' },
   },
   nikah: {
-    langs: ['ru', 'en'], icon: ['Никах', 'Nikah'], svcName: ['Никах', 'Nikah'], signedApp: true,
+    langs: ['ru', 'en'], icon: ['Никах', 'Nikah'], svcName: ['Никах', 'Nikah'], signedApp: true, marks: true,
     ru: { title: 'Никах по сунне: анкеты мусульман рядом, знакомство при вали · Living Muslim', desc: 'Найди мужа или жену для никаха: анкеты мусульман рядом, знакомство в комнате при вали, 10 главных вопросов, номер скрыт до обоюдного «Обменяться», этапы до никаха. Анкета бесплатно.', og: 'Никах по сунне · Living Muslim' },
     en: { title: 'Nikah the Sunnah way: Muslim profiles near you, meet with the wali · Living Muslim', desc: 'Find a husband or wife for nikah: profiles of Muslims near you, a room to get to know each other with the wali, 10 key questions, your number hidden until you both tap Exchange, stages up to the nikah. Free profile.', og: 'Nikah the Sunnah way · Living Muslim' },
   },
@@ -152,7 +158,7 @@ const LANG_LANDINGS = {
   },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
-    ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. 3 дня бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
+    ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. Сейчас бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },
   },
 };
 for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
@@ -179,12 +185,14 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     // A friend's shared link (?r=s, with ?f=<code> and result params like ?rs=7) shows the landing first (Ильгиз 13.12.2026:
     // «вначале появился лендинг, человек прочитал и уже туда прошёл»); its buttons carry the query on to /<svc>/app, so the
     // friend is still counted. Other app links (?pwa=1 from the installed icon, ?go=…) open the mini-app itself.
-    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref)$/.test(k)) ks.push(k); }); if (ks.length && !q.has('r')) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } return; // this landing never sends people on to the app");
+    head = rep(head, "if (q.has('home')) return;", "var ks = []; q.forEach(function (v, k) { if (!/^(lang|home|utm_\\w+|gclid|fbclid|yclid|ref|src)$/.test(k)) ks.push(k); }); if (ks.length && !q.has('r')) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } return; // this landing never sends people on to the app");
     if (l === 'en') head = rep(head, '<html lang="ru" data-l="ru">', '<html lang="en" data-l="en">');
+    // The link of a partner (/nikah?p=amina) and of a post (?src=s12&n=tg) shows the landing first too; hit.js keeps the mark.
+    if (cfg.marks) head = rep(head, '|ref|src)$/', '|ref|src|p|n)$/');
     // Signed in (Никах): the landing is for newcomers, people with an account go straight to the mini-app.
-    if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing");
+    if (cfg.signedApp) head = rep(head, 'return; // this landing never sends people on to the app', "try { var au = JSON.parse(localStorage.getItem('lm.auth') || 'null'); if (au && au.access_token) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } } catch (e) {} return; // newcomers stay on the landing");
     // Already preparing an umrah (Умра): straight back to the mini-app.
-    if (cfg.stateKey) head = rep(head, 'return; // this landing never sends people on to the app', `try { var st = JSON.parse(localStorage.getItem('qadam.v1') || 'null'); if (st && st.${cfg.stateKey}) { location.replace(location.pathname.replace(/\\/$/, '') + '/app'); return; } } catch (e) {} return; // newcomers stay on the landing`);
+    if (cfg.stateKey) head = rep(head, 'return; // this landing never sends people on to the app', `try { var st = JSON.parse(localStorage.getItem('qadam.v1') || 'null'); if (st && st.${cfg.stateKey}) { location.replace(location.pathname.replace(/\\/$/, '') + '/app' + location.search); return; } } catch (e) {} return; // newcomers stay on the landing`);
     if (!both) head = rep(head, '</style>', '.lflags { display: none !important; }\n</style>');
     head = head.replace(/href="#/g, 'href="/#');
     let tail = land.slice(land.indexOf('<footer>'));

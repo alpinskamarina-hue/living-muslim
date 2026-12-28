@@ -1,6 +1,7 @@
 // «Личные» in Circles (supabase/dm.sql): the tab, «✎ Написать» from a circle, rules, mute, report, block,
 // a brother's practical request to a sister, settings, and the list on a second phone.
 // Run: local Postgres lmtest with supabase/*.sql incl. profile-path.sql, open-circles.sql and dm.sql, npm run build, then node tests/e2e-dm.cjs
+// 27.12.2026: stops at making a circle (the screen changed long ago) and holds the rules of 22.11; today's rules are in e2e-dm-free.cjs and dm-free.sql.cjs.
 const L = require('./e2e-lib.cjs');
 const { Client } = require('pg');
 const su = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });
@@ -152,7 +153,7 @@ const tabDm = async (pg) => { await toList(pg); await pg.locator('.oc-seg button
 
     // settings page
     await nav(B, 'Профиль'); await wait(1000);
-    await B.locator('.menu-row', { hasText: 'Личные сообщения' }).click(); await wait(2000);
+    await B.locator('.menu-row', { hasText: 'Кто меня видит' }).click(); await wait(1200); await B.locator('.nk-r', { hasText: 'Звонки' }).click(); await wait(2000);
     await B.locator('.dm-opt', { hasText: 'Сначала просьба' }).click(); await wait(1500);
     ok((await Q(`select dm_circles from users where uid = $1`, [b.uid]))[0].dm_circles === 'ask', '«Кто может мне писать» saves');
     await B.locator('.dm-blk').click(); await wait(1500);

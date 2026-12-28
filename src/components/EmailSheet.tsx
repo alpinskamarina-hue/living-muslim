@@ -50,12 +50,14 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
     : why === 'install' ? _t("Приложение на экране, теперь сохрани данные")
     : why === 'halal' ? _t("Проверяй дальше бесплатно")
     : why === 'backup' ? _t("Копия в облаке")
+    : why === 'remind' ? _t("На какую почту писать?")
     : why === 'peek' || why === 'onboard' ? _t("Сохрани аккаунт")
     : _t("Вход по почте");
   const text = text0 ? text0 : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
     : why === 'streak' ? _t("Сейчас всё лежит только на этом телефоне. Привяжи почту, и серия, привычки и круги не потеряются при смене телефона.")
     : why === 'install' ? _t("Привяжи почту, и привычки, серия и круги будут с тобой, даже если сменишь телефон.")
     : why === 'halal' ? _t("Войди одним нажатием, и сканер запомнит историю проверок и твои отметки «вижу знак халяль» на любом телефоне. Это бесплатно.")
+    : why === 'remind' ? _t("Письмо по пятницам и если тебя давно нет. Без пароля: пришлём код, и твой путь тоже сохранится. Отписаться можно в каждом письме.")
     : why === 'peek' || why === 'onboard' ? _t("Без пароля: пришлём код на почту. После этого ты зарегистрирован, и твой путь не потеряется на другом телефоне.")
     : why === 'backup' ? _t("Войди один раз, и привычки, отметки и заметки будут сами сохраняться в облако. На новом телефоне просто войди снова, и всё вернётся.")
     : why === 'circle' ? '' : _t("Без пароля: пришлём код на почту. Так твои данные сохранятся на любом телефоне.");
@@ -101,7 +103,7 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
               : <p className="em-p">{text}</p>}
             <input className="em-in" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder={_t("Твоя почта")} aria-label={_t("Твоя почта")}
               value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => { if (!pay) warmHuman(box.current); }} />
-            <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>
+            {why !== 'remind' && <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>}
             <div ref={box} className="em-ts" />
             {err && <p className="em-err" role="alert">{err}</p>}
             <button type="submit" className={`pri-btn big-btn${pay ? ' em-gold' : ''}`} disabled={busy}>{busy ? _t("Отправляю код…") : pay ? _t("Перейти к оплате") : _t("Получить код")}</button>

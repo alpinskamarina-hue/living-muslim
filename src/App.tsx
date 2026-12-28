@@ -9,10 +9,16 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
-import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
+import { callGuard, isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe } from './auth';
+import { askMeet, meetWho } from './meet';
+import type { Called } from './ears';
+import { Ears } from './components/Ears';
+import { kept, wakeSound } from './live';
+import { LiveTalk } from './components/LiveTalk';
+import { askTab } from './askedTab';
 import { IcT } from './components/LIcon';
-import { useChatUnread } from './chat';
+import { shown, useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
@@ -25,13 +31,19 @@ import { AiFace } from './aiLook';
 import { workoutRings } from './health';
 import { AdhanPlayer, AdhanToast, useAdhanClock } from './components/Adhan';
 import { adhanServer } from './adhan';
+import { CallHost } from './components/Calls';
+import { RoomHost } from './components/Room';
 import { Today } from './components/Today';
 import { PlansPage, usePlansCloud, setPlanStart } from './components/Plans';
 import { HabitSheet } from './components/HabitSheet';
 import { Practice } from './components/Practice';
 import { Progress } from './components/Progress';
 import { Profile } from './components/Profile';
-import { syncPush, setNudge, nudgeOf, setPings } from './push';
+import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips, setDaysPush } from './push';
+import { TIP_GO, tipCodes } from './tips';
+import { syncTg, useTgOn } from './tgRemind';
+import { mailSync } from './mailRemind';
+import { RemindHost } from './components/RemindAsk';
 import { planRings } from './plans';
 import { effectiveTheme, themeMode, setCurrentTheme, sysPrefersDark } from './theme';
 import { Circle } from './components/Circle';
@@ -58,7 +70,7 @@ import { Assistant, AssistantFab } from './components/Assistant';
 import { deliverPings } from './assistant';
 import { deliverFbNews, fbInit } from './feedback';
 import { firstName } from './aiNudge';
-import { buildContext } from './aiContext';
+import { buildContext, liveAbout } from './aiContext';
 import { QiblaScreen, type QiblaTab } from './components/Mosques';
 import { Ramadan } from './components/Ramadan';
 import { ramadanHidden } from './rplan';
@@ -70,7 +82,7 @@ import type { Page as ProfilePage } from './components/Profile';
 import { takeFounderStart } from './founders';
 import { takeSadaqaReturn } from './sadaqa';
 import { FirstWeek, Hint } from './components/Guide';
-import { useInvites, Ava, cachedProfile } from './components/Nick';
+import { refreshInvites, useInvites, Ava, cachedProfile } from './components/Nick';
 import { useNikahReady, useNikahMe, nikahTodo } from './nikah';
 import { bizToday, takeBizPick, addBizHabits, useMyShura, useMyAdvice } from './biz';
 import { activeLimit, slotsUsed } from './store';
@@ -85,25 +97,33 @@ import { inTeamCached } from './team';
 import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
 import { OnboardCard, useOnb } from './components/Onboard';
+import { useMeetNew } from './meetNew';
 import { npOf } from './newpath';
 import { lazyNamed } from './lazy';
 import type { OutGo } from './components/NewPathScreens';
 import { PersonHost } from './components/Person';
+import { ChatMediaHost } from './components/ChatMedia';
+import { SocialHost } from './components/SocialHost';
+import { openPostParam } from './social';
 import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
-import { openSec } from './usage';
+import { openSec, track } from './usage';
 import { PlaceWatch } from './components/AutoPlace';
 import { placeGuess, type Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
-import { refDot, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
+import { refDot, refFromLanding, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
 import { one, refSecName } from './components/RefLinks';
+import { NickHost, OpenedNotice } from './components/NickTake';
+import { nickMissing, openNick } from './nickPick';
+import { RewardHost } from './components/Rewards';
+import { daysPush, useDays } from './rewards';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
 import { useMe } from './regStatus';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
 /** Opened in «Сервисы» (04.12.2026); the rest of Practice's screens are «Развитие». */
-const SVC_MODES = new Set(['sadaqa', 'basket', 'food', 'workout', 'health', 'umrah', 'body']);
+const SVC_MODES = new Set(['games', 'sadaqa', 'basket', 'food', 'workout', 'health', 'umrah', 'body']);
 const UmrahHub = lazyNamed(() => import('./components/UmrahHub').then((m) => m.UmrahHub));
 
 const ICONS: Record<Tab, JSX.Element> = {
@@ -140,6 +160,7 @@ export function App() {
     try { const t = sessionStorage.getItem('lm.tab'); sessionStorage.removeItem('lm.tab'); if (t === 'circle') return 'circle' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course') || q.get('learn')) return 'practice' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); const b = q.get('blog'); if (b && /^\/(en\/)?blog\/[a-z0-9-]+\/$/.test(b)) { sessionStorage.setItem('lm.blogShare', JSON.stringify({ u: b, h: (q.get('bt') || '').slice(0, 160) })); return 'circle' as Tab; } } catch { /* */ }
+    try { if (/^[up]\d+$/.test(new URLSearchParams(location.search).get('post') || '')) { sessionStorage.setItem('lm.circleTab', 'feed'); return 'circle' as Tab; } } catch { /* */ } // SocialHost opens the post itself
     try { if (new URLSearchParams(location.search).has('news')) { sessionStorage.setItem('lm.newsGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('common')) { sessionStorage.setItem('lm.commonGo', '1'); return 'circle' as Tab; } } catch { /* */ }
     try { if (new URLSearchParams(location.search).has('asks')) { sessionStorage.setItem('lm.asksGo', '1'); return 'circle' as Tab; } } catch { /* */ }
@@ -161,11 +182,14 @@ export function App() {
   const chatUnread = useChatUnread();
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
   // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
+  const openChatOf = useRef<(code: string) => void>(() => {});
   useEffect(() => {
-    const open = (code: string) => {
+    const open = openChatOf.current = (code: string) => {
       if (!isCloud || !code) return;
       try { sessionStorage.setItem('lm.chat', code); } catch { /* */ }
       if (currentCircle()?.code !== code && myCircles().some((c) => c.code === code)) { switchCircle(code); return; }
+      // The first message of a new chat of two: this phone does not know the chat yet.
+      if (!myCircles().some((c) => c.code === code)) void import('./dm').then(async (m) => { await m.loadDms(); if (myCircles().some((c) => c.code === code)) switchCircle(code); });
       setTab('circle');
       window.dispatchEvent(new Event('lm-open-chat'));
     };
@@ -199,17 +223,34 @@ export function App() {
   const setSettings = (patch: Partial<AppState['settings']>) => update((x) => ({ ...x, settings: { ...x.settings, ...patch } }));
   const nudge = nudgeOf(state, today);
   setNudge(nudge);
+  const tips = useMemo(() => tipCodes(state, today), [state, today]);
+  setTips(tips);
+  useDays(); // new days: the reminder of day 2 names how many there are
+  const rwPush = daysPush();
+  setDaysPush(rwPush);
   const wRings = workoutRings(state, today, (d) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; });
   const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
   const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
-  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge);
+  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + tips.join() + JSON.stringify(rwPush);
+  const tgLive = useTgOn();
   useEffect(() => {
-    if (!state.settings.reminders?.on) return;
+    if (!state.settings.reminders?.on && !tgLive) return;
     // Ticking habits changes the counts often: wait a moment so a burst of ticks is one save.
     // On a trip the server computes prayer reminders for the destination.
-    const t = setTimeout(() => syncPush(place, state.settings.reminders!), 1500);
+    const t = setTimeout(async () => {
+      if (state.settings.reminders?.on) await syncPush(place, state.settings.reminders);
+      // «Раз в день» or «не пиши о курсах» said to the bot in Telegram comes back into the settings here.
+      const said = tgLive ? await syncTg(place, state.settings.reminders) : null;
+      if (said) update((x) => ({ ...x, settings: { ...x.settings, reminders: { ...DEFAULT_PREFS, ...x.settings.reminders, ...said } } }));
+    }, 1500);
     return () => clearTimeout(t);
-  }, [lat, lng, method, madhab, offKey, remKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lat, lng, method, madhab, offKey, remKey, tgLive]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Почта» (src/mailRemind.ts): once a day, and when what the letters need has changed.
+  const mailKey = [today, state.settings.lang, state.settings.name, state.settings.me, state.settings.reminders?.back, state.settings.reminders?.friday, state.settings.reminders?.freq, state.settings.reminders?.on || tgLive].join('|');
+  useEffect(() => {
+    const t = setTimeout(() => { void mailSync(state.settings, today, Boolean(state.settings.reminders?.on || tgLive)); }, 3000);
+    return () => clearTimeout(t);
+  }, [mailKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { textScale = 1 } = state.settings;
   const [sysDark, setSysDark] = useState(sysPrefersDark);
   useEffect(() => {
@@ -250,6 +291,7 @@ export function App() {
   const [refNote, setRefNote] = useState<RefStats | null>(null);
   useEffect(() => {
     if (!isCloud) return;
+    refFromLanding();
     try { if (refInUrl()) refOpened(new URLSearchParams(location.search).get('c') ? 'circle' : 'app'); } catch { /* */ }
     refStarted();
     const t = setTimeout(() => { void refNews().then((s) => { if (s) { setRefNote(s); setTimeout(() => setRefNote(null), 9000); } }); }, 4000);
@@ -335,6 +377,19 @@ export function App() {
   const onb = useOnb();
   const [onbFor, setOnbFor] = useState(() => onb !== 'done' && onb !== 'skip' && (onb !== '' || (active.length === 0 && !state.settings.path)));
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
+  useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
+  // The live talk by voice (27.12.2026): only for the two people the server names. The app works as usual until she is called by
+  // her name (components/Ears.tsx) or by the button in the chat; then she sits in her round picture over the app.
+  const [talk, setTalk] = useState<'' | 'tap' | Called>(() => (kept.l ? 'tap' : ''));
+  const callHer = () => { wakeSound(); setTalk('tap'); };
+  const [who, setWho] = useState(meetWho);
+  useEffect(() => {
+    if (!isCloud || !authMe()) return;
+    const see = () => { if (!document.hidden) void askMeet().then((w) => { if (w !== null) setWho(w); }); };
+    const t = window.setTimeout(see, 900);
+    document.addEventListener('visibilitychange', see);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', see); };
+  }, []);
   // A sister's days without prayer look like ordinary days to the circle: a dhikr at a prayer time counts (sisters.ts).
   useSisSync(state);
   const prayersToday = prayersSeen(state, today);
@@ -424,7 +479,7 @@ export function App() {
   const circleToday = circle.members.filter((m) => m.id !== circle.me && m.day === today && (m.done > 0 || m.prayers > 0));
 
   // Support from the circle for me today: who made dua and who nudged me.
-  const support: { text: string; onOpen: () => void; cls?: string }[] = [];
+  const support: { text: string; onOpen: () => void; cls?: string; first?: boolean }[] = [];
   // Someone called me to their umrah trip and I have not answered: first, it is a real invitation.
   const uCall = joined && circle.me ? umrahCall(umrah, circle.reacts, today) : null;
   const umAsks = useUmrahAsks(isCloud);
@@ -440,7 +495,7 @@ export function App() {
   if (nkTodo.props) support.push({ cls: 'invite', text: _t("💍 {0} для никаха", nkTodo.props === 1 ? _t("Новое предложение") : _t("{0} новых предложения", nkTodo.props)), onOpen: () => go({ profile: 'nikah' }) });
   if (invites.length) {
     const f = invites[0];
-    support.push({ cls: 'invite', onOpen: () => { window.scrollTo(0, 0); setTab('circle'); },
+    support.push({ cls: 'invite', first: true, onOpen: () => { window.scrollTo(0, 0); setTab('circle'); window.dispatchEvent(new Event('lm-open-asks')); },
       text: invites.length === 1 ? _t("🔔 {0} зовёт тебя в круг «{1}»", f.from.name || _t("Кто-то"), f.title || _t("Круг")) : _t("🔔 {0} приглашения в круги ждут ответа", invites.length) });
   }
   if (chatTotal > 0) {
@@ -496,24 +551,51 @@ export function App() {
     const t = setTimeout(() => { syncPath(state, today); }, 4000);
     return () => clearTimeout(t);
   }, [pathOn, state, today]);
+  // Sections are drawn anew when a tab inside is asked for, so an open goal or chat gives way and the section takes that tab.
+  const [voiceN, setVoiceN] = useState(0);
   const go = (t: GoTo) => {
     window.scrollTo(0, 0);
+    askTab(t.in);
+    if (t.in) { setVoiceN((n) => n + 1); setGoalOpen(null); setReviewOpen(t.in[1] === 'review'); }
     if ('tab' in t) { if (t.tab === 'profile') setProfileStart((x) => ({ p: 'main', n: x.n + 1 })); setTab(t.tab); return; }
-    if ('practice' in t) { setPracticeStart((x) => ({ n: x.n + 1, mode: t.practice })); setTab('practice'); return; }
+    if ('practice' in t) { setPracticeStart((x) => ({ n: x.n + 1, mode: t.practice, ref: t.ref })); setTab('practice'); return; }
     if ('profile' in t) { setProfileStart((x) => ({ p: t.profile, n: x.n + 1 })); setTab('profile'); return; }
     if ('add' in t) { setTab('today'); setSheet({ anchor: current }); return; }
     if ('ramadan' in t) { setRamadan('auto'); return; }
     if ('safar' in t) { setSafar(true); return; }
+    if ('path' in t) { setPathOpen({ v: 'list' }); return; }
     if ('assistant' in t) { setAiOpen(true); return; }
+    if ('nick' in t) { void nickMissing().then((x) => { if (x) { track('nick', 'ask_ai'); openNick('ai'); } else go({ profile: 'me' }); }); return; }
     if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else setQiblaOpen(t.open); return; }
     if ('muhasaba' in t) { setTab('today'); setTimeout(() => document.querySelector('.muhasaba')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
+  };
+  // «Хадиджа, открой сервисы»: whatever lies over the tabs gives way to what she opens.
+  const uncover = () => { setGoalOpen(null); setReviewOpen(false); setPathOpen(null); setAiOpen(false); setSheet(null); setPeek(false); setQuitOpen(null); setRamadan(false); setSafar(false); setKhutba(false); setHalal(''); setQiblaOpen(null); };
+  const voiceGo = (t: GoTo) => { setVoiceN((n) => n + 1); uncover(); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
+  // «Открой чат с Кариной», «напиши Карине»: that very chat. A call of the app would be cut by it, so not during one.
+  const voiceChat = (code: string) => {
+    if (callGuard.live()) return false;
+    if (tab === 'circle' && shown.code === code) { uncover(); return true; }
+    try { sessionStorage.setItem('lm.chat', code); } catch { /* */ }
+    if (currentCircle()?.code !== code) switchCircle(code); else voiceGo({ tab: 'circle' });
+    return true;
   };
   // A tap on a reminder notification opens /app/?go=pings (Мои напоминания) or ?go=plans&pl=…&do=…&d=… (a plan,
   // with «Сделано», «Через час», «Завтра» from the notification buttons). Also when the app is already open.
   useEffect(() => {
     const handle = (href: string) => {
       const u = new URL(href, location.origin);
+      if (openPostParam(u.searchParams.get('post'))) return true; // a like or a comment: the post over whatever is open
       const g = u.searchParams.get('go');
+      // Which notification brought the person back (numbers for Штаб → Аналитика).
+      const from = u.searchParams.get('from');
+      if (from && /^(tg_|mail_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
+      if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
+      // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
+      if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
+      if (g === 'remind') { go({ profile: 'remind' }); return true; }
+      if (g === 'privacy') { go({ profile: 'privacy' }); return true; }
+      if (g === 'days') { go({ profile: 'days' }); return true; }
       if (g === 'workouts') { go({ practice: 'workout' }); return true; }
       if (g === 'ai') { setAiOpen(true); return true; }
       // A push from «Хаким» opens «Для владельца» (the Hakim tab is the first one).
@@ -530,7 +612,7 @@ export function App() {
       if (g === 'khabar') { try { sessionStorage.setItem('lm.admTab', 'khabar'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'bashir') { try { sessionStorage.setItem('lm.admTab', 'bashir'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Сафир» (соцсети): his push, or the way back from Google / Instagram after «Разрешить» (?go=safir&safir=yt-ok|ig-denied|…).
-      if (g === 'safir') { try { sessionStorage.setItem('lm.admTab', 'safir'); const r = u.searchParams.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'safir') { try { sessionStorage.setItem('lm.admTab', 'safir'); const r = u.searchParams.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.sfTab', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // «Рашид» (SEO и GEO): his notes through Хадиджа; ?go=rashid&tab=geo opens a tab of his room.
       // «Мухтасиб» (модератор): his notes through Хадиджа.
       if (g === 'muallim') { try { sessionStorage.setItem('lm.admTab', 'muallim'); } catch { /* */ } go({ profile: 'admin' }); return true; }
@@ -540,12 +622,18 @@ export function App() {
       if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // Никах (мини-приложение, 13.12): its pushes open «Профиль → Никах»; ?room=<id> opens that room.
       if (g === 'nikah') { try { const r = u.searchParams.get('room'); if (r) sessionStorage.setItem('lm.nkRoom', r); } catch { /* */ } go({ profile: 'nikah' }); return true; }
-      if (g === 'sadaqa') { go({ practice: 'sadaqa' }); return true; }
+      if (g === 'sadaqa' || g === 'tasbih' || g === 'focus') { go({ practice: g }); return true; }
+      // the links of Сафир's posts in groups to the services without a page of their own
+      if (g === 'safar') { go({ safar: true }); return true; }
+      if (g === 'quit') { go({ open: 'quit' }); return true; }
       if (g === 'books') { go({ practice: 'books' }); return true; }
       // «Наставник» (src/mentor.ts): its morning plan and evening question.
       if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
       // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
       if (g === 'me') { go({ tab: 'profile' }); return true; }
+      // «Детские игры»: the button in the invitation (components/KidsGames.tsx).
+      if (g === 'games') { go({ practice: 'games' }); return true; }
+      if (g === 'services') { go({ tab: 'services' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
@@ -553,7 +641,7 @@ export function App() {
       return true;
     };
     try {
-      if (handle(location.href)) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (!new URL(location.href).searchParams.has('post') && (handle(location.href) || new URL(location.href).searchParams.has('from'))) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room', 'from', 'via'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
@@ -585,7 +673,7 @@ export function App() {
   const choice = !state.settings.path && active.length === 0 ? <PathChoice state={state} update={update} today={today} /> : null;
   const onbOver = onb === 'done' || onb === 'skip';
   const pathCard = npOn ? <PathToday state={state} update={update} today={today} prayer={teachA} />
-    : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'me' }) : setAiOpen(true))} />{onbOver && choice}</>
+    : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'privacy' }) : setAiOpen(true))} />{onbOver && choice}</>
     : choice;
   const pathGo = (g: OutGo) => {
     setPathOpen(null);
@@ -633,14 +721,14 @@ export function App() {
         {(tab === 'circle' || (tab === 'progress' && (goalOpen || reviewOpen))) && <div className="me-bar">{me}</div>}
         {tab === 'circle' && <Hint id="circle" />}
         {tab === 'circle' && (
-          <Circle circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
+          <Circle key={voiceN} circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
         )}
         {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} onExit={() => { setTab(back === 'umrah' ? 'today' : back); window.scrollTo(0, 0); }} />}
-        {(tab === 'practice' || tab === 'services') && <Practice view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={(t) => setQiblaOpen(t ?? 'qibla')} onAsk={(q?: string) => { setAiAsk(typeof q === 'string' ? q : ''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} onTab={(t) => { window.scrollTo(0, 0); setTab(t); }} />}
+        {(tab === 'practice' || tab === 'services') && <Practice onDays={() => go({ profile: 'days' })} view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={(t) => setQiblaOpen(t ?? 'qibla')} onAsk={(q?: string) => { setAiAsk(typeof q === 'string' ? q : ''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} onTab={(t) => { window.scrollTo(0, 0); setTab(t); }} />}
         {tab === 'progress' && (
           <div className="page">
             {!goalOpen && !reviewOpen && <Hint id="goals" />}
-            <Goals avatar={me} state={state} update={update} today={today} openId={goalOpen} setOpenId={setGoalOpen} reviewOpen={reviewOpen} setReviewOpen={setReviewOpen} stats={<Progress state={state} today={today} onOpenGoal={setGoalOpen} />}
+            <Goals key={voiceN} avatar={me} state={state} update={update} today={today} openId={goalOpen} setOpenId={setGoalOpen} reviewOpen={reviewOpen} setReviewOpen={setReviewOpen} stats={<Progress state={state} today={today} onOpenGoal={setGoalOpen} />}
               plans={<PlansPage state={state} update={update} today={today} onAsk={() => go({ assistant: true })} />}
               onDo={(st) => { window.scrollTo(0, 0); if (st.action === 'today') { setTab('today'); return; } setPracticeStart((x) => ({ n: x.n + 1, mode: st.action, ref: st.ref })); setTab('practice'); }}
               onCircle={() => { window.scrollTo(0, 0); setTab('circle'); }} />
@@ -660,7 +748,7 @@ export function App() {
         </button>
       )}
 
-      {!aiOpen && <AssistantFab s={state.settings} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
+      {!aiOpen && !talk && <AssistantFab state={state} newbie={newbie} facts={{ placeGuess: placeGuess(state), nick: isCloud ? (cachedProfile() ?? undefined)?.nick : undefined }} onGo={go} onOpen={(q) => { setAiAsk(q ?? ''); setAiOpen(true); }} />}
 
       {railOn && <DeskRail state={state} times={times} now={now} place={place.place} nextUp={nextUp} onStart={() => (nextUp ? toToday() : setSheet({ anchor: current }))} onAsk={() => { setAiAsk(''); setAiOpen(true); }} />}
 
@@ -682,23 +770,33 @@ export function App() {
         )}
       </nav>
 
+      {isCloud && <CallHost times={times} onChat={(code) => openChatOf.current(code)} />}
+      {isCloud && <RoomHost onChat={(code) => openChatOf.current(code)} />}
+      {isCloud && <SocialHost />}
       {personOn && <PersonHost state={state} update={update} onSeek={() => go({ profile: 'seek' })} />}
+      {personOn && <ChatMediaHost state={state} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
+      <RemindHost state={state} times={times} now={now} ready={onb === 'done' || onb === 'skip'} set={setSettings} />
       <ConsentHost hasServer={Boolean(authMe() || consentCloudMe())} />
       {/* Мухтасиб (07.12.2026): the reason of a moderation decision and «Не согласен» */}
       <MhNoticeHost />
       {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
+      <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
+      <RewardHost state={state} ready={onb === 'done' || onb === 'skip'} onGo={go} />
+      <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
       <WelcomeHost name={myName} she={state.settings.me === 'f'} />
       <DataGuard state={state} today={today} replace={replace} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
-      {ramadan && <Ramadan state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}
+      {ramadan && <Ramadan key={voiceN} state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}
       {khutba && <Khutba state={state} update={update} today={today} onClose={() => setKhutba(false)} />}
       {halal && <HalalScan madhab={state.settings.madhab} today={today} start={halal} onClose={() => setHalal('')} />}
-      {safar && <Safar state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
+      {safar && <Safar key={voiceN} state={state} update={update} today={today} at={safarAt} onClose={() => { setSafar(false); setSafarAt(undefined); }} circle={circle} joined={joined} />}
       <PlaceWatch state={state} update={update} today={today} onSafar={(p) => { setSafarAt(p); setSafar(true); }} />
       {cpay && <CryptoSubLink id={cpay} onClose={() => setCpay('')} />}
-      {aiOpen && <Assistant state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
+      {aiOpen && <Assistant talking={Boolean(talk)} onVoice={talk ? undefined : callHer} state={state} topic={document.body.classList.contains('um-on') ? 'umrah' : undefined} question={aiAsk} onClose={() => { setAiOpen(false); setAiAsk(''); }} onSignIn={() => { setAiOpen(false); void askEmail('other'); }} context={(st) => buildContext(st, today, new Date(), times, circle) + (document.body.classList.contains('um-on') ? '\nThe person opened you from the Umrah section of the app: answer about umrah and their trip first.' : '')} apply={(st) => update(() => st)} onGo={(t) => { setAiOpen(false); go(t); }} />}
+      {who && !talk && !(onbFor && onb !== 'done' && onb !== 'skip') && <Ears dot={!aiOpen} onCall={setTalk} />}
+      {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onOpenChat={voiceChat} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
       {refNote && (

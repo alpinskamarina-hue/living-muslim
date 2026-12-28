@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import { _t } from '../i18n';
+import { picBlob } from '../pic';
 import { frameThumb, shrinkStoryPhoto, storyVideoFile, VIDEO_SEC, type StoryMedia } from '../stories';
 import { useSec } from '../usage';
 
@@ -35,8 +36,12 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
   const [recording, setRecording] = useState(false);
   const [sec, setSec] = useState(0);
   const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [opening, setBusy] = useState(false);
   const picked = useRef(false);
+  const [prep, setPrep] = useState<number | null>(null);
+  const busy = opening || prep != null;
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   // back button closes
   const cb = useRef(onClose); cb.current = onClose;
@@ -77,9 +82,9 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
     const g = c.getContext('2d')!;
     if (front) { g.translate(c.width, 0); g.scale(-1, 1); }
     g.drawImage(v, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.8));
+    const blob = await picBlob(c, 0.8).catch(() => null);
     if (!blob) { setErr(_t('Не получилось сделать фото.')); return; }
-    pick({ media: { kind: 'photo', blob, mime: 'image/jpeg', url: URL.createObjectURL(blob), w: c.width, h: c.height, thumb: frameThumb(v) } });
+    pick({ media: { kind: 'photo', blob, mime: blob.type, url: URL.createObjectURL(blob), w: c.width, h: c.height, thumb: frameThumb(v) } });
   };
 
   const startRec = () => {
@@ -96,7 +101,12 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
         const len = Math.min(VIDEO_SEC, Math.round((Date.now() - t0) / 1000));
         const blob = new Blob(chunks.current, { type: mime.split(';')[0] });
         if (len < 1 || blob.size < 1000) { setErr(_t('Слишком коротко. Держи кнопку подольше.')); return; }
-        pick({ media: { kind: 'video', blob, mime: mime.split(';')[0], url: URL.createObjectURL(blob), w, h, thumb, sec: Math.max(1, len) } });
+        // as from the gallery: MP4 that every phone plays and that starts before it is whole
+        setPrep(0);
+        void storyVideoFile(new File([blob], 'story', { type: blob.type }), setPrep).catch(() => 'bad' as const).then((s) => {
+          setPrep(null);
+          if (alive.current) pick({ media: typeof s !== 'string' ? { ...s, sec: Math.min(VIDEO_SEC, s.sec || len) } : { kind: 'video', blob, mime: mime.split(';')[0], url: URL.createObjectURL(blob), w, h, thumb, sec: Math.max(1, len) } });
+        });
       };
       r.start(500);
       rec.current = r;
@@ -133,9 +143,11 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
     setBusy(true); setErr('');
     try {
       if (f.type.startsWith('video/')) {
-        const r = await storyVideoFile(f);
+        setPrep(0);
+        const r = await storyVideoFile(f, setPrep).finally(() => setPrep(null));
+        if (!alive.current) return;
         if (r === 'long') setErr(_t('Видео длиннее 30 секунд. Сними короткое прямо здесь.'));
-        else if (r === 'big') setErr(_t('Видео больше 5 МБ. Сними короткое прямо здесь, оно получится легче.'));
+        else if (r === 'big') setErr(_t('Этот телефон не смог уменьшить видео. Сними короткое прямо здесь.'));
         else if (r === 'bad') setErr(_t('Не получилось открыть видео.'));
         else pick({ media: r });
       } else pick({ media: await shrinkStoryPhoto(f) });
@@ -163,6 +175,7 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
       </div>
       <div className="sc-bot">
         {err && <p className="sc-err">{err}</p>}
+        {prep != null && <p className="sc-left" role="status">{_t('Готовлю видео… {0}%', Math.round(prep * 100))}</p>}
         {recording && left <= 5 && <p className="sc-left">{_t('Осталось {0} с', left)}</p>}
         <div className="sc-shut">
           <button type="button" className="sc-gal" aria-label={_t('Из галереи')} disabled={busy || recording} onClick={() => fileRef.current?.click()}><Ic e="gallery" /></button>
@@ -181,7 +194,7 @@ export function StoryCamera({ onClose, onPick }: { onClose: () => void; onPick: 
           <button type="button" role="tab" aria-selected={mode === 'video'} disabled={recording} onClick={() => setMode('video')}>{_t('Видео')}</button>
           <button type="button" role="tab" onClick={() => pick({ kind: 'ach' })}>{_t('Достижение')}</button>
         </div>
-        <p className="sc-foot">{_t('Видео до 30 секунд · видят только твои круги 24 часа')}</p>
+        <p className="sc-foot">{_t('Видео до 30 секунд · исчезнет через 24 часа')}</p>
       </div>
       <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) gallery(f); }} />
     </div>

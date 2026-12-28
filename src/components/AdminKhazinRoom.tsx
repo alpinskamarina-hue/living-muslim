@@ -1,5 +1,6 @@
 // AdminKhazin: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminKhazin.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -143,14 +144,14 @@ function Export({ s }: { s: KhazinState }) {
 
 type View = 'kassa' | 'bud' | 'brules' | `ba:${string}` | 'svc' | 'team' | 'month' | 'ask' | 'add' | 'lim' | 'pay';
 export function AdminKhazin({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<KhazinState | null>(null);
+  const [s, setS] = useState<KhazinState | null>(() => hqPeek<KhazinState>('khazin'));
   const [err, setErr] = useState('');
   const fin = useFin();
   const [view, setView] = useState<View>(() => { try { const v = sessionStorage.getItem('lm.kzView'); sessionStorage.removeItem('lm.kzView'); return v === 'spend' ? 'pay' : (['bud', 'svc', 'team', 'month', 'add', 'lim'] as const).find((x) => x === v) ?? 'kassa'; } catch { return 'kassa'; } });
-  const load = () => khazinLoad().then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String((e as Error).message) === 'nosql' ? 'Нужно запустить khazin.sql в Supabase.' : 'Не получилось загрузить кассу.'));
-  useEffect(() => { load(); }, []);
+  const load = (force = true) => hqLoad('khazin', khazinLoad, force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String((e as Error).message) === 'nosql' ? 'Нужно запустить khazin.sql в Supabase.' : 'Не получилось загрузить кассу.'));
+  useEffect(() => { load(false); }, []);
   const reload = () => { load(); fin.reload(); onChange?.(); };
-  if (err) return <p className="pro-note">{err}</p>;
+  if (err && !s) return <p className="pro-note">{err}</p>;
   if (!s) return <p className="tiny">Хазин открывает кассу…</p>;
   if (!s.hired) return <Hire onDone={reload} />;
   const tab = view === 'add' || view === 'lim' ? 'kassa' : view === 'pay' ? 'svc' : view === 'brules' || view.startsWith('ba:') ? 'bud' : view;

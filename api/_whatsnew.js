@@ -1,0 +1,48 @@
+// «Что нового» for Марьям and Юсуф (27.12.2026, Ильгиз: «после того, как это сделано, автоматически информация должна
+// уходить Марьям и Юсуфу»). The knowledge goes out in the same deployment as the feature, so they know it from the first minute.
+//
+// Every change that people can see adds ONE line here, on top, in the same pull request, and corrects the place where the
+// screen is described: api/_appguide.js (the whole app) and api/_svcguide.js (one section in depth). The guides stay for good;
+// a line here is spoken about for WHATS_NEW_DAYS and then drops out of the prompt by itself (old lines may be deleted).
+// scripts/check-guide.mjs stops the build when it is forgotten and when a «button» named here does not exist in the app.
+//
+// {at: 'YYYY-MM-DD', t: what it is and the exact taps, plain English with the Russian screen names in «»,
+//  who?: 'sisters' (only for sisters) | 'closed' (only invited people see it: never offered)}
+
+export const WHATS_NEW_DAYS = 21;
+const MAX = 30;
+
+export const NEWS = [
+  { at: '2026-12-27', t: 'Places in chats are shown on Google Maps, «Маршрут» opens the way there: in a chat «＋» → «Место».' },
+  { at: '2026-12-27', t: 'Font and text size of chats: six fonts and a slider. Personal chat ⋯ → «Вид», circle ⋮ → «Вид», tab «Шрифт».' },
+  { at: '2026-12-27', t: 'Eight Islamic backgrounds for chats, personal and circles: ⋯ or ⋮ → «Вид» → «Фон».' },
+  { at: '2026-12-27', t: 'Книги: a new «Полка» with covers, one search over the library, my books and the text inside them, and the filter by «Кому» and «О чём».' },
+  { at: '2026-12-27', t: 'Профиль is rebuilt into clear blocks: «Моё», «Аккаунт и вход», «Приватность», «Настройки», «Помощь». Name, photo and nick: «✎ Изменить».' },
+  { at: '2026-12-27', t: 'Circles: a new one is made on one screen, invitations show «Кого ждём», one can leave, hand over or delete a circle and bring it back for 7 days.' },
+  { at: '2026-12-27', t: 'Everyone who has a nick can write to everyone, no common circle needed.' },
+  { at: '2026-12-27', who: 'sisters', t: 'A sister decides whether brothers may write to her: Профиль → «Приватность» → switch OFF «Братья могут мне писать» and only sisters write.' },
+  { at: '2026-12-27', t: 'Personal chats: everything sent is in one place, ⋯ → «Медиа и файлы» (photos, links, files, with search).' },
+  { at: '2026-12-27', t: 'Messages can be forwarded to other chats and circles: long press → «Переслать» or «Выбрать несколько».' },
+  { at: '2026-12-27', t: 'A tap on the quote in a reply goes to the original message; chats show «печатает…» and «записывает голосовое…».' },
+  { at: '2026-12-27', who: 'closed', t: '«Сира»: the path of the Prophet ﷺ on a living map.' },
+  { at: '2026-12-27', who: 'closed', t: '«Детские игры»: the game «Город света» for ages 6–9.' },
+  { at: '2026-12-26', t: 'Никах → «Анкеты»: all filters are open to everyone, and a country can be chosen.' },
+  { at: '2026-12-26', t: '«Мои часы» in Профиль: 3 hours of any premium service for each first step; everything is free now, so they wait and do not burn.' },
+  { at: '2026-12-26', t: 'Круг → «Лента»: sharing with the whole world («Всему миру»), own articles, automatic translation, eight Islamic answers under posts.' },
+  { at: '2026-12-25', t: 'The common story: a story can be shown to everyone in Living Muslim, a sister\'s only to sisters.' },
+  { at: '2026-12-25', t: 'Reminders come to the phone, Telegram or by e-mail, and one chooses how often: Профиль → «Настройки» → «Уведомления».' },
+  { at: '2026-12-24', t: 'Voice calls in personal chats, talks of up to 6 people in a circle, and the history in Круг → «Звонки».' },
+  { at: '2026-12-24', t: 'Voice messages up to 20 minutes, videos from the gallery up to a minute, pinned messages.' },
+  { at: '2026-12-24', t: 'Сервисы → «Дуа»: about 90 duas for every occasion. Sunrise («Восход (шурук)») stands in the prayer times.' },
+];
+
+/** The block of the prompt: the fresh lines, without the closed ones (they are in CLOSED of api/_appguide.js). */
+export function whatsNew(now = Date.now()) {
+  const from = new Date(now - WHATS_NEW_DAYS * 86400000).toISOString().slice(0, 10);
+  const l = NEWS.filter((n) => n.at >= from && n.who !== 'closed').slice(0, MAX);
+  if (!l.length) return '';
+  return `<whats_new>
+The latest changes in Living Muslim, newest first. You already know them: for «что нового?» name the 2 or 3 that fit this person best, with the exact taps. Do not announce news when nobody asked, unless one line solves what they are asking about. If the person remembers an older way («раньше было…»), say where it is now.
+${l.map((n) => `- ${n.at}${n.who === 'sisters' ? ' (only for sisters: do not tell brothers)' : ''}: ${n.t}`).join('\n')}
+</whats_new>`;
+}

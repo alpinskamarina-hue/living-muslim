@@ -120,6 +120,16 @@ export interface ReminderPrefs {
   courses?: boolean;
   /** Sadaqa reminder: Friday morning (default), every morning or off. */
   sadaqa?: 'fri' | 'day' | 'off';
+  /** How often (25.12.2026): every prayer (missing), one message a day, or Fridays only. */
+  freq?: 'all' | 'day' | 'fri';
+  /** Once a day the assistant writes about the rest of the app (src/tips.ts); missing means on. */
+  tips?: boolean;
+  /** Day 2 and day 7 without opening the app; missing means on. */
+  back?: boolean;
+  /** «Польза в пятницу»; missing means on. */
+  friday?: boolean;
+  /** When the person turned the notifications on (the consent, ISO time). */
+  since?: string;
 }
 
 export interface RamadanPush {
@@ -357,6 +367,8 @@ export interface TalkState {
 export interface LangState {
   current: string; // language id
   decks: Record<string, Card[]>;
+  /** A lesson was finished in earnest (3 minutes or more), for the hours in «Мои часы». */
+  real?: boolean;
   /** Languages the learner answered «с какого места» for (05.12.2026): language → start day. */
   lvl?: Record<string, number>;
   /** Days with a finished lesson, per language: the streak on the language screen. */

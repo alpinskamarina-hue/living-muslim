@@ -1,0 +1,30 @@
+{
+  "id": "/sira",
+  "name": "Сира",
+  "short_name": "Сира",
+  "description": "Путь Пророка Мухаммада ﷺ на живой карте",
+  "lang": "ru",
+  "start_url": "/sira",
+  "scope": "/sira",
+  "display": "standalone",
+  "background_color": "#0b1530",
+  "theme_color": "#0b1530",
+  "icons": [
+    {
+      "src": "/sira-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/sira-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/sira-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

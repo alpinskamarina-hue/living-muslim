@@ -1,6 +1,6 @@
 // «Муаллим · учитель» и свои курсы (supabase/muallim.sql, api/_muallim.js, components/AdminMuallim.tsx, OwnCourse.tsx):
 // the owner hires Муаллим, orders a course, sees a ready course (video, scenes, «Переделать сцену»), publishes it from
-// «Решить»; a person finds it in «Курсы» (shelves «Вера · бесплатно» / «Навыки · €1»), watches a lesson, answers the
+// «Решить»; a person finds it in «Курсы» (shelves «Вера · бесплатно» / «Навыки · сейчас бесплатно»), watches a lesson, answers the
 // 3 questions, and with payments on (?store=pay) the second lesson asks for the wallet (top up €5, a course €1).
 // Needs lmtest with schema.sql, admin.sql, hakim.sql, team.sql, learn.sql, kutubi.sql, store-pay.sql, crypto-*.sql, muallim.sql.
 // Media: /tmp/rt (pic.jpg and w/join.mp4 from the ffmpeg check). Run: npm run build, then LM_DIST=$PWD/dist node tests/e2e-muallim.cjs
@@ -186,11 +186,11 @@ const lesson = (t, k) => ({
     check(await tile.count() >= 1, 'Сервисы: the tile «Курсы»');
     await P.goto(BASE + `/app/?course=lm-${j1.id}-ru`); await wait(3500);
     await P.locator('.pro-back').first().click(); await wait(1200);
-    check(await P.locator('.vh', { hasText: 'Вера · бесплатно' }).count() === 1 && await P.locator('.vh', { hasText: 'Навыки · €1' }).count() === 1, 'shelves «Вера · бесплатно» and «Навыки · €1»');
-    check(await P.locator('.lmc .lmc-price s', { hasText: '€1' }).count() >= 1, 'while free: €1 crossed out');
+    check(await P.locator('.vh', { hasText: 'Вера · бесплатно' }).count() === 1 && await P.locator('.vh', { hasText: 'Навыки · сейчас бесплатно' }).count() === 1, 'shelves «Вера · бесплатно» and «Навыки · сейчас бесплатно»');
+    check(await P.locator('.lmc .lmc-price', { hasText: 'Сейчас бесплатно' }).count() >= 1 && await P.locator('.vids', { hasText: '€' }).count() === 0, 'while free: no price');
     await shot(P, 'mu-6-shelves', true);
     await P.locator('.lmc', { hasText: 'Тайм-менеджмент' }).click(); await wait(1200);
-    check(await P.locator('.lmc-free').count() === 1, 'course page: «Сейчас 0 € · время первых»');
+    check(await P.locator('.lmc-free').count() === 1, 'course page: «Платные функции появятся позже»');
     await shot(P, 'mu-7-course', true);
     await P.locator('button', { hasText: 'Начать курс' }).click(); await wait(1500);
     check(await P.locator('video.lmc-video').count() === 1, 'the lesson video');

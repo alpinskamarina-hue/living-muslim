@@ -18,7 +18,7 @@ function letter(name, en, site) {
 <p>${hi}</p>
 <p>${en ? 'Your account is ready. Here is what it gives you:' : 'Твой аккаунт готов. Вот что это даёт:'}</p>
 <table style="border-collapse:collapse">${rows.join('')}</table>
-<p><a href="${site}/app/" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Open Living Muslim' : 'Открыть Living Muslim'}</a></p>
+<p><a href="${site}/app/?src=mail-welcome" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Open Living Muslim' : 'Открыть Living Muslim'}</a></p>
 <p>${en ? 'A tip: add the app to your home screen, then it opens like a normal app.' : 'Совет: добавь приложение на главный экран телефона, тогда оно открывается как обычное.'}</p>
 <p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фик.'}</p>
 <p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
@@ -85,7 +85,7 @@ export async function pwDone(req, res) {
 
 // «Штаб» команды (07.12.2026): the invitation letter. The server asks Supabase, as the super-admin who called,
 // for this invite (lm_team_invite_info answers only to a super-admin and only for 10 minutes after the invite).
-const ROLE_RU = { country: 'админ страны', mod: 'модератор', journalist: 'журналист', marketer: 'маркетолог', dev: 'программист', custom: 'своя роль' };
+const ROLE_RU = { country: 'админ страны', mod: 'модератор', journalist: 'журналист', marketer: 'маркетолог', smm: 'соцсети и Никах', dev: 'программист', custom: 'своя роль' };
 export async function teamInvite(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -106,7 +106,9 @@ export async function teamInvite(req, res) {
 <p>Ассаляму алейкум${inv.name ? `, ${esc(inv.name)}` : ''}!</p>
 <p>Тебя пригласили в Штаб Living Muslim. Роль: <b>${esc(ROLE_RU[inv.role] || inv.role)}${esc(where)}</b>.</p>
 ${till}
-<p>Вход — только с этой почты (${esc(inv.email)}), кодом из письма. Пароль можно задать потом, в Штабе.</p>
+<p><b>Как войти в первый раз:</b></p>
+<ol style="padding-left:20px;margin:0 0 14px"><li>Открой Штаб и введи эту почту: ${esc(inv.email)}</li><li>Нажми «Первый вход», код придёт отдельным письмом</li><li>Придумай свой пароль</li></ol>
+<p>Потом вход по почте и паролю, а на новом устройстве ещё и код из письма. Если пароль забудется, нажми «Забыли пароль?».</p>
 <p><a href="${site}/hq" style="display:inline-block;background:#13294b;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">Открыть Штаб</a></p>
 <p style="color:#6b5b47;font-size:12px">Всё, что ты делаешь в Штабе, пишется в журнал. Данные людей не выносятся из Штаба и не пересылаются никому. Если ты не ждал этого письма, просто удали его.</p>
 <p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;

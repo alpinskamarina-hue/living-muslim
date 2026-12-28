@@ -88,7 +88,7 @@ export async function linksWatch(secret) {
     if (made && typeof made === 'object') {
       const when = new Date(made.at).toLocaleString('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
       const iso = new Date().toISOString();
-      const nets = made.plats.includes('fb') ? 'Telegram-канал и Facebook' : 'Telegram-канал';
+      const nets = ['Telegram-канал', ...(made.plats.includes('fb') ? ['Facebook'] : []), ...(made.plats.includes('th') ? ['Threads'] : [])].join(', ').replace(/, ([^,]*)$/, ' и $1');
       if (await teamTaskAdd(secret, { to: 'safir', from: c.from, link: c.link, t: `${head} Пост в ${nets} со ссылкой на новость на сайте.`, why,
         extra: { st: 'done', done: iso, by: 'Сафир сделал сам', res: `Черновик поста в плане на ${when}. Текст пишется сам, потом ждёт твоего «Опубликовать» в комнате Сафира.`, item: made.id } }).catch(() => false)) out.push(`khabar→safir ${n.id} item ${made.id}`);
     } else if (await teamTaskAdd(secret, { to: 'safir', from: c.from, link: c.link, t: `${head} Сделай короткий пост для Telegram-канала (и сторис, если подходит) со ссылкой на новость на сайте. Публикация по моему «Опубликовать».`, why }).catch(() => false)) out.push(`khabar→safir ${n.id} task (${made})`);

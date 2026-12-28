@@ -55,17 +55,21 @@ await ok('post: a link in every network of it, else what is missing', async () =
   ctx.safir[0].pub.yt = { id: 'v' };
   assert.equal((await checkOne({ to: 'safir', t: 'пост', item: 14 }, ctx)).ok, true);
 });
-await ok('ladder: on the date redo 1, +1 day redo 2, +2 days a card with 3 buttons', () => {
+await ok('ladder: on the date redo 1, +1 day redo 2, +2 days Хадиджа gives 2 days more, then takes it off', () => {
   const base = { id: 'a', to: 'katiba', t: 'Книга недели', st: 'took', at: iso(now - 5 * DAY), sent: iso(now - 5 * DAY) };
   let p = ladderPass([{ ...base, due: iso(now - H) }], now);
   assert.equal(p.list[0].lad, 1); assert.equal(p.list[0].redo, 1);
   p = ladderPass([{ ...base, due: iso(now - DAY - H), lad: 1 }], now);
   assert.equal(p.list[0].lad, 2); assert.equal(p.list[0].redo, 2);
   p = ladderPass([{ ...base, due: iso(now - 2 * DAY - H), lad: 2 }], now);
-  assert.equal(p.list[0].lad, 3); assert.equal(p.list[0].ask.kind, 'due'); assert.equal(p.list[0].ask.opts.length, 3);
-  assert.deepEqual(p.ask, ['a']);
-  // once only, and not on owner tasks, drafts, put-off ones
-  assert.equal(ladderPass(p.list, now + H).ask.length, 0);
+  assert.equal(p.list[0].ask, undefined); assert.equal(p.list[0].ext, 1); assert.equal(p.list[0].kd.k, 'ext'); assert.equal(p.list[0].st, 'took');
+  assert.equal(Date.parse(p.list[0].due), now + 2 * DAY);
+  assert.deepEqual(p.self, ['a']);
+  assert.equal(ladderPass(p.list, now + H).self.length, 0);
+  // not done again → off, told in the evening
+  const q = ladderPass(p.list, now + 3 * DAY + H).list[0];
+  assert.equal(q.st, 'no'); assert.equal(q.kd.k, 'drop'); assert.equal(q.kd.was.st, 'took');
+  // not on owner tasks, drafts, put-off ones
   assert.equal(ladderPass([{ ...base, to: 'owner', due: iso(now - 3 * DAY) }], now).list[0].lad, undefined);
   assert.equal(ladderPass([{ ...base, st: 'new' }], now).list[0].due, undefined);
   assert.equal(ladderPass([{ ...base, due: iso(now - 3 * DAY), later: iso(now + DAY) }], now).list[0].lad, undefined);
@@ -74,7 +78,7 @@ await ok('ladder: on the date redo 1, +1 day redo 2, +2 days a card with 3 butto
   assert.ok(Date.parse(g.due) > now); assert.equal(g.lad, undefined);
   assert.match(redoText({ redo: 2, due: iso(now) }), /СОСЕДУ/);
 });
-await ok('the 5-minute pass: checks a page, splits «частично», saves on the fresh list, card → notify', async () => {
+await ok('the 5-minute pass: checks a page, splits «частично», saves on the fresh list, a late task is not a card', async () => {
   const list = [
     { id: 'p1', to: 'rashid', t: 'Статья', url: '/blog/dua', st: 'took', at: iso(now - DAY), sent: iso(now - DAY), due: iso(Date.now() + DAY), proof: { st: 'wait', at: '' } },
     { id: 's1', to: 'safir', t: 'Проверить соцсети', st: 'done', at: iso(Date.now() - DAY), done: iso(Date.now() - H), ans: 'Частично: Telegram проверил, Instagram править не могу' },
@@ -101,8 +105,9 @@ await ok('the 5-minute pass: checks a page, splits «частично», saves o
   assert.equal(s1.proof.st, 'part');
   const rest = saved.find((y) => y.parent === 's1');
   assert.equal(rest.to, 'owner'); assert.equal(rest.st, 'ok'); assert.match(rest.t, /Instagram/);
-  assert.equal(saved.find((y) => y.id === 'l1').ask.kind, 'due');
-  assert.ok(pushes.length >= 1, 'a push to the owner');
+  const l1 = saved.find((y) => y.id === 'l1');
+  assert.equal(l1.ask, undefined); assert.equal(l1.kd.k, 'ext');
+  assert.ok(!pushes.some((u) => /lm_kh_add/.test(u)), 'no card and no push to the owner about a late task');
 });
 await ok('src/teamTasks.ts has the same days and kinds', () => {
   const s = readFileSync(new URL('../src/teamTasks.ts', import.meta.url), 'utf8');

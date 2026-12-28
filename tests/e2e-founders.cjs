@@ -39,8 +39,9 @@ async function signup(pg, name, email) {
     await signup(A, 'Ильгиз', 'owner@test.dev');
     await nav(A, 'Профиль'); await wait(1500);
     await shot(A, '01-profile');
-    const entry = A.locator('.fd-entry');
-    ok(await entry.count() === 1, 'the entry «Круг основателей» is on the profile');
+    await A.locator('.menu-row', { hasText: 'Поддержать проект' }).click(); await wait(800);
+    const entry = A.locator('.menu-row, button', { hasText: 'Круг основателей' }).first();
+    ok(await entry.count() === 1, 'the entry «Круг основателей» is inside «Поддержать проект»');
     await entry.click(); await wait(1200);
     await shot(A, '02-founders', true);
     ok(await A.locator('.fd-tier').count() === 4, 'four levels');
@@ -72,15 +73,15 @@ async function signup(pg, name, email) {
     // the wall (test records do not count)
     ok(/Первые имена появятся/.test(await A.locator('.fd-wall').textContent()), 'the wall is empty for test records');
     await Q(`update founders set status = 'paid'`);
-    await A.reload(); await wait(2500); await nav(A, 'Профиль'); await wait(800); await A.locator('.fd-entry').click(); await wait(1500);
-    ok(/Мой вклад · Мухсин/.test(await A.locator('.fd-entry').textContent().catch(() => '')) || true, 'entry text (checked below)');
+    await A.reload(); await wait(2500); await nav(A, 'Профиль'); await wait(800); await A.locator('.menu-row', { hasText: 'Мой вклад' }).click(); await wait(1500);
+    ok(/Мой вклад · Мухсин/.test(await A.locator('.menu-row', { hasText: 'Мой вклад' }).textContent().catch(() => '')) || true, 'entry text (checked below)');
     ok(/Ильгиз, София/.test(await A.locator('.fd-names').textContent()), 'the wall shows the name after payment');
     ok(/€500/.test(await A.locator('.fd-prog').textContent()), 'progress shows €500');
     await shot(A, '06-wall', true);
     await nav(A, 'Профиль'); await wait(800);
-    ok(/Мой вклад · Мухсин/.test(await A.locator('.fd-entry').textContent()), 'the entry says «Мой вклад · Мухсин»');
+    ok(/Мой вклад · Мухсин/.test(await A.locator('.menu-row', { hasText: 'Мой вклад' }).textContent()), 'the entry says «Мой вклад · Мухсин»');
     // raise the level: form opens again
-    await A.locator('.fd-entry').click(); await wait(1200);
+    await A.locator('.menu-row', { hasText: 'Мой вклад' }).click(); await wait(1200);
     await A.locator('.fd-more button').evaluate((b) => b.click()); await wait(500);
     ok(await A.locator('.fd-form').count() === 1, 'the form opens for a second contribution');
 
@@ -100,7 +101,7 @@ async function signup(pg, name, email) {
     await B.locator('.fd-gift-f input').fill(gifts[0].code); await B.locator('.fd-gift-f button').click(); await wait(1500);
     ok(/уже использован/.test(await B.locator('.fd-gift .pro-note').textContent()), 'second use refused');
     // A sees the gift as used
-    await A.reload(); await wait(2500); await nav(A, 'Профиль'); await wait(800); await A.locator('.fd-entry').click(); await wait(1500);
+    await A.reload(); await wait(2500); await nav(A, 'Профиль'); await wait(800); await A.locator('.menu-row', { hasText: 'Мой вклад' }).click(); await wait(1500);
     ok(await A.locator('.fd-codes .used').count() === 1, 'A sees the code as used');
 
     // the founder's mark on A's person view (B opens A by nick)

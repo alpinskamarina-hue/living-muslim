@@ -160,7 +160,7 @@ export function NikahLinkPage({ code, gate, onMy }: { code: string; gate: () => 
     setBusy(false);
     if (r === 'ok') { setK(FROM, ''); track('nikah', 'share_like'); setMsg(p && p !== 'net' && p.state === 'ok' && p.wali ? _t("Отправлено ей и её вали. Ответ увидишь в «Мой никах».") : _t("Отправлено. Ответ увидишь в «Мой никах».")); }
     else if (r === 'profile') { setK(FROM, code); setNeed(true); }
-    else setMsg(r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : r === 'poly' ? _t("Эта анкета не подходит по ответу о второй жене.") : _t("Анкета больше не доступна."));
+    else setMsg(r === 'age' ? _t("Сначала подтверди, что тебе есть 18: «Мой никах», «Подтвердить возраст».") : r === 'check' ? _t("«Интересна» откроется, когда твою анкету одобрят. Обычно это до 10 минут.") : r === 'limit' ? _t("На сегодня хватит: не больше 10 в день.") : r === 'poly' ? _t("Эта анкета не подходит по ответу о второй жене.") : _t("Анкета больше не доступна."));
   };
   // Back from signing in after pressing «Интересна».
   useEffect(() => { if (signed && p && p !== 'net' && p.state === 'ok' && getK(FROM) === code && !msg && !need) void like(); }, [signed, p]); // eslint-disable-line react-hooks/exhaustive-deps

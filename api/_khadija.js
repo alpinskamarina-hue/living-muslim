@@ -2,11 +2,14 @@
 // /mnt/project-files/khadija/mockup.png). Every assistant's push comes through notify() → khRoute(): urgent things go
 // at once under her name, the rest wait in kh_items for her two digests (08:00 and 20:00 Amsterdam by default).
 // She approves nothing by herself. Settings: hakim_settings.s.kh (supabase/khadija.sql), edited in «Штаб» → Хадиджа.
+import { nkWeek } from './_nkgrow.js';
 import { pushNow } from './_hakim.js';
 import { isPaused } from './_pause.js';
 import { teamTasksAll, stuckLine } from './_rashid_tasks.js';
 import { linkUse } from './_link_use.js';
 import { teamUse } from './_team_use.js';
+import { deskDay, deskLines } from './_desk.js';
+import { svcRpc, svcUse } from './_svc_owner.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -118,14 +121,17 @@ export async function khRoute(secret, t, title, body, opts = {}) {
 // ===== the digest =====
 
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
-const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
+const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', blog: 'статьи', claude: 'вопросы Claude', own: 'твои дела', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
 
+/** How many questions that is on the screen «Нужно от тебя»: an article, a question of Claude and his own task each apart,
+ *  the posts, letters and messages of one assistant together (as groupOf in src/components/NeedYou.tsx). */
+export const askCount = (wait) => Object.entries(wait || {}).reduce((s, [k, n]) => s + (Number(n) > 0 ? (['blog', 'claude', 'own'].includes(k) ? Number(n) : 1) : 0), 0);
 /** The text of a digest from what came since the last one and what waits now (no model: facts as they are). */
 export function digestText(slot, d) {
   const items = d.items || [];
   const wait = d.wait || {};
   const waitList = Object.entries(wait).filter(([, n]) => Number(n) > 0);
-  const total = waitList.reduce((s, [, n]) => s + Number(n), 0);
+  const total = askCount(wait);
   const urgent = items.filter((x) => URGENT.has(x.kind) && x.sent);
   // Urgent that could not go at once (night, no phone): told here, not lost (09.12.2026).
   const missed = items.filter((x) => URGENT.has(x.kind) && !x.sent);
@@ -135,7 +141,7 @@ export function digestText(slot, d) {
   const morning = items.filter((x) => x.kind === 'morning').pop();
   const head = slot === 'am' ? 'Ас-саляму алейкум, Ильгиз.' : 'Итог дня, Ильгиз.';
   const lines = [];
-  lines.push(`${head} ${urgent.length ? `Срочного было: ${urgent.length}.` : 'Срочного нет.'} ${total ? `Ждут тебя ${total}: ${waitList.map(([k, n]) => `${WAIT_LABEL[k] || k} ${n}`).join(', ')}.` : 'Ничего не ждёт тебя.'}`);
+  lines.push(`${head} ${urgent.length ? `Срочного было: ${urgent.length}.` : 'Срочного нет.'} ${total ? `Нужно от тебя: ${total} (${waitList.map(([k, n]) => `${WAIT_LABEL[k] || k} ${n}`).join(', ')}).` : 'От тебя ничего не нужно.'}`);
   if (morning) lines.push(`Хаким: ${morning.body}`);
   for (const [k, xs] of Object.entries(by)) {
     if (k === 'hakim' && xs.every((x) => x.kind === 'morning')) continue;
@@ -148,8 +154,8 @@ export function digestText(slot, d) {
   for (const x of missed) lines.push(`Пришло, пока ты отдыхал (${AGENT_NOM[x.agent] || x.agent}, ${hm(new Date(x.at))}): ${x.body}`);
   const done = quiet.length;
   const push = slot === 'am'
-    ? `Ас-саляму алейкум, Ильгиз. ${total ? `Ждут тебя ${total}` : 'Ничего не ждёт тебя'}, ${urgent.length ? `срочных было ${urgent.length}` : 'срочного нет'}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`
-    : `Итог дня. ${total ? `Ждут тебя ${total}` : 'Ничего не ждёт тебя'}${urgent.length ? `, срочных было ${urgent.length}` : ''}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`;
+    ? `Ас-саляму алейкум, Ильгиз. ${total ? `Нужно от тебя: ${total}` : 'От тебя ничего не нужно'}, ${urgent.length ? `срочных было ${urgent.length}` : 'срочного нет'}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`
+    : `Итог дня. ${total ? `Нужно от тебя: ${total}` : 'От тебя ничего не нужно'}${urgent.length ? `, срочных было ${urgent.length}` : ''}.${done ? ` От команды ${done} ${plural(done, 'новость', 'новости', 'новостей')}.` : ''}`;
   return { text: lines.join('\n'), push, total, urgent: urgent.length, done };
 }
 
@@ -164,15 +170,71 @@ async function telegram(text) {
 
 // ===== «Одно решение в день» (20.12.2026, шаг 4, макет /mnt/project-files/team-one утверждён Ильгизом) =====
 // The same weights as src/dayOne.ts ONE_W: the morning push names one group, the screen «Решить» opens on it.
-export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, kutubi: 6 };
-const ONE_LABEL = { khazin: 'недоплаты Хазина', fb: 'обращения людей', amin: 'письма Амина', muhtasib: 'решения Мухтасиба', safir: 'ролики и посты Сафира', hakim: 'сбои Хакима', bashir: 'ответы Башира от твоего имени', khabar: 'новости Хабара', katiba: 'посты Катибы', muallim: 'курсы Муаллима', rashid: 'шаги недели Рашида', kutubi: 'книги Кутуби' };
+export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, kutubi: 6, blog: 14, claude: 13, own: 7 };
+// 26.12.2026 (макет /mnt/project-files/hq-clear утверждён): the push carries the question itself, in plain words.
+const many = (n, one, few, lots) => `${n} ${plural(n, one, few, lots)}`;
+const ONE_Q = {
+  khazin: (n) => (n > 1 ? `что делать с недоплатами (${n})` : 'что делать с недоплатой'),
+  fb: (n) => (n > 1 ? `что ответить людям (${many(n, 'обращение', 'обращения', 'обращений')})` : 'что ответить человеку из «Обращений»'),
+  amin: (n) => (n > 1 ? `отправить ответы на ${many(n, 'письмо', 'письма', 'писем')}` : 'отправить ответ на письмо'),
+  muhtasib: (n) => `что решить по ${n > 1 ? `${n} жалобам и анкетам` : 'жалобе или анкете'}`,
+  safir: (n, w) => (w?.plan ? 'одобрить посты Сафира на неделю' : `опубликовать ${many(n, 'пост', 'поста', 'постов')} Сафира`),
+  hakim: () => 'что делать с поломкой, её нашёл Хаким', bashir: (n) => `ответить людям в сети от твоего имени (${n})`,
+  khabar: (n) => `опубликовать ${many(n, 'новость', 'новости', 'новостей')} Хабара`, katiba: (n) => `опубликовать ${many(n, 'пост', 'поста', 'постов')} Катибы в главном круге`,
+  muallim: () => 'открыть новый курс Муаллима', rashid: (n) => `отправить команде ${many(n, 'задачу', 'задачи', 'задач')} от Рашида`, kutubi: (n) => `куда поставить ${many(n, 'книгу', 'книги', 'книг')}`,
+  blog: (n, w) => (n > 1 ? `выпустить ${many(n, 'статью', 'статьи', 'статей')}` : `выпустить статью${w?.blogT ? ` «${w.blogT}»` : ''}`),
+  claude: (n) => (n > 1 ? `ответить Claude на ${many(n, 'вопрос', 'вопроса', 'вопросов')}` : 'ответить Claude на один вопрос'),
+  own: (n) => (n > 1 ? `сделать ${many(n, 'дело', 'дела', 'дел')}, которые можешь только ты` : 'сделать дело, которое можешь только ты'),
+};
+const open = (x) => x.st === 'ok' || x.st === 'took';
+/** What really waits for him: without the assistants on a pause, with the articles, the questions of Claude and his own
+ *  tasks (the counts of lm_kh_take do not know these). blog = lm_blog_cron, safir = lm_safir_data, fb = lm_fb_admin,
+ *  kt = lm_katiba_list. The count of «Обращения» in the base takes the one-tap mood answers and praise too (27.12.2026 the
+ *  push asked to answer 7 people who had not written), and a post Катиба puts out herself is not a question. */
+export function realWait(wait, tasks, S, { blog = null, safir = null, fb = null, kt = null, now = Date.now() } = {}) {
+  const w = {};
+  for (const [k, n] of Object.entries(wait || {})) if (Number(n) > 0 && (k === 'hakim' || k === 'khazin' || !isPaused(S, k, now))) w[k] = Number(n);
+  const set = (k, n) => { if (n) w[k] = n; else delete w[k]; };
+  if (w.fb && Array.isArray(fb?.items)) set('fb', fb.items.filter((x) => x.status === 'new' && x.kind !== 'praise' && x.kind !== 'mood' && x.trig !== 'mail').length);
+  if (w.katiba && Array.isArray(kt?.drafts)) {
+    const c = kt.cfg || {}, a = amsterdam(new Date(now)), tom = amsterdam(new Date(now + 86400000)).day;
+    const goes = (x) => c.auto && x.day === a.day && c.stop !== a.day && !(c.stop_ids || []).includes(x.id) && a.hh * 60 + a.mm <= 723;
+    set('katiba', kt.drafts.filter((x) => x.status === 'draft' && x.day <= tom && !goes(x)).length);
+  }
+  const list = (tasks || []).filter((x) => open(x) && !(x.later && Date.parse(x.later) > now));
+  const q = list.filter((x) => x.ask && !x.ask.ans && x.ask.kind !== 'due').length;
+  const own = list.filter((x) => x.to === 'owner').length;
+  if (q) w.claude = q;
+  if (own) w.own = own;
+  if (!isPaused(S, 'katiba', now)) {
+    const seen = new Set();
+    const arts = [...(blog?.list || [])].sort((a, b) => Number(b.lang === 'ru') - Number(a.lang === 'ru')).filter((a) => { if (!(a.status === 'pending' || a.changed_after)) return false; const k = a.pair || `${a.lang}/${a.slug}`; if (seen.has(k) || seen.has(a.slug)) return false; seen.add(k); seen.add(a.slug); return true; });
+    if (arts.length) { w.blog = arts.length; Object.defineProperty(w, 'blogT', { value: String(arts[0].title || '').slice(0, 70), enumerable: false }); }
+  }
+  if (w.safir && (safir?.items || []).some((x) => x.status === 'plan')) Object.defineProperty(w, 'plan', { value: true, enumerable: false });
+  return w;
+}
+/** «Хадиджа решила сама» since `since`: the lines of the evening digest. */
+export function selfDone(tasks, since) {
+  const xs = (tasks || []).filter((x) => x.kd && Date.parse(x.kd.at) > since);
+  const of = (k) => xs.filter((x) => x.kd.k === k);
+  const drop = of('drop'), ext = of('ext');
+  const parts = [ext.length && `дала ещё 2 дня: ${ext.length}`, of('once').length && `советы помощников друг другу: ${of('once').length}`, of('give').length && `отдала Хакиму проверить: ${of('give').length}`].filter(Boolean);
+  return {
+    n: xs.length, drop: drop.length,
+    lines: [
+      ...drop.map((x) => `Сняла, не сделано за два срока (${AGENT_NOM[x.to] || (x.to === 'blog' ? 'Авторы блога' : x.to)}): «${String(x.t || '').replace(/\s+/g, ' ').slice(0, 140)}». Вернуть: Штаб → «Хадиджа решила сама».`),
+      ...(parts.length ? [`Решила сама: ${parts.join(', ')}.`] : []),
+    ],
+  };
+}
 /** Groups that wait (agent → count) by points: weight + 5 for each more (≤ 20). */
 export function onePick(wait) {
   return Object.entries(wait || {}).filter(([, n]) => Number(n) > 0)
     .map(([k, n]) => ({ k, n: Number(n), pts: (ONE_W[k] ?? 5) + Math.min(20, 5 * (Number(n) - 1)) }))
     .sort((a, b) => b.pts - a.pts);
 }
-const oneLine = (g) => `${ONE_LABEL[g.k] || g.k}${g.n > 1 ? ` (${g.n})` : ''}`;
+const oneQ = (g, wait) => (ONE_Q[g.k] ? ONE_Q[g.k](g.n, wait) : 'посмотреть, что ждёт тебя в Штабе');
 /** Today's tasks checked ✓ (api/_task_check.js), by assistant: «11 · Сафир 4, Рашид 3». */
 export function checkedToday(list, day) {
   const by = {};
@@ -190,17 +252,16 @@ const shipLine = (n) => (n ? ` Claude сделал ${n}: «Выложить вс
 /** The pushes of «одно решение»: the morning one decision, the evening 3 lines. */
 export function onePush(slot, wait, urgent, checked) {
   const g = onePick(wait);
-  const total = g.reduce((s, x) => s + x.n, 0);
+  const more = g.length - 1;
   const ship = shipLine(checked?.ship || 0);
-  if (slot === 'am') return g.length ? `Ас-саляму алейкум, Ильгиз. Одно решение на сегодня: ${oneLine(g[0])}, ${ONE_WHY_SRV[g[0].k] || 'ждёт тебя'}. Остальное подождёт.${ship}${urgent ? ` Срочного было: ${urgent}.` : ''}` : `Ас-саляму алейкум, Ильгиз. ${ship ? ship.trim() : 'Сегодня решать нечего, команда работает сама.'}${urgent ? ` Срочного было: ${urgent}.` : ''}`;
+  if (slot === 'am') return `Ас-саляму алейкум, Ильгиз. ${g.length ? `Главный вопрос на сегодня: ${oneQ(g[0], wait)}?${more ? ` Есть ещё ${more}, не срочно.` : ''}` : 'От тебя ничего не нужно, команда работает сама.'}${ship}${urgent ? ` Срочного было: ${urgent}.` : ''}`;
   return [
     `Проверено ✓ сегодня: ${checked.n}${checked.line ? ` (${checked.line})` : ''}.${checked.links?.n ? ` Связи за неделю: дали ${checked.links.n}, вышло ${checked.links.out}.` : ''}`,
     urgent ? `Срочного было: ${urgent}.` : 'Срочного не было.',
-    g.length ? `Ждут тебя ${total}, завтра первым: ${oneLine(g[0])}.` : 'Ничего не ждёт тебя.',
-  ].join(' ') + ship;
+    checked.drop ? `Сняла несделанное: ${checked.drop}, вернуть можно в Штабе.` : '',
+    g.length ? `Главный вопрос на завтра: ${oneQ(g[0], wait)}?` : 'От тебя ничего не нужно.',
+  ].filter(Boolean).join(' ') + ship;
 }
-const ONE_WHY_SRV = { khazin: 'это деньги', fb: 'люди ждут ответа', amin: 'письмо ждёт ответа', muhtasib: 'люди ждут решения', safir: 'к сроку', hakim: 'сайт или сервис', bashir: 'от твоего имени', khabar: 'новость устаревает', katiba: 'пост в главный круг', muallim: 'курс ждёт', rashid: 'шаги недели', kutubi: 'книги на полку' };
-
 /** One digest now (cron at the owner's times, or ?khadija=am|pm from «Собрать сводку сейчас»). */
 export async function khadijaDigest(secret, slot, { force = false } = {}) {
   const t = await rpc('lm_hakim_targets', { p_secret: secret }).catch(() => null);
@@ -211,6 +272,12 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   if (!d) return 'have';
   if (d.error) return `error ${d.error.slice(0, 120)}`;
   const tasks = await teamTasksAll(secret).catch(() => []);
+  svcUse(secret);
+  const [blog, safir, fb, kt] = await Promise.all([
+    rpc('lm_blog_cron', { p_secret: secret }), rpc('lm_safir_data', { p_secret: secret }), svcRpc('lm_fb_admin', { p_days: 180 }), svcRpc('lm_katiba_list', { p_days: 3 }),
+  ].map((p) => p.catch(() => null)));
+  d.wait = realWait(d.wait, tasks, t.settings, { blog, safir, fb, kt });
+  const self = selfDone(tasks, Date.now() - 86400000);
   d.stuck = stuckLine(tasks.filter((x) => x.st === 'ok' || x.st === 'took'));
   // «Польза за неделю» (08.12): on Monday morning, what each assistant did last week (api/_team_use.js).
   if (slot === 'am' && a.dow === 'Mon') d.use = (await teamUse(secret, a.day).catch(() => null))?.head || '';
@@ -218,14 +285,21 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   // «Одно решение в день»: the push carries one decision (morning) or 3 lines (evening); the full text stays in the room.
   // Шаг 6: the evening line carries the links of the week, «дали N, вышло M» (api/_link_use.js).
   const lw = Object.values(linkUse(tasks, 7)).reduce((s, u) => ({ n: s.n + u.n, out: s.out + u.out }), { n: 0, out: 0 });
+  if (slot === 'pm' && self.lines.length) g.text += `\n${self.lines.join('\n')}`;
   if (slot === 'pm' && lw.n) g.text += `\nСвязи за неделю: дали ${lw.n} задач, вышло ${lw.out} настоящих вещей.`;
   const ship = shipReady(tasks);
   if (ship) g.text += `\n${shipLine(ship).trim()}`;
-  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw, ship });
+  if ((cfg.one ?? 1) !== 0) g.push = onePush(slot, d.wait, g.urgent, { ...checkedToday(tasks, a.day), links: lw, ship, drop: self.drop });
   else if (ship) g.push = `${g.push || ''}${shipLine(ship)}`.trim();
+  // The people of the team (26.12.2026): what each did today and the questions that wait for him.
+  const ppl = deskLines(slot, await deskDay(secret).catch(() => []));
+  if (ppl.length) { g.text += `\n${ppl.join('\n')}`; g.push = `${g.push || ''} ${ppl.join(' ')}`.trim(); }
+  // «Рост Никаха» (26.12.2026): on Friday three lines, the goal, what worked, what is in the way (api/_nkgrow.js). Not twice: in the evening if the Friday morning is off.
+  const nk = a.dow === 'Fri' && slot === (cfg.fri || mins(cfg.am) === null ? 'pm' : 'am') ? await nkWeek(secret) : [];
+  if (nk.length) { g.text += `\n${nk.join('\n')}`; g.push = `${g.push || ''} ${nk[0]}`.trim(); }
   let pushed = 0;
-  if (g.total || g.urgent || ship || !cfg.empty || force) {
-    pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа · решение дня' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });
+  if (nk.length || g.total || g.urgent || ppl.length || ship || !cfg.empty || force) {
+    pushed = await pushNow(secret, t, slot === 'am' ? ((cfg.one ?? 1) !== 0 ? 'Хадиджа' : 'Хадиджа · утро') : 'Хадиджа · вечер', g.push, { night: false, url: (cfg.one ?? 1) !== 0 ? '/hq?one=1' : d.stuck ? '/hq?board=1' : '/app/?go=hq' });
   }
   if (cfg.tg) pushed += await telegram(`Хадиджа · ${slot === 'am' ? 'утро' : 'вечер'}\n${g.text}`);
   await rpc('lm_kh_digest_save', { p_secret: secret, p_id: d.id, p_text: g.text, p_data: { wait: d.wait, total: g.total, urgent: g.urgent, done: g.done, push: g.push }, p_pushed: pushed });
@@ -249,7 +323,7 @@ export async function khadijaCron(secret) {
   }
   // «3 решения в день»: at 13:00 the next one (by what waits now), once.
   // (the counts of what waits are read only by the digest itself, so this push does not name the group: the screen does)
-  if (cfg.one === 3 && m === 13 * 60) { await pushNow(secret, t, 'Хадиджа · решение', 'Следующее решение ждёт тебя в «Решить». Одна кнопка, ответы готовы.', { url: '/hq?one=1' }); out.push('noon'); }
+  if (cfg.one === 3 && m === 13 * 60) { await pushNow(secret, t, 'Хадиджа', 'Следующий вопрос ждёт тебя в Штабе: одна кнопка, ответы готовы.', { url: '/hq?one=1' }); out.push('noon'); }
   if (cfg.rules.repeat) {
     const list = await rpc('lm_kh_repeat', { p_secret: secret }).catch(() => []);
     for (const x of list || []) {

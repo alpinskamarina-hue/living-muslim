@@ -50,7 +50,7 @@ Check six conditions before salah. Without them the prayer is not valid.
 2. **Wudu.** Wash your face, your arms up to the elbows, wipe your head and wash your feet up to the ankles (Quran 5:6).
 3. **Cleanliness.** Your body, clothes and prayer place should be clean.
 4. **Covering.** A man covers at least from the navel to the knees; a woman covers her whole body except the face and hands.
-5. **Facing the qibla.** Face the Kaaba in Makkah (Quran 2:144). At home, the qibla compass in the app shows the direction.
+5. **Facing the qibla.** Face the Kaaba in Makkah (Quran 2:144). At home, the [qibla compass](/en/qibla) shows the direction.
 6. **Intention.** It is made in the heart: you know which prayer you are about to pray. You do not need to say it out loud.
 
 ![A prayer rug on the floor of a bright room, with a compass, a phone and a folded towel beside it and a water jug and basin for wudu on a small table](/blog/img/kak-chitat-namaz/home.webp "Praying at home takes little: a clean spot, wudu and the qibla direction")

@@ -1,13 +1,23 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import '../chatFont';
+import { iStop, iType, typingLine, useIRecord, useTypers } from '../typing';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ic, IcT, Rx } from './LIcon';
 import { FounderMark } from './FounderBadge';
+import { FirstMark } from './Rewards';
+import { isVideo } from '../chatVideo';
+import { shrinkStop, warmVideo } from '../media';
 import { FILE_MAX, callsAi, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
 import { aiName } from '../assistant';
 import { placeOf } from '../plansCloud';
 import { setAskFor } from '../cweek';
 import type { Member, Reacts } from '../circle';
 import { askAnswers } from '../cweek';
-import { blockUser, isDm } from '../cloud';
+import { currentCircle, blockUser, isDm } from '../cloud';
+import { playVoice, unlock } from '../voicePlay';
+import { clockOf, useRecorder } from './recorder';
+import { openArticle, openPostParam, openStory } from '../social';
+import { useBlog } from '../blogFeed';
+import { logError } from '../errlog';
 import { ensureLive, useLoc, useLocReady } from '../location';
 import { LiveMap, LocCard, LocSheet } from './Location';
 import { prayerTimes } from '../prayer';
@@ -18,9 +28,19 @@ import { _t, _tj, LANG, LOC, isEn } from '../i18n';
 import { DAY_AYAHS } from '../ayahs';
 import { Globe, TrText } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
+import { isJoin, joinText } from '../circleInvite';
+import { sexOf } from './Words';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
+import { CallLine, isMissed } from './Calls';
+import { RoomCard, RoomLine } from './Room';
+import type { SrvRoom } from '../room';
+import { useLayer } from '../layer';
+import { isSister } from '../sisters';
+import { canFwd, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
+import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
+import { takeGoto } from '../chatMedia';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
 
@@ -36,7 +56,6 @@ const QUICK = [_t("🤲 Амин"), _t("✨ МашаАллах"), _t("💪 Я с
 const EMOJI = ['🤲', '❤️', '✨', '💪', '👍'];
 const RX_NAME: Record<string, string> = { '🤲': _t("Амин"), '❤️': _t("Люблю ради Аллаха"), '✨': _t("МашаАллах"), '💪': _t("Я с тобой"), '👍': _t("Согласен") };
 const PRAYER: Record<string, string> = { fajr: _t("Фаджр"), dhuhr: _t("Зухр"), asr: _t("Аср"), maghrib: _t("Магриб"), isha: _t("Иша") };
-export const MAX_SEC = 60;
 
 const hm = (iso: string) => new Date(iso).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const dayKey = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
@@ -88,15 +107,20 @@ export interface ChatAction { ic: string; label: string; run: () => void; c?: st
 /** One line for a message in quotes and previews. */
 export function shortOf(m: Msg, n = 90) {
   if (m.kind === 'voice') return _t("🎙 Голосовое");
+  if (m.ref?.t === 'call') return m.ref.k === 'done' || m.ref.k === 'declined' || m.ref.s ? _t("📞 Звонок") : _t("📞 Пропущенный звонок");
+  if (m.ref?.t === 'room') return _t("📞 Разговор");
   if (m.ref?.t === 'poll') return `📊 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'blog') return `📖 ${(m.ref.h || m.body).slice(0, n)}`;
+  if (m.ref?.t === 'story') return `◉ ${(m.ref.n || m.body).slice(0, n)}`;
+  if (m.ref?.t === 'upost') return `📝 ${(m.ref.h || m.body).slice(0, n)}`;
   if (m.kind === 'photo') return _t("📷 Фото") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
+  if (m.kind === 'file' && m.file && isVideo(m.file)) return _t("🎬 Видео") + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   if (m.kind === 'file') return `📄 ${m.file?.name || _t("Файл")}` + (m.body ? ` · ${m.body.slice(0, n)}` : '');
   return m.body.slice(0, n);
 }
-const sizeOf = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} ${_t("МБ")}` : `${Math.max(1, Math.round(b / 1024))} ${_t("КБ")}`);
+export const sizeOf = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} ${_t("МБ")}` : `${Math.max(1, Math.round(b / 1024))} ${_t("КБ")}`);
 const iconOf = (name: string) => (/\.pdf$/i.test(name) ? '📕' : /\.(docx?|odt|rtf|txt)$/i.test(name) ? '📝' : /\.(xlsx?|csv|ods)$/i.test(name) ? '📊' : /\.(pptx?|key)$/i.test(name) ? '📽' : /\.(zip|rar|7z)$/i.test(name) ? '🗜' : /\.(mp3|m4a|ogg|wav)$/i.test(name) ? '🎵' : /\.(mp4|mov|webm)$/i.test(name) ? '🎬' : '📄');
 
 function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: string) => void }) {
@@ -117,6 +141,28 @@ function Photo({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: strin
     <span ref={box} className="cc-photo" style={{ width: w, height: Math.min(320, h), backgroundImage: f.thumb ? `url(${f.thumb})` : undefined }} onClick={() => url && onOpen(url)}>
       {url && <img src={url} alt="" />}
     </span>
+  );
+}
+
+/** A video: its first frame, one tap loads and opens it. */
+function Video({ m, chat, onOpen }: { m: Msg; chat: ChatApi; onOpen: (url: string, video: string) => void }) {
+  const [got, setGot] = useState<number | null>(null);
+  const [bad, setBad] = useState(false);
+  const f = m.file!;
+  if (!f.ok) return <span className="cc-gone"><IcT t={_t("🎬 Видео больше не доступно")} /></span>;
+  const open = async () => {
+    if (got != null) return;
+    setGot(0); setBad(false);
+    const url = await chat.fileUrl(m.id, setGot, f.size * 1.35).catch(() => '');
+    setGot(null);
+    if (url) onOpen(url, f.name || 'video.mp4'); else setBad(true);
+  };
+  const w = Math.min(230, f.w || 230), h = f.w && f.h ? Math.round((w * f.h) / f.w) : 150;
+  return (
+    <button type="button" className="cc-photo cc-video" aria-label={_t("Открыть видео")} style={{ width: w, height: Math.max(90, Math.min(320, h)), backgroundImage: f.thumb ? `url(${f.thumb})` : undefined }} onClick={open}>
+      {got != null ? <ProgRing frac={got} /> : <i aria-hidden="true">▶</i>}
+      <em>{bad ? _t("Не загрузилось, нажми ещё раз") : sizeOf(f.size)}</em>
+    </button>
   );
 }
 
@@ -151,32 +197,61 @@ function Ava({ id, names }: { id: string; names: Names }) {
   return p?.avatarUrl ? <img className="cc-ava" src={p.avatarUrl} alt="" onClick={open} /> : <span className="cc-ava" style={{ background: p?.color || '#1f7a4d' }} onClick={open}>{(p?.name || '?').slice(0, 1).toUpperCase()}</span>;
 }
 
+/** Speed of voice messages, the same for all of them until the app is closed. */
+let voiceRate = 1;
 export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean }) {
   const [state, setState] = useState<'idle' | 'load' | 'play'>('idle');
   const [pos, setPos] = useState(0);
   const a = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => () => { a.current?.pause(); }, []);
+  const [bad, setBad] = useState('');
+  const [rate, setRate] = useState(voiceRate);
+  const total = m.sec || 1;
+  useEffect(() => () => { const el = a.current; a.current = null; el?.pause(); }, []);
   const toggle = async () => {
+    if (state === 'load') return;
     if (state === 'play') { a.current?.pause(); setState('idle'); return; }
-    if (!a.current) {
-      setState('load');
-      const url = await chat.voiceUrl(m.id).catch(() => '');
-      if (!url) { setState('idle'); return; }
-      const el = new Audio(url);
-      el.ontimeupdate = () => setPos(el.duration && isFinite(el.duration) ? el.currentTime / el.duration : el.currentTime / (m.sec || 1));
-      el.onended = () => { setState('idle'); setPos(0); };
-      a.current = el;
-    }
+    setBad('');
     // only one voice message plays at a time
     window.dispatchEvent(new CustomEvent('lm-voice', { detail: m.id }));
-    await a.current.play().catch(() => setState('idle'));
-    setState('play');
+    if (a.current) { try { await a.current.play(); setState('play'); } catch { a.current = null; setState('idle'); } return; }
+    setState('load');
+    const el = new Audio();
+    a.current = el;
+    unlock(el); // inside the tap, before anything is awaited
+    const alive = () => a.current === el;
+    const blob = await chat.voiceBlob(m.id).catch(() => null);
+    if (!alive()) return;
+    const ok = blob ? await playVoice(el, blob, alive) : false;
+    if (!alive()) return;
+    if (!ok) {
+      a.current = null; el.pause(); setState('idle');
+      setBad(blob ? _t("Этот телефон не смог проиграть голосовое. Нажми «Расшифровать», чтобы прочитать его.") : _t("Не получилось загрузить голосовое. Проверь интернет и нажми ещё раз."));
+      if (blob) logError(`voice: cannot play ${blob.type}`, 'CircleChat');
+      return;
+    }
+    el.playbackRate = voiceRate;
+    const at = () => setPos(Math.min(1, el.currentTime / (el.duration && isFinite(el.duration) ? el.duration : total)));
+    el.ontimeupdate = at;
+    el.onended = () => { setState('idle'); setPos(0); };
+    if (el.ended) { setState('idle'); setPos(0); return; }
+    at();
+    setState(el.paused ? 'idle' : 'play');
   };
   useEffect(() => {
     const stop = (e: Event) => { if ((e as CustomEvent).detail !== m.id && a.current && !a.current.paused) { a.current.pause(); setState('idle'); } };
     window.addEventListener('lm-voice', stop);
     return () => window.removeEventListener('lm-voice', stop);
   }, [m.id]);
+  // a tap on the wave jumps there; before the first play there is nothing to jump in
+  const seek = (e: React.MouseEvent<HTMLElement>) => {
+    const el = a.current;
+    if (!el || state === 'load') return;
+    e.stopPropagation();
+    const b = e.currentTarget.getBoundingClientRect(), f = Math.max(0, Math.min(0.99, (e.clientX - b.left) / b.width));
+    el.currentTime = f * (el.duration && isFinite(el.duration) ? el.duration : total);
+    setPos(f);
+  };
+  const faster = () => { voiceRate = voiceRate === 1 ? 1.5 : voiceRate === 1.5 ? 2 : 1; setRate(voiceRate); if (a.current) a.current.playbackRate = voiceRate; };
   const trOn = useTrReady();
   useTrSettings();
   const [tr, setTr] = useState<'' | 'load' | string>('');
@@ -194,7 +269,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
   };
   // «Голосовые в текст»: voice messages of others from the last week are transcribed by themselves, one after another
   useEffect(() => {
-    if (vAuto && trOn && m.voice && !text && tr === '' && Date.now() - Date.parse(m.at) < 7 * 864e5) void doTr(true);
+    if (vAuto && trOn && m.voice && !text && tr === '' && (m.sec ?? 0) <= 180 && Date.now() - Date.parse(m.at) < 7 * 864e5) void doTr(true);
   }, [vAuto, trOn, m.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!m.voice && !text) return <span className="cc-gone"><IcT t={_t("🎙 Голосовое больше не доступно")} /></span>;
   const bars = m.bars?.length ? m.bars : Array.from({ length: 24 }, (_, i) => 3 + ((m.id * 7 + i * 13) % 6));
@@ -204,10 +279,12 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
       {m.voice ? (
         <span className={`cc-voice${mine ? ' mine' : ''}`}>
           <button type="button" className="cc-play" onClick={toggle} aria-label={state === 'play' ? _t("Пауза") : _t("Слушать")}>{state === 'play' ? '❚❚' : state === 'load' ? '…' : '▶'}</button>
-          <span className="cc-wave" aria-hidden="true">{bars.map((b, i) => <i key={i} className={i / bars.length < pos ? 'on' : ''} style={{ height: `${4 + b * 2.2}px` }} />)}</span>
-          <small>0:{String(m.sec || 0).padStart(2, '0')}</small>
+          <span className="cc-wave" aria-hidden="true" onClick={seek}>{bars.map((b, i) => <i key={i} className={i / bars.length < pos ? 'on' : ''} style={{ height: `${4 + b * 2.2}px` }} />)}</span>
+          <small>{clockOf(pos > 0 ? pos * total : m.sec || 0)}</small>
+          {state === 'play' && total >= 20 && <button type="button" className="cc-rate" onClick={faster} aria-label={_t("Скорость")}>{String(rate).replace('.', ',')}×</button>}
         </span>
       ) : <span className="cc-gone"><IcT t={_t("🎙 Голосовое удалено через 30 дней, текст остался")} /></span>}
+      {bad && <span className="cc-tr none">{bad}</span>}
       {text ? (
         text === '…' ? <span className="cc-tr none">{_t("Слов не разобрать")}</span>
           : <><span className={`cc-tr${long && !open ? ' cut' : ''}`} onClick={long ? () => setOpen((o) => !o) : undefined}><TrText id={m.id} text={text} code={chat.code} mine={mine} cls="cc-tr-in" go={tapped || vAuto} /></span>{long && <button type="button" className="cc-tr-more" onClick={() => setOpen((o) => !o)}>{open ? _t("свернуть") : _t("читать дальше")}</button>}</>
@@ -244,95 +321,117 @@ function useTrReady() {
   return ok;
 }
 
-/** Hold the mic to record, release to send, slide left to cancel. A short tap records hands-free with buttons. */
-export function useRecorder(onDone: (blob: Blob, sec: number, bars: number[]) => void) {
-  const relRef = useRef<() => void>(() => {});
-  const [rec, setRec] = useState<null | { start: number; locked: boolean }>(null);
-  const [sec, setSec] = useState(0);
-  const [msg, setMsg] = useState('');
-  const r = useRef<{ mr?: MediaRecorder; stream?: MediaStream; chunks: Blob[]; levels: number[]; cancel: boolean; ctx?: AudioContext; timer?: number; down: number; up: boolean }>({ chunks: [], levels: [], cancel: false, down: 0, up: false });
-  const supported = typeof window !== 'undefined' && 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
-
-  const cleanup = () => {
-    const x = r.current;
-    clearInterval(x.timer);
-    x.stream?.getTracks().forEach((t) => t.stop());
-    x.ctx?.close().catch(() => {});
-    x.mr = undefined; x.stream = undefined; x.ctx = undefined;
-    setRec(null); setSec(0);
-  };
-
-  const start = async (clientX = 0) => {
-    const x = r.current;
-    x.down = Date.now(); x.up = false; x.cancel = false; x.chunks = []; x.levels = [];
-    // the mic button is replaced while recording, so listen on the window for release and swipe
-    const up = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('pointermove', move); relRef.current(); };
-    const move = (e: PointerEvent) => { if (clientX && e.clientX - clientX < -80 && x.mr && !x.up) { x.cancel = true; up(); } };
-    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('pointermove', move);
-    setMsg('');
-    let stream: MediaStream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch { setMsg(_t("Нет доступа к микрофону. Разреши его в настройках браузера")); return; }
-    const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
-    const mr = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
-    x.mr = mr; x.stream = stream;
-    try {
-      const ctx = new AudioContext();
-      const an = ctx.createAnalyser(); an.fftSize = 256;
-      ctx.createMediaStreamSource(stream).connect(an);
-      x.ctx = ctx;
-      const buf = new Uint8Array(an.fftSize);
-      x.timer = window.setInterval(() => {
-        an.getByteTimeDomainData(buf);
-        let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2;
-        x.levels.push(Math.sqrt(s / buf.length));
-        const t = (Date.now() - x.down) / 1000;
-        setSec(Math.floor(t));
-        if (t >= MAX_SEC) stop(false);
-      }, 100);
-    } catch { /* no levels: a plain wave is drawn */ }
-    mr.ondataavailable = (e) => { if (e.data.size) x.chunks.push(e.data); };
-    mr.onstop = () => {
-      const dur = (Date.now() - x.down) / 1000;
-      const blob = new Blob(x.chunks, { type: mr.mimeType || type || 'audio/webm' });
-      const lv = x.levels;
-      const max = Math.max(0.02, ...lv);
-      const bars = Array.from({ length: 28 }, (_, i) => {
-        const part = lv.slice(Math.floor((i * lv.length) / 28), Math.floor(((i + 1) * lv.length) / 28));
-        const v = part.length ? Math.max(...part) : 0;
-        return Math.round(Math.min(1, v / max) * 9);
-      });
-      const cancel = x.cancel;
-      cleanup();
-      if (!cancel && dur >= 1 && blob.size > 200) onDone(blob, Math.min(MAX_SEC, dur), bars);
-      else if (!cancel) setMsg(_t("Слишком коротко. Удерживай кнопку и говори"));
-    };
-    mr.start(250);
-    // released before the microphone was ready: a tap, so keep recording hands-free
-    setRec({ start: x.down, locked: x.up });
-  };
-
-  const stop = (cancel: boolean) => {
-    const x = r.current;
-    x.cancel = cancel;
-    if (x.mr && x.mr.state !== 'inactive') x.mr.stop(); else cleanup();
-  };
-
-  /** Pointer up on the mic: a short press keeps recording with buttons, a long one sends. */
-  const release = () => {
-    const x = r.current;
-    x.up = true;
-    if (!x.mr) return;
-    if (x.cancel) stop(true);
-    else if (Date.now() - x.down < 350) setRec((v) => (v ? { ...v, locked: true } : v));
-    else if (!rec?.locked) stop(false);
-  };
-  relRef.current = release;
-
-  return { supported, rec, sec, msg, setMsg, start, stop, release };
+/** An article sent into the chat: cover, title, «Читать статью»; opens inside the app (24.12.2026). */
+function BlogRef({ m }: { m: Msg }) {
+  const { list } = useBlog();
+  const u = m.ref!.u!, a = list.find((x) => x.u === u);
+  return (
+    <button type="button" className="cc-blog cc-card" onClick={(e) => { e.stopPropagation(); openArticle(u, m.ref!.h || m.body); }}>
+      <i aria-hidden="true" style={a ? { background: a.img ? `url("${a.img}") center/cover` : a.cover } : undefined}>{!a && '☾'}</i>
+      <span><small>{_t("Блог Living Muslim")}{a && ` · ${_t("{0} мин", a.min)}`}</small><b>{m.ref!.h || m.body}</b><em>{_t("Читать статью")} ›</em></span>
+    </button>
+  );
+}
+/** A post or a news item sent into the chat. */
+/** «Детские игры»: the owner opened them for this person (supabase/kids-games.sql). */
+function GameRef() {
+  return (
+    <button type="button" className="cc-sira cc-game" onClick={(e) => { e.stopPropagation(); location.href = '/app/?go=games'; }}>
+      <img src="/games-data/city.jpg" alt="" width={900} height={643} />
+      <b>{_t("Город света")}</b><em>{_t("Открыть игру")}</em>
+    </button>
+  );
 }
 
-export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost }: {
+function PostRef({ m }: { m: Msg }) {
+  return (
+    <button type="button" className="cc-upost" onClick={(e) => { e.stopPropagation(); openPostParam(m.ref!.u!); }}>
+      <small>{m.ref!.n || _t("Пост")}</small><b>{m.ref!.h || _t("Пост")}</b><em>{_t("Открыть пост")} ›</em>
+    </button>
+  );
+}
+
+/** «Сира»: the owner opened the closed section for this person (supabase/sira-nick.sql); one tap and they are inside. */
+function SiraRef() {
+  return (
+    <button type="button" className="cc-sira" onClick={(e) => { e.stopPropagation(); location.href = '/sira'; }}>
+      <img src="/sira-data/s18.jpg" alt="" width={720} height={450} />
+      <b>{_t("Сира")}</b><em>{_t("Открыть «Сиру»")}</em>
+    </button>
+  );
+}
+
+/** A story sent into the chat; it lives a day, then opening says so. */
+function StoryRef({ m }: { m: Msg }) {
+  return (
+    <button type="button" className="cc-upost" onClick={(e) => { e.stopPropagation(); openStory(Number(m.ref!.u)); }}>
+      <small>{m.ref!.n || _t("Сторис")}</small><b>{m.ref!.h || _t("Сторис")}</b><em>{_t("Смотреть сторис")} ›</em>
+    </button>
+  );
+}
+
+/** Somebody types or records right now: a bubble at the end of the chat. */
+function TypingBubble({ code, topic, nm, two }: { code: string | undefined; topic?: string; nm: (id: string) => string; two: boolean }) {
+  const l = useTypers(code, topic ?? '');
+  if (!l.length) return null;
+  const voice = l.every((x) => x.kind === 'v');
+  return (
+    <div className="cc-row cc-typing" role="status" aria-label={typingLine(l, two)}>
+      <div className="cc-m">
+        {!two && <b className="cc-who">{l.length > 2 ? typingLine(l) : l.map((x) => nm(x.uid)).join(', ')}</b>}
+        {voice ? <span className="cc-typing-v"><Ic e="mic" />{_t("записывает голосовое…")}</span> : <TypingDots />}
+      </div>
+    </div>
+  );
+}
+export const TypingDots = () => <i className="ty-dots" aria-hidden="true"><i /><i /><i /></i>;
+
+/** Brings a message to the middle of the screen and marks it for a moment, loading older messages when it is not on the page yet. */
+async function goToMsg(chat: ChatApi, id: number, flash: (t: string) => void, behavior: ScrollBehavior = 'smooth') {
+  const ok = await chat.reach(id);
+  // a frame later the older messages are on the page
+  await new Promise((r) => setTimeout(r, 80));
+  const el = document.querySelector<HTMLElement>(`.cc-list [data-mid="${id}"]`);
+  if (!ok || !el) { flash(_t("Не получилось найти сообщение")); return; }
+  // a message taller than the screen is read from its beginning
+  el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.6 ? 'start' : 'center', behavior });
+  el.classList.add('cc-flash'); setTimeout(() => el.classList.remove('cc-flash'), 1800);
+}
+
+/** Pinned messages under the chat's header: a tap goes to the message and offers the next pin. */
+function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string; flash: (t: string) => void }) {
+  const [i, setI] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const n = chat.pins.length, k = Math.min(i, n - 1), m = chat.pins[k];
+  // under whatever is already stuck to the top: the chat's name, and the tabs of a business circle
+  useLayoutEffect(() => {
+    const put = () => { const h = [...document.querySelectorAll<HTMLElement>('.wa-head, .bw-tabs')].reduce((a, e) => a + (getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0), 0); if (box.current) box.current.style.top = `calc(${h}px + var(--vcall-h, 0px))`; };
+    put();
+    window.addEventListener('resize', put);
+    return () => window.removeEventListener('resize', put);
+  }, []);
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    await goToMsg(chat, m.id, flash);
+    setBusy(false);
+    setI((k + 1) % n);
+  };
+  return (
+    <div className="cc-pin" ref={box}>
+      <button type="button" className="cc-pin-go" onClick={() => void go()}>
+        <i aria-hidden="true"><Ic e="📌" /></i>
+        <span><b>{n > 1 ? _tj("Закреплено {0} из {1}", k + 1, n) : _t("Закреплено")} · {nm(m.uid)}</b>{busy ? _t("Ищу сообщение…") : shortOf(m, 120).replace(/\s+/g, ' ')}</span>
+      </button>
+      {chat.canPin && <button type="button" className="cc-pin-x" aria-label={_t("Открепить")} onClick={async () => { if (!confirm(_t("Открепить это сообщение для всех?"))) return; const ok = await chat.pin(m.id, false); setI(0); flash(ok ? _t("Откреплено") : _t("Не получилось. Попробуй ещё раз")); }}>✕</button>}
+    </div>
+  );
+}
+
+export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost, room }: {
+  /** A voice conversation is going on in this circle right now. */
+  room?: SrvRoom | null;
   /** A line on top of the composer (the newcomer rules of an open circle). */
   notice?: import('react').ReactNode;
   onPost?: (id: number) => void;
@@ -381,9 +480,23 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { ro.disconnect(); window.removeEventListener('scroll', onScroll); };
   }, []);
+  // «Показать в чате» from «Медиа, ссылки и файлы»
+  const live = useRef(chat); live.current = chat;
+  useEffect(() => {
+    if (!chat.loaded) return;
+    const go = () => { const id = takeGoto(chat.code); if (id) void goToMsg(live.current, id, flash, 'auto'); };
+    go();
+    window.addEventListener('lm-chat-goto', go);
+    return () => window.removeEventListener('lm-chat-goto', go);
+  }, [chat.code, chat.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const nm = (id: string) => (id === me ? _t("Ты") : names[id]?.name || other || _t("Участник"));
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   const quiet = prayerNow(state);
+  // «Поздоровайся первым»: under the newest «вступил», for the one who called (or the owner), until I write something
+  const joinAt = chat.msgs.map((m) => isJoin(m) && !['made', 'left', 'own'].includes(String(m.ref?.k))).lastIndexOf(true);
+  const newbie = chat.msgs[joinAt];
+  const greet = newbie && newbie.uid !== me && (isOwner || newbie.ref?.to === me) && Date.now() - Date.parse(newbie.at) < 3 * 864e5
+    && !chat.msgs.slice(joinAt + 1).some((m) => m.uid === me && !m.deleted) ? newbie.id : 0;
 
   useEffect(() => {
     if (!draft) return;
@@ -404,23 +517,30 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
   const [file, setFile] = useState<File | null>(null);
   // a photo/file/voice on its way up: a bubble with a ring or bar and «✕ Отменить»
-  const [up, setUp] = useState<{ name: string; size: number; photo: boolean; voice?: number; cap: string; thumb?: string; frac: number; ac: AbortController } | null>(null);
+  const [up, setUp] = useState<{ prep?: boolean; name: string; size: number; photo: boolean; voice?: number; cap: string; thumb?: string; frac: number; ac: AbortController } | null>(null);
   const upEta = useEta(up ? up.frac : null);
   const [view, setView] = useState('');
+  const [film, setFilm] = useState(''); // the name of the video shown in `view`; '' = a photo
+  const closeView = () => { setView(''); setFilm(''); };
   const fileIn = useRef<HTMLInputElement>(null);
   const pickKind = (photo: boolean, cam = false) => {
     setPlus(false);
     const el = fileIn.current;
     if (!el) return;
-    el.accept = photo ? 'image/*' : '';
+    el.accept = !photo ? '' : cam ? 'image/*' : 'image/*,video/*';
     if (cam) el.setAttribute('capture', 'environment'); else el.removeAttribute('capture');
     el.click();
   };
+  const dropFile = () => { if (file) shrinkStop(file); setFile(null); };
+  const waiting = useRef<File | null>(null); waiting.current = file;
+  useEffect(() => () => { if (waiting.current) shrinkStop(waiting.current); }, []);
   const pickFile = (f: File | undefined) => {
     if (!f) return;
+    if (file) shrinkStop(file);
     const pic = /^image\//.test(f.type);
-    if (!pic && f.size > FILE_MAX) { flash(_t("Файл больше 5 МБ. Отправь ссылку на него")); return; }
+    if (!pic && !isVideo(f) && f.size > FILE_MAX) { flash(_t("Файл больше 5 МБ. Отправь ссылку на него")); return; }
     setFile(f);
+    if (isVideo(f)) void warmVideo(f, FILE_MAX); // gets smaller and goes up while the words are being written
     setTimeout(() => ta.current?.focus(), 50);
   };
   const sendFile = async () => {
@@ -429,16 +549,18 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     const ac = new AbortController();
     let pv = '';
     setSending(true); setFile(null); setText(''); setRef(null);
-    setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), cap, frac: 0, ac });
-    const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal },
-      (b, thumb) => { if (thumb) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, thumb: pv || undefined } : u)); });
+    setUp({ name: f.name, size: f.size, photo: /^image\//.test(f.type), prep: isVideo(f), cap, frac: 0, ac });
+    iStop(chat.code, topic);
+    const e = await chat.sendFile(f, cap, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), prep: (x) => setUp((u) => (u && u.ac === ac && u.prep ? { ...u, frac: x } : u)), signal: ac.signal },
+      (b, thumb) => { if (thumb && !isVideo(f)) pv = URL.createObjectURL(b); setUp((u) => (u && u.ac === ac ? { ...u, size: b.size, frac: 0, prep: false, thumb: pv || undefined } : u)); });
     setUp(null);
     if (pv) setTimeout(() => URL.revokeObjectURL(pv), 1000);
     setSending(false);
+    if (!e) iStop(chat.code, topic, true);
     if (e === 'cancel') { setFile(f); setText(cap); setRef(r); flash(_t("Отправка отменена")); return; }
     if (e) {
       setFile(f); setText(cap); setRef(r);
-      flash(e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
+      flash(e === 'long' ? _t("Видео длиннее минуты. Обрежь его в галерее и отправь снова") : e === 'novideo' ? _t("Этот телефон не смог уменьшить видео. Отправь видео покороче или ссылку") : e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
     }
   };
   const flash = (t: string) => { setNote(t); setTimeout(() => setNote(''), 2600); };
@@ -498,6 +620,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (body === text) setText('');
     setRef(null);
     const ok = await chat.send(out, r, kind);
+    iStop(chat.code, topic, ok);
     if (!ok || kind !== 'text' || topic || !chat.ai.ready || !callsAi(body, myAi)) return;
     if (!chat.ai.on) { flash(_t("Владелец круга выключил помощника в этом круге")); return; }
     setThinking(true);
@@ -507,35 +630,84 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (res.dua) { setAskFor(chat.code, { t: res.dua, d: today }); flash(_t("Просьба о дуа записана в круге")); }
   };
 
-  const recorder = useRecorder(async (blob, sec, bars) => {
-    setSending(true);
+  // a voice message that did not go stays here until it is sent or dropped: nobody records 15 minutes twice
+  const [lostV, setLostV] = useState<{ blob: Blob; sec: number; bars: number[]; ref: MsgRef | null } | null>(null);
+  const sendVoice = async (blob: Blob, sec: number, bars: number[], r: MsgRef | null) => {
+    setSending(true); setLostV(null);
     const ac = new AbortController();
     setUp({ name: '', size: blob.size, photo: false, voice: sec, cap: '', frac: 0, ac });
-    const e = await chat.sendVoice(blob, sec, bars, ref, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
+    const e = await chat.sendVoice(blob, sec, bars, r, { up: (x) => setUp((u) => (u && u.ac === ac ? { ...u, frac: x } : u)), signal: ac.signal });
     setUp(null);
     setSending(false);
-    if (e === 'cancel') { flash(_t("Отправка отменена")); return; }
-    if (!e) setRef(null);
-    else flash(e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : _t("Голосовое не отправилось. Попробуй ещё раз"));
-  });
+    if (!e) { iStop(chat.code, topic, true); setRef(null); return; }
+    setLostV({ blob, sec, bars, ref: r });
+    flash(e === 'cancel' ? _t("Отправка отменена") : e === 'voice_off' ? _t("Владелец круга выключил голосовые") : e === 'big' ? _t("Слишком длинное голосовое") : e === 'day' ? _t("На сегодня лимит голосовых исчерпан") : _t("Голосовое не отправилось. Попробуй ещё раз"));
+  };
+  const recorder = useRecorder((blob, sec, bars) => sendVoice(blob, sec, bars, ref), chat.voiceMax);
+  useIRecord(chat.code, topic, Boolean(recorder.rec));
+  useEffect(() => () => iStop(chat.code, topic), [chat.code, topic]);
+  // «Голосовое» after a call nobody answered (Calls.tsx): starts recording hands-free
+  const recOf = useRef(recorder); recOf.current = recorder;
+  useEffect(() => {
+    const f = () => { const x = recOf.current; if (x.supported) { void x.start(); x.release(); } };
+    window.addEventListener('lm-chat-voice', f);
+    return () => window.removeEventListener('lm-chat-voice', f);
+  }, []);
+  // the finger must stay ours: without this Android takes a long press for its own menu and cuts the recording
+  const micRef = useCallback((el: HTMLButtonElement | null) => { el?.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }, []);
 
   const replyTo = (m: Msg) => { setRef({ r: m.id }); setMenu(null); setTimeout(() => ta.current?.focus(), 50); };
 
   // long press opens the menu
-  const press = useRef<{ t?: number; x: number; y: number }>({ x: 0, y: 0 });
-  const holdProps = (m: Msg) => ({
-    onPointerDown: (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(() => { try { navigator.vibrate?.(12); } catch { /* */ } setMenu(m); }, 450) }; },
+  const press = useRef<{ t?: number; x: number; y: number; held?: boolean }>({ x: 0, y: 0 });
+  const holdProps = (m: Msg) => (sel ? { 'data-mid': m.id } : {
+    'data-mid': m.id,
+    onPointerDown: (e: React.PointerEvent) => { press.current = { x: e.clientX, y: e.clientY, t: window.setTimeout(() => { try { navigator.vibrate?.(12); } catch { /* */ } press.current.held = true; setMenu(m); }, 450) }; },
     onPointerMove: (e: React.PointerEvent) => { if (Math.abs(e.clientX - press.current.x) + Math.abs(e.clientY - press.current.y) > 12) clearTimeout(press.current.t); },
     onPointerUp: () => clearTimeout(press.current.t),
     onPointerCancel: () => clearTimeout(press.current.t),
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setMenu(m); },
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); press.current.held = true; setMenu(m); },
   });
+
+  // a tap on the quote in a reply goes to the message it answers; a long press on it still opens the menu
+  const [seek, setSeek] = useState(0); // the reply whose original is being looked for
+  const goQuote = async (e: React.SyntheticEvent, m: Msg) => {
+    e.stopPropagation();
+    if (seek || press.current.held || !m.ref?.r) return;
+    setSeek(m.id);
+    await goToMsg(chat, m.ref.r, flash);
+    setSeek(0);
+  };
+
+  // «Переслать» and «Выбрать несколько», as in WhatsApp
+  const fwdOn = useFwdReady();
+  const sister = isSister(state);
+  const [sel, setSel] = useState<number[] | null>(null);
+  const [fwd, setFwd] = useState<Msg[] | null>(null);
+  const [ticks, setTicks] = useState(false);
+  useLayer(Boolean(sel), () => setSel(null));
+  useEffect(() => { setSel(null); setFwd(null); }, [chat.code]);
+  const selected = sel ? chat.msgs.filter((m) => sel.includes(m.id) && canFwd(m)) : [];
+  const selFlip = (id: number) => {
+    const m = byId.get(id);
+    if (!sel || !m) return;
+    if (sel.includes(id)) setSel(sel.filter((x) => x !== id));
+    else if (!canFwd(m)) flash(_t("Это сообщение переслать нельзя"));
+    else if (selected.length >= FWD_MSGS) flash(_t("За один раз можно до 30 сообщений"));
+    else setSel([...sel, id]);
+  };
+  const copySel = () => {
+    const words = selected.map((m) => m.body).filter((b) => b && b !== '…').join('\n');
+    if (!words) { flash(_t("В выбранном нет текста")); return; }
+    navigator.clipboard?.writeText(words).catch(() => {});
+    setSel(null); flash(_t("Скопировано"));
+  };
 
   const chatPushOn = state.settings.reminders?.on && state.settings.reminders.chat !== false;
   const toggleChatPush = async () => {
     const r = state.settings.reminders;
     if (chatPushOn) { update((s) => ({ ...s, settings: { ...s.settings, reminders: { ...(s.settings.reminders ?? DEFAULT_PREFS), chat: false } } })); flash(_t("Уведомления о сообщениях выключены")); return; }
-    const next = { ...(r ?? { ...DEFAULT_PREFS, prayers: [] }), on: true, chat: true };
+    const next = { ...(r ?? { ...DEFAULT_PREFS, prayers: [], tips: false, back: false, friday: false, since: new Date().toISOString() }), on: true, chat: true };
     if (!r?.on || !(await currentSubscription())) {
       const err = await enablePush(state.settings, next);
       if (err) { flash(err === 'ios-install' ? _t("На iPhone сначала добавь приложение на экран «Домой»") : err === 'denied' ? _t("Уведомления запрещены в настройках браузера") : _t("Этот браузер не умеет уведомления")); return; }
@@ -549,6 +721,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   let lastPer = '';
   let newLine = false;
   let ayahShown = false;
+  let roomDrawn = false;
   const nowP = main ? prayerOfNow(state) : '';
   const prayed = (p: string) => chat.msgs.some((m) => m.uid === me && m.ref?.t === 'pr' && m.ref.p === p && m.ref.d === today && !m.deleted);
   const sayPrayed = () => { if (nowP && !prayed(nowP)) chat.send(_t("помолился {0}", PRAYER[nowP]), { t: 'pr', p: nowP, d: today }, 'event'); };
@@ -596,11 +769,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   ] : [];
 
   return (
-    <div className="cc" ref={rootRef}>
+    <div className={`cc${sel ? ' fwd-on' : ''}`} ref={rootRef}>
+      {sel && <div className="fwd-top"><button type="button" aria-label={_t("Отменить выбор")} onClick={() => setSel(null)}><Ic e="✕" /></button><b>{_t("Выбери сообщения")}</b></div>}
       <div className="cc-bar">
         <span>{main ? '' : _tj("{0}  {1} · видят только люди круга", members.length, plural(members.length, _t("участник"), _t("участника"), _t("участников")))}</span>
         <button type="button" className="cc-dots" aria-label={_t("Настройки чата")} onClick={() => setOpts((v) => !v)}>⋯</button>
       </div>
+      {chat.pins.length > 0 && <PinBar chat={chat} nm={nm} flash={flash} />}
       {opts && (
         <div className="cc-opts">
           <button type="button" onClick={toggleChatPush}><IcT t={chatPushOn ? _t("🔔 Уведомления о сообщениях: вкл") : _t("🔕 Уведомления о сообщениях: выкл")} /></button>
@@ -614,16 +789,22 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       )}
       {quiet && <div className="cc-quiet"><IcT t={_tj("🕌 Сейчас {0}. Уведомления придут после намаза", quiet)} /></div>}
 
-      <div className="cc-list">
+      <div className="cc-list" onClickCapture={sel ? (e) => {
+        // while choosing, a tap anywhere on a message only marks it
+        const row = (e.target as HTMLElement).closest('.cc-list > *'), el = row?.matches('[data-mid]') ? row : row?.querySelector('[data-mid]');
+        if (!row || row.classList.contains('cc-older')) return;
+        e.preventDefault(); e.stopPropagation();
+        if (el) selFlip(Number(el.getAttribute('data-mid')));
+      } : undefined}>
         {chat.more && <button type="button" className="link-btn cc-older" onClick={() => chat.older()}>{_t("Показать раньше")}</button>}
-        {!chat.msgs.length && (
+        {chat.msgs.every(isJoin) && (
           <div className="cc-empty">
             <i><Ic e="💬" /></i>
             <b>{_t("Здесь пока тихо")}</b>
             <p>{_tj("Напиши братьям «Ассаляму алейкум» или ответь на просьбу о дуа. Сообщения видят только люди «{0}».", title)}</p>
           </div>
         )}
-        {chat.msgs.map((m) => {
+        {chat.msgs.map((m, i) => {
           const out: React.ReactNode[] = [];
           const dk = dayKey(m.at);
           if (dk !== lastDay) {
@@ -650,6 +831,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           const rs = Object.entries(m.reacts || {});
           const groups = rs.reduce<Record<string, string[]>>((a, [u, e]) => { (a[e] ??= []).push(u); return a; }, {});
 
+          if (room && !roomDrawn && Date.parse(m.at) > Date.parse(room.at)) { roomDrawn = true; out.push(<RoomCard key="room" r={room} title={title} />); }
+          if (m.kind === 'event' && m.ref?.t === 'room') { out.push(<RoomLine key={m.id} m={m} nm={nm} />); return out; }
+          if (m.kind === 'event' && m.ref?.t === 'call') {
+            // missed calls in a row (of one day) are one line, at the place of the last one
+            const run = (x?: Msg) => isMissed(x, me) && dayKey(x!.at) === dk;
+            if (run(m) && run(chat.msgs[i + 1])) return out;
+            let n = 1; if (run(m)) while (run(chat.msgs[i - n])) n++;
+            out.push(<CallLine key={m.id} m={m} mine={mine} n={n} />);
+            return out;
+          }
           if (m.kind === 'event' && m.ref?.t === 'dua') {
             const ask = { t: m.body, d: m.ref.d || today };
             const got = askAnswers(reacts, m.uid, ask);
@@ -697,6 +888,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             );
             return out;
           }
+          if (isJoin(m)) {
+            out.push(<div key={m.id} className={`cc-sys${m.ref?.k === 'nick' ? ' cc-joined' : ''}`}>{m.ref?.k === 'nick' && <Ic e="check" cls="lead" />}{joinText(m, mine, nm(m.uid), sexOf(state) || '', currentCircle()?.kind)} · {hm(m.at)}</div>);
+            if (m.id === greet) out.push(
+              <div key={`g${m.id}`} className="cc-greet">
+                <b>{_tj("{0} теперь с вами. Поздоровайся первым:", nm(m.uid))}</b>
+                <button type="button" className="pri-btn" onClick={() => chat.send(_t("Ассаляму алейкум, добро пожаловать!"))}>{_t("Ассаляму алейкум, добро пожаловать!")}</button>
+              </div>,
+            );
+            return out;
+          }
           if (m.kind === 'event' && m.ref?.t === 'in') {
             const k = (m.ref.k || 'job') as IntentKind;
             const im = INTENTS[k] ?? INTENTS.job;
@@ -704,7 +905,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const who = typeof m.ref.to === 'string' && m.ref.to !== m.uid ? m.ref.to : m.uid;
             const tipped = who !== m.uid;
             out.push(
-              <div key={m.id} className={`cc-in-card i-${im.cls}`}>
+              <div key={m.id} className={`cc-in-card i-${im.cls}`} {...holdProps(m)}>
                 <span><Ic e={im.ic} cls="lead" />{tipped ? <><b>{mine ? _t("Ты") : nm(m.uid)}</b> {_t("подсказывает:")} </> : <><b>{mine ? _t("Ты") : nm(m.uid)}</b> </>}{m.body}</span>
                 {(!mine || tipped) && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
                 <div className="cc-ev-row">
@@ -718,7 +919,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           }
           if (m.kind === 'event' && m.ref?.t === 'post') {
             out.push(
-              <div key={m.id} className="cc-post">
+              <div key={m.id} className="cc-post" {...holdProps(m)}>
                 <b><Ic e="📣" cls="lead" />{mine ? _t("Твой новый пост") : _tj("Новый пост · {0}", nm(m.uid))}</b>
                 <span>{m.body.replace(/\s+/g, ' ')}</span>
                 {onPost && <button type="button" onClick={() => onPost(Number(m.ref?.p))}>{_t("Открыть пост")}</button>}
@@ -730,7 +931,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           if (m.kind === 'event' && m.ref?.t === 'bz') {
             const k = m.ref.k === 'e' ? 'event' : m.ref.k === 'd' ? 'dec' : 'task';
             out.push(
-              <div key={m.id} className={`cc-bz b-${k}`}>
+              <div key={m.id} className={`cc-bz b-${k}`} {...holdProps(m)}>
                 <span><b>{mine ? _t("Ты") : nm(m.uid)}</b> · {m.body}</span>
                 {biz && !m.deleted && <button type="button" onClick={() => biz.open(k)}>{k === 'task' ? _t("Дела ›") : k === 'event' ? _t("Календарь ›") : _t("План ›")}</button>}
                 <small className="cc-time">{hm(m.at)}</small>
@@ -742,7 +943,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             // A call to an umrah trip: the person called gets a card with a button, the others a plain line.
             const forMe = m.ref.to === me;
             out.push(forMe && !m.deleted ? (
-              <div key={m.id} className="cc-um">
+              <div key={m.id} className="cc-um" {...holdProps(m)}>
                 <i aria-hidden="true"><Ic e="🕋" /></i>
                 <span><small>{_tj("{0} зовёт тебя на умру", nm(m.uid))}</small><b>{/«(.+)»/.exec(m.body)?.[1] ?? _t("Умра")}</b></span>
                 {onUmrah && <button type="button" onClick={() => onUmrah(m.ref!.um!)}>{_t("Открыть")}</button>}
@@ -769,6 +970,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             const at = m.ref?.at ? new Date(m.ref.at) : null;
             out.push(
               <div key={m.id} className="cc-row cc-ai-row">
+                {sel && <i className={`fwd-ck${sel.includes(m.id) ? ' on' : ''}${canFwd(m) ? '' : ' no'}`} role="checkbox" aria-checked={sel.includes(m.id)} aria-label={_t("Выбрать сообщение")}>{sel.includes(m.id) && <Ic e="check" />}</i>}
                 <div className="cc-ai" {...holdProps(m)}>
                   <b className="cc-ai-who"><i aria-hidden="true" />{m.ref?.n || _t("Помощник")} <small><Ic e="↩" cls="lead" />{asker ? _t("тебе") : nm(m.uid)}</small></b>
                   {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : <span className="cc-t">{m.body}</span>}
@@ -792,21 +994,39 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             return out;
           }
           const q = m.ref?.r ? byId.get(m.ref.r) : null;
+          // the original is further up than what is loaded: the quote still shows, and a tap loads it
+          const far = !q && !!m.ref?.r && chat.more && m.ref.r < (chat.msgs[0]?.id ?? 0);
+          const card = m.kind === 'photo' || m.kind === 'file' || m.ref?.t === 'blog' || m.ref?.t === 'upost' || m.ref?.t === 'story';
+          const quickF = fwdOn && !sel && card && canFwd(m) ? <button type="button" className="fwd-go" aria-label={_t("Переслать")} onClick={() => setFwd([m])}><Ic e="forward" /></button> : null;
           out.push(
-            <div key={m.id} className={`cc-row${mine ? ' mine' : ''}`}>
+            <div key={m.id} className={`cc-row${mine ? ' mine' : ''}${quickF ? ' fwd-r' : ''}`}>
+              {sel && <i className={`fwd-ck${sel.includes(m.id) ? ' on' : ''}${canFwd(m) ? '' : ' no'}`} role="checkbox" aria-checked={sel.includes(m.id)} aria-label={_t("Выбрать сообщение")}>{sel.includes(m.id) && <Ic e="check" />}</i>}
+              {mine && quickF}
               {!mine && <Ava id={m.uid} names={names} />}
               <div className={`cc-m${mine ? ' mine' : ''}${m.failed ? ' failed' : ''}`} {...holdProps(m)} onClick={m.failed ? () => chat.retry(m) : undefined}>
-                {!mine && <b className="cc-who" onClick={personOk() ? (e) => { e.stopPropagation(); openPerson(m.uid); } : undefined}>{nm(m.uid)}<FounderMark uid={m.uid} /></b>}
-                {q && <span className="cc-q"><b>{nm(q.uid)}</b>{q.deleted ? _t("Сообщение удалено") : shortOf(q)}</span>}
+                {!mine && <b className="cc-who" onClick={personOk() ? (e) => { e.stopPropagation(); openPerson(m.uid); } : undefined}>{nm(m.uid)}<FounderMark uid={m.uid} /><FirstMark uid={m.uid} /></b>}
+                {!m.deleted && (m.fwd ?? 0) > 0 && <span className="fwd-lb"><Ic e="forward" cls="lead" />{(m.fwd ?? 0) >= FWD_MANY ? _t("Пересылали много раз") : _t("Переслано")}</span>}
+                {(q || far) && (
+                  <span className="cc-q cc-q-go" role="button" tabIndex={0} aria-label={_t("Перейти к исходному сообщению")} onClick={(e) => void goQuote(e, m)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { press.current.held = false; void goQuote(e, m); } }}>
+                    <b>{q ? nm(q.uid) : _t("Ответ на сообщение выше")}</b>
+                    {seek === m.id ? _t("Ищу сообщение…") : !q ? _t("Нажми, чтобы показать") : q.deleted ? _t("Сообщение удалено") : shortOf(q)}
+                  </span>
+                )}
                 {!q && m.ref?.t === 'st' && m.ref.to && <span className="cc-q cc-st"><b>{m.ref.to === me ? _t("Ответ на твою сторис") : _t("Ответ на сторис: {0}", nm(m.ref.to))}</b>{[m.ref.n, m.ref.k].filter(Boolean).join(' ')}</span>}
                 {m.deleted ? <span className="cc-gone">{_t("Сообщение удалено")}</span> : m.ref?.t === 'loc' ? <LocCard m={m} mine={mine} live={loc.data?.live ?? []} onMap={() => { setLiveMap(true); loc.reload(); }} />
-                  : m.ref?.t === 'blog' && m.ref.u ? <><a className="cc-blog" href={m.ref.u} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><i aria-hidden="true">☾</i><span><small>{_t("Блог Living Muslim")}</small><b>{m.ref.h || m.body}</b></span></a>{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'upost' && m.ref.u ? <><PostRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'story' && m.ref.u ? <><StoryRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
+                  : m.ref?.t === 'game' ? <><GameRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
+                  : m.ref?.t === 'sira' ? <><SiraRef /><TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>
+                  : m.ref?.t === 'blog' && m.ref.u ? <><BlogRef m={m} />{m.body && m.body !== m.ref.h && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}</>
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
-                  : m.kind === 'file' && m.file ? <><FileCard m={m} chat={chat} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
+                  : m.kind === 'file' && m.file ? <>{isVideo(m.file) ? <Video m={m} chat={chat} onOpen={(u, n) => { setFilm(n); setView(u); }} /> : <FileCard m={m} chat={chat} />}{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}
                 <small className="cc-time">{m.failed ? <IcT t={_t("⚠ Не отправлено · нажми, чтобы повторить")} /> : <>{hm(m.at)}{mine ? (m.pending ? <> <Ic e="clock" cls="rx" /></> : <> <Ticks s={chat.readOf(m)?.state ?? 'sent'} /></>) : ''}</>}</small>
               </div>
+              {!mine && quickF}
               {rs.length > 0 && (
                 <div className="cc-rs">
                   {Object.entries(groups).map(([e, us]) => <button key={e} type="button" data-e={e} className={us.includes(me) ? 'on' : ''} title={us.map(nm).join(', ')} onClick={() => chat.react(m.id, e)}><Rx e={e} /> {us.length}</button>)}
@@ -817,6 +1037,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           return out;
         })}
         {!ayahShown && ayahCard}
+        {room && !roomDrawn && <RoomCard r={room} title={title} />}
         {up && (
           <div className="cc-row mine cc-up">
             <div className="cc-m mine">
@@ -824,21 +1045,31 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 ? <span className="cc-photo cc-up-ph" style={{ width: 230, height: 170, backgroundImage: `url(${up.thumb})` }}><ProgRing frac={up.frac} onCancel={() => up.ac.abort()} /><em>{[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')}</em></span>
                 : <div className="cc-file cc-up-f"><i>{up.voice != null ? '🎤' : up.photo ? '📷' : iconOf(up.name)}</i><span>
                     <b>{up.voice != null ? _t("Голосовое {0}", `${Math.floor(up.voice / 60)}:${String(Math.round(up.voice % 60)).padStart(2, '0')}`) : up.name || _t("Файл")}</b>
-                    <ProgBar frac={up.frac} left={[_t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')} cls="cc-pg" />
+                    <ProgBar frac={up.frac} left={[up.prep ? '' : _t("{0} из {1}", mb(up.size * up.frac), mb(up.size)), upEta].filter(Boolean).join(' · ')} cls="cc-pg" />
                   </span><button type="button" className="cc-up-x" onClick={() => up.ac.abort()} aria-label={_t("Отменить")}>✕</button></div>}
               {up.cap && <span className="cc-t cc-cap">{up.cap}</span>}
-              <small className="cc-time">{up.frac >= 1 ? _t("сохраняю…") : up.photo && !up.thumb ? _t("сжимаю фото…") : _t("отправляется…")}</small>
+              <small className="cc-time">{up.prep ? _t("уменьшаю видео, не закрывай чат…") : up.frac >= 1 ? _t("сохраняю…") : up.photo && !up.thumb ? _t("сжимаю фото…") : _t("отправляется…")}</small>
             </div>
           </div>
         )}
+        <TypingBubble code={chat.code} topic={topic} nm={nm} two={Boolean(other)} />
         <div ref={end} />
       </div>
 
       {thinking && <div className="cc-ai-wait"><i aria-hidden="true" />{_tj("{0} пишет…", myAi)}</div>}
       {(note || chat.error || recorder.msg) && <div className="cc-note" onClick={() => recorder.setMsg('')}>{note || recorder.msg || chat.error}</div>}
 
-      <div className="cc-compose">
+      {sel ? (
+        <div className="cc-compose fwd-bar">
+          <div>
+            <b>{_tj("Выбрано: {0}", selected.length)}</b>
+            <button type="button" className="fwd-cp" disabled={!selected.length} aria-label={_t("Копировать")} onClick={copySel}><Ic e="copy" /></button>
+            <button type="button" className="fwd-send" disabled={!selected.length} onClick={() => setFwd(selected)}><Ic e="forward" />{_t("Переслать")}</button>
+          </div>
+        </div>
+      ) : <div className="cc-compose">
         {notice}
+        {(file || recorder.rec) && <FwdHint sister={sister} onOpen={() => setTicks(true)} />}
         {reply && (
           <div className="cc-reply">
             <span><b>{_tj("Ответ {0}", reply.uid === me ? _t("себе") : nm(reply.uid))}</b>{shortOf(reply, 80)}</span>
@@ -851,28 +1082,20 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             <button type="button" aria-label={_t("Отменить ответ")} onClick={() => setRef(null)}><Ic e="✕" /></button>
           </div>
         )}
-        {recorder.rec ? (
-          <div className="cc-rec">
-            <span className="cc-rec-t"><i className="cc-dot" /> <b>0:{String(recorder.sec).padStart(2, '0')}</b> <small>{_tj("до {0} сек", MAX_SEC)}</small></span>
-            {recorder.rec.locked ? (
-              <>
-                <button type="button" className="link-btn" onClick={() => recorder.stop(true)}>{_t("Отменить")}</button>
-                <button type="button" className="cc-send" aria-label={_t("Отправить голосовое")} onClick={() => recorder.stop(false)}><Ic e="send" /></button>
-              </>
-            ) : (
-              <>
-                <small className="cc-swipe">{_t("‹ влево, чтобы отменить")}</small>
-                <span className="cc-mic big" aria-hidden="true"><Ic e="mic" /></span>
-              </>
-            )}
+        {lostV && !recorder.rec && !sending && (
+          <div className="cc-reply cc-lost">
+            <span><b>{_tj("Голосовое {0} не отправлено", clockOf(lostV.sec))}</b>{_t("Оно сохранено здесь, пока открыт чат")}</span>
+            <button type="button" className="cc-lost-go" onClick={() => void sendVoice(lostV.blob, lostV.sec, lostV.bars, lostV.ref)}>{_t("Отправить")}</button>
+            <button type="button" aria-label={_t("Удалить голосовое")} onClick={() => { if (confirm(_t("Удалить это голосовое?"))) setLostV(null); }}><Ic e="✕" /></button>
           </div>
-        ) : (
+        )}
           <>
+            {!recorder.rec && <>
             {quick.length > 0 && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
             {file && (
               <div className="cc-reply cc-pick">
-                <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
-                <button type="button" aria-label={_t("Убрать файл")} onClick={() => setFile(null)}><Ic e="✕" /></button>
+                <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : isVideo(file) ? _t("🎬 Видео") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
+                <button type="button" aria-label={_t("Убрать файл")} onClick={dropFile}><Ic e="✕" /></button>
               </div>
             )}
             {chat.ai.ready && chat.ai.on && !topic && /(^|\s)@[^\s@]{0,12}$/.test(text) && (
@@ -903,12 +1126,18 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 <button type="button" aria-label={_t("Не отправлять статью")} onClick={() => { setBlog(null); clearBlogShare(); }}>✕</button>
               </div>
             )}
-            <div className="cc-in">
+            </>}
+            <div className={`cc-in${recorder.rec ? ' cc-rec' : ''}`}>
+              {recorder.rec && <Fragment key="rec">
+                <span className="cc-rec-t"><i className="cc-dot" /> <b>{clockOf(recorder.sec)}</b> <small>{_tj("до {0} мин", Math.round(chat.voiceMax / 60))}</small></span>
+                {recorder.rec.locked ? <button type="button" className="link-btn" onClick={() => recorder.stop(true)}>{_t("Отменить")}</button> : <small className="cc-swipe">{_t("‹ влево, чтобы отменить")}</small>}
+              </Fragment>}
+              {!recorder.rec && <Fragment key="in">
               <input ref={fileIn} type="file" hidden onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
               {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
               <div className={main ? 'cc-field' : 'cc-field plain'}>
               <textarea ref={ta} rows={1} value={text} maxLength={2000} placeholder={file ? _t("Подпись, можно без неё") : ref ? _t("Ответ…") : placeholder ?? _t("Написать в круг…")}
-                onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
+                onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) iType(chat.code, topic, 't'); else iStop(chat.code, topic); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); if (file) sendFile(); else send(); } }} />
               {main && <button type="button" className="cc-plus" disabled={sending} aria-label={_t("Прикрепить и действия круга")} onClick={() => setPlus(true)}>{sending ? '…' : <ClipIcon />}</button>}
               {main && chat.filesOn && !text.trim() && !file && <button type="button" className="cc-cam" disabled={sending} aria-label={_t("Камера")} onClick={() => pickKind(true, true)}><CamIcon /></button>}
@@ -918,17 +1147,21 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   <Globe />{outTo && <b>{outTo.toUpperCase()}</b>}
                 </button>
               )}
-              {file || text.trim() || blog || !recorder.supported || !chat.voiceOn ? (
-                <button type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
+              </Fragment>}
+              {recorder.rec?.locked ? (
+                <button key="rs" type="button" className="cc-send" aria-label={_t("Отправить голосовое")} onClick={() => recorder.stop(false)}><Ic e="send" /></button>
+              ) : !recorder.rec && (file || text.trim() || blog || !recorder.supported || !chat.voiceOn) ? (
+                <button key="send" type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
               ) : (
-                <button type="button" className="cc-mic" disabled={sending} aria-label={_t("Удерживай, чтобы записать голосовое")}
-                  onPointerDown={(e) => { e.preventDefault(); recorder.start(e.clientX); }}
+                <button key="mic" ref={micRef} type="button" className={`cc-mic${recorder.rec ? ' big' : ''}`} disabled={sending} aria-label={_t("Удерживай, чтобы записать голосовое")}
+                  onPointerDown={(e) => { e.preventDefault(); try { navigator.vibrate?.(12); } catch { /* */ } void recorder.start(e.clientX); }}
                   onContextMenu={(e) => e.preventDefault()}>{sending ? '…' : <Ic e="mic" />}</button>
               )}
             </div>
           </>
-        )}
-      </div>
+      </div>}
+      {fwd && <ForwardSheet msgs={fwd} sister={sister} onClose={(sent) => { setFwd(null); if (sent) setSel(null); }} />}
+      {ticks && <FwdHideSheet onClose={() => setTicks(false)} />}
 
       {plus && actions && (
         <>
@@ -944,11 +1177,11 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       {locSheet && chat.code && <LocSheet code={chat.code} send={(b, r) => chat.send(b, r)} onClose={() => setLocSheet(false)} flash={flash} />}
       {liveMap && chat.code && <LiveMap code={chat.code} me={me} names={names} live={loc.data?.live ?? []} onClose={() => setLiveMap(false)} flash={flash} />}
       {view && (
-        <div className="cc-view" onClick={() => setView('')}>
-          <img src={view} alt="" />
+        <div className="cc-view" onClick={closeView}>
+          {film ? <video src={view} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} /> : <img src={view} alt="" />}
           <div className="cc-view-bar" onClick={(e) => e.stopPropagation()}>
-            <a href={view} download="photo.jpg">{_t("Скачать")}</a>
-            <button type="button" onClick={() => setView('')}>{_t("Закрыть")}</button>
+            <a href={film && /^http/.test(view) ? `${view}&download=${encodeURIComponent(film)}` : view} download={film || 'photo'}>{_t("Скачать")}</a>
+            <button type="button" onClick={closeView}>{_t("Закрыть")}</button>
           </div>
         </div>
       )}
@@ -964,6 +1197,11 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               <button type="button" className="cc-bzm" onClick={() => { biz.make('dec', menu); setMenu(null); }}><IcT t={_t("✅ Записать как решение")} /></button>
             </>}
             {!menu.deleted && <button type="button" onClick={() => replyTo(menu)}><IcT t={_t("↩️ Ответить")} /></button>}
+            {fwdOn && canFwd(menu) && <>
+              <button type="button" onClick={() => { setFwd([menu]); setMenu(null); }}><Ic e="forward" cls="lead" />{_t("Переслать")}</button>
+              <button type="button" onClick={() => { setSel([menu.id]); setMenu(null); }}><Ic e="check" cls="lead" />{_t("Выбрать несколько")}</button>
+            </>}
+            {chat.canPin && !menu.deleted && !menu.pending && !menu.failed && (() => { const on = !chat.pins.some((p) => p.id === menu.id); return <button type="button" onClick={async () => { setMenu(null); const ok = await chat.pin(menu.id, on); flash(!ok ? _t("Не получилось. Попробуй ещё раз") : on ? _t("Закреплено сверху для всех в чате") : _t("Откреплено")); }}><IcT t={on ? _t("📌 Закрепить сверху") : _t("📌 Открепить")} /></button>; })()}
             {!menu.deleted && (menu.kind !== 'voice' || (menu.body && menu.body !== '…')) && <button type="button" onClick={() => { navigator.clipboard?.writeText(menu.body).catch(() => {}); setMenu(null); flash(_t("Скопировано")); }}><IcT t={_t("📋 Скопировать")} /></button>}
             {menu.uid !== me && !menu.deleted && <button type="button" onClick={async () => { const ok = await chat.report(menu.id, 'chat'); setMenu(null); flash(ok ? _t("Жалоба отправлена. Спасибо, разберёмся") : _t("Не получилось отправить жалобу")); }}><IcT t={_t("🚩 Пожаловаться")} /></button>}
             {menu.uid !== me && <button type="button" onClick={async () => { if (!confirm(_t("Скрыть все сообщения {0} и запретить ему приглашать тебя?", nm(menu.uid)))) return; const ok = await blockUser(menu.uid); setMenu(null); flash(ok ? _t("Его сообщения скрыты") : _t("Не получилось")); }}><IcT t={_t("🙈 Скрыть сообщения человека")} /></button>}
@@ -1008,7 +1246,7 @@ function useTopic(chat: ChatApi, topic?: string): ChatApi {
     const tag = (r?: MsgRef | null): MsgRef | null => (topic ? { ...(r ?? {}), tr: topic } : r ?? null);
     const msgs = chat.msgs.filter((m) => (topic ? m.ref?.tr === topic : !m.ref?.tr));
     const out: ChatApi = {
-      ...chat, msgs,
+      ...chat, msgs, pins: chat.pins.filter((m) => (topic ? m.ref?.tr === topic : !m.ref?.tr)),
       send: (b, r, k) => chat.send(b, tag(r), k),
       sendVoice: (bl, sec, bars, r, p) => chat.sendVoice(bl, sec, bars, tag(r), p),
       sendFile: (f, c, r, p, ready) => chat.sendFile(f, c, tag(r), p, ready),

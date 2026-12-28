@@ -1,5 +1,6 @@
 // AdminHakim: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminHakim.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
 import { currentSubscription } from '../push';
@@ -22,7 +23,7 @@ const PAGES: Record<string, string> = {
   news: 'Новости', ramadan27: 'Рамадан 2027', namaz: 'Как совершать намаз', dua: 'Дуа', legal: 'Документы', hq: 'Штаб',
 };
 const nameOf = (k: string): string => (k.startsWith('slow:') ? nameOf(k.slice(5)) : k.startsWith('pg:') ? PAGES[k.slice(3)] ?? k.slice(3) : CORE[k] ?? (k === 'errors' ? 'Ошибки у людей' : k === 'sql' ? 'SQL в базе' : k));
-const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Выкладка и домен', ['deploy', 'sitemap', 'domain', 'dns']], ['Подключённые сервисы', ['captcha', 'tg', 'maps', 'ga', 'yt']], ['Страницы сервисов', ['pg:']]];
+const LIGHTS: [string, string[]][] = [['Сайт и приложение', ['site', 'app']], ['База и вход', ['db', 'auth']], ['Помощник ИИ', ['ai', 'api']], ['Письма (Brevo)', ['mail']], ['Пуш-уведомления', ['push']], ['Выкладка и домен', ['deploy', 'sitemap', 'domain', 'dns']], ['Подключённые сервисы', ['captcha', 'tg', 'maps', 'ga', 'yt']], ['Страницы сервисов', ['pg:']]];
 
 function Delta({ a, b, bad }: { a: number; b?: number; bad?: boolean }) {
   if (b == null) return null;
@@ -125,7 +126,7 @@ function Services({ st, onCheck, busy }: { st: HakimState; onCheck: () => void; 
   }, []);
   const day = new Map(st.day.map((d) => [d.k, d]));
   const at = st.last.length ? st.last.reduce((a, c) => (c.at > a ? c.at : a), st.last[0].at) : '';
-  const CORE_ORDER = ['site', 'app', 'db', 'auth', 'ai', 'mail', 'push', 'deploy', 'sitemap', 'domain', 'dns', 'captcha', 'tg', 'maps', 'ga', 'yt'];
+  const CORE_ORDER = ['site', 'app', 'db', 'auth', 'ai', 'api', 'mail', 'push', 'deploy', 'sitemap', 'domain', 'dns', 'captcha', 'tg', 'maps', 'ga', 'yt'];
   const order = (c: Check) => (c.k.startsWith('pg:') ? 100 : CORE_ORDER.indexOf(c.k) + 1 || 50);
   const rows = [...st.last].sort((a, b) => order(a) - order(b));
   const sql = st.open.find((i) => i.k === 'sql');
@@ -219,14 +220,14 @@ function SettingsView({ st, reload }: { st: HakimState; reload: () => void }) {
 // ===== main =====
 
 export function AdminHakim() {
-  const [st, setSt] = useState<HakimState | null>(null);
+  const [st, setSt] = useState<HakimState | null>(() => hqPeek<HakimState>('hakim'));
   const [err, setErr] = useState('');
   // «Оплаты» moved to Хазин, the treasurer (06.12.2026): a push «Хаким · Оплаты» opens Хазин → Расходы (App.tsx).
   const [view, setView] = useState<'main' | 'chat' | 'svc' | 'sec' | 'skills' | 'set'>(() => (/[?&]tab=skills/.test(location.search) ? 'skills' : /[?&]tab=sec/.test(location.search) ? 'sec' : 'main'));
   const [busy, setBusy] = useState('');
 
-  const load = () => loadState().then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
-  useEffect(() => { load(); }, []);
+  const load = (force = true) => hqLoad('hakim', loadState, force).then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
+  useEffect(() => { load(false); }, []);
 
   const run = async (what: 'check' | 'morning') => {
     setBusy(what); setErr('');
@@ -283,7 +284,7 @@ export function AdminHakim() {
       {view === 'main' && (
         <>
           {red.map((i) => <IncCard key={i.id} i={i} s={st.settings} onLearn={load} />)}
-          <RashidInbox to="hakim" note="Хаким сам проверяет и отвечает на задачу. Если нужна правка кода, он передаёт её Claude: Claude разбирает трижды в день, в 07:37, 13:07 и 18:07, и берёт её в ближайший разбор. Когда готово, карточка сама станет «Проверь»: тестовая ссылка и «Выложить» прямо в ней, после выкладки задача закроется сама." />
+          <RashidInbox to="hakim" note="Хаким сам проверяет и отвечает на задачу. Если нужна правка кода, он передаёт её Claude: Claude проверяет новые задачи каждый час, с 8:07 до 20:07 по Амстердаму. Когда готово, карточка сама станет «Проверь»: тестовая ссылка и «Выложить» прямо в ней, после выкладки задача закроется сама." />
           <section className="adm-box hk-box">
             <div className={`hk-ok ${red.length ? 'bad' : ''}`}><i className={`hk-dot ${red.length ? 'r' : yellow.length ? 'y' : ''}`} />{red.length ? `Сейчас не работает: ${red.length}` : 'Ас-саляму алейкум, Ильгиз. Всё работает.'}</div>
             <div className="hk-lights">

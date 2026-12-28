@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { Client } = require('pg');
 const { chromium } = require('playwright');
 const ROOT = process.env.LM_DIST || '/home/claude/habits/dist';
-const db = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: 'lmtest' });
+const db = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB || 'lmtest' });
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (c) => `h.${b64(c)}.s`;
 const uidOf = (email) => { const h = crypto.createHash('md5').update(email).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
@@ -22,7 +22,7 @@ async function rpc0(fn, args, claims) {
   const t = await argTypes(fn);
   if (!t) return { status: 404, body: { code: 'PGRST202', message: `no function ${fn}` } };
   const keys = Object.keys(args || {});
-  const vals = keys.map((k) => { const v = args[k]; return v === null || v === undefined ? null : typeof v === 'object' ? JSON.stringify(v) : String(v); });
+  const vals = keys.map((k) => { const v = args[k]; return v === null || v === undefined ? null : Array.isArray(v) && (t[k] || '').endsWith('[]') ? `{${v.join(',')}}` : typeof v === 'object' ? JSON.stringify(v) : String(v); });
   const sql = `select to_json(public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}::${t[k] || 'text'}`).join(', ')})) r`;
   try {
     await db.query('begin');
@@ -52,7 +52,7 @@ function server(port) {
 }
 const CODE = '12345678';
 async function phone(br, label) {
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: process.env.LM_LOCALE || 'ru-RU' });
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.LM_DSF || 1), locale: process.env.LM_LOCALE || 'ru-RU' });
   const pg = await ctx.newPage();
   pg.label = label; pg.dialogs = []; pg.answers = [];
   pg.on('pageerror', (e) => errors.push(`[${label}] PAGEERR ${e.message}`));

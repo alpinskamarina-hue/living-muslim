@@ -1,6 +1,8 @@
 // «Рашид · SEO и GEO» (07.12.2026, mockup /mnt/project-files/rashid approved): data of «Штаб» → Рашид
 // (supabase/rashid.sql) and his server actions (api/ask.js op 'rashid' → api/_rashid.js).
 // He finds, explains and proposes; he never changes the site, the base or an article himself.
+import { FB_FROM, fbTaskNew, fbTaskOf } from './fbTaskRules.js';
+import { type FbItem, secName } from './feedback';
 import { accessToken } from './auth';
 import type { RsTrack } from './rashidBase';
 import type { TaskStep } from './hands';
@@ -32,6 +34,7 @@ export const RS_WHERE: Record<RsTo, string> = {
 };
 const AG_GEN: Record<string, string> = { hakim: 'Хакимом', rashid: 'Рашидом', khabar: 'Хабаром', bashir: 'Баширом', katiba: 'Катибой', muhtasib: 'Мухтасибом', amin: 'Амином', khazin: 'Хазином', safir: 'Сафиром', kutubi: 'Кутуби', muallim: 'Муаллимом', khadija: 'Хадиджей', fb: '«Обращениями»' };
 const AG_FROM: Record<string, string> = { hakim: 'Хаким', rashid: 'Рашид', amin: 'Амин', fb: 'Обращения', khazin: 'Хазин', khabar: 'Хабар', bashir: 'Башир', katiba: 'Катиба', muhtasib: 'Мухтасиб', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим' };
+const AG_REST: Record<string, string> = { hakim: 'Хакима', rashid: 'Рашида', amin: 'Амина', khazin: 'Хазина', khabar: 'Хабара', bashir: 'Башира', katiba: 'Катибы', muhtasib: 'Мухтасиба', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', blog: 'авторов блога' };
 /** Who gave a task: «Рашид», «Хаким сам», «ты, в чате с Хабаром». */
 export function rsFrom(from?: string) {
   const f = String(from || '');
@@ -39,9 +42,11 @@ export function rsFrom(from?: string) {
   if (f.endsWith(':code')) return `${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}: нужен код`;
   if (f === 'amin:mail') return 'Амин: письмо по твоему каналу';
   if (f.endsWith(':note')) return `подсказка от ${AG_FROM[f.slice(0, -5)] ?? f.slice(0, -5)}`;
+  if (f.endsWith(':rest')) return `остаток от ${AG_REST[f.slice(0, -5)] ?? f.slice(0, -5)}`;
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   if (f === 'mine') return 'ты, из «Моих задач»';
+  if (f === FB_FROM) return 'ты, из «Обращений»';
   return 'Рашид';
 }
 export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';
@@ -73,7 +78,8 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number; /** «Ждёт тебя» (14.12.2026): a question to the owner (Claude or Хаким) and his answer */ ask?: RsAsk; /** «Руки» (20.12.2026): the steps the assistant did itself before answering */ steps?: TaskStep[]; /** «Готово = проверено» (20.12.2026, api/_task_check.js): the date, the check, the deadline ladder */ due?: string; proof?: RsProof; lad?: number; lad_at?: string; redo?: number; /** «Связи» (08.12): the occasion key; шаг 6: what came out of it (Катиба's draft) */ link?: string; made?: { kind: 'draft'; id: number; at: string } }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number; /** «Ждёт тебя» (14.12.2026): a question to the owner (Claude or Хаким) and his answer */ ask?: RsAsk; /** «Руки» (20.12.2026): the steps the assistant did itself before answering */ steps?: TaskStep[]; /** «Готово = проверено» (20.12.2026, api/_task_check.js): the date, the check, the deadline ladder */ due?: string; proof?: RsProof; lad?: number; lad_at?: string; redo?: number; /** «Хадиджа решила сама» (26.12.2026, api/_task_check.js): how many times the date moved, what she decided, «Забрать себе» */ ext?: number; kd?: { k: 'ext' | 'drop' | 'once' | 'give'; at: string; was?: { st?: RsTaskSt } }; own?: boolean; /** «Связи» (08.12): the occasion key; шаг 6: what came out of it (Катиба's draft) */ link?: string; made?: { kind: 'draft'; id: number; at: string }; /** «Добавить замечание» (21.12.2026, issue #368): notes of the owner or an assistant to an open task, Claude reads them in the review */ notes?: RsNote[] }
+export interface RsNote { t: string; by: string; at: string }
 export interface RsProof { st: 'wait' | 'ok' | 'fail' | 'part'; note?: string; at: string; n?: number; rest?: string }
 /** A question on a task card (14.12.2026, mockup /mnt/project-files/katiba-news-ask): set by Claude through the hidden
  * line on GitHub (api/_task_pr.js), answered by a button; the answer goes to Claude in the next review (07:37 / 18:07). */
@@ -82,8 +88,10 @@ export interface RsAsk { q: string; opts?: string[]; by?: string; /** 'due' = Х
 export interface RsPr { n: number; url: string; br?: string; sha?: string; at?: string; did?: string[]; path?: string; st: 'build' | 'ready' | 'fail' | 'merged' | 'live' | 'closed'; prev?: string; ready_at?: string; ship_at?: string; live_at?: string; note?: string; note_at?: string; note_done?: string; told?: string; ship_by?: string }
 export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; ok?: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }
 export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
-export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes> }
-export interface RsGeo { at: string; total: number; named: number; by_engine: Record<string, { named: number; cited: number; asked: number }>; brands: [string, number][]; res: RsGeoQ[]; summary?: string; actions?: { to: RsTo; t: string }[] }
+export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes>; ref?: { p: string; src: string } }
+/** Real visits from AI assistants in Google Analytics for the 7 days before the round (api/_ai_refs.js, 26.12.2026). */
+export interface RsAiRefs { from: string; to: string; total: number; by: Record<string, number>; pages: { p: string; src: string; n: number; noindex?: boolean | 'all' | 'google' }[] }
+export interface RsGeo { at: string; total: number; named: number; by_engine: Record<string, { named: number; cited: number; asked: number }>; brands: [string, number][]; res: RsGeoQ[]; refs?: RsAiRefs; summary?: string; actions?: { to: RsTo; t: string }[] }
 export interface RsSerpRow { q: string; lang: string; c: string; pos: number | null; url: string | null; top?: string[]; was?: number | null; error?: string }
 export interface RsReview { sha: string; lang: string; slug: string; title: string; at: string; score: number; checks: { st: 'ok' | 'warn' | 'bad'; t: string }[]; fixes: string[]; summary: string; facts?: Record<string, unknown> }
 export interface RsUrl { url: string; sec: RsSec; first_seen: string; google: '' | 'yes' | 'no' | 'err'; note: string; checked: string | null; sent: string | null }
@@ -93,7 +101,7 @@ export interface RashidState {
   st: {
     last?: string; day?: string; week?: string; spent?: { m: string; ai: number; treg: number };
     sitemap?: { at: string; n: number; fresh: number; seed: boolean }; sitemap_err?: string; day_err?: string; week_err?: string;
-    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string };
+    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string; extra?: { q: string; p: string; src: string }[]; pause?: string; redo?: boolean };
     yandex?: RsYandex; yandex_err?: string;
   };
   days: Kv<RsDay>[]; weeks: Kv<RsWeek>[]; geo: Kv<RsGeo>[]; serp: Kv<{ at: string; rows: RsSerpRow[] }>[];
@@ -175,6 +183,17 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
   const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from, ...(x.url ? { url: x.url } : {}) }));
   if (add.length && !(await rsTasksDb({}, add))) await rashidKvSet('tasks', { list: rsTrim([...add, ...list]) });
   return add;
+}
+/** «Сделать» on an idea of «Обращения» (24.12.2026): a task for Claude; a second tap finds the first one. */
+export async function rsIdeaTask(x: FbItem): Promise<RsTask> {
+  const s = await rashidLoad(1);
+  if (!s) throw new Error('no access');
+  const list = s.tasks?.list || [];
+  const have = fbTaskOf(list, x.id);
+  if (have) return have;
+  const t = fbTaskNew(x, secName(x.sec));
+  if (!(await rsTasksDb({}, [t]))) await rashidKvSet('tasks', { list: rsTrim([t, ...list]) });
+  return t;
 }
 // The one a task is for answers it by itself (08.12.2026, api/_task_run.js). Same as ANSWERS / answerable there.
 const RS_ANSWERS = new Set<RsTo>(['hakim', 'rashid', 'khazin', 'amin', 'katiba', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim']);

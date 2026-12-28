@@ -6,18 +6,19 @@
 // App opens the full-screen ones (qibla, safar, halal, khutba, Ramadan, assistant).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CryptoPay } from './CryptoPay';
+import { DaysStrip, SpendDays } from './Rewards';
 import type { CryptoOrder } from '../cryptoPay';
 import type { AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
-import type { DayTimes } from '../prayer';
+import { DAY_TIMES, type DayTimes } from '../prayer';
 import { hhmm } from '../dates';
 import { LANG, _t, _tj, durL, isEn, nw } from '../i18n';
 import { PIcon } from './PIcon';
 import { SvcIcon } from './SvcIcon';
 import { Hint } from './Guide';
-import { IcT } from './LIcon';
+import { Ic, IcT } from './LIcon';
 import { ShareBtn, SvcShare, Niyyah, ShareIc, type ShareSpec } from './SvcShare';
-import { arabicSpec, englishSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, nikahSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
+import { arabicSpec, duaSpec, englishSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, nikahSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { umrahReady } from '../umrah/path';
 import { openPath } from './NewPath';
@@ -29,10 +30,12 @@ import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
-import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW } from '../svcStore';
+import { siraMine } from '../siraTile';
+import { gamesMine, gamesPay } from '../kidsGames';
+import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER } from '../svcStore';
 
 
-export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos';
+export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'games';
 
 export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec?: () => ShareSpec; badge?: number; live?: string };
 
@@ -84,7 +87,12 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
     add({ id: 'qibla', ic: 'compass', title: _t("Кибла"), sub: _t("Направление на Каабу"), open: () => q('qibla'), spec: qiblaSpec });
     add({ id: 'mosques', ic: 'mosque', title: _t("Мечети рядом"), sub: _t("Карта, рейтинг, часы"), open: () => q('mosques'), spec: mosquesSpec });
   }
+  // «Сира» (27.12.2026) is closed for now: the tile is only for the owner and the people he let in (src/siraTile.ts).
+  if (siraMine()) add({ id: 'sira', ic: 'book', title: _t("Сира"), sub: _t("Путь Пророка ﷺ на живой карте"), open: () => { location.href = '/sira'; } });
+  // «Детские игры» (27.12.2026): closed too, by nick (src/kidsGames.ts).
+  if (gamesMine()) add({ id: 'games', ic: 'book', title: _t("Детские игры"), sub: _t("«Город света», 6–9 лет"), open: () => onMode('games') });
   add({ id: 'azkar', ic: 'sun', title: _t("Азкары"), sub: az.done ? (az.part === 'm' ? _t("Утренние прочитаны ✓") : _t("Вечерние прочитаны ✓")) : az.line, open: () => onMode('azkar') });
+  add({ id: 'dua', ic: 'hands', title: _t("Дуа"), sub: _t("90 дуа на каждый случай"), open: () => onMode('dua'), spec: duaSpec });
   add({ id: 'quran', ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Читать и слушать, 240 чтецов"), open: () => onMode('quran') });
   add({ id: 'tasbih', ic: 'beads', title: _t("Тасбих"), sub: _t("33 · 33 · 34 после намаза"), open: () => onMode('tasbih') });
   add({ id: 'umrah', ic: 'kaaba', title: _t("Умра"), sub: state.umrah?.prep?.length || state.umrah?.ready ? _t("Готовность {0}%", umrahReady(state)) : _t("Полная, с группой и счётчиком"), open: () => (umPinned && c.onUmrah ? c.onUmrah() : onMode('umrah')), spec: umrahSpec, badge: umBadge || undefined });
@@ -123,7 +131,7 @@ export function PrayerTimes({ state, times, back, onBack }: { state: AppState; t
       <div className="svt-hrow"><h1 className="page-h">{_t("Время намаза")}</h1><ShareBtn spec={prayerSpec(s, times)} label={_t("Поделиться")} cls="svt-chip" /></div>
       <p className="page-sub">{String(s.place || '').split(',')[0]}</p>
       <div className="svt-times">
-        {ANCHORS.map((a) => <div key={a}><span>{ANCHOR_LABEL[a].ru}</span><b>{hhmm(times[a])}</b></div>)}
+        {DAY_TIMES.map((a) => <div key={a} className={a === 'sunrise' ? 'sunrise' : undefined}><span>{a === 'sunrise' ? <><Ic e="sunrise" cls="lead" />{_t("Восход (шурук)")}</> : ANCHOR_LABEL[a].ru}</span><b>{hhmm(times[a])}</b></div>)}
       </div>
       <p className="tiny">{_t("Способ расчёта, мазхаб и поправку минут под свою мечеть можно поменять в Профиле → Намазы. Там же азан.")}</p>
     </div>
@@ -151,6 +159,8 @@ interface Props {
   onQuit?: () => void;
   /** Go to «Развитие» (after «Добавить в Развитие»). */
   onGrowth?: () => void;
+  /** «Мои часы» in the profile. */
+  onDays?: () => void;
   /** Open this service's page right away (from «Развитие» when its free days are over). */
   openId?: string;
 }
@@ -183,7 +193,7 @@ export const toggleGrowth = (s: AppState, id: string): AppState => {
 
 type Seg = 'all' | 'free' | 'premium';
 
-export function Services({ state, update, today, times, avatar, umPinned, umBadge, onMode, onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit, onGrowth, openId }: Props) {
+export function Services({ state, update, today, times, avatar, umPinned, umBadge, onMode, onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit, onGrowth, onDays, openId }: Props) {
   const [q, setQ] = useState('');
   const [seg, setSegS] = useState<Seg>(() => { const v = rd<string>(SEG, 'all'); return v === 'free' || v === 'premium' ? v : 'all'; });
   const [prayer, setPrayer] = useState(false);
@@ -243,8 +253,9 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const note = (id: string) => {
     const m = META[id];
     if (m?.kind !== 'premium') return null;
+    if (m.paid) return <em className="svs-tr">{_t("По подписке")}</em>;
+    if (!pm) return <em className="svs-tr svs-fr"><span>{FREE_NOW()}</span></em>;
     if (m.own) return <em className="svs-tr">{_t("Umrah Pass, как и раньше")}</em>;
-    if (!pm) return <em className="svs-tr svs-fr"><s>{priceLabel(m.price)}</s> <span>{FREE_NOW()}</span></em>;
     if (owned(id)) return <em className="svs-tr">{_t("Куплено")}</em>;
     const l = trialLeft(id);
     return <em className="svs-tr">{l === undefined ? _tj("{0} дня бесплатно", TRIAL_DAYS) : l > 0 ? _tj("Пробный: осталось {0}", days(l)) : _t("Пробные дни закончились")}</em>;
@@ -308,8 +319,9 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const prem = m?.kind === 'premium';
     const l = trialLeft(id);
     const status = !prem ? _t("Бесплатно навсегда")
+      : m.paid ? !gamesPay() ? _tj("По подписке, {0}. Сейчас бета: приглашённым бесплатно", priceLabel(m.price)) : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
+      : !pm ? `${FREE_NOW()}. ${PAID_LATER()}`
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))
-      : !pm ? _tj("Время первых: сейчас бесплатно. Позже {0} дня бесплатно, потом {1}. Предупредим заранее", TRIAL_DAYS, priceLabel(m.price))
       : owned(id) ? _t("Куплено")
       : l === undefined ? _tj("{0} дня бесплатно, потом {1}", TRIAL_DAYS, priceLabel(m.price))
       : l > 0 ? _tj("Пробный период: осталось {0}", days(l)) : _t("Пробные дни закончились");
@@ -439,11 +451,11 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
             ))}</div>
           </>}
           {seg === 'premium' && <>
-            {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.")}</p>{pm ? <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></> : <><span className="pr"><s>+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</s></span><span className="pr svs-tag">{FREE_NOW()}</span></>}</button>}
+            <DaysStrip onOpen={onDays} />
+            {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.")}</p>{pm ? <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></> : <span className="pr svs-tag">{FREE_NOW()}</span>}</button>}
             {pm
               ? <button type="button" className="svs-all" onClick={() => setPay('all')}><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></em></button>
-              : <><div className="svs-all svs-off"><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em><s>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></s></em></div>
-                <div className="svs-ban svs-gift"><b>{_t("Время первых: сейчас всё бесплатно")}</b><br />{_t("Пока собираем первых участников, все сервисы открыты без оплаты. Цены включим позже и предупредим заранее.")}</div></>}
+              : <div className="svs-ban svs-gift"><b>{_t("Сейчас всё бесплатно")}</b>{_t("Пользуйся всеми сервисами без оплаты. Платные функции появятся позже, когда мы улучшим сервисы. Предупредим заранее.")}</div>}
             <div className="svs-list">{prem.map(row)}</div>
           </>}
           <div className="svt-allshare"><ShareBtn spec={servicesSpec()} label={_t("Отправить все сервисы другу")} cls="link-btn svt-alll" /></div>
@@ -482,6 +494,7 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
   const [pick, setPick] = useState<Pick>(isAll ? 'all' : 'm');
   const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
   const [soon, setSoon] = useState(false);
+  const [byDays, setByDays] = useState(false);
   const fresh = !isAll && trialLeft(id) === undefined;
   const opt = (k: Pick, name: string, price: number, note?: string, gold = false) => (
     <button type="button" className={`svs-opt${gold ? ' gold' : ''}${pick === k ? ' on' : ''}`} onClick={() => setPick(k)}><b>{name}</b>{note ? <small>{note}</small> : null}<em>{eur(price)}</em></button>
@@ -500,7 +513,9 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
       <div className="dim" onClick={onClose} />
       <div className="sheet svt-menu svs-pay" role="dialog" aria-label={_t("Тариф")}>
         <div className="grab" />
-        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
+        <div className="svt-mh">{isAll ? <SvcIcon k="courses" size={40} /> : <SvcIcon k={ik(id)} size={40} />}<span><b>{isAll ? _t("Всё включено") : title}</b><small>{byDays ? _t("За свои часы") : fresh ? _tj("Первые {0} дня бесплатно, потом по выбору", TRIAL_DAYS) : isAll ? _t("Все премиум-сервисы сразу") : (trialLeft(id) ?? 0) > 0 ? _tj("Бесплатно ещё {0} дн., потом по выбору", trialLeft(id)) : _t("Пробные дни закончились. Выбери тариф")}</small></span></div>
+        {!isAll && <SpendDays id={id} onPaid={onPaid} onOpened={() => setByDays(true)} />}
+        {byDays ? <button type="button" className="svs-b1 w" onClick={onClose}>{_t("Готово")}</button> : <>
         {!isAll && p.m ? opt('m', isMentor ? _t("Наставник") : _t("Месяц"), p.m, isMentor ? _t("в месяц, к любым сервисам") : undefined) : null}
         {!isAll && p.q ? opt('q', _t("3 месяца"), p.q, _tj("Выгоднее: {0} в месяц", eur(Math.round((p.q / 3) * 100) / 100))) : null}
         {!isAll && p.y ? opt('y', _t("Год"), p.y, _t("Выгоднее на треть")) : null}
@@ -514,7 +529,7 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
           ? <><button type="button" className="svs-b1 w" onClick={onTry}>{_tj("Начать {0} дня бесплатно", TRIAL_DAYS)}</button>
             <button type="button" className="svs-b2 w" onClick={buy}>{_t("Оплатить сразу криптой")}</button></>
           : <button type="button" className="svs-b1 w" onClick={buy}>{_t("Оплатить криптой")}</button>}
-        <p className="tiny svs-c">{_t("Ничего не продлится само: оплачиваешь срок и решаешь дальше сам.")}</p>
+        <p className="tiny svs-c">{_t("Ничего не продлится само: оплачиваешь срок и решаешь дальше сам.")}</p></>}
       </div>
       {crypto && <CryptoPay order={crypto} onClose={() => setCrypto(null)} onPaid={onPaid} />}
     </>

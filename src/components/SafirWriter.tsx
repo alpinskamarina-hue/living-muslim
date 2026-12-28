@@ -3,10 +3,11 @@
 // Server: api/_safir_writer.js (op 'safir' act wr_*), data: supabase/safir-writer.sql.
 import { useEffect, useState } from 'react';
 import { AiWork } from './Prog';
+import { TimePick } from './SafirTime';
 import { errText, fromLocal, usd } from './SafirPost';
 import {
   SF_SOUNDS, WR_FEEL, WR_KIND, WR_LIMIT, WR_WHO, safirOp, wrList, wrSet,
-  type SafirState, type SfPlat, type WrKind, type WrRow, type WrScript,
+  type SafirState, sfConn, type SfPlat, type WrKind, type WrRow, type WrScript,
 } from '../safir';
 import { SCREENS, labelOf } from '../safirScenes';
 
@@ -18,8 +19,8 @@ const sndName = (id?: string) => (id && id !== 'none' ? SF_SOUNDS.find((x) => x.
 export const wrErr = (r: { error?: string; lim?: number }) => (r.error === 'limit' ? `На сегодня лимит Сценариста (${r.lim || WR_LIMIT}) закончился. Поднять можно в «Комнате».`
   : r.error === 'noai' ? 'Нет связи с моделью. Попробуй через минуту.' : r.error === 'time' ? 'Это время уже прошло, выбери позже.'
     : r.error === 'noig' ? 'Эта сеть ещё не подключена.' : r.error === 'plats' ? 'Выбери хотя бы одну сеть.' : errText(r as { error?: string }));
-export const netsOf = (k: WrKind): SfPlat[] => (k === 'ig' ? ['ig'] : k === 'tg' ? ['tg', 'fb'] : ['ig', 'yt', 'fb', 'tg']);
-export const NET: Record<SfPlat, string> = { ig: 'Instagram', yt: 'YouTube Shorts', fb: 'Facebook', tg: 'Telegram' };
+export const netsOf = (k: WrKind): SfPlat[] => (k === 'ig' ? ['ig', 'th'] : k === 'tg' ? ['tg', 'fb', 'th'] : ['ig', 'yt', 'fb', 'th', 'tg']);
+export const NET: Record<SfPlat, string> = { ig: 'Instagram', yt: 'YouTube Shorts', fb: 'Facebook', th: 'Threads', tg: 'Telegram' };
 
 export function Script({ k, s }: { k: WrKind; s: WrScript }) {
   return <div className="wr-script">
@@ -47,8 +48,7 @@ function Send({ r, s, onDone }: { r: WrRow; s: SafirState; onDone: (t: string) =
   const busyDays = new Set(s.items.filter((x) => x.at && x.status !== 'skip').map((x) => dkey(Date.parse(x.at as string))));
   const [day, setDay] = useState(days.find((d, i) => i > 0 && !busyDays.has(d)) || days[1]);
   const [tm, setTm] = useState(r.kind === 'tg' ? '08:30' : r.kind === 'ig' ? '12:30' : '19:00');
-  const conn = (p: SfPlat) => (p === 'tg' ? Boolean(s.st?.tg?.ok || s.cfg.tg_chat) : p === 'yt' ? s.conn.yt.ok : p === 'ig' ? s.conn.ig.ok : Boolean(s.conn.fb?.ok));
-  const all = netsOf(r.kind).filter(conn);
+  const all = netsOf(r.kind).filter((p) => sfConn(s, p));
   const [pl, setPl] = useState<SfPlat[]>(all);
   const [busy, setBusy] = useState(false);
   const [say, setSay] = useState('');
@@ -66,7 +66,7 @@ function Send({ r, s, onDone }: { r: WrRow; s: SafirState; onDone: (t: string) =
     <p className="tiny">День</p>
     <div className="wr-days">{days.map((d) => { const t = Date.parse(`${d}T12:00:00Z`); return <button key={d} type="button" aria-pressed={day === d} className={busyDays.has(d) ? 'busy' : ''} onClick={() => setDay(d)}>{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></button>; })}</div>
     <p className="tiny">Время (Амстердам)</p>
-    <div className="kt-chips">{TIMES.map((t) => <button key={t} type="button" aria-pressed={tm === t} onClick={() => setTm(t)}>{t}</button>)}<input type="time" value={tm} aria-label="Своё время" onChange={(e) => setTm(e.target.value || tm)} /></div>
+    <div className="kt-chips">{TIMES.map((t) => <button key={t} type="button" aria-pressed={tm === t} onClick={() => setTm(t)}>{t}</button>)}<TimePick value={tm} on={!TIMES.includes(tm)} onChange={setTm} /></div>
     <p className="tiny">Сети</p>
     <div className="kt-chips">{all.map((p) => <button key={p} type="button" aria-pressed={pl.includes(p)} onClick={() => setPl(pl.includes(p) ? pl.filter((z) => z !== p) : [...pl, p])}>{NET[p]}</button>)}</div>
     {!all.length && <p className="bs-warn">Для этого формата ни одна сеть не подключена.</p>}
@@ -74,7 +74,7 @@ function Send({ r, s, onDone }: { r: WrRow; s: SafirState; onDone: (t: string) =
     {busy && <AiWork steps={['Кладу в неделю', 'Рисую кадры по раскадровке']} now={1} typical="обычно до минуты" />}
     {say && <p className="tiny" role="status">{say}</p>}
     <div className="kt-acts"><button type="button" className="p" disabled={busy || past || !pl.length} onClick={go}>Отдать Сафиру</button></div>
-    <p className="tiny">Сафир не переписывает текст сценария, только подгоняет подпись под Facebook. Ролик снимается по кнопке «Снимать» (платно).</p>
+    <p className="tiny">Сафир не переписывает текст сценария, только подгоняет подпись под Facebook и Threads. Ролик снимается по кнопке «Снимать» (платно).</p>
   </div>;
 }
 

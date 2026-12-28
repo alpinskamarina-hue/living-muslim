@@ -1,17 +1,22 @@
 // Posts in circles (supabase/posts.sql). The common circle: the team writes. Other circles: the owner and helpers.
 // Public posts of an open circle are shown before joining. Hidden until the SQL is run (probe lm_posts).
-import { useCallback, useEffect, useState } from 'react';
-import { cloudMe, cloudRpc, isCloud } from './cloud';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cloudMe, cloudRpc, isCloud, serverHas } from './cloud';
+import { snapGet, snapPut } from './snap';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
+import { mimeOf, picUrl } from './pic';
+import { b64Blob, picDrop, picKeep } from './picCache';
 
 export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
 export interface Post {
   id: number; code: string | null; body: string; link: { l: string; u: string } | null; photo: boolean; vis: 'public' | 'members';
   who: 'all' | 'brothers' | 'sisters'; pinned: boolean; at: string; edited: boolean; hidden: boolean; later: boolean; push: boolean;
-  uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper'; rx: Partial<Record<PostRx, number>>; my: PostRx | null; mine: boolean;
+  uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper'; rx: Partial<Record<string, number>>; my: string | null; mine: boolean;
   // supabase/katiba.sql: English text, a picture card, 'katiba' = written by Марьям Катиба, counters of the common circle
   en?: string | null; card?: PostCardPic | null; byk?: string | null; views?: number; opens?: number;
+  // supabase/post-social.sql: number of comments; nid = the news item's page on the open site (/news/<nid>)
+  cmn?: number; w?: string | null; hm?: boolean; nid?: number | null;
 }
 export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
 /** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */
@@ -37,8 +42,7 @@ export function usePostsReady(): boolean {
     if (ready !== null) { setOk(ready); return; }
     waiters.add(setOk);
     if (waiters.size === 1) {
-      cloudRpc('lm_posts', { p_uid: null, p_token: null, p_code: null, p_open: null, p_gender: '', p_limit: 1 })
-        .then(() => true, () => false)
+      serverHas('lm_posts', { p_uid: null, p_token: null, p_code: null, p_open: null, p_gender: '', p_limit: 1 })
         .then((v) => { ready = v; waiters.forEach((f) => f(v)); waiters.clear(); });
     }
     return () => { waiters.delete(setOk); };
@@ -53,26 +57,31 @@ export const postAdd = (code: string | null, d: PostDraft) => call<{ r: string; 
   p_code: code, p_body: d.body, p_link: d.link ?? null, p_vis: d.vis ?? 'members', p_who: d.who ?? 'all', p_pin: Boolean(d.pin), p_push: Boolean(d.push),
   p_at: d.at ?? null, p_mime: d.photo?.mime ?? null, p_b64: d.photo?.b64 ?? null,
 }).catch(() => ({ r: 'error' } as { r: string; id?: number; push?: boolean }));
-export const postSet = (id: number, act: 'pin' | 'unpin' | 'edit' | 'del', body = '') => call<boolean>('lm_post_set', { p_id: id, p_act: act, p_body: body }).catch(() => false);
-export const postReact = (id: number, e: PostRx) => call<Post | null>('lm_post_react', { p_id: id, p_emoji: e }).catch(() => null);
+export const postSet = (id: number, act: 'pin' | 'unpin' | 'edit' | 'del', body = '') => call<boolean>('lm_post_set', { p_id: id, p_act: act, p_body: body }).then((ok) => { if (ok && act === 'del') picDrop('post', [id]); return ok; }, () => false);
+export const postReact = (id: number, e: string) => call<Post | null>('lm_post_react', { p_id: id, p_emoji: e }).catch(() => null);
 export const postReport = (id: number) => call<boolean>('lm_post_report', { p_id: id }).catch(() => false);
 
 const photos = new Map<number, Promise<string | null>>();
 export const postPhoto = (id: number) => {
-  if (!photos.has(id)) photos.set(id, call<{ mime: string; b64: string } | null>('lm_post_photo', { p_id: id, p_gender: g() }).then((r) => (r ? `data:${r.mime};base64,${r.b64}` : null), () => null));
+  if (!photos.has(id)) photos.set(id, picKeep('post', id, () => call<{ mime: string; b64: string } | null>('lm_post_photo', { p_id: id, p_gender: g() }).then((r) => (r ? b64Blob(r.b64, r.mime) : null))).then((b) => (b ? URL.createObjectURL(b) : null), () => null));
   return photos.get(id)!;
 };
 
 /** Posts of one place, reloaded every 2 minutes while shown. */
 export function usePosts(on: boolean, code: string | null, open: string | null = null, limit = 30) {
-  const [d, setD] = useState<PostList | null>(null);
-  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) setD(r); }), [code, open, limit]);
+  // the posts of last time at once (src/snap.ts), then the fresh ones; an open circle I am not in is not kept
+  const copy = open === null ? `posts.${code ?? '-'}.${g()}.${limit}` : '';
+  const kept = () => (on && copy ? snapGet<PostList>(copy) : null);
+  const [d, setD] = useState<PostList | null>(kept);
+  const shown = useRef(copy);
+  const load = useCallback(() => postsGet(code, open, limit).then((r) => { if (r) { setD(r); if (copy) snapPut(copy, r); } }), [code, open, limit, copy]);
   useEffect(() => {
     if (!on) return;
-    setD(null); load();
+    if (shown.current !== copy) { shown.current = copy; setD(kept()); } else setD((x) => x ?? kept());
+    load();
     const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 120000);
     return () => clearInterval(t);
-  }, [on, load]);
+  }, [on, load]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (p: Post) => setD((x) => (x ? { ...x, posts: x.posts.map((y) => (y.id === p.id ? p : y)) } : x));
   return { d, load, patch };
 }
@@ -99,15 +108,16 @@ export const markPostSeen = (k: string, at: string) => {
   try { const m = JSON.parse(localStorage.getItem(SEEN) || '{}') as Record<string, string>; if ((m[k] || '') < at) { m[k] = at; localStorage.setItem(SEEN, JSON.stringify(m)); } } catch { /* */ }
 };
 
-/** A photo picked by the person, made smaller (long side 1280) and turned into JPEG base64. */
-export async function shrinkPhoto(f: File): Promise<{ mime: string; b64: string; url: string } | null> {
+/** A photo picked by the person, made smaller (long side 1280) and turned into WebP (or JPEG) base64.
+ * jpeg = always JPEG: news photos are also link previews in messengers, and not all of them show WebP. */
+export async function shrinkPhoto(f: File, jpeg = false): Promise<{ mime: string; b64: string; url: string } | null> {
   try {
     const bmp = await createImageBitmap(f);
     const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.82);
-    return { mime: 'image/jpeg', b64: url.split(',')[1], url };
+    const url = jpeg ? c.toDataURL('image/jpeg', 0.82) : picUrl(c, 0.82);
+    return { mime: mimeOf(url), b64: url.split(',')[1], url };
   } catch { return null; }
 }

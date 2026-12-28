@@ -99,6 +99,10 @@ export const DEFAULT_QS = [
   'how to start praying salah as a beginner',
   'islamic app in russian and english',
   'mosques near me in the Netherlands',
+  // 26.12.2026: topics ChatGPT really sent people to (Google Analytics 21–25.12): nikah, qibla and Ramadan by city.
+  'muslim marriage app with wali',
+  'qibla direction for my city online',
+  'Ramadan 2027 timetable for my city',
 ];
 
 /** Queries whose place in Google he checks every Monday (Treg → DataForSEO). loc: DataForSEO location code. */

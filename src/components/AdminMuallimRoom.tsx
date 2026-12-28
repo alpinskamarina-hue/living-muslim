@@ -1,5 +1,6 @@
 // AdminMuallim: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminMuallim.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -163,7 +164,7 @@ function Review({ j, reload, back }: { j: MuJob; reload: () => void; back: () =>
         <span className={`mu-pill p-${c}`}>{t}</span>
       </div>
       {ru?.sub && <p className="tiny">{ru.sub}</p>}
-      <p className="tiny">{faith ? 'Вера · бесплатно' : 'Навык · €1 (сейчас 0 €)'} · {ru?.lessons?.length || j.n} уроков · {minOf(j)} мин · потрачено {muUsd(j.cost)}{j.langs.includes('en') ? ' · RU + EN' : ''}</p>
+      <p className="tiny">{faith ? 'Вера · бесплатно' : 'Навык · сейчас бесплатно'} · {ru?.lessons?.length || j.n} уроков · {minOf(j)} мин · потрачено {muUsd(j.cost)}{j.langs.includes('en') ? ' · RU + EN' : ''}</p>
       {j.status === 'fail' && <p className="bs-warn">Остановился: {j.err}. <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('retry')}>Продолжить</button></p>}
       {j.err === 'limit' && <p className="bs-warn">{j.step} <button type="button" className="link-btn" disabled={!!busy} onClick={() => act('allow')}>Разрешить ещё $5</button></p>}
       {(j.status === 'write' || j.status === 'media' || j.status === 'new') && <p className="tiny">Сейчас: {j.step} · {j.prog}%</p>}
@@ -360,18 +361,18 @@ function YtBatch({ s, reload, back, again }: { s: MuState; reload: () => void; b
 }
 
 export function AdminMuallim({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<MuState | null>(null);
+  const [s, setS] = useState<MuState | null>(() => hqPeek<MuState>('muallim'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'work' | 'ask'>('work');
-  const reload = () => { muallimLoad().then((x) => { if (x) { setS(x); setErr(''); } else setErr('net'); }).catch(() => setErr('net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('muallim', () => muallimLoad(), force).then((x) => { if (x) { setS(x); setErr(''); } else setErr('net'); }).catch(() => setErr('net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // while a course is being made, look again every 20 seconds
   useEffect(() => {
     if (!s?.jobs?.some((j) => j.status === 'new' || j.status === 'write' || j.status === 'media' || (j.redo || []).length) && s?.st?.ytb?.status !== 'work') return;
     const t = setInterval(() => muallimLoad().then((x) => x && setS(x)).catch(() => {}), 20000);
     return () => clearInterval(t);
   }, [s]);
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (s.nosql) return <p className="tiny hk-warn">Муаллиму нужна своя таблица: запусти supabase/muallim.sql в Supabase.</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;

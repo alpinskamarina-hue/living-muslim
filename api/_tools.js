@@ -211,11 +211,13 @@ export const TOOLS = [
   },
   {
     name: 'change_setting',
-    description: 'Change app settings: theme (prayer = dark from Maghrib to Fajr), text size, how many Islamic phrases (normal, calm, phrases only), brother/sister form, name in the app, madhab for Asr, or a minutes correction to one prayer time to match the local mosque. Language, city and notifications the person changes in Профиль (open the screen).',
+    description: 'Change app settings: theme (prayer = dark from Maghrib to Fajr), text size, how many Islamic phrases (normal, calm, phrases only), brother/sister form, name in the app, madhab for Asr, a minutes correction to one prayer time to match the local mosque, or the app notifications: how often (every prayer, once a day, only Fridays) and about what («не пиши мне о курсах» → notify_about new_courses, notify_on false; «пиши реже» → once_a_day; «не пиши вообще» → open the screen reminders). Language, city and switching notifications on or off for the phone the person does in Профиль (open the screen).',
     input_schema: { type: 'object', properties: {
       theme: { type: 'string', enum: ['prayer', 'auto', 'light', 'dark'] }, text_size: { type: 'string', enum: ['normal', 'large', 'larger'] },
       words: { type: 'string', enum: ['normal', 'calm', 'phrases'] }, me: { type: 'string', enum: ['brother', 'sister'] }, name: { type: 'string' },
       madhab: { type: 'string', enum: ['shafi', 'hanafi'] }, offset_prayer: PRAYER, offset_minutes: { type: 'integer', description: '-60..60, the full correction for that prayer.' },
+      notify_how_often: { type: 'string', enum: ['every_prayer', 'once_a_day', 'fridays'] },
+      notify_about: { type: 'string', enum: ['prayer_times', 'habits', 'daily_message', 'comeback', 'friday', 'new_courses', 'circle_messages'], description: 'daily_message = your own message once a day about habits, Quran, goals, books, lessons, the circle; comeback = day 2 and day 7 without opening the app.' }, notify_on: { type: 'boolean', description: 'With notify_about: true = remind, false = do not.' },
     } },
   },
   {
@@ -253,8 +255,8 @@ export const TOOLS = [
   },
   {
     name: 'open_screen',
-    description: 'Open a screen of the app for the person (the chat closes). Use only when they ask to open or go somewhere, as the last action (a suggestion uses the [[open:screen]] marker instead). cycle and sisters only for sisters.',
-    input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'workouts', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests', 'halal', 'khutba', 'qibla', 'mosques', 'quit', 'nikah', 'adhan', 'cycle', 'sisters'] } }, required: ['screen'] },
+    description: 'Open a screen of the app for the person (the chat closes). Use only when they ask to open or go somewhere, as the last action (a suggestion uses the [[open:screen]] marker instead). cycle and sisters only for sisters. nick: the window to take a nick (@name).',
+    input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'workouts', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests', 'halal', 'khutba', 'qibla', 'mosques', 'quit', 'nikah', 'adhan', 'cycle', 'sisters', 'nick'] } }, required: ['screen'] },
   },
 ];
 

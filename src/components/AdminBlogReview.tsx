@@ -1,3 +1,4 @@
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { useSent, sentTime, copyText } from '../sentMark';
 import { accessToken } from '../auth';
@@ -206,6 +207,14 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
   const myVoice = vq ? voiceFor(vq, ruA) || voiceFor(vq, a) : null;
   const waitVoice = vq !== undefined && vq !== null && needsVoice(a) && myVoice?.vst !== 'ok';
   const both = pair ? `${a.lang.toUpperCase()} + ${pair.lang.toUpperCase()}` : '';
+  // 22.12: the voice is always reachable from the article — his words already there (re-record / fix), or optional for old articles
+  const savedVoice = (v: Vq) => setVq((xs) => [v, ...(xs || []).filter((x) => x.id !== v.id)]);
+  const voiceBox = vq && !waitVoice && (
+    <details className="av-gate av-opt">
+      <summary className="av-h"><KatibaFace size={18} /> {myVoice?.vst === 'ok' ? '✓ Твоё «Мнение автора» уже в статье. Открыть, перезаписать или поправить' : '🎤 Добавить своё мнение голосом (для этой статьи по желанию)'}</summary>
+      <VoiceRec id={myVoice?.id || `a-${ruA.slug}`} q={myVoice?.q || ruA.title} hints={myVoice?.hints} slug={ruA.slug} lang={ruA.lang} v={myVoice} onSaved={savedVoice} />
+    </details>
+  );
   const go = async (act: string, extra: Record<string, unknown> = {}) => {
     setBusy(true); setMsg('');
     const r = await op<{ r?: string; note?: string; reply?: string; built?: string }>({ act, lang: a.lang, slug: a.slug, ...extra });
@@ -221,6 +230,7 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
       <div className="bl-acts">
         {msg && <p className="tiny bl-msg">{msg}</p>}
         <p className="tiny">{a.live_at ? `Вышла ${shortDay(a.live_at)}.` : `Утверждена. Выйдет ${day(a.pub)} в 08:00.`}</p>
+        {voiceBox}
         {waitVoice && (
           <div className="av-gate">
             <p className="av-h"><KatibaFace size={18} /> В статье нет твоих слов. Скажи мнение за 1–2 минуты, и после «Так оставить» блок «Мнение автора» появится в ней.</p>
@@ -264,10 +274,10 @@ function Actions({ a, pair, fix, setFix, onDone }: { a: Art; pair: Art | null; f
           <button type="button" className="link-btn" disabled={busy} onClick={() => setFix(true)}>Поправить статью</button>
         </div>
       ) : (
-        <div className="kt-acts">
+        <>{voiceBox}<div className="kt-acts">
           <button type="button" className="p" disabled={busy} onClick={() => go('approve')}>{a.changed_after ? 'Утвердить изменения' : `Утвердить${both ? ` ${both}` : ''}`}</button>
           <button type="button" disabled={busy} onClick={() => setFix(true)}>Поправить</button>
-        </div>
+        </div></>
       )}
     </div>
   );
@@ -298,6 +308,13 @@ export function BlogDecision({ a, d, onDone, onOpen }: { a: Art; d: BlogData; on
     </div>
   );
 }
+/** «Выпустить» from «Нужно от тебя» (26.12.2026). → '' done, 'voice' = his «Мнение автора» is needed first, or an error. */
+export async function blogApprove(a: Art): Promise<string> {
+  const r = await op<{ r?: string }>({ act: 'approve', lang: a.lang, slug: a.slug }).catch(() => ({ error: 'net' }) as { r?: string; error?: string });
+  return r.r === 'ok' ? '' : r.r || 'net';
+}
+export const blogWhen = (a: Art, today: string) => whenWord(a.pub, today);
+export const blogMinutes = (a: Art) => minutes(a.words);
 /** Articles that wait for the owner (RU first, an EN pair inside its RU card). */
 export const blogWaiting = (d: BlogData) => groups(d.list).filter((a) => a.status === 'pending' || a.changed_after);
 
@@ -362,9 +379,9 @@ function LateCard({ a, text }: { a: Art; text: string }) {
 }
 
 export function HakimBlog() {
-  const [d, setD] = useState<BlogData | null>(null);
+  const [d, setD] = useState<BlogData | null>(() => hqPeek<BlogData>('blog'));
   const [err, setErr] = useState('');
-  useEffect(() => { loadBlog().then(setD, (e) => setErr(String(e.message))); }, []);
+  useEffect(() => { hqLoad('blog', loadBlog).then(setD, (e) => setErr(String(e.message))); }, []);
   if (err === 'nosql') return <section className="adm-box hk-box"><b>Блог</b><p className="tiny">Нужно запустить blog-approve.sql в Supabase.</p></section>;
   if (!d) return null;
   const t = d.today;

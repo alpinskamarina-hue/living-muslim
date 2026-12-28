@@ -83,7 +83,7 @@ export function KhabarEditor({ x, onSaved, onClose }: { x: KhItem; onSaved: () =
   };
   const pick = async (f: File | undefined) => {
     if (!f) return;
-    const p = await shrinkPhoto(f);
+    const p = await shrinkPhoto(f, true);
     if (!p) { alert('Фото не подошло. Попробуй другое (JPEG или PNG).'); return; }
     setPhoto(p); setPhotoChanged(true); L({ cover: 'photo' });
   };

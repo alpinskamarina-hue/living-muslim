@@ -39,3 +39,12 @@ assert.deepEqual(y.sent, ['https://living-muslim.app/new']);
 assert.ok(yandexLine(y).includes('в поиске 3'));
 assert.ok(yandexLine(null).includes('не подключён'));
 console.log('unit-yandex ok');
+
+// A 504 of Yandex's own API is explained to the models, a clean round is not
+{
+  const { yandexLine: line } = await import('../api/_yandex.js');
+  const base = { at: '2026-12-20T06:35:56Z', errors: [], sitemaps: [{ url: 'https://living-muslim.app/sitemap.xml', st: 'не дал', why: 'yandex 504' }] };
+  if (!/не ответил сам API Яндекса/.test(line(base))) throw new Error('504 note is missing');
+  if (/не ответил сам API/.test(line({ ...base, sitemaps: [] }))) throw new Error('504 note on a clean round');
+  console.log('ok yandex 5xx note');
+}

@@ -1,6 +1,7 @@
 // «Задачи» of every assistant + the board in «Команда» (08.12.2026, mockup /mnt/project-files/team-tasks approved by
 // Ильгиз). No new store: the tasks between the team live in Рашид's list (src/rashid.ts, rashid_kv 'tasks'). Here only
 // how to read one task: its column (Ждёт / В работе / Сделано), the line «где сейчас», its path step by step, stuck.
+import { FB_FROM } from './fbTaskRules.js';
 import { RS_GEN, RS_TO, rsAnswerable, rsFrom, type RashidState, type RsTask, type RsTo } from './rashid';
 
 export type TkCol = 'wait' | 'work' | 'check' | 'done';
@@ -33,8 +34,8 @@ export const tkLive = (x: RsTask) => x.pr?.st === 'live';
 export const tkPrevUrl = (x: RsTask) => (x.pr?.prev ? `${x.pr.prev.replace(/\/$/, '')}${x.pr.path || '/'}` : '');
 /** The page on the site. */
 export const tkLiveUrl = (x: RsTask) => `https://living-muslim.app${x.pr?.path || x.url || '/'}`;
-/** When Claude's review takes a task given to Claude: the first 07:37 or 18:07 Amsterdam after it was given (14.12.2026: twice a day). */
-const REVIEWS: [number, number][] = [[7, 37], [18, 7]];
+/** When Claude's review takes a task given to Claude: 07:37, then every hour 08:07–20:07 Amsterdam (27.12.2026, Ильгиз: «давай»; before that three times a day). */
+const REVIEWS: [number, number][] = [[7, 37], ...Array.from({ length: 13 }, (_, i): [number, number] => [8 + i, 7])];
 export function tkReviewAt(x: RsTask): { t: string; now: boolean } {
   const from = Date.parse(x.ask?.ans_at || x.ans_at || x.took || x.sent || x.at);
   // hh:mm Amsterdam on the day of `d` (Amsterdam is UTC+1 in winter, UTC+2 in summer)
@@ -84,9 +85,9 @@ export function tkCounts(xs: RsTask[]): TkCounts {
 /** The face of who gave it, when it is one of the team (null = the owner himself). */
 export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
-  if (f === 'board' || f === 'mine' || f.startsWith('chat:')) return null;
+  if (f === 'board' || f === 'mine' || f === FB_FROM || f.startsWith('chat:')) return null;
   if (f === 'amin:mail') return 'amin';
-  if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note')) return f.slice(0, -5);
+  if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note') || f.endsWith(':rest')) return f.slice(0, -5);
   return 'rashid';
 }
 export const tkFrom = (from?: string) => (from === 'board' ? 'ты, с доски задач' : from === 'mine' ? 'ты, из «Моих задач»' : rsFrom(from));
@@ -145,6 +146,7 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
 function starter(from: string) {
   if (from === 'board') return 'Ты поставил с доски задач';
   if (from === 'mine') return 'Ты отдал из «Моих задач»';
+  if (from === FB_FROM) return 'Ты нажал «Сделать» в «Обращениях»';
   if (from.startsWith('chat:')) return `Ты поставил ${rsFrom(from).replace(/^ты, /, '')}`;
   if (from.endsWith(':auto')) return `${rsFrom(from).replace(/ сам$/, '')} поставил сам`;
   if (from.endsWith(':code')) return `${rsFrom(from).replace(/: нужен код$/, '')} передал Хакиму: нужен код`;
@@ -182,7 +184,7 @@ export function tkPath(x: RsTask): TkStep[] {
     }
   }
   if (x.proof?.st === 'fail') out.push({ t: 'Проверка не подтвердила', sub: x.proof.note, at: x.proof.at, k: 'done' });
-  if (x.lad && x.lad >= 2 && x.lad_at) out.push({ t: x.lad >= 3 ? 'Хадиджа спросила тебя: срок прошёл 2 дня назад' : 'Хадиджа спросила, что мешает', at: x.lad_at, k: 'done' });
+  if (x.lad && x.lad >= 2 && x.lad_at) out.push({ t: x.lad >= 3 ? 'Хадиджа решала: срок прошёл 2 дня назад' : 'Хадиджа спросила, что мешает', at: x.lad_at, k: 'done' });
   if (x.st === 'done' && x.proof?.st === 'ok') { out.push({ t: 'Проверено ✓', sub: x.proof.note, at: x.proof.at || x.done, k: 'done' }); return out; }
   if (x.st === 'done' && x.proof?.st === 'part') { out.push({ t: 'Частично', sub: `${x.proof.note || ''}${x.proof.rest ? ' · остаток стал новой задачей' : ''}`, at: x.proof.at, k: 'done' }); return out; }
   if (x.st === 'done') { out.push({ t: 'Сделано', sub: x.res || x.by, at: x.done, k: 'done' }); return out; }
@@ -190,15 +192,15 @@ export function tkPath(x: RsTask): TkStep[] {
   out.push({ t: tkWhere(x).t.replace(/^[⏱✋✓]\s*/, ''), sub: 'сейчас', k: 'now' });
   if (pr?.st === 'ready' && !pr.note) out.push({ t: 'На сайте', sub: 'сразу после «Выложить», само', k: 'next' });
   else if (pr?.st === 'merged') out.push({ t: 'На сайте ✓, задача закроется сама', k: 'next' });
-  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайший разбор после ответа', sub: '07:37, 13:07 или 18:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
+  else if (tkAsking(x)) out.push({ t: 'Claude возьмёт в ближайшую проверку после ответа', sub: 'каждый час, 8:07–20:07', k: 'next' }, { t: 'Тестовая ссылка тебе', k: 'next' });
   else if (x.code || pr) {
     out.push({ t: 'Тестовая ссылка тебе', k: 'next' }, { t: 'На сайте', sub: 'после «Выложить», закроется само', k: 'next' });
     if (x.to === 'hakim' && (x.from || '').startsWith('rashid')) out.push({ t: 'Рашид проверит в Google и закроет сам', sub: 'через 2–5 дней', k: 'next' });
   } else if (x.st === 'ok' && rsAnswerable(x)) out.push({ t: 'Ответ придёт тебе через Хадиджу', k: 'next' });
   if (x.proof?.st === 'wait') out.push({ t: 'Проверка сайтом', sub: TK_KIND_RU[tkKind(x)], k: 'next' }, { t: 'Готово ✓, закроется само', k: 'next' });
   const due = tkDue(x);
-  if (due && due.tone !== 'r') out.push({ t: due.t.replace(/^срок /, 'Срок: '), sub: 'в срок напомнит себе сам, +1 день Хадиджа, +2 дня карточка тебе', k: 'next' });
-  else if (tkStuck(x)) out.push({ t: x.due ? `${due?.t[0].toUpperCase()}${due?.t.slice(1)}: ${(x.lad || 0) >= 3 ? 'карточка у тебя' : 'Хадиджа спросит, что мешает; через 2 дня карточка тебе'}` : `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
+  if (due && due.tone !== 'r') out.push({ t: due.t.replace(/^срок /, 'Срок: '), sub: 'не успеет: Хадиджа один раз продлит на 2 дня, потом снимет', k: 'next' });
+  else if (tkStuck(x)) out.push({ t: x.due ? `${due?.t[0].toUpperCase()}${due?.t.slice(1)}: ${x.ext ? 'Хадиджа уже продлила один раз; не сделает, снимет' : 'Хадиджа спросит, что мешает; через 2 дня решит сама'}` : `Хадиджа напомнит в вечерней сводке: без движения ${tkAge(x)} дн.`, k: 'next' });
   return out;
 }
 
@@ -227,7 +229,7 @@ export function tkDue(x: RsTask, now = Date.now()): { t: string; tone: 'ok' | 'w
   return { t: `срок ${shortDay(d)}`, tone: 'ok' };
 }
 /** Move the date by `days` from now (or from the date, if it is later): the owner's «+1 день» / «Продлить на 2 дня». */
-export const tkMoveDue = (x: RsTask, days: number, now = Date.now()): Partial<RsTask> => ({ due: new Date(Math.max(now, Date.parse(x.due || '') || now) + days * DAY).toISOString(), lad: 0, redo: undefined });
+export const tkMoveDue = (x: RsTask, days: number, now = Date.now()): Partial<RsTask> => ({ due: new Date(Math.max(now, Date.parse(x.due || '') || now) + days * DAY).toISOString(), lad: 0, ext: undefined, redo: undefined });
 /** Хадиджа's card «Срок прошёл 2 дня назад»: the owner's button → the change of the task. */
 export function tkDueAnswer(x: RsTask, ans: string, now = Date.now()): Partial<RsTask> {
   const iso = new Date(now).toISOString();

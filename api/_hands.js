@@ -12,6 +12,7 @@
 import { tasksPatch } from './_tasks_db.js';
 import { SONNET } from './_route.js';
 import { costOf } from './_aicost.js';
+import { withLearn } from './_learn.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { notify } from './_hakim.js';
 import { indexNow } from './_blog.js';
@@ -48,17 +49,20 @@ export const HANDS = {
     { name: 'safir_post_move', risk: 'auto', ru: 'Перенести время', d: 'Перенести время поста, который ещё не вышел.', p: { id, at: str('новое время ISO, например 2026-12-21T09:30:00+01:00') }, req: ['id', 'at'] },
     { name: 'safir_post_skip', risk: 'auto', ru: 'Снять из плана (в «Пропущено»)', d: 'Снять пост из плана, если он устарел или повторяет другой. Он не удаляется, переходит в «Пропущено».', p: { id, why: str('почему, одной фразой') }, req: ['id', 'why'] },
     { name: 'safir_post_add', risk: 'auto', ru: 'Добавить пост в план', d: 'Добавить в план новый пост: ты сам напишешь его по пожеланию. kind: tg (пост в канал), ig (картинка), reel (ролик).', p: { at: str('время ISO'), kind: { type: 'string', enum: ['tg', 'ig', 'reel'] }, wish: str('о чём пост и что важно') }, req: ['at', 'kind', 'wish'] },
-    { name: 'safir_out_fix', risk: 'wait', ru: 'Правка вышедшего поста (Telegram, YouTube, Instagram, Facebook)', d: 'Предложить правку поста, который УЖЕ ВЫШЕЛ (status out) в одной сети. Сам не меняется: Ильгиз увидит «было / стало» и нажмёт «Применить».', p: { id, net: { type: 'string', enum: OUT_NETS }, text: str('новый полный текст (для YouTube описание)'), title: str('для YouTube: новый заголовок'), why: str('что исправил и зачем') }, req: ['id', 'net', 'text', 'why'] },
+    { name: 'safir_out_fix', risk: 'wait', ru: 'Правка вышедшего поста (Telegram, YouTube, Instagram, Facebook, Threads)', d: 'Предложить правку поста, который УЖЕ ВЫШЕЛ (status out) в одной сети. Сам не меняется: Ильгиз увидит «было / стало» и нажмёт «Применить».', p: { id, net: { type: 'string', enum: OUT_NETS }, text: str('новый полный текст (для YouTube описание)'), title: str('для YouTube: новый заголовок'), why: str('что исправил и зачем') }, req: ['id', 'net', 'text', 'why'] },
+    { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче', d: 'Дописать своё замечание к уже открытой задаче доски по её id (например, замечания к постам в задачу Сафира). Задачу не меняет и не закрывает: Claude видит замечания на ближайшем разборе (07:37, 13:07, 18:07 Амстердам).', p: { task: str('id задачи'), t: str('замечание по пунктам, коротко и по делу') }, req: ['task', 't'] },
   ],
   rashid: [
     { name: 'page_check', risk: 'read', ru: 'Проверить страницу (ответ, noindex, sitemap)', d: 'Открыть страницу сайта: код ответа, title, noindex, canonical, есть ли она в sitemap. Можно RU и EN адрес.', p: { url: str('адрес или путь, например /blog/umrah-checklist') }, req: ['url'] },
     { name: 'page_ping', risk: 'auto', ru: 'Сообщить поисковикам (IndexNow: Bing, Яндекс)', d: 'Отправить адреса в IndexNow (Bing, Яндекс; ChatGPT ищет через Bing). Только страницы, которые отвечают 200.', p: { urls: { type: 'array', items: { type: 'string' }, description: 'до 10 адресов' } }, req: ['urls'] },
     { name: 'task_close', risk: 'auto', ru: 'Закрыть задачу, когда проверил', d: 'Закрыть задачу доски (свою или авторов блога), когда ты проверил, что она сделана: страница вышла и отвечает 200.', p: { task: str('id задачи'), res: str('итог одной фразой: что проверил') }, req: ['task', 'res'] },
     { name: 'task_later', risk: 'auto', ru: 'Перепроверить через N дней', d: 'Отложить проверку задачи: вернёшься к ней через N дней (например, проверить Google через 3 дня).', p: { task: str('id задачи'), days: { type: 'integer', minimum: 1, maximum: 7 }, why: str('что проверишь') }, req: ['task', 'days', 'why'] },
+    { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче', d: 'Дописать своё замечание к уже открытой задаче доски по её id (например, замечания к постам в задачу Сафира). Задачу не меняет и не закрывает: Claude видит замечания на ближайшем разборе (07:37, 13:07, 18:07 Амстердам).', p: { task: str('id задачи'), t: str('замечание по пунктам, коротко и по делу') }, req: ['task', 't'] },
   ],
   hakim: [
     { name: 'page_check', risk: 'read', ru: 'Проверить сервис или страницу вживую', d: 'Открыть адрес сайта или API (только living-muslim.app): код ответа, время, title, noindex.', p: { url: str('адрес или путь') }, req: ['url'] },
     { name: 'task_find', risk: 'read', ru: 'Найти похожие задачи (дубли)', d: 'Найти на доске задачи по словам, чтобы не делать дубль.', p: { q: str('2–4 слова') }, req: ['q'] },
+    { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче', d: 'Дописать своё замечание к уже открытой задаче доски по её id (например, замечания к постам в задачу Сафира). Задачу не меняет и не закрывает: Claude видит замечания на ближайшем разборе (07:37, 13:07, 18:07 Амстердам).', p: { task: str('id задачи'), t: str('замечание по пунктам, коротко и по делу') }, req: ['task', 't'] },
   ],
   katiba: [
     { name: 'katiba_edit', risk: 'auto', ru: 'Переписать черновик, поставить время', d: 'Поправить черновик поста круга, который ещё не вышел: текст (body), английский (en), время (at).', p: { id, body: str('новый текст'), en: str('английский текст'), at: str('время ISO') }, req: ['id'] },
@@ -167,7 +171,7 @@ async function runTool(ctx, name, inp) {
       if (!d) return { out: { error: 'нет поста с таким id' } };
       if (!d.pub?.[inp.net]?.id) return { out: { error: `пост не выходил в ${NET_NAME[inp.net] || inp.net}` } };
       const s = d.script || {};
-      const before = inp.net === 'yt' ? `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}` : inp.net === 'tg' && d.kind !== 'reel' ? String(s.text || '') : inp.net === 'fb' ? String(s.net?.fb?.text || s.text || s.caption || '') : String(s.caption || '');
+      const before = inp.net === 'yt' ? `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}` : inp.net === 'tg' && d.kind !== 'reel' ? String(s.text || '') : inp.net === 'fb' || inp.net === 'th' ? String(s.net?.[inp.net]?.text || s.text || s.caption || '') : String(s.caption || '');
       const title = `Правка вышедшего «${clip(d.topic, 70)}» в ${NET_NAME[inp.net]}: ${clip(inp.why, 140)}`;
       // «Доверие» (шаг 2, 20.12.2026): a small typo fix in Telegram is applied at once, with «Откатить» 24 hours
       if (inp.net === 'tg' && trustOn(ctx.cfg, 'safir_typo') && smallFix(before, inp.text)) {
@@ -197,7 +201,7 @@ async function runTool(ctx, name, inp) {
       const aid = sent ? await journal(secret, { ...base, title, data: { urls: ok } }) : null;
       return { out: { ok: !!sent, urls: ok }, step: { k: name, t: sent ? title : 'IndexNow не принял адреса', ok: !!sent, act: aid } };
     }
-    if (name === 'task_close' || name === 'task_later' || name === 'task_find') {
+    if (name === 'task_close' || name === 'task_later' || name === 'task_find' || name === 'task_note') {
       const view = await rpc('lm_rashid_state', { p_days: 1 }, token);
       const list = view?.tasks?.list || [];
       if (name === 'task_find') {
@@ -209,6 +213,15 @@ async function runTool(ctx, name, inp) {
       if (!y) return { out: { error: 'нет такой задачи' } };
       if (y.st === 'done') return { out: { error: 'задача уже закрыта' } };
       const iso = new Date().toISOString();
+      if (name === 'task_note') {
+        const t = clip(inp.t, 1000);
+        if (!t) return { out: { error: 'пустое замечание' } };
+        const notes = [...(Array.isArray(y.notes) ? y.notes : []), { t, by: agent, at: iso }].slice(-20);
+        await tasksPatch({ [y.id]: { notes } }, { by: NOM[agent] || agent, token, secret });
+        const title = `Дописал замечание к задаче «${clip(y.t, 80)}»`;
+        const aid = await journal(secret, { ...base, title, data: { task: y.id, note: t }, undo: { fn: 'task', id: y.id, patch: { notes: y.notes ?? null } } });
+        return { out: { ok: true, notes: notes.length }, step: { k: name, t: title, ok: true, act: aid } };
+      }
       const patch = name === 'task_close'
         ? { st: 'done', done: iso, by: `${NOM[agent] || agent} проверил и закрыл`, res: clip(inp.res, 300) }
         : { later: new Date(Date.now() + Math.max(1, Math.min(7, Number(inp.days) || 3)) * 86400000).toISOString(), rem: clip(inp.why, 300) };
@@ -296,10 +309,15 @@ export async function handsRun({ x, token, secret, client, oidc }) {
   const spec = tools.map((t) => ({ name: t.name, description: `${t.d}${t.risk === 'wait' ? ' (ждёт «Применить» Ильгиза; мелкая опечатка в Telegram применяется сразу)' : t.risk === 'auto' ? ' (делается сразу, Ильгиз может откатить 24 ч)' : ' (только смотрит)'}`, input_schema: { type: 'object', properties: t.p, required: t.req } }));
   const ai = client;
   const msgs = [{ role: 'user', content: q }];
+  // 21.12.2026: «Обучение» (withLearn) picks the pieces of materials by the LAST message. On round 2+ that is a
+  // tool_result, so the system prompt changed between rounds and the API refused the thinking block of round 1
+  // («Invalid signature in thinking block… system prompt differs»): Хаким and Рашид lost every multi-step task.
+  // The training is added once, by the task itself, and the same system goes to every round.
+  const sys = (await withLearn(agent, { system, messages: msgs }).catch(() => null))?.system || system;
   const steps = [];
   let usd = 0, calls = 0, last = '';
   for (let round = 0; round < MAX_STEPS + 1; round++) {
-    const r = await ai.messages.create({ model: SONNET, max_tokens: 1800, system, tools: spec, messages: msgs, ...(calls >= MAX_STEPS || usd >= MAX_USD ? { tool_choice: { type: 'none' } } : {}) });
+    const r = await ai.messages.create({ model: SONNET, max_tokens: 1800, system: sys, learn: false, tools: spec, messages: msgs, ...(calls >= MAX_STEPS || usd >= MAX_USD ? { tool_choice: { type: 'none' } } : {}) });
     usd += costOf(r.model || SONNET, r.usage || {});
     last = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     const uses = r.content.filter((c) => c.type === 'tool_use');

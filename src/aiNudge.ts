@@ -17,6 +17,8 @@ export interface Nudge {
   act?: () => void;
   /** A forgotten step (src/steps.ts): «Не сейчас» and «Мне это не нужно» under it. */
   step?: Step; taskId?: number | null;
+  /** A free nick ready to take in one tap (src/nickPick.ts). */
+  nick?: string;
   /** An answer from «Обращения» told by the assistant. */
   task?: Task;
 }
