@@ -36,7 +36,7 @@ export function SalahTest({ state, update, today, onExit, onOpen, standalone }: 
       <div className="sx-box">
         <p>{_t("Это не экзамен. Мы ничего не проверяем: ответы даёшь ты, о себе. В конце увидишь лесенку из четырёх ступеней, свою ступеньку и следующий шаг.")}</p>
         <p>{_t("Неважно, молишься ты много лет или только начинаешь. Начинать с того места, где ты сейчас, не стыдно.")}</p>
-        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>

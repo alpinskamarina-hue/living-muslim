@@ -39,7 +39,7 @@ export function UmrahTest({ state, update, today, onExit, onUmrah, standalone }:
       <div className="sx-box">
         <p>{_t("В конце увидишь, сколько у тебя из 24 и что осталось сделать до поездки. Из этого сразу получится план: привычки и цель «Подготовка к умре».")}</p>
         <p>{_t("Отвечай честно: «Частично» тоже хороший ответ. Тест можно проходить каждый месяц до поездки и смотреть, как растёт готовность.")}</p>
-        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>

@@ -33,7 +33,7 @@ export function SelfTest({ state, update, today, onExit, standalone }: Props) {
       <div className="sx-box">
         <p>{_t("В конце ты увидишь свою сильную сторону и две части, где сейчас труднее всего. Под них сразу будет план на месяц: 2–3 маленькие привычки и одна цель.")}</p>
         <p>{_t("Здесь нет правильных ответов и нет «типов». Отвечай, как есть сейчас, а не как хотелось бы.")}</p>
-        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты, они хранятся на твоём телефоне.")} /></p>
+        <p className="sx-muted"><IcT t={_t("🔒 Ответы видишь только ты.")} /></p>
       </div>
       <button type="button" className="pri-btn sx-wide" onClick={() => { setA([]); go({ v: 'q', i: 0 }); }}>{_t("Начать")}</button>
     </div>

@@ -89,6 +89,16 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
   live.current = state;
 
   useEffect(() => { saveChat(msgs); end.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy]);
+  // The same conversation goes on on another device of this person: its new lines appear here (src/syncExtra.ts).
+  const busyRef = useRef(busy); busyRef.current = busy;
+  useEffect(() => {
+    const f = (e: Event) => {
+      if (busyRef.current || !(e as CustomEvent<string[]>).detail.includes('lm.ai.chat')) return;
+      setMsgs((m) => { const had = new Map(m.map((x) => [`${x.at}${x.role}`, x])); return loadChat().map((x) => had.get(`${x.at}${x.role}`) ?? x); });
+    };
+    window.addEventListener('lm-extra', f);
+    return () => window.removeEventListener('lm-extra', f);
+  }, []);
   useEffect(() => () => { mic.current?.abort(); hush(); }, []);
   // Reminders she set: while the chat is open, a due one appears here as her message (closed: App puts it in and counts it unread).
   useEffect(() => {
@@ -597,7 +607,7 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
       </label>
 
       <button type="button" className="ghost-btn ai-open" onClick={onOpen}>{_t("Открыть чат")}</button>
-      <p className="tiny">{_t("Переписка хранится только на этом телефоне. Чтобы ответить про твои цели, привычки и круги, вместе с вопросом на сервер уходит их краткая сводка; там ничего не сохраняется. Ответы готовит ИИ (Claude, Anthropic): это не фетва, важное уточняй у имама.")}</p>
+      <p className="tiny">{_t("Переписку видишь только ты. Если ты вошёл в аккаунт, она одинакова на всех твоих устройствах. Чтобы ответить про твои цели, привычки и круги, вместе с вопросом на сервер уходит их краткая сводка; там ничего не сохраняется. Ответы готовит ИИ (Claude, Anthropic): это не фетва, важное уточняй у имама.")}</p>
       {admin && <AssistantTrain />}
     </>
   );
@@ -1043,7 +1053,7 @@ function AiMemoryBox({ on, set }: { on: boolean; set: (v: boolean) => void }) {
       ) : (
         <p className="tiny">{on ? _t("Пока пусто. Помощник начнёт записывать, когда разговор станет длинным или когда ты нажмёшь «Очистить» в чате.") : _t("Память выключена: помощник помнит только текущий разговор.")}</p>
       )}
-      <p className="tiny">{_t("Память хранится только на этом телефоне и уходит к помощнику вместе с вопросом.")}</p>
+      <p className="tiny">{_t("Память видишь только ты. Если ты вошёл в аккаунт, она одинакова на всех твоих устройствах, и она уходит к помощнику вместе с вопросом.")}</p>
     </>
   );
 }

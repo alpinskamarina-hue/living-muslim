@@ -11,6 +11,7 @@ import {
   keyOf, listTone, listsOf, live, movePlan, on, overdue, pid, planGoogle, planIcs, setPlans, toggleDone, weekPlans, weekStart, whenLabel,
 } from '../plans';
 import { googleSubUrl, icsKey, icsOff, icsUrl, signedIn, syncPlans, webcalUrl } from '../plansCloud';
+import { cloudOn } from '../dataSafe';
 import { track } from '../usage';
 
 type Up = (fn: (s: AppState) => AppState) => void;
@@ -93,7 +94,7 @@ export function PlansPage({ state, update, today, onAsk, start, foot }: { state:
   const [open, setOpen] = useState<Plan | null>(null);
   const [gear, setGear] = useState(false);
   const [priv, setPriv] = useState(false);
-  const inCloud = state.plansSet?.store === 'cloud';
+  const inCloud = state.plansSet?.store === 'cloud' || (state.plansSet?.store !== 'phone' && cloudOn());
 
   // From a notification: «Сделано», «Через час», «Завтра».
   useEffect(() => {
@@ -435,10 +436,10 @@ function PlansSettings({ state, update, onBack }: { state: AppState; update: Up;
     <div className="pn-form">
       <button type="button" className="link-btn left" onClick={onBack}><Ic e="←" cls="lead" />{_t("Планы")}</button>
       <h2 className="pn-h">{_t("Настройки планов")}</h2>
-      <div className="pn-priv"><b><Ic e="🔒" cls="lead" />{_t("Твои планы только твои")}</b><p>{_t("Хранятся на твоём телефоне. Мы не передаём их Google и никому другому и не показываем по ним рекламу.")}</p></div>
+      <div className="pn-priv"><b><Ic e="🔒" cls="lead" />{_t("Твои планы только твои")}</b><p>{_t("Видишь их только ты. Мы не передаём их Google и никому другому и не показываем по ним рекламу.")}</p></div>
       <div className="pn-lbl">{_t("Где хранить планы")}</div>
-      <button type="button" className={`pn-opt${!cloud ? ' on' : ''}`} onClick={toPhone}><i /><span><b>{_t("Только на этом телефоне")}</b><small>{_t("Никто, кроме тебя, их не видит. Если сменишь телефон, планы не перейдут.")}</small></span></button>
-      <button type="button" className={`pn-opt${cloud ? ' on' : ''}`} disabled={busy} onClick={toCloud}><i /><span><b>{_t("В облаке Living Muslim")}</b><small>{_t("Наше закрытое хранилище, не Google. Видны только тебе, на всех твоих устройствах после входа по почте.")}</small></span></button>
+      <button type="button" className={`pn-opt${ps.store === 'phone' || (!cloud && !cloudOn()) ? ' on' : ''}`} onClick={toPhone}><i /><span><b>{_t("Только на этом телефоне")}</b><small>{_t("Никто, кроме тебя, их не видит. Если сменишь телефон, планы не перейдут.")}</small></span></button>
+      <button type="button" className={`pn-opt${cloud || (ps.store !== 'phone' && cloudOn()) ? ' on' : ''}`} disabled={busy} onClick={toCloud}><i /><span><b>{_t("В облаке Living Muslim")}</b><small>{_t("Наше закрытое хранилище, не Google. Видны только тебе, на всех твоих устройствах после входа по почте.")}</small></span></button>
       <div className="pn-lbl">{_t("Показывать в календаре телефона")}</div>
       <div className="pn-opt pn-opt-s"><span className="ic"><Ic e="📅" /></span><span><b>{_t("Подписка на мои планы")}</b>
         <small>{_t("По желанию. Если включишь, календарь Google, Apple или Outlook будет видеть планы и намазы, которые ты туда отправишь. Обновляется само, в одну сторону.")}</small>
