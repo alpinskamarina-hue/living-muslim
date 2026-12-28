@@ -15,14 +15,16 @@ import { SELF_RULES, selfRows } from '../khSelf';
 import { kzAlertDone, kzBudSet, type KhazinState, type KzAlert } from '../khazin';
 import { BUD_NAME } from '../kzbudget';
 import { pausedOf, whenRu, type PauseData } from '../teamPause';
+import type { HakimState } from './AdminHakim';
+import { stalePrepping } from './TeamShip';
 
 export interface NeedCard { key: string; agent: AgentId; tag: [string, string]; rank: number; node: ReactNode }
-export interface NeedData { blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null }
+export interface NeedData { hakim?: HakimState | null; blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null }
 /** A button of the question. run → '' when it is done, or the words to show (then the full card opens). */
 interface Act { t: string; run: () => Promise<string> }
 export interface Need {
   key: string; agent: AgentId; who: string; q: string; p?: string; no: string; min: number; pts: number; urgent: boolean; n: number;
-  main?: Act; alt?: Act; /** the button that opens the full card(s) */ open: string; body: ReactNode;
+  main?: Act; alt?: Act; /** nothing to decide now: shown, not counted */ idle?: boolean; /** the button that opens the full card(s) */ open: string; body: ReactNode;
 }
 
 const pl = (n: number, a: string, b: string, c: string) => { const m10 = n % 10, m100 = n % 100; return `${n} ${m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c}`; };
@@ -42,7 +44,7 @@ export function askTitle(q: string): { q: string; p: string } {
 
 const patch = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); return ''; } catch { return 'Не сохранилось. Проверь интернет.'; } };
 
-type Def = Pick<Need, 'who' | 'q' | 'p' | 'no' | 'min' | 'main' | 'alt'> & { open?: string; w?: string };
+type Def = Pick<Need, 'who' | 'q' | 'p' | 'no' | 'min' | 'main' | 'alt' | 'idle'> & { open?: string; w?: string };
 /** Which cards make one question: the plan and the posts of Сафир together, all letters together; an article, a question
  *  of Claude and his own task each apart. */
 function groupOf(k: string, agent: AgentId): string {
@@ -122,6 +124,7 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
     const xs = d.rashid ? tkAll(d.rashid).filter(tkReady) : [];
     return { who: 'Claude · готово к выкладке', q: xs.length > 1 ? `Выложить на сайт ${pl(xs.length, 'работу', 'работы', 'работ')} Claude?` : 'Выложить на сайт то, что сделал Claude?', p: `${xs.map((x) => `«${clip(x.t, xs.length > 1 ? 70 : 140)}»`).join(', ')}${xs.length ? '. ' : ''}Сначала посмотри тестовую ссылку.`, no: 'на сайте ничего не изменится', min: 3 };
   }
+  if (g === 'claude-stale' && d.hakim?.settings?.stale_prs?.every(stalePrepping)) return { who: 'Claude · старая работа', q: 'Claude готовит старые заготовки', p: 'От тебя пока ничего не нужно: готовое вернётся сюда само.', no: '', min: 0, idle: true, open: 'Показать' };
   if (g === 'claude-stale') return { who: 'Claude · старая работа', q: 'Что делать со старыми заготовками Claude?', p: 'Они ждут больше недели.', no: 'они просто лежат', min: 2 };
   if (g.startsWith('idle')) return { who: 'Хадиджа · команда', q: 'Выключить связь помощников, от которой нет пользы?', p: 'Пять задач подряд ничего не дали.', no: 'связь остаётся на паузе', min: 1 };
   if (g.startsWith('inc')) return c.tag[1] === 'bug' ? { who: role('поломка'), q: 'Что-то не работает: посмотришь?', p: 'Хаким нашёл поломку и пишет, что именно.', no: 'Хаким проверяет дальше и напишет, когда починится', min: 2 } : { who: role('сайт'), q: 'Посмотреть, что заметил Хаким?', p: 'Сайт работает, это не срочно.', no: 'Хаким проверяет дальше', min: 1 };
@@ -160,10 +163,10 @@ export function needsOf(cards: NeedCard[], d: NeedData, render: (c: NeedCard) =>
   });
   return [...extra, ...out].sort((a, b) => b.pts - a.pts);
 }
-export const needsNow = (xs: Need[]) => xs.filter((x) => x.urgent || !needSnoozed(x.key));
+export const needsNow = (xs: Need[]) => xs.filter((x) => !x.idle && (x.urgent || !needSnoozed(x.key)));
 
 function NeedBox({ x, reload, later }: { x: Need; reload: () => void; later: () => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!x.idle);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [gone, setGone] = useState(false);
@@ -181,14 +184,14 @@ function NeedBox({ x, reload, later }: { x: Need; reload: () => void; later: () 
       <div className="need-who"><TeamFace id={x.agent} size={24} />{x.who}{x.urgent && <em>срочно</em>}</div>
       <h4>{x.q}</h4>
       {x.p && <p>{x.p}</p>}
-      <p className="need-no">Не ответишь: {x.no}</p>
+      {x.no && <p className="need-no">Не ответишь: {x.no}</p>}
       <div className="need-b">
         {x.main && <button type="button" className="p" disabled={busy} onClick={() => void run(x.main!)}>{busy ? '…' : x.main.t}</button>}
         {x.alt ? <button type="button" disabled={busy} onClick={() => void run(x.alt!)}>{x.alt.t}</button> : show}
       </div>
       {x.alt && <button type="button" className="need-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Свернуть' : x.open}</button>}
       {msg && <p className="need-msg" role="status">{msg}</p>}
-      {open && <div className="need-body">{x.body}{!x.urgent && <button type="button" className="need-more" onClick={later}>Отложить до завтра</button>}</div>}
+      {open && <div className="need-body">{x.body}{!x.urgent && !x.idle && <button type="button" className="need-more" onClick={later}>Отложить до завтра</button>}</div>}
     </div>
   );
 }
@@ -198,7 +201,7 @@ export function NeedYou({ needs, loading, all = false, reload, onHead }: { needs
   const [fold, setFold] = useState(true);
   const [, tick] = useState(0);
   const now = needsNow(needs);
-  const put = needs.filter((x) => !now.includes(x));
+  const put = needs.filter((x) => !x.idle && !now.includes(x));
   const top = all ? now : now.slice(0, Math.max(3, now.filter((x) => x.urgent).length));
   const rest = now.slice(top.length);
   const min = Math.max(1, top.reduce((s, x) => s + x.min, 0));
@@ -215,6 +218,7 @@ export function NeedYou({ needs, loading, all = false, reload, onHead }: { needs
       {top.map(box)}
       {rest.length > 0 && <button type="button" className="need-fold" aria-expanded={!fold} onClick={() => setFold(!fold)}>{fold ? `Ещё ${rest.length}, не срочно ›` : 'Свернуть остальное'}</button>}
       {!fold && rest.map(box)}
+      {needs.filter((x) => x.idle).map(box)}
       {put.length > 0 && <p className="need-put">Отложено до завтра: {put.length}</p>}
     </>
   );
