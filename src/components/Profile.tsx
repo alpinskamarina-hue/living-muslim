@@ -46,7 +46,7 @@ import { track } from '../usage';
 import { TgOpen, TgWait } from './RemindAsk';
 import { mailAsk, mailOffered, mailRemind, useMailOn } from '../mailRemind';
 import { tgCheck, tgOff, tgOffered, useTgOn } from '../tgRemind';
-import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
+import { canPrompt, DEFAULT_PREFS, disablePush, enablePush, isIOS, isStandalone, iosSteps, onInstallChange, promptInstall, pushState, pushSupported } from '../push';
 import { isCloud, nicksReady, signupName, cloudMe } from '../cloud';
 import { MyProfile, MyPrivacy, Ava, cachedProfile, refreshProfile } from './Nick';
 import { HiddenNick } from './NickTake';
@@ -70,7 +70,7 @@ import { DAY_TIMES, METHODS, type DayTimes } from '../prayer';
 import { CityPicker } from './CityPicker';
 import { addDays, dayKey, daysBetween, hhmm, plural } from '../dates';
 import { activeLimit, initialState, slotsUsed } from '../store';
-import { _t, _tj, LANG, LOC } from '../i18n';
+import { isEn, _t, _tj, LANG, LOC } from '../i18n';
 import { TeacherPage } from './Teacher';
 import { FoundersPage, FounderTerms, tierName, type FounderStart } from './Founders';
 import { DaysPage, FirstBadge, hoursN } from './Rewards';
@@ -692,7 +692,8 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
           ) : ios ? (
             <>
               <p><b>{_t("Установи на iPhone в два касания.")}</b>{_t(" Без этого iPhone не присылает напоминания.")}</p>
-              <ol><li>{_t("Открой сайт в Safari и нажми ")}<b>{_t("Поделиться")}</b>{_t(" (квадрат со стрелкой внизу экрана).")}</li><li>{_t("Выбери ")}<b>{_t("«На экран „Домой“»")}</b>{_t(" и нажми «Добавить».")}</li><li>{_t("Открой Living Muslim с иконки и вернись сюда.")}</li></ol>
+              <ol>{iosSteps().map((x) => <li key={x}>{x}</li>)}<li>{_t("Открой Living Muslim с иконки и вернись сюда.")}</li></ol>
+              <button type="button" className="pri-btn big-btn" onClick={() => window.__lmInst?.open({ en: isEn })}>{_t("Показать на картинках")}</button>
             </>
           ) : (
             <p><b>{_t("Установи на телефон.")}</b>{_t(" В Chrome открой меню ")}<b>⋮</b>{_t(" и выбери ")}<b>{_t("«Установить приложение»")}</b>{_t(" или «Добавить на главный экран».")}</p>
