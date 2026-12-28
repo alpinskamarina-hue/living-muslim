@@ -139,9 +139,11 @@ export const SQL_FNS = {
   // 09.12: аудит безопасности (лимиты и «Безопасность» Хакима).
   'rate-guard': 'lm_rate_srv', 'security-watch': 'lm_admin_security',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
+  // 28.12: фото и видео кругов, новые комментарии, «Стратегия» Штаба, отчёт о Юсуфе и Марьям.
+  'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix'];
+const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
@@ -694,8 +696,8 @@ export async function registryGaps() {
     gh('contents/supabase').catch(() => null),
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
-  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents.
-  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
+  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents, the server for ChatGPT and Claude (/mcp, api/_mcp.js: it answers only POST).
+  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts', 'mcp'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';

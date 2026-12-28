@@ -390,19 +390,26 @@ ${body}
 
 /** A clock time in a zone. Beyond the polar circle the sun may not rise or set for weeks (Murmansk, Norilsk): there is no
  * such time then, and formatting it threw and took the whole page down (24.12.2026). */
-const NO_TIME = '—';
+export const NO_TIME = '—';
 const hmIn = (x, tz) => (Number.isNaN(x.getTime()) ? NO_TIME : new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(x));
 
-/** One city's day and month (step 6, 05.12.2026): today's six times and every day of this month, where the city is. */
-function cityTimes(c, lang) {
+/** The date where the city is: [year, month, day]. */
+export const cityToday = (c) => new Intl.DateTimeFormat('en-CA', { timeZone: c.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+/** The six times of any day in a city's own clock (NO_TIME where the sun does not rise or set). The page and the server for
+ * ChatGPT and Claude (api/_mcp.js) both count here, so they always agree. */
+export function cityDay(c) {
   const params = CalculationMethod[c.method]();
   params.madhab = c.madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
   const coords = new Coordinates(c.lat, c.lng);
   params.highLatitudeRule = HighLatitudeRule.recommended(coords);
-  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: c.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const [y, mo, d] = ymd.split('-').map(Number);
-  const hm = (x) => hmIn(x, c.tz);
-  const at = (dd) => { const t = new PrayerTimes(coords, new Date(y, mo - 1, dd, 12), params); return [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].map(hm); };
+  return (y, mo, d) => { const t = new PrayerTimes(coords, new Date(y, mo - 1, d, 12), params); return [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].map((x) => hmIn(x, c.tz)); };
+}
+
+/** One city's day and month (step 6, 05.12.2026): today's six times and every day of this month, where the city is. */
+function cityTimes(c, lang) {
+  const [y, mo, d] = cityToday(c);
+  const day6 = cityDay(c);
+  const at = (dd) => day6(y, mo, dd);
   const n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const loc = lang === 'en' ? 'en-GB' : 'ru-RU';
   const day = new Intl.DateTimeFormat(loc, { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, mo - 1, d, 12)));
@@ -420,7 +427,7 @@ export function qiblaOf(lat, lng) {
   const a = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin(dl / 2) ** 2;
   return { deg, km: Math.round(2 * 6371 * Math.asin(Math.sqrt(a))) };
 }
-const dirOf = (deg, lang) => T[lang].qc.dirs[Math.round(deg / 22.5) % 16];
+export const dirOf = (deg, lang) => T[lang].qc.dirs[Math.round(deg / 22.5) % 16];
 const kmStr = (km, lang) => km.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU').replace(/\u00a0/g, ' ');
 
 /** What a page is about: the words and the address of its picture. */
