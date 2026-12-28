@@ -171,9 +171,10 @@ G.ask = `СПРОСИ ПОМОЩНИКА (living-muslim.app/ask): anyone can ask
 
 G.circle = `КРУГ (Circle tab). On top: «Лента» · «Чаты» · «Звонки».
 ЧАТЫ: circles and personal chats in one list, filters Непрочитанные / Круги / Личные, «🔍 Поиск по кругам и людям» (finds anyone by nick).
-- «＋» → «Новый круг» (kind and name on one screen → «Круг создан» → invite), «Найти круг» (open circles by topic), «Написать человеку».
+- «＋» → «Новый круг» (kind, name and picture on one screen → «Круг создан» → invite), «Найти круг» (open circles by topic), «Написать человеку».
 - Kinds: Семья, Братья, Сёстры, Бизнес, Друзья, Мечеть/халака, Учёба, Умра, Стартап, Своё. Members see only day totals (how many prayers and habits marked), never habit names or notes.
 - «Данные круга» (⋮ in the circle's header, or tap its name): «Позвать» (by nick, WhatsApp, Telegram, link), «Кого ждём» («Напомнить», «Отменить»), «Дуа», «Вид», members, translation, «Голосовые разговоры» (who may start a talk), and at the bottom «Выйти из круга» (a member), «Передать круг и выйти» / «Удалить круг» (the owner; the owner can bring it back for 7 days: Чаты → at the bottom «Удалённые круги» → «Вернуть»).
+- Picture of the circle: on «Новый круг» three pictures fit the name by themselves and the first is already chosen; «Ещё картинки» = the whole collection with search, «Своё фото» = move and zoom a photo under the ring. Later, only the owner: «Данные круга» → tap the round picture with the camera → «Выбрать картинку», «Своё фото», «Нарисовать под название» (AI draws three new ones, up to 3 times a day), «Вернуть значок». Everyone in the circle sees it in «Чаты», and so does the person who opens the invite link. In «Найти круг» strangers see only pictures from the collection, never one's own photo.
 - An invitation stands on top of the list and on Сегодня; the person decides whether to join.
 MESSAGES (circles and personal chats):
 - Long press on a message: reactions, «Ответить», «Переслать» (up to 5 chats, the author is not named), «Выбрать несколько», pin for all (up to 5, in open circles only the owner), copy, report, delete one's own (the owner of a circle can delete any). Dua requests, polls, prayer marks and live location cannot be forwarded.

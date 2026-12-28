@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TeamFace } from './TeamFace';
+import { useOpenPics } from '../circlePic';
+import { CircleFace } from './CirclePic';
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { plural } from '../dates';
@@ -307,6 +309,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
     );
   }
   const kinds = KIND_FILTERS.filter((x) => !x || (g === 'f' ? x !== 'brothers' : x !== 'sisters'));
+  const faces = useOpenPics((list ?? []).map((c) => c.id));
   const shown = (list ?? []).filter((c) => (!k || c.kind === k) && (!tp || (tp === 'near' ? sameTown(c.city, town) : c.topic === tp)));
   const tiles = TOPICS.filter((t) => ['moms', 'new', 'hifz', 'tajwid', 'sport'].includes(t.k) || (list ?? []).some((c) => c.topic === t.k));
   const cnt = (n: number) => (n ? _tj("{0} {1}", n, plural(n, _t("круг"), _t("круга"), _t("кругов"))) : _t("пока нет"));
@@ -338,7 +341,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
       )}
       {shown.map((c) => (
         <button key={c.id} type="button" className="oc-item" onClick={() => onView(c.id)}>
-          <span className="oc-av" style={{ background: KIND_BG[c.kind] ?? '#eef0f3' }}><Ic e={kindOf(c.kind)?.ic ?? '👥'} /></span>
+          <CircleFace pic={faces[c.id] ?? ''} kind={c.kind} cls="oc-av" style={{ background: KIND_BG[c.kind] ?? '#eef0f3' }} />
           <span className="oc-t">
             <b>{c.title}</b>
             {c.about && <small>{c.about.length > 90 ? c.about.slice(0, 88) + '…' : c.about}</small>}
@@ -380,6 +383,7 @@ export function OpenPreview({ id, today, sex: g, onBack }: { id: string; today: 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const load = () => openView(g, id, today).then(setV);
+  const faces = useOpenPics([id]);
   useEffect(() => { load(); }, [id, g]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = async () => {
     if (!v || busy) return;
@@ -401,7 +405,7 @@ export function OpenPreview({ id, today, sex: g, onBack }: { id: string; today: 
     <div className="page oc-page">
       <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Открытый круг")}</b></div>
       <div className="oc-hero">
-        <span className="oc-av big" style={{ background: KIND_BG[v.kind] ?? '#eef0f3' }}><Ic e={kindOf(v.kind)?.ic ?? '👥'} /></span>
+        <CircleFace pic={faces[v.id] ?? ''} kind={v.kind} cls="oc-av big" style={{ background: KIND_BG[v.kind] ?? '#eef0f3' }} />
         <b>{v.title}</b>
         <small>{[v.join === 'open' ? _t("вход сразу") : _t("по просьбе"), WHO[v.who], v.amir ? _tj("амир: {0}", v.amir) : ''].filter(Boolean).join(' · ')}</small>
         {v.verified && !v.teacher && <em className="oc-ver"><IcT t={v.kind === 'masjid' ? _t("✓ проверенная мечеть") : _t("✓ проверено командой")} /></em>}

@@ -23,6 +23,7 @@ import { tierName } from './Founders';
 import { sadaqaReady, supporterOf } from '../sadaqa';
 import { SupporterTag } from './SadaqaPay';
 import { MediaStrip } from './ChatMedia';
+import { CircleFace } from './CirclePic';
 
 const daysSince = (iso: string) => Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 86400000));
 function sinceLine(iso: string) {
@@ -230,7 +231,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
           <h4>{_tj("Общие круги · {0}", shared.length)}</h4>
           {shared.map((c) => (
             <button key={c.code} type="button" className="pp-cr" onClick={() => { onClose(); setTimeout(() => switchCircle(c.code), 60); }}>
-              <span><Ic e={kindOf(c.kind)?.ic ?? '👥'} /></span><b>{c.title}</b><i>›</i>
+              <CircleFace code={c.code} kind={c.kind} cls="cpic-mini big" /><b>{c.title}</b><i>›</i>
             </button>
           ))}
         </div>
