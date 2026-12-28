@@ -25,7 +25,7 @@ export interface Dhikr {
 
 export const pick = (x: L) => (isEn ? x[1] : x[0]);
 
-export const AZKAR = AZKAR_ROWS as Dhikr[];
+export const AZKAR: Dhikr[] = AZKAR_ROWS;
 
 export type AzkarState = NonNullable<AppState['azkar']>;
 export const azkarOf = (s: AppState): AzkarState => s.azkar ?? { m: [], e: [] };
