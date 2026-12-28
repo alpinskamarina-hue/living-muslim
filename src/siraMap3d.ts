@@ -4,13 +4,13 @@ import {
   BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Float32BufferAttribute, LinearMipmapLinearFilter, LinearSRGBColorSpace,
   Mesh, PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, Texture, Vector3, WebGLRenderer,
 } from 'three';
-import LIST from './siraList.json';
+import { mapFirst, picUrl, siraFiles, TEX } from './siraFiles';
 import { PLACES, type PlaceId, type View } from './siraPlan';
 
-const DATA = '/sira-data/', VE = 2.1, EXT = [-100, -200, 200, 400] as const;
+const VE = 2.1, EXT = [-100, -200, 200, 400] as const;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const load = (u: string) => new Promise<HTMLImageElement>((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = u; });
+const load = (u: string) => new Promise<HTMLImageElement>((r, j) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(u); r(i); }; i.onerror = j; i.src = u; });
 
 export interface Pin { id: PlaceId; big?: boolean; mark?: 'right' | 'wrong' | 'dim' }
 /** What covers the map, in px: from the top, from the bottom, from the left. The way stays in the free part. */
@@ -31,10 +31,10 @@ export const wayTo = (done: number[]) => (done.some((n) => n >= 20) ? 1 : done.i
 const SKY = `uniform vec3 hz,zen;vec3 skyc(vec3 d){return mix(hz,zen,smoothstep(0.,1.,pow(clamp(d.y*1.6+.03,0.,1.),.8)));}`;
 
 export async function openMap(cv: HTMLCanvasElement, box: HTMLElement, onPin: (id: PlaceId) => void, start: View, still: boolean, pad: Pad): Promise<SiraMap> {
-  const tex = LIST.tex as Record<string, string>;
   const R = new WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'low-power' });
   let img: HTMLImageElement, him: HTMLImageElement;
-  try { [img, him] = await Promise.all([load(DATA + tex['big.jpg']), load(DATA + tex['big_h.png'])]); } catch (e) { R.dispose(); throw e; }
+  const first = await mapFirst(), whole = first[0] === TEX['big.jpg'];
+  try { [img, him] = await Promise.all((await siraFiles(first)).map((b) => load(picUrl(b)))) as [HTMLImageElement, HTMLImageElement]; } catch (e) { R.dispose(); throw e; }
   R.outputColorSpace = LinearSRGBColorSpace;
   const S = new Scene(), cam = new PerspectiveCamera(42, 1, 1, 1500);
   const U = { hz: { value: new Color(.23, .25, .38) }, zen: { value: new Color(.025, .045, .12) }, sun: { value: new Vector3(-.62, .5, -.6).normalize() }, prog: { value: 0 }, fog: { value: .002 } };
@@ -50,6 +50,9 @@ export async function openMap(cv: HTMLCanvasElement, box: HTMLElement, onPin: (i
   };
 
   // the land
+  const map = { value: null as Texture | null };
+  const paint = (i: HTMLImageElement) => { const t = new Texture(i); t.anisotropy = R.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true; map.value?.dispose(); map.value = t; };
+  paint(img);
   {
     const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), ix = new Uint32Array((w - 1) * (h - 1) * 6); let q = 0;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -58,9 +61,8 @@ export async function openMap(cv: HTMLCanvasElement, box: HTMLElement, onPin: (i
       if (i < w - 1 && j < h - 1) { ix.set([k, k + w, k + 1, k + 1, k + w, k + w + 1], q); q += 6; }
     }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('uv', new BufferAttribute(uv, 2)); g.setIndex(new BufferAttribute(ix, 1)); g.computeVertexNormals();
-    const t = new Texture(img); t.anisotropy = R.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true;
     const m = new Mesh(g, new ShaderMaterial({
-      uniforms: { ...U, map: { value: t } },
+      uniforms: { ...U, map },
       vertexShader: 'varying vec2 vu;varying vec3 vn,vw;void main(){vu=uv;vn=normal;vw=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       // an evening light: the land keeps its colours, the shadows and the sea go blue, the edges of the picture melt into the night
       fragmentShader: `uniform sampler2D map;uniform vec3 sun;uniform float fog;varying vec2 vu;varying vec3 vn,vw;${SKY}
@@ -150,6 +152,8 @@ export async function openMap(cv: HTMLCanvasElement, box: HTMLElement, onPin: (i
   cv.addEventListener('wheel', wheel, { passive: false }); cv.addEventListener('contextmenu', menu);
   const back = () => size(); cv.addEventListener('webglcontextrestored', back);
   size();
+  // the map opens with a small picture, the whole one takes its place as soon as it is here
+  if (!whole) siraFiles([TEX['big.jpg']!]).then(([b]) => load(picUrl(b!))).then((i) => { if (!off) { paint(i); ask(); } }).catch(() => { /* the small one stays */ });
 
   return {
     way(p, ms = 0) { if (ms && !still) { p0 = U.prog.value; p1 = p; pt = performance.now(); pd = ms; } else { pd = 0; U.prog.value = p; } ask(); },
@@ -168,6 +172,6 @@ export async function openMap(cv: HTMLCanvasElement, box: HTMLElement, onPin: (i
       ask();
     },
     pad(p) { pad = p; size(); },
-    close() { off = true; cancelAnimationFrame(raf); ro.disconnect(); for (const e of list.values()) e.remove(); list.clear(); S.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as ShaderMaterial).dispose(); } }); R.dispose(); R.forceContextLoss(); },
+    close() { off = true; cancelAnimationFrame(raf); ro.disconnect(); for (const e of list.values()) e.remove(); list.clear(); S.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as ShaderMaterial).dispose(); } }); map.value?.dispose(); R.dispose(); R.forceContextLoss(); },
   };
 }

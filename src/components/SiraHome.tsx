@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { authMe } from '../auth';
 import { plural } from '../dates';
 import { ayahUrl, reciterById } from '../quranAudio';
 import { addDone, answered, deedNow, doneEps, dueQs, EPISODES, openEpisode, openExtra, openRuns, optName, setDeed, siraProg, still, type Deed, type Episode, type Extra, type Question, type SiraMe, type SiraProg, type Walker } from '../sira';
+import { warmEpisode } from '../siraFiles';
 import type { Pad, Pin, SiraMap } from '../siraMap3d';
 import { MECCAN, MEDINAN, PARTS, PLACES, TOTAL, WHOLE, WHOLE_WIDE, type PlaceId, type Sura, type View } from '../siraPlan';
 import { Guests } from './SiraGuests';
@@ -28,14 +29,23 @@ const SOON = PARTS.flatMap((p) => p.eps).find(([n]) => !epOf(n));
 const NONE: Pad = [0, 0, 0];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function SiraHome({ me, onLeave }: { me: SiraMe; onLeave: () => void }) {
+/** The keys of the episodes may still be on the way (wait); check() asks the server again. */
+const Door = createContext<{ wait: boolean; check: () => void }>({ wait: false, check: () => { /* */ } });
+/** What is watched after this episode: the next one, or the next that is ready. */
+const follow = (n: number) => EPISODES.find((e) => e.n > n);
+
+export function SiraHome({ me, onCheck, onLeave }: { me: SiraMe; onCheck: () => void; onLeave: () => void }) {
   const [tab, setTab] = useState<Tab>('map');
   const [over, setOver] = useState<Over>(null);
   const [done, setDone] = useState(doneEps);
   const [deed, setDeedS] = useState(deedNow);
   const [due, setDue] = useState(dueQs);
   const [prog, setProg] = useState<SiraProg | null>(null);
-  const keys = me.keys ?? {};
+  const keys = me.keys ?? {}, wait = Boolean(me.wait);
+  const door = useMemo(() => ({ wait, check: onCheck }), [wait, onCheck]);
+  // The episode the person is most likely to open next is downloaded before the tap.
+  const soon = !over ? nextEp(done)?.n : over.k === 'ep' ? over.ep.n : over.k === 'after' ? follow(over.ep.n)?.n : undefined, warm = soon !== undefined && soon in keys ? soon : undefined;
+  useEffect(() => { if (warm !== undefined) warmEpisode(warm).catch(() => { /* the tap asks again */ }); }, [warm]);
 
   const sync = useCallback((l: number[]) => { siraProg(l).then((p) => { if (p.ok) { setProg(p); if (p.done?.length) setDone(addDone(p.done)); } }).catch(() => { /* the server does not know it yet, or no net */ }); }, []);
   useEffect(() => { sync(doneEps()); }, [sync]);
@@ -53,7 +63,7 @@ export function SiraHome({ me, onLeave }: { me: SiraMe; onLeave: () => void }) {
   const go = (t: Tab) => { setTab(t); window.scrollTo(0, 0); };
 
   return (
-    <div className={`sra${tab === 'map' ? ' dark' : ''}`}>
+    <Door.Provider value={door}><div className={`sra${tab === 'map' ? ' dark' : ''}`}>
       <div {...(over ? { inert: '' } : {})} hidden={over !== null && over.k !== 'ep'}>
         {tab === 'map' && over?.k !== 'play' && <MapTab done={done} due={due.length} deed={deed} onPlay={(ep) => open({ k: 'play', ep })} onQuiz={() => open({ k: 'quiz' })} onDeed={(d) => setDeedS(setDeed(d.ep, d.t, true))} />}
         {tab === 'path' && <PathTab done={done} onEp={(ep) => open({ k: 'ep', ep })} />}
@@ -68,7 +78,7 @@ export function SiraHome({ me, onLeave }: { me: SiraMe; onLeave: () => void }) {
       {over?.k === 'read' && <Read ep={over.ep} k={keys[over.ep.n]} onDone={() => { finish(over.ep.n); setOver({ k: 'after', ep: over.ep }); }} onClose={close} />}
       {over?.k === 'ep' && <EpSheet ep={over.ep} done={done.includes(over.ep.n)} go={(k) => setOver({ k, ep: over.ep })} onClose={close} />}
       {over?.k === 'quiz' && <Repeat due={due} keys={keys} onClose={close} />}
-    </div>
+    </div></Door.Provider>
   );
 }
 
@@ -222,18 +232,20 @@ function EpSheet({ ep, done, go, onClose }: { ep: Episode; done: boolean; go: (k
 // ---- an episode ----
 
 function Player({ ep, k, onEnd, onClose }: { ep: Episode; k?: string; onEnd: () => void; onClose: () => void }) {
+  const { wait, check } = useContext(Door);
   const [url, setUrl] = useState('');
+  const [part, setPart] = useState(0);
   const [err, setErr] = useState(false);
   const [again, setAgain] = useState(0);
   const x = useRef<HTMLButtonElement>(null);
   const end = useRef(onEnd); end.current = onEnd;
   useEffect(() => {
     let off = false; let free = () => {};
-    setErr(false); setUrl('');
-    if (!k) { setErr(true); return undefined; }
-    openEpisode(ep.n, k).then((r) => { if (off) { r.close(); return; } free = r.close; setUrl(r.url); }).catch(() => { if (!off) setErr(true); });
+    setErr(!k && !wait); setUrl(''); setPart(0);
+    if (!k) return undefined;
+    openEpisode(ep.n, k, (x) => { if (!off) setPart(Math.floor(x * 100)); }).then((r) => { if (off) { r.close(); return; } free = r.close; setUrl(r.url); }).catch(() => { if (!off) setErr(true); });
     return () => { off = true; free(); };
-  }, [ep.n, k, again]);
+  }, [ep.n, k, wait, again]);
   useEffect(() => {
     x.current?.focus();
     const msg = (e: MessageEvent) => { if (e.origin === location.origin && e.data === 'sira-end') end.current(); };
@@ -243,23 +255,24 @@ function Player({ ep, k, onEnd, onClose }: { ep: Episode; k?: string; onEnd: () 
   return (
     <div className="sira-play" role="dialog" aria-modal="true" aria-label={ep.title}>
       {url ? <iframe src={url} title={ep.title} allow="autoplay" />
-        : <div className="sira-wait"><img src={still(ep.n)} alt="" /><p role="status">{err ? 'Серия не загрузилась. Проверь интернет.' : `Загружаю серию «${ep.title}»…`}</p>
-          {err && <button type="button" className="sira-btn" onClick={() => setAgain((n) => n + 1)}>Повторить</button>}</div>}
+        : <div className="sira-wait"><img src={still(ep.n)} alt="" /><p role="status">{err ? 'Серия не загрузилась. Проверь интернет.' : <>Загружаю серию «{ep.title}»{part > 0 && part < 100 ? <span aria-hidden="true">, {part}%</span> : '…'}</>}</p>
+          {err && <button type="button" className="sira-btn" onClick={() => (k ? setAgain((n) => n + 1) : check())}>Повторить</button>}</div>}
       <button ref={x} type="button" className="sira-x" aria-label="Закрыть серию" onClick={onClose}><Svg d={X} /></button>
     </div>
   );
 }
 
 function useExtra(n: number, k?: string) {
+  const { wait, check } = useContext(Door);
   const [x, setX] = useState<Extra | 'load' | 'err'>('load');
   const [again, setAgain] = useState(0);
   useEffect(() => {
     let on = true; setX('load');
-    if (!k) { setX('err'); return undefined; }
+    if (!k) { if (!wait) setX('err'); return undefined; }
     openExtra(n, k).then((r) => { if (on) setX(r); }).catch(() => { if (on) setX('err'); });
     return () => { on = false; };
-  }, [n, k, again]);
-  return [x, () => setAgain((a) => a + 1)] as const;
+  }, [n, k, wait, again]);
+  return [x, () => (k ? setAgain((a) => a + 1) : check())] as const;
 }
 const Wait = ({ err, retry }: { err: boolean; retry: () => void }) => (
   <div className="sra-wait"><p role="status">{err ? 'Не загрузилось. Проверь интернет.' : 'Загружаю…'}</p>{err && <button type="button" className="sra-b" onClick={retry}>Повторить</button>}</div>
@@ -386,16 +399,18 @@ function Quiz({ title, list, onDone, onClose }: { title: string; list: { q: Ques
 }
 
 function Repeat({ due, keys, onClose }: { due: { id: string; ep: number }[]; keys: Record<string, string>; onClose: () => void }) {
+  const { wait, check } = useContext(Door);
   const [list, setList] = useState<{ q: Question; ep: number }[] | 'load' | 'err'>('load');
   const [again, setAgain] = useState(0);
   const [end, setEnd] = useState(false);
   useEffect(() => {
     let on = true; setList('load');
+    if (wait) return undefined;
     Promise.all(due.slice(0, 6).map(async (d) => { const q = (await openExtra(d.ep, keys[d.ep]!)).qs.find((x) => x.id === d.id); return q ? { q, ep: d.ep } : null; }))
       .then((l) => { if (on) setList(l.filter((x) => x !== null)); }).catch(() => { if (on) setList('err'); });
     return () => { on = false; };
-  }, [again]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (typeof list === 'string') return <Full t="Вспомни путь" sub="Вопросы вернулись" onClose={onClose}><Wait err={list === 'err'} retry={() => setAgain((n) => n + 1)} /></Full>;
+  }, [again, wait]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (typeof list === 'string') return <Full t="Вспомни путь" sub="Вопросы вернулись" onClose={onClose}><Wait err={list === 'err'} retry={() => (Object.keys(keys).length ? setAgain((n) => n + 1) : check())} /></Full>;
   if (end || !list.length) return <Full t="Вспомни путь" sub="Готово" onClose={onClose}><div className="sra-wait"><p className="sra-big">На сегодня вопросов больше нет.</p><button type="button" className="sra-b g" onClick={onClose}>К карте пути</button></div></Full>;
   return <Quiz title="Вспомни путь" list={list} onDone={() => setEnd(true)} onClose={onClose} />;
 }
