@@ -105,7 +105,7 @@ export const DEFAULT_QS = [
   'Ramadan 2027 timetable for my city',
 ];
 
-/** Queries whose place in Google he checks every Monday (Treg → DataForSEO). loc: DataForSEO location code. */
+/** Queries whose place in Google he checks every Monday (Treg → DataForSEO, Russia → cloro). loc: DataForSEO location code. */
 export const DEFAULT_TRACK = [
   { q: 'время намаза амстердам', lang: 'ru', loc: 2528 },
   { q: 'кибла онлайн', lang: 'ru', loc: 2643 },

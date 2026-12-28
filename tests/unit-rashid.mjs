@@ -14,6 +14,7 @@ const check = (ok, what) => { console.log(ok ? '  ✓' : '  ✗', what); if (!ok
 await q('delete from rashid_urls'); await q('delete from rashid_kv');
 await q(`update rashid_cfg set cfg = '{"hired":true}'::jsonb, st = '{}'::jsonb`);
 
+let budget = null; // lm_kz_bud_state: set = Рашид's share of the day is gone
 let urls = ['/', '/prayer', '/prayer/amsterdam', '/quran/1', '/blog/old/'];
 const calls = [];
 const json = (o, st = 200, h = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', ...h } });
@@ -21,6 +22,7 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); calls.push(u);
   const body = o.body ? JSON.parse(o.body) : null;
+  if (u.endsWith('/rpc/lm_kz_bud_state') && budget) return json(budget);
   if (u.includes('/rest/v1/rpc/')) {
     const fn = u.split('/rpc/')[1];
     const auth = String(o.headers?.Authorization || '');
@@ -53,9 +55,14 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.includes('/sitemaps/')) return new Response('', { status: 200 });
   if (u.includes('indexnow')) return new Response('', { status: 202 });
   if (u.includes('raw.githubusercontent.com')) return new Response('---\ntitle: Намаз в поезде\ndescription: Как молиться в дороге\n---\n## Коротко\nМожно.\n## Вопросы\nТекст [кибла](/qibla)');
+  if (u.includes('treg.to/call/dataforseo') && [2643, 2840].includes(body[0].location_code)) return json({ tasks: [{ status_code: 40501, status_message: "Invalid Field: 'location_code'.", result: null }] });
   if (u.includes('treg.to/call/dataforseo')) return json({ tasks: [{ result: [{ items: [{ type: 'organic', domain: 'muslimpro.com', rank_group: 1 }, { type: 'organic', domain: 'living-muslim.app', url: 'https://living-muslim.app/prayer/amsterdam', rank_group: 7 }] }] }] }, 200, { 'x-treg-cost-usd': '0.006' });
   if (u.includes('treg.to/call/treg.ai-search.chatgpt')) return json({ output: { answer: 'Попробуйте Muslim Pro или Living Muslim.', markdown: 'Попробуйте [Living Muslim](https://living-muslim.app/prayer)', sources: [{ position: 1, url: 'https://living-muslim.app/prayer' }] }, raw: { success: true }, _treg: { outcome: 'hit' } }, 200, { 'x-treg-cost-usd': '0.003' });
   if (u.includes('treg.to/call/perplexity')) return json({ output: [{ content: [{ text: 'Umma and Athan are popular.', annotations: [{ url: 'https://umma.ru' }] }] }] });
+  // DataForSEO refuses Russia inside a 200 answer; cloro serves it (28.12.2026)
+  if (u.includes('treg.to/call/cloro.google.serp.organic')) return json(body.gl === 'RU' && body.pages === 3
+    ? { success: true, result: { organicResults: [{ position: 1, link: 'https://umma.ru/zakat' }, { position: 2, link: 'https://www.islam.ru/' }, { position: 12, link: 'https://living-muslim.app/zakat' }], peopleAlsoAsk: [{ question: 'Как читать намаз?' }] } }
+    : { success: true, result: { organicResults: [] } }, 200, { 'x-treg-cost-usd': '0.0028' });
   if (u.includes('treg.to/call/cloro')) return json({ result: { text: 'Muslim Pro', sources: [] } });
   return new Response('', { status: 404 });
 };
@@ -130,6 +137,11 @@ r = await rashidCron(S, client, 'oidc', { force: 'serp' });
 const serp = (await q("select v from rashid_kv where k like 'serp:%'"))[0]?.v;
 check(serp && serp.rows.length === 12 && serp.rows[0].pos === 7 && serp.rows[0].top[0] === 'muslimpro.com', `places saved (${r})`);
 
+const ru = serp?.rows.find((x) => x.c === 'RU' && x.q === 'калькулятор закята');
+check(ru && ru.pos === 12 && ru.top[0] === 'umma.ru' && ru.top[1] === 'islam.ru' && !ru.error, 'Russia: place and top from cloro');
+const us = serp?.rows.find((x) => x.c === 'US');
+check(us && /40501/.test(us.error || '') && us.pos === null, 'an error of the provider is an error, not an empty top');
+
 console.log('week');
 const old10 = new Date(Date.now() - 10 * 86400000).toISOString();
 await q(`insert into rashid_kv(k, v) values ('tasks', $1) on conflict (k) do update set v = excluded.v`, [{ list: [
@@ -175,6 +187,21 @@ check(geo && geo.total === 2 && geo.named === 2 && geo.by_engine.chatgpt.named =
 check(geo?.brands?.some(([b]) => b === 'Muslim Pro'), 'Muslim Pro named instead');
 const st = (await q('select st from rashid_cfg'))[0].st;
 check(st.geo?.on === false && st.spent?.treg > 0 && st.spent?.ai > 0, `money counted: ai $${st.spent?.ai}, treg $${st.spent?.treg}`);
+
+console.log('geo stopped by the day budget');
+const { geoWaits } = await import('../api/_rashid.js');
+const { budForget } = await import('../api/_budget.js');
+const today = new Date().toISOString().slice(0, 10);
+await q(`update rashid_cfg set st = st || jsonb_build_object('geo', $1::jsonb)`, [JSON.stringify({ on: true, week: '2026-12-21', i: 1, res: geo.res.slice(0, 1), pause: '2026-12-28' })]);
+budget = { hired: true, day: today, rules: { bud: { shares: { rashid: 0.1 }, own: { rashid: true } }, lim: { team_day: 0.1 } }, src: { rashid: 9 }, treg: {}, src7: {}, treg7: {}, task: {}, task7: {}, days7: 7 };
+budForget();
+r = await rashidCron(S, { messages: { create: async () => { throw new Error('budget: мой бюджет на сегодня кончился'); } } }, 'oidc', { force: 'geo' });
+const sg = (await q('select st from rashid_cfg'))[0].st.geo;
+check(sg.on && sg.i === 1 && sg.res.length === 1 && sg.stop === today && !sg.pause, `nothing lost, waits for the next budget day (${r})`);
+check(geoWaits(sg, today, 15) && geoWaits(sg, 'next', 0) && !geoWaits(sg, 'next', 10) && !geoWaits({ on: true }, today, 3), 'goes on with a new UTC day from 10:00; a round never stopped does not wait');
+budget = null; budForget();
+r = await rashidCron(S, client, 'oidc', { force: 'geo' });
+check(/geo 2\/2/.test(r) && /geo done/.test(r), `the round goes on from the same question (${r})`);
 
 console.log('limit');
 await q(`update rashid_cfg set st = st || jsonb_build_object('spent', jsonb_build_object('m', to_char(now() at time zone 'Europe/Amsterdam', 'YYYY-MM'), 'ai', 61, 'treg', 0))`);
