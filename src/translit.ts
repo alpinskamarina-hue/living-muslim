@@ -1,0 +1,3 @@
+const LAT: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'u', я: 'a' };
+/** One spelling for «Карина», «Karina» and «Юсуф», «Yusuf». */
+export const same = (t: string) => t.toLowerCase().replace(/[а-яё]/g, (c) => LAT[c] ?? c).replace(/ya/g, 'a').replace(/yu/g, 'u').replace(/yo/g, 'e').replace(/y/g, 'i').replace(/kh/g, 'h').replace(/w/g, 'v').replace(/(.)\1/g, '$1');

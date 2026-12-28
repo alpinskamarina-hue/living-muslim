@@ -6,13 +6,15 @@ import { FounderMark } from './FounderBadge';
 import { FirstMark } from './Rewards';
 import { isVideo } from '../chatVideo';
 import { shrinkStop, warmVideo } from '../media';
-import { FILE_MAX, callsAi, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
+import { FILE_MAX, callsAi, menOf, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
 import { aiName } from '../assistant';
 import { placeOf } from '../plansCloud';
 import { setAskFor } from '../cweek';
 import type { Member, Reacts } from '../circle';
 import { askAnswers } from '../cweek';
-import { currentCircle, blockUser, isDm } from '../cloud';
+import { currentCircle, blockUser, circlePeople, isDm, type CirclePerson } from '../cloud';
+import { menCalls, menRef, menSplit } from '../mentions';
+import { MenJump, MenPick, useMenPick } from './Mentions';
 import { playVoice, unlock } from '../voicePlay';
 import { clockOf, useRecorder } from './recorder';
 import { openArticle, openPostParam, openStory } from '../social';
@@ -26,7 +28,7 @@ import type { AppState } from '../types';
 import { plural } from '../dates';
 import { _t, _tj, LANG, LOC, isEn } from '../i18n';
 import { DAY_AYAHS } from '../ayahs';
-import { Globe, TrText } from './TrText';
+import { Globe, TrText, WordsCtx } from './TrText';
 import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
 import { isJoin, joinText } from '../circleInvite';
 import { sexOf } from './Words';
@@ -52,6 +54,7 @@ function clearBlogShare() { try { sessionStorage.removeItem('lm.blogShare'); } c
 
 export interface Draft { text: string; ref: MsgRef | null; label?: string }
 
+const NONE: CirclePerson[] = [];
 const QUICK = [_t("🤲 Амин"), _t("✨ МашаАллах"), _t("💪 Я с тобой")];
 const EMOJI = ['🤲', '❤️', '✨', '💪', '👍'];
 const RX_NAME: Record<string, string> = { '🤲': _t("Амин"), '❤️': _t("Люблю ради Аллаха"), '✨': _t("МашаАллах"), '💪': _t("Я с тобой"), '👍': _t("Согласен") };
@@ -491,6 +494,18 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   }, [chat.code, chat.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const nm = (id: string) => (id === me ? _t("Ты") : names[id]?.name || other || _t("Участник"));
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
+  // «@»: the people of the circle over the field, the one called is marked in the text (mentions.ts)
+  const people = other ? NONE : circlePeople(chat.code);
+  const picked = useRef<CirclePerson[]>([]);
+  const men = useMenPick(ta, text, setText, people, me, chat.msgs, chat.ai.ready && chat.ai.on && !topic ? aiName(state.settings) : '', (p) => { picked.current.push(p); });
+  const withMen = (r: MsgRef | null, body: string): MsgRef | null => { const x = menRef(body, picked.current); return x ? { ...(r ?? {}), ...x } : r; };
+  /** The words without the names of people: a member called Юсуф is not the assistant Юсуф. */
+  const forAi = (body: string) => menSplit(body, menRef(body, picked.current), people).map((x) => (typeof x === 'string' ? x : '')).join('');
+  const words = (t: string, id: number) => {
+    const l = menSplit(t, byId.get(id)?.ref, people);
+    return l.length === 1 && typeof l[0] === 'string' ? t : l.map((x, i) => (typeof x === 'string' ? x : (
+      <span key={i} role="button" tabIndex={0} className={`men${x.uid === me ? ' me' : ''}`} onClick={personOk() && !sel ? (e) => { if (press.current.held) return; e.stopPropagation(); openPerson(x.uid); } : undefined}>{x.t}</span>)));
+  };
   const quiet = prayerNow(state);
   // «Поздоровайся первым»: under the newest «вступил», for the one who called (or the owner), until I write something
   const joinAt = chat.msgs.map((m) => isJoin(m) && !['made', 'left', 'own'].includes(String(m.ref?.k))).lastIndexOf(true);
@@ -545,7 +560,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   };
   const sendFile = async () => {
     if (!file) return;
-    const f = file, cap = text, r = ref;
+    const f = file, cap = text, r = withMen(ref, text);
     const ac = new AbortController();
     let pv = '';
     setSending(true); setFile(null); setText(''); setRef(null);
@@ -556,10 +571,10 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     setUp(null);
     if (pv) setTimeout(() => URL.revokeObjectURL(pv), 1000);
     setSending(false);
-    if (!e) iStop(chat.code, topic, true);
-    if (e === 'cancel') { setFile(f); setText(cap); setRef(r); flash(_t("Отправка отменена")); return; }
+    if (!e) { iStop(chat.code, topic, true); picked.current = []; }
+    if (e === 'cancel') { setFile(f); setText(cap); setRef(ref); flash(_t("Отправка отменена")); return; }
     if (e) {
-      setFile(f); setText(cap); setRef(r);
+      setFile(f); setText(cap); setRef(ref);
       flash(e === 'long' ? _t("Видео длиннее минуты. Обрежь его в галерее и отправь снова") : e === 'novideo' ? _t("Этот телефон не смог уменьшить видео. Отправь видео покороче или ссылку") : e === 'big' ? _t("Файл больше 5 МБ. Отправь ссылку на него") : e === 'type' ? _t("Такой тип файла нельзя отправить") : e === 'day' ? _t("На сегодня лимит файлов исчерпан (50 МБ)") : e === 'slow' ? _t("Слишком часто. Подожди минуту") : _t("Файл не отправился. Попробуй ещё раз"));
     }
   };
@@ -585,7 +600,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const [outOpen, setOutOpen] = useState(false);
   const [prev, setPrev] = useState<{ src: string; to: string; text: string; err?: string } | null>(null);
   const outSrc = text.trim();
-  const outNow = Boolean(outTo && outSrc && !file && !callsAi(outSrc, myAi));
+  const outNow = Boolean(outTo && outSrc && !file && !callsAi(forAi(outSrc), myAi));
   useEffect(() => {
     if (!outNow || !chat.code || (prev && prev.src === outSrc && prev.to === outTo)) return;
     const h = setTimeout(async () => {
@@ -617,11 +632,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       rememberSent(tx, src);
       setOutOpen(false);
     }
-    if (body === text) setText('');
+    const toAi = callsAi(forAi(body), myAi);
+    if (kind === 'text') r = withMen(r, out);
+    if (body === text) { setText(''); picked.current = []; }
     setRef(null);
     const ok = await chat.send(out, r, kind);
     iStop(chat.code, topic, ok);
-    if (!ok || kind !== 'text' || topic || !chat.ai.ready || !callsAi(body, myAi)) return;
+    if (!ok || kind !== 'text' || topic || !chat.ai.ready || !toAi) return;
     if (!chat.ai.on) { flash(_t("Владелец круга выключил помощника в этом круге")); return; }
     setThinking(true);
     const res = await chat.askAi(body, { name: myAi, me: state.settings.me, lang: state.settings.lang, place: placeOf(state.settings), circle: circleNow() });
@@ -769,6 +786,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   ] : [];
 
   return (
+    <WordsCtx.Provider value={words}>
     <div className={`cc${sel ? ' fwd-on' : ''}`} ref={rootRef}>
       {sel && <div className="fwd-top"><button type="button" aria-label={_t("Отменить выбор")} onClick={() => setSel(null)}><Ic e="✕" /></button><b>{_t("Выбери сообщения")}</b></div>}
       <div className="cc-bar">
@@ -1068,6 +1086,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           </div>
         </div>
       ) : <div className="cc-compose">
+        {!other && !men.open && <MenJump chat={chat} mine={(m) => m.uid !== me && !m.deleted && m.kind !== 'event' && m.kind !== 'ai' && menCalls(m.body, m.ref, people, me)} start={topic ? [] : menOf(chat.code)} go={(id) => goToMsg(chat, id, flash)} />}
         {notice}
         {(file || recorder.rec) && <FwdHint sister={sister} onOpen={() => setTicks(true)} />}
         {reply && (
@@ -1098,9 +1117,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 <button type="button" aria-label={_t("Убрать файл")} onClick={dropFile}><Ic e="✕" /></button>
               </div>
             )}
-            {chat.ai.ready && chat.ai.on && !topic && /(^|\s)@[^\s@]{0,12}$/.test(text) && (
-              <button type="button" className="cc-ai-sug" onClick={() => { setText(text.replace(/@[^\s@]{0,12}$/, `@${myAi} `)); ta.current?.focus(); }}><i aria-hidden="true" /><b>{myAi}</b> · {_t("помощник")}</button>
-            )}
+            <MenPick m={men} />
             {offer && outLangs.length > 0 && !file && (outOpen || outNow) && (
               <div className="tr-out">
                 <div className="tr-out-h">
@@ -1137,8 +1154,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
               <div className={main ? 'cc-field' : 'cc-field plain'}>
               <textarea ref={ta} rows={1} value={text} maxLength={2000} placeholder={file ? _t("Подпись, можно без неё") : ref ? _t("Ответ…") : placeholder ?? _t("Написать в круг…")}
-                onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) iType(chat.code, topic, 't'); else iStop(chat.code, topic); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); if (file) sendFile(); else send(); } }} />
+                onChange={(e) => { setText(e.target.value); men.track(e); if (e.target.value.trim()) iType(chat.code, topic, 't'); else iStop(chat.code, topic); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
+                onSelect={men.track} onKeyDown={(e) => { if (men.key(e)) return; if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); if (file) sendFile(); else send(); } }} />
               {main && <button type="button" className="cc-plus" disabled={sending} aria-label={_t("Прикрепить и действия круга")} onClick={() => setPlus(true)}>{sending ? '…' : <ClipIcon />}</button>}
               {main && chat.filesOn && !text.trim() && !file && <button type="button" className="cc-cam" disabled={sending} aria-label={_t("Камера")} onClick={() => pickKind(true, true)}><CamIcon /></button>}
               </div>
@@ -1211,6 +1228,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         </>
       )}
     </div>
+    </WordsCtx.Provider>
   );
 }
 

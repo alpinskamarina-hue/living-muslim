@@ -18,7 +18,7 @@ import { kept, wakeSound } from './live';
 import { LiveTalk } from './components/LiveTalk';
 import { askTab } from './askedTab';
 import { IcT } from './components/LIcon';
-import { shown, useChatUnread } from './chat';
+import { shown, useChatMen, useChatUnread } from './chat';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
@@ -182,6 +182,7 @@ export function App() {
   const [back, setBack] = useState<Tab>('today');
   const [umFrom, setUmFrom] = useState<'group' | undefined>();
   const chatUnread = useChatUnread();
+  useChatMen(chatUnread);
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
   // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
   const openChatOf = useRef<(code: string) => void>(() => {});
