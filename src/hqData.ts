@@ -10,7 +10,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   if (!t) return null;
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(String(r.status));
-  return (await r.json()) as T;
+  return (r.status === 204 ? null : await r.json()) as T;
 }
 
 export type KN = { k: string; n: number };
@@ -26,7 +26,11 @@ export interface Stats {
   tz?: { n: number; vpn: number; rows: { k: string; n: number; i: number }[] };
   countries: (KN & { l?: number })[]; cities: KN[]; refs: KN[]; devices: KN[]; langs: KN[]; sections: KN[]; services: KN[];
 }
-export const hqStats = (days: number, cc: string | null) => rpc<Stats>('lm_hq_stats', { p_days: days, p_cc: cc });
+/** Robots recognised by now leave first (supabase/visits-net.sql). The numbers come even if that did not work. */
+export const hqStats = async (days: number, cc: string | null) => {
+  await rpc('lm_hq_sweep').catch(() => null);
+  return rpc<Stats>('lm_hq_stats', { p_days: days, p_cc: cc });
+};
 
 /** «Сейчас в приложении» (supabase/online.sql). hours: the most people at one moment in each hour, null for several countries. */
 export interface Online { n: number; site: number; last: string | null; secs: KN[]; countries: KN[]; hours: { h: string; n: number }[] | null }
