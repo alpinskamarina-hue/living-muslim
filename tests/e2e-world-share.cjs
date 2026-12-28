@@ -20,7 +20,7 @@ async function person(pg, name, code, title, place) {
   if (code === 'new') { code = (await q1(`select public.lm_create_circle($1, $2) r`, [me.uid, me.token])).r; await D.query(`update circles set kind = 'brothers' where code = $1`, [code]).catch(() => {}); }
   else await D.query(`select public.lm_join($1, $2, $3)`, [me.uid, me.token, code]);
   await pg.goto(BASE + '/blog/');
-  await pg.evaluate((x) => localStorage.setItem('lm.cloud', JSON.stringify(x)), { ...me, name, circle: code, circles: [{ code, title, kind: 'brothers' }] });
+  await pg.evaluate((x) => { localStorage.setItem('lm.meet.seen', '1'); localStorage.setItem('lm.cloud', JSON.stringify(x)); }, { ...me, name, circle: code, circles: [{ code, title, kind: 'brothers' }] });
   await pg.goto(BASE + '/app/?tab=circle'); await wait(1800);
   const cs = pg.locator('.cs-sheet');
   await cs.waitFor({ timeout: 6000 }).catch(() => {});
@@ -72,7 +72,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok((await A.locator('.wa-filt button').allInnerTexts()).map((x) => x.replace(/\d+/g, '').trim()).join(' ').startsWith('Всё Мир Круги'), 'filters: Всё, Мир, Круги…');
     const art = A.locator('.cb-card').first(); await art.scrollIntoViewIfNeeded();
     const title = await art.locator('.cb-open > b').innerText();
-    ok(await art.locator('.soc-rx > div button').count() === 8, 'the answers are in sight under an article');
+    ok(await art.locator('.soc-rx .soc-word').count() === 2 && await art.locator('.soc-rx .soc-like').count() === 1, 'the answers are in sight under an article');
     await shot(A, 'ws-1-feed');
     await art.locator('.soc-share').click(); await A.locator('.soc-sheet').waitFor(); await wait(500);
     ok((await A.locator('.soc-go').innerText()) === 'Рассказать миру', 'the world is chosen from the start');
@@ -93,15 +93,15 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok((await pc.locator('.ps-by').innerText()).includes('Нидерланды') && (await pc.locator('.up-tag').innerText()) === 'Мир', 'the country and «Мир»');
     ok((await pc.locator('.soc-shared.art').innerText()).includes(title), 'the card of the article');
     await until(async () => /url|gradient/.test(await pc.locator('.soc-shared.art > i').evaluate((e) => getComputedStyle(e).backgroundImage)), 'with its cover');
-    await pc.locator('.soc-rx > div button', { hasText: 'Джазак' }).click();
-    await until(async () => (await pc.locator('.soc-rx button.on').innerText()).includes('Джазак'), 'my answer is marked');
+    await pc.locator('.soc-rx .soc-word', { hasText: 'Джазак' }).click();
+    await until(async () => (await pc.locator('.soc-rx .soc-word.on').innerText()).includes('Джазак'), 'my answer is marked');
     await pc.locator('.soc-like').click();
     await until(async () => (await q1(`select reacts r from user_posts where id = $1`, [p1.id])).r[`${c.uid}:h`] === '♥' && (await q1(`select reacts r from user_posts where id = $1`, [p1.id])).r[c.uid] === '❤', 'the heart and the word together');
-    ok(await pc.locator('.soc-rx button.on').count() === 1 && await pc.locator('.soc-like.on').count() === 1, 'both are marked');
+    ok(await pc.locator('.soc-rx .soc-word.on').count() === 1 && await pc.locator('.soc-like.on').count() === 1, 'both are marked');
     await shot(C, 'ws-4-world');
     await pc.locator('.soc-rx-all').click(); await C.locator('.rx8-sheet').waitFor(); await shot(C, 'ws-5-all8');
     await C.locator('.rx8-grid button', { hasText: 'МашаАллах' }).click();
-    await until(async () => (await pc.locator('.soc-rx > div button', { hasText: 'МашаАллах' }).getAttribute('aria-pressed')) === 'true', 'another word instead of the first');
+    await until(async () => (await pc.locator('.soc-rx .soc-word', { hasText: 'МашаАллах' }).getAttribute('aria-pressed')) === 'true', 'another word instead of the first');
     await pc.locator('.soc-shared.art').click(); await C.locator('.cb-read').waitFor(); ok(true, 'the article opens inside the app'); await C.goBack(); await wait(400);
     // the same article from another person is one card
     await pc.locator('.soc-share').click(); await C.locator('.soc-sheet').waitFor();
@@ -111,6 +111,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await toFeed(B); await chip(B, 'Мир').click();
     await until(async () => await B.locator('.cf-feed .soc-shared.art').count() === 1, 'the same article from two people is one card');
     ok((await B.locator('.soc-also').first().innerText()).includes('ещё 1'), '«поделились ещё»');
+    await card(B, 'очень полезно').scrollIntoViewIfNeeded(); await wait(1500); // seen = half of it in sight for a second
 
     // ---------- my own article ----------
     await C.locator('.up-bar-t').click(); await C.locator('.up-new').waitFor();
@@ -141,7 +142,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
 
     // ---------- the author sees who answered and how many saw it ----------
     await until(async () => (await q1(`select count(*)::int n from user_post_seen where post_id = $1`, [p1.id])).n === 2, 'who saw a post is counted', 15000);
-    await ac.locator('.soc-rx > div button').nth(1).click(); await wait(500);
+    await ac.locator('.soc-rx .soc-word').nth(1).click(); await wait(500);
     await C.reload(); await wait(1500); await toFeed(C); await chip(C, 'Мир').click();
     const mine = C.locator(`.cf-feed .up-card[data-up="${p2.id}"]`); await mine.waitFor();
     await until(async () => /увидел[иа]? 1 человек, 1 ответил/.test(await mine.locator('.soc-seen').innerText()), '«Твой пост увидели…, ответили…»');
@@ -172,7 +173,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await B.reload(); await wait(1500); await toFeed(B); await chip(B, 'Мир').click();
     const en = card(B, 'хутбу для глухих'); await en.waitFor({ timeout: 12000 });
     ok((await en.locator('.soc-tr').innerText()).includes('Переведено с английского') && (await en.innerText()).includes('Малайзия'), 'translated by itself, the country in my language');
-    ok((await en.locator('.soc-rx > div button').first().innerText()).includes('СубханАллах'), 'the fitting answer stands first');
+    ok((await en.locator('.soc-rx .soc-word').first().innerText()).includes('СубханАллах'), 'the fitting answer stands first');
     await shot(B, 'ws-12-translated');
     await en.locator('.soc-tr button').click(); ok(await card(B, 'Today our mosque').count() === 1, '«оригинал»');
 
