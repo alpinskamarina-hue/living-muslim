@@ -20,7 +20,10 @@ export interface StItem {
   /** Until this day; `when` says it in words when there is no exact day. Neither = waits for something. */
   due?: string; when?: string;
   /** What Ильгиз himself gives. */
-  me?: { t: string; min: number; due?: string };
+  me?: { t: string; min: number; due?: string; /** the button: he says it is already done, it starts nothing */ ok: string;
+    /** first the others prepare it, then it is his turn */ prep?: true; /** his part is an answer: it goes into «Заметку» */ say?: true };
+  /** Points that must be ready before this one. */
+  after?: string[];
   /** A ready text he can take or change. */
   draft?: string;
   /** The material of the assistant must get onto the site: his answer goes on to Claude by itself. */
@@ -43,16 +46,16 @@ const AFTER = 'после открытия компании';
 export const ST_DIRS: StDir[] = [
   { n: 1, t: 'Внутри ChatGPT и Claude', s: 'Внутри ИИ', why: 'Самый прямой путь: помощник не просто упоминает нас, а берёт у нас время намаза или расписание Рамадана и показывает источник. Первая версия отдаёт только открытые данные, личных данных людей в ней нет.', items: [
     { id: '1.1', t: 'Показать, что умеет первая версия', why: 'Время намаза, кибла, расписание Рамадана 2027 по городу, утренние и вечерние азкары, закят.', ready: 'Ты увидел примеры вопросов и ответов и сказал «да».', who: ['claude'], due: '2027-01-05', stage: 2 },
-    { id: '1.2', t: 'Собрать сервер на тестовой ссылке', why: 'Один сервер подойдёт и ChatGPT, и Claude. Каждый ответ со ссылкой на нужную страницу сайта.', ready: 'Сервер отвечает на тестовой ссылке.', who: ['claude'], due: '2027-01-12', stage: 2 },
-    { id: '1.3', t: 'Проверить на 30 вопросах', why: 'По-русски и по-английски, времена намаза сверить с сайтом.', ready: 'Все 30 ответов верные, времена совпали с сайтом.', who: ['claude', 'rashid'], due: '2027-01-15', stage: 2 },
-    { id: '1.4', t: 'Страница «Living Muslim в ChatGPT и Claude»', why: 'Человек должен понять, как подключить, что это умеет и какие данные видит.', ready: 'Страница на сайте на двух языках.', who: ['claude'], due: '2027-01-18', stage: 2 },
-    { id: '1.5', t: 'Решить, на кого оформляем публикацию', why: 'Каталоги спрашивают, кто издатель: человек или компания. ChatGPT проверяет личность или компанию.', ready: 'Ты выбрал: на себя или на компанию.', who: ['ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Решить, на кого оформляем публикацию', min: 2 } },
-    { id: '1.6', t: 'Подать в каталог Claude', why: 'В каталоге нас увидят люди, которые ищут инструменты. Нужен платный тариф Claude.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог Claude, Claude всё подготовит', min: 5 } },
-    { id: '1.7', t: 'Подать в каталог плагинов ChatGPT', why: 'Срок их проверки заранее неизвестен, часть плагинов может быть недоступна в Европе. Поэтому на один ChatGPT не рассчитываем.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог ChatGPT, Claude всё подготовит', min: 10 } },
-    { id: '1.8', t: 'Вторая версия: халяль по штрихкоду и мечети рядом', why: 'Добавляем то, чего нет у похожих инструментов.', ready: 'Обе функции отвечают внутри ChatGPT и Claude.', who: ['claude'], due: '2027-03-31', when: 'март', stage: 4 },
+    { id: '1.2', after: ['1.1'], t: 'Собрать сервер на тестовой ссылке', why: 'Один сервер подойдёт и ChatGPT, и Claude. Каждый ответ со ссылкой на нужную страницу сайта.', ready: 'Сервер отвечает на тестовой ссылке.', who: ['claude'], due: '2027-01-12', stage: 2 },
+    { id: '1.3', after: ['1.2'], t: 'Проверить на 30 вопросах', why: 'По-русски и по-английски, времена намаза сверить с сайтом.', ready: 'Все 30 ответов верные, времена совпали с сайтом.', who: ['claude', 'rashid'], due: '2027-01-15', stage: 2 },
+    { id: '1.4', after: ['1.2'], t: 'Страница «Living Muslim в ChatGPT и Claude»', why: 'Человек должен понять, как подключить, что это умеет и какие данные видит.', ready: 'Страница на сайте на двух языках.', who: ['claude'], due: '2027-01-18', stage: 2 },
+    { id: '1.5', t: 'Решить, на кого оформляем публикацию', why: 'Каталоги спрашивают, кто издатель: человек или компания. ChatGPT проверяет личность или компанию.', ready: 'Ты выбрал: на себя или на компанию.', who: ['ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Решить, на кого оформляем публикацию', min: 2, ok: 'Я решил', say: true } },
+    { id: '1.6', after: ['1.2', '1.3', '1.4', '1.5'], t: 'Подать в каталог Claude', why: 'В каталоге нас увидят люди, которые ищут инструменты. Нужен платный тариф Claude.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог Claude, Claude всё подготовит', min: 5, ok: 'Я отправил заявку', prep: true } },
+    { id: '1.7', after: ['1.2', '1.3', '1.4', '1.5'], t: 'Подать в каталог плагинов ChatGPT', why: 'Срок их проверки заранее неизвестен, часть плагинов может быть недоступна в Европе. Поэтому на один ChatGPT не рассчитываем.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог ChatGPT, Claude всё подготовит', min: 10, ok: 'Я отправил заявку', prep: true } },
+    { id: '1.8', after: ['1.2'], t: 'Вторая версия: халяль по штрихкоду и мечети рядом', why: 'Добавляем то, чего нет у похожих инструментов.', ready: 'Обе функции отвечают внутри ChatGPT и Claude.', who: ['claude'], due: '2027-03-31', when: 'март', stage: 4 },
   ] },
   { n: 2, t: 'Содержание, которого нет у других', s: 'Содержание', why: 'Общую статью помощник напишет сам. Ему нужны личный опыт, свои цифры и точный ответ. По каждой теме одна сильная страница на двух языках, а не десять похожих.', items: [
-    { id: '2.1', site: true, t: 'Чек-лист первой умры с твоим опытом', why: 'У помощников нет явного лидера на этот вопрос, а личного опыта у них нет вообще.', ready: 'Страница с твоими словами вышла на двух языках.', who: ['katiba', 'ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Наговорить опыт первой умры', min: 10 } },
+    { id: '2.1', site: true, t: 'Чек-лист первой умры с твоим опытом', why: 'У помощников нет явного лидера на этот вопрос, а личного опыта у них нет вообще.', ready: 'Страница с твоими словами вышла на двух языках.', who: ['katiba', 'ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Наговорить опыт первой умры', min: 10, ok: 'Я рассказал', say: true } },
     { id: '2.2', site: true, t: 'Азкары: как встроить в день', why: 'Свободная тема: списков азкаров много, а как не забывать их, почти никто не пишет.', ready: 'Страница об утренних и вечерних азкарах вышла на двух языках.', who: ['katiba'], due: '2027-01-22', stage: 2 },
     { id: '2.3', site: true, t: 'Калькулятор закята: пример и нисаб с датой', why: 'Помощнику нужен проверяемый пример расчёта и дата, на которую взят нисаб.', ready: 'На странице закята есть пример и нисаб с датой.', who: ['katiba'], due: '2027-01-31', stage: 2 },
     { id: '2.4', site: true, t: 'Проверка халяль по штрихкоду', why: 'Честно рассказать, что сканер видит и чего не видит.', ready: 'Страница вышла на двух языках.', who: ['katiba'], due: '2027-02-28', when: 'февраль', stage: 3 },
@@ -66,11 +69,11 @@ export const ST_DIRS: StDir[] = [
     { id: '2.12', t: 'Одно требование ко всем статьям', why: 'Ответ в первых двух предложениях, «Мнение автора», источники и дата обновления.', ready: 'Правило записано у Катибы и у Рашида.', who: ['claude'], due: '2027-01-05', stage: 1 },
   ] },
   { n: 3, t: 'Нас упоминают другие', s: 'Упоминания', why: 'Google видит две внешние ссылки на весь сайт. Пока это так, на вопрос «какое приложение выбрать» помощники будут называть других. Все аккаунты заводим на hello@living-muslim.app.', items: [
-    { id: '3.1', t: 'YouTube: 6 коротких роликов', why: 'Понятный вопрос в названии и ссылка в описании.', ready: 'Шесть роликов вышли.', who: ['safir', 'ilgiz'], due: '2027-02-08', stage: 2, me: { t: 'Записать 6 коротких роликов, Сафир подготовит тексты', min: 60 } },
-    { id: '3.2', t: 'Reddit: 3 недели просто полезно отвечать', why: 'Помощники часто берут ответы из Reddit. Сначала помогаем людям, без ссылок на себя.', ready: 'Аккаунту три недели, есть полезные ответы.', who: ['bashir', 'ilgiz'], due: '2027-01-26', when: 'с 5 января', stage: 2, me: { t: 'Публиковать ответы в Reddit, Башир их подготовит', min: 5, due: '2027-01-05' } },
-    { id: '3.3', t: 'Reddit: честный рассказ основателя', why: '«Я сделал приложение, вот что получилось». Только там, где правила раздела это разрешают, и сразу пишем, что мы авторы.', ready: 'Рассказ опубликован.', who: ['ilgiz', 'bashir'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Опубликовать рассказ основателя в Reddit', min: 15 } },
+    { id: '3.1', t: 'YouTube: 6 коротких роликов', why: 'Понятный вопрос в названии и ссылка в описании.', ready: 'Шесть роликов вышли.', who: ['safir', 'ilgiz'], due: '2027-02-08', stage: 2, me: { t: 'Записать 6 коротких роликов, Сафир подготовит тексты', min: 60, ok: 'Я записал ролики', prep: true } },
+    { id: '3.2', t: 'Reddit: 3 недели просто полезно отвечать', why: 'Помощники часто берут ответы из Reddit. Сначала помогаем людям, без ссылок на себя.', ready: 'Аккаунту три недели, есть полезные ответы.', who: ['bashir', 'ilgiz'], due: '2027-01-26', when: 'с 5 января', stage: 2, me: { t: 'Публиковать ответы в Reddit, Башир их подготовит', min: 5, due: '2027-01-05', ok: 'Я публикую ответы', prep: true } },
+    { id: '3.3', after: ['3.2'], t: 'Reddit: честный рассказ основателя', why: '«Я сделал приложение, вот что получилось». Только там, где правила раздела это разрешают, и сразу пишем, что мы авторы.', ready: 'Рассказ опубликован.', who: ['ilgiz', 'bashir'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Опубликовать рассказ основателя в Reddit', min: 15, ok: 'Я опубликовал рассказ', prep: true } },
     { id: '3.4', t: 'Threads и Telegram: раз в неделю одна цифра', why: 'Цифра или таблица из наших данных со ссылкой.', ready: 'Четыре недели подряд пост вышел.', who: ['safir'], due: '2027-02-02', when: 'с 5 января', stage: 2 },
-    { id: '3.5', t: '10 честных отзывов', why: 'Попросить настоящих пользователей написать там, где они сами бывают. Отзывы не покупаем.', ready: 'Десять человек написали отзыв.', who: ['ilgiz', 'karina'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Попросить знакомых пользователей об отзыве', min: 15 } },
+    { id: '3.5', t: '10 честных отзывов', why: 'Попросить настоящих пользователей написать там, где они сами бывают. Отзывы не покупаем.', ready: 'Десять человек написали отзыв.', who: ['ilgiz', 'karina'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Попросить знакомых пользователей об отзыве', min: 15, ok: 'Я попросил' } },
     { id: '3.6', t: 'Google Play', why: 'Нас нет ни в одном магазине, поэтому нас нет и в подборках «лучшие приложения».', ready: 'Приложение можно скачать в Google Play.', who: ['claude', 'ilgiz'], when: AFTER, stage: 5 },
     { id: '3.7', t: 'RuStore', why: 'На вопросы о приложениях помощники чаще всего берут RuStore. Сначала проверить, пустят ли компанию из ЕС.', ready: 'Известно, пустят ли нас, и заявка подана.', who: ['claude'], when: AFTER, stage: 5 },
     { id: '3.8', t: 'App Store: решить отдельно', why: 'Требования строже, чем у Google.', ready: 'Ты решил, идём туда или нет.', who: ['claude'], due: '2027-04-30', when: 'апрель', stage: 5 },
@@ -90,13 +93,13 @@ export const ST_DIRS: StDir[] = [
     { id: '4.9', t: 'Проверить падение показов после 13 декабря', why: 'Показы в Google упали почти до нуля. Смотрим, возвращаются ли.', ready: 'Есть вывод с цифрами.', who: ['rashid'], due: '2027-01-07', stage: 1 },
   ] },
   { n: 5, t: 'Понятный бренд и автор', s: 'Бренд', why: 'Помощник должен одинаково понимать, что такое Living Muslim, где бы он о нас ни прочитал. Слова «living Muslim» обычные, поэтому рядом всегда должно стоять, что это приложение.', items: [
-    { id: '5.1', t: 'Утвердить описание в 25 слов', why: 'Одно и то же описание везде, на русском и английском.', ready: 'Ты утвердил оба текста.', who: ['ilgiz'], due: '2027-01-05', stage: 1, me: { t: 'Утвердить описание в 25 слов', min: 2 },
+    { id: '5.1', t: 'Утвердить описание в 25 слов', why: 'Одно и то же описание везде, на русском и английском.', ready: 'Ты утвердил оба текста.', who: ['ilgiz'], due: '2027-01-05', stage: 1, me: { t: 'Утвердить описание в 25 слов', min: 2, ok: 'Утверждаю' },
       draft: 'Living Muslim: бесплатное приложение для мусульман на русском и английском. Время намаза, кибла, Коран, азкары, привычки, Рамадан, умра, круги с друзьями и знакомства для никаха.\n\nLiving Muslim is a free app for Muslims in English and Russian: prayer times, qibla, Quran, adhkar, habits, Ramadan, Umrah, circles with friends and meeting for marriage.' },
-    { id: '5.2', t: 'Поставить описание во все соцсети', why: 'YouTube, Telegram, Instagram, Facebook, Threads и Product Hunt.', ready: 'Описание одинаковое везде.', who: ['claude', 'safir'], due: '2027-01-12', stage: 2 },
-    { id: '5.3', t: 'Связать страницу автора с профилями', why: 'Сейчас список твоих профилей на сайте пустой, и помощник не понимает, что это один человек.', ready: 'Ссылки стоят на странице автора.', who: ['claude', 'ilgiz'], due: '2027-01-10', stage: 1, me: { t: 'Прислать ссылки на свои профили', min: 3 } },
+    { id: '5.2', after: ['5.1'], t: 'Поставить описание во все соцсети', why: 'YouTube, Telegram, Instagram, Facebook, Threads и Product Hunt.', ready: 'Описание одинаковое везде.', who: ['claude', 'safir'], due: '2027-01-12', stage: 2 },
+    { id: '5.3', t: 'Связать страницу автора с профилями', why: 'Сейчас список твоих профилей на сайте пустой, и помощник не понимает, что это один человек.', ready: 'Ссылки стоят на странице автора.', who: ['claude', 'ilgiz'], due: '2027-01-10', stage: 1, me: { t: 'Прислать ссылки на свои профили', min: 3, ok: 'Я прислал ссылки', say: true } },
     { id: '5.4', t: 'Страница «О Living Muslim»', why: 'Кто делает, зачем, на каких языках, что бесплатно, как связаться.', ready: 'Страница на сайте на двух языках.', who: ['claude'], due: '2027-01-20', stage: 2 },
     { id: '5.5', site: true, t: 'Честное сравнение с Muslim Pro, Athan и Umma', why: 'В чём они сильнее и в чём мы.', ready: 'Страница вышла, факты проверены.', who: ['katiba'], due: '2027-03-31', when: 'март', stage: 4 },
-    { id: '5.6', t: 'Проверить биографию автора', why: 'Название МАИБ должно быть одинаковым и верным.', ready: 'Ты сказал, какое название верное.', who: ['ilgiz'], due: '2027-01-10', stage: 1, me: { t: 'Сказать, какое название МАИБ верное', min: 1 } },
+    { id: '5.6', t: 'Проверить биографию автора', why: 'Название МАИБ должно быть одинаковым и верным.', ready: 'Ты сказал, какое название верное.', who: ['ilgiz'], due: '2027-01-10', stage: 1, me: { t: 'Сказать, какое название МАИБ верное', min: 1, ok: 'Я ответил', say: true } },
   ] },
   { n: 6, t: 'Измерение', s: 'Измерение', why: 'Без ровной проверки мы не узнаем, что сработало. Сейчас на полный круг вопросов не хватает дневного бюджета Рашида.', items: [
     { id: '6.1', t: '15 главных вопросов в неделю', why: 'Полный круг раз в месяц. Так проверка укладывается в бюджет.', ready: 'Рашид задал все 15 вопросов за одну неделю.', who: ['rashid'], due: '2027-01-05', stage: 1 },
@@ -173,8 +176,11 @@ export function stTasks(m: StMark, team: RsTask[]): RsTask[] {
   return out.filter((y) => y.st !== 'no');
 }
 /** What is asked of Ильгиз is shown a month ahead, not in December about March. */
-export function stAsks(x: StItem, m: StMark, today = stToday()): boolean {
-  if (!x.me || m.me || m.off || stDone(x, m)) return false;
+export function stAsks(x: StItem, m: StMark, today = stToday(), team: RsTask[] = []): boolean {
+  if (!x.me || m.off || stDone(x, m)) return false;
+  // his turn comes after the others: nothing is asked before they finished (28.12: «Сделал» looked like «start the work»)
+  if (x.me.prep) { const ys = stTasks(m, team); return !m.me && ys.length > 0 && !ys.some(stOpen); }
+  if (m.me) return false;
   const due = m.due ?? x.me.due ?? x.due;
   return !!due && Date.parse(due) - Date.parse(today) <= 31 * DAY;
 }
@@ -182,9 +188,10 @@ export function stState(x: StItem, m: StMark, team: RsTask[], today = stToday())
   if (m.off) return 'off';
   if (stDone(x, m)) return 'done';
   const ys = stTasks(m, team);
-  if (ys.length && !ys.some(stOpen)) return 'check'; // everybody finished; whether the point is done, Ильгиз says
+  const asks = stAsks(x, m, today, team);
+  if (ys.length && !ys.some(stOpen)) return asks ? 'me' : 'check'; // everybody finished; whether the point is done, Ильгиз says
   if (ys.some((y) => stOpen(y) && tkWhere(y).tone === 'me')) return 'me';
-  if (stAsks(x, m, today)) return 'me';
+  if (asks) return 'me';
   if (ys.length) return 'work';
   const due = stDue(x, m);
   return due && due < today ? 'late' : 'next';
@@ -197,6 +204,8 @@ export const stStage = (today = stToday()) => ST_STAGES.find((s) => today <= s.t
 /** By due date; the ones without a date are last. */
 export const stByDue = (d: StData) => (a: StItem, b: StItem) => (stDue(a, stMark(d, a.id)) ?? '9999').localeCompare(stDue(b, stMark(d, b.id)) ?? '9999');
 
+/** What must be ready first and is not. */
+export const stBefore = (x: StItem, d: StData) => (x.after ?? []).filter((id) => { const m = stMark(d, id); return !m.off && !stDone(stItem(id)!, m); });
 /** Whom to give a point to: the assistants of the point first. Claude's own points go through Хаким (his code tasks reach Claude). */
 export function stTeam(x: StItem): RsTo[] {
   const own = x.who.map((w): RsTo | null => (w === 'claude' ? 'hakim' : w === 'ilgiz' || w === 'karina' ? null : w)).filter((w): w is RsTo => !!w);
@@ -206,7 +215,7 @@ export function stTeam(x: StItem): RsTo[] {
 export function stParts(x: StItem, m: StMark, to?: RsTo): RsPart[] {
   const t = `Стратегия, пункт ${x.id}: ${x.t}`;
   // the note goes first: Рашид reads 1 500 signs of a task, the end may be cut (api/_task_run.js pointLine adds the order)
-  const why = [m.note && `Заметка Ильгиза: ${m.note.slice(0, 500)}.`, `Готово, когда: ${x.ready}`, x.why, stWhen(x, m) && `Срок: ${stWhen(x, m)}.`].filter(Boolean).join(' ').slice(0, 1000);
+  const why = [m.note && `Заметка Ильгиза: ${m.note.slice(0, 500)}.`, `Готово, когда: ${x.ready}`, x.after && `Сначала должны быть готовы пункты ${x.after.join(', ')}; чего ещё нет, скажи прямо и подготовь то, что можно заранее.`, x.why, stWhen(x, m) && `Срок: ${stWhen(x, m)}.`].filter(Boolean).join(' ').slice(0, 1000);
   if (to) return [{ to, t, why, ...(x.site && to !== 'hakim' ? { then: 'claude' as const } : {}) }];
   const team = [...new Set(x.who.filter((w): w is RsTo => w !== 'claude' && w !== 'ilgiz' && w !== 'karina'))];
   return [

@@ -9,7 +9,7 @@ import { TaskHistory } from './TeamRuns';
 import { orderPost } from '../katibaOrder';
 import { rashidAccept } from '../rashidAccept';
 import { RS_GEN, RS_TO, rsAnswerable, rsTaskRun, rsTaskShip, rsTasksAdd, rsTasksPatch, type RashidState, type RsTask, type RsTo } from '../rashid';
-import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, tkAsking, tkDue, tkMoveDue, tkScore, TK_DUE, tkKind, type TkCol, type TkCounts } from '../teamTasks';
+import { TK_AGENTS, TK_COL, tkAll, tkCol, tkCounts, tkDoneToday, tkFor, tkFrom, tkFromFace, tkHours, tkLive, tkLiveUrl, tkPath, tkPrevUrl, tkReady, tkShipping, tkShown, tkStuck, tkWhen, tkWhere, tkAsking, tkDue, tkMoveDue, tkScore, TK_DUE, tkKind, type TkCol, type TkCounts } from '../teamTasks';
 import type { HakimState } from './AdminHakim';
 import type { KatibaData } from './AdminKatiba';
 import type { BlogData } from './AdminBlogReview';
@@ -317,7 +317,7 @@ function AskTop({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: 
   return (
     <div className="tk-ready tka-top">
       <b>Ждут твоего решения · {xs.length}</b>
-      <small>ответ кнопкой, Claude возьмёт в ближайшую проверку (каждый час, 8:07–20:07)</small>
+      <small>ответ кнопкой, Claude возьмёт в ближайшую проверку (каждый час, {tkHours()})</small>
       {xs.map((x) => (
         <div key={x.id} className="tka-row">
           <button type="button" className="link-btn" onClick={() => open(x.id)}>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={20} /> : null}{x.t.length > 80 ? `${x.t.slice(0, 78)}…` : x.t}</button>

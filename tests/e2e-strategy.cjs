@@ -19,8 +19,8 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
 (async () => {
   await new Promise((r) => srv.listen(5198, r));
   const b = await chromium.launch();
-  const open = async (vp, { sql = true, day = '2026-12-28', url = '/hq?v=strategy', data = {}, theme } = {}) => {
-    const c = await b.newContext({ viewport: vp, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: theme || 'light' }); const db = { ...data }, tasks = [], calls = []; let down = false;
+  const open = async (vp, { tz = 'Europe/Amsterdam', sql = true, day = '2026-12-28', url = '/hq?v=strategy', data = {}, theme } = {}) => {
+    const c = await b.newContext({ viewport: vp, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: tz, colorScheme: theme || 'light' }); const db = { ...data }, tasks = [], calls = []; let down = false;
     await c.clock.setFixedTime(new Date(`${day}T12:00:00Z`));
     await c.addInitScript((day) => { localStorage.setItem('lm.auth', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Date.parse(`${day}T12:00:00Z`) + 36e5, user: { id: 'u1', email: 'owner@test.dev', name: 'Ильгиз' } })); }, day);
     await c.route(/supabase\.co|\/api\//, (r) => { const u = r.request().url().split('/').pop(); let a = {}; try { a = r.request().postDataJSON() || {}; } catch { /* a beacon */ } calls.push([u, a]);
@@ -33,7 +33,7 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
       if (u === 'ask' && a.op === 'task') { const x = tasks.find((y) => y.id === a.id); x.st = 'took'; if (x.then) { x.st = 'done'; tasks.unshift({ id: 'h' + x.id, to: 'hakim', from: x.to + ':code', parent: x.id, t: x.t + ' · поставить на сайт', why: '', st: 'took', code: true, at: `${day}T12:01:00Z`, sent: `${day}T12:01:00Z`, took: `${day}T12:01:00Z` }); } x.ans = x.to === 'rashid' ? ANS : 'Взяла. Пришлю черновик до 10 января.'; x.ans_at = `${day}T12:01:00Z`; return say({ ans: x.ans, st: x.st }); }
       if (u === 'lm_team_me') return say({ role: 'super', fresh: true, email: 'owner@test.dev', name: 'Ильгиз', perms: {}, countries: [] });
       return say(null); });
-    const p = await c.newPage(); Object.assign(p, { errs: [], db, tasks, calls, down: (x) => { down = x; } }); p.on('pageerror', (e) => p.errs.push(e.message)); p.on('dialog', (d) => d.accept());
+    const p = await c.newPage(); Object.assign(p, { errs: [], db, tasks, calls, down: (x) => { down = x; } }); p.on('pageerror', (e) => p.errs.push(e.message)); p.on('dialog', (d) => { p.said = d.message(); return p.no ? d.dismiss() : d.accept(); });
     await p.goto('http://localhost:5198' + url); await p.locator('.stg h2, .stg .hq-empty').first().waitFor({ timeout: 15000 }); await p.waitForTimeout(400); return p;
   };
   const fits = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('.stg *')].some((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }));
@@ -73,11 +73,19 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
     for (const [st, f] of [['2', '7-tel-napravlenie'], ['5.1', '8-tel-punkt'], ['itog', '9-tel-itog'], ['plan', '']]) { await p.goto(`http://localhost:5198/hq?v=strategy&st=${st}`); await p.locator('.stg-top').waitFor(); await p.waitForTimeout(300); ok(await fits(p), `phone: ${st} fits`); if (f) await p.screenshot({ path: OUT + f + '.png', fullPage: true }); }
     ok(!p.calls.some(([u]) => u === 'ask'), 'nobody asks Рашид before 1 February');
     await p.goto('http://localhost:5198/hq?v=strategy&st=5.1'); await p.locator('.stg-btn', { hasText: 'Утверждаю' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.1']?.done === '2026-12-28' && await p.locator('.stg-team, .stg-go').count() === 0 && await p.locator('button', { hasText: 'Начать' }).count() === 0, 'approved = done, nothing to give away');
-    await p.goto('http://localhost:5198/hq?v=strategy&st=5.3'); await p.locator('.stg-btn', { hasText: 'Сделал' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.3']?.me && !p.db['i:5.3'].done, 'his part of a shared point does not close it');
+    await p.goto('http://localhost:5198/hq?v=strategy&st=5.3'); ok(await p.locator('.stg-card.you .stg-btn').isDisabled(), 'an answer is asked: first the words'); await p.locator('textarea').fill('t.me/x'); await p.locator('textarea').blur(); await p.locator('.stg-btn:enabled', { hasText: 'Я прислал ссылки' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.3']?.me && !p.db['i:5.3'].done, 'his part of a shared point does not close it');
     await p.locator('.stg-btn', { hasText: 'Отложить' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.3'].due === '2027-01-17', 'moved a week'); ok(!p.errs.length, 'phone: no errors ' + p.errs);
     await p.goto('http://localhost:5198/hq?v=strategy'); await p.locator('.stg-go').first().click(); await p.locator('.stg-run').waitFor(); await p.waitForTimeout(300); ok(await fits(p), 'phone: with work fits'); await p.screenshot({ path: OUT + '6b-tel-v-rabote.png', fullPage: true });
     const w = await open({ width: 320, height: 640 }); ok(await fits(w), '320 fits'); const m = await open({ width: 820, height: 1100 }); ok(await fits(m), 'tablet fits');
     const n = await open({ width: 390, height: 844 }, { theme: 'dark' }); await n.screenshot({ path: OUT + '10-temnaya.png', fullPage: true });
+  };
+  const turn = async () => {
+    { const q = await open({ width: 390, height: 844 }, { url: '/hq?v=strategy&st=1.4' }); q.no = true; await q.locator('.stg-btn', { hasText: /^Готово$/ }).click(); await q.waitForTimeout(150); ok(/нужна кнопка «Начать»/.test(q.said) && !q.db['i:1.4'], '«Готово» on a point nobody worked on asks first'); }
+    const p = await open({ width: 390, height: 844 }, { tz: 'Europe/Sofia', url: '/hq?v=strategy&st=1.7' }); let t = await text(p);
+    ok(/Твой шаг будет позже/.test(t) && /Сначала нажми «Начать»/.test(t) && !/Я отправил/.test(t) && /Сначала нужны пункты: 1\.2/.test(t), 'his step waits'); await p.screenshot({ path: OUT + '12-pozzhe.png', fullPage: true });
+    await p.locator('.stg-btn.g.big').click(); await p.locator('text=У Claude').waitFor(); t = await text(p); ok(/возьмёт сегодня в 14:07/.test(t) && /Сейчас работает Claude/.test(t) && !/Ждёт тебя/.test(t), 'Sofia: his own clock, Claude works ' + (t.match(/возьмёт[^\n]*/) || '')); await p.screenshot({ path: OUT + '13-claude-gotovit.png', fullPage: true });
+    p.tasks[0].st = 'done'; await p.reload(); await p.locator('.stg-card.you').waitFor(); t = await text(p); ok(/Я отправил заявку/.test(t) && /Работу она не запускает/.test(t) && /Ждёт тебя/.test(t), 'prepared: now it is his turn'); await p.screenshot({ path: OUT + '14-tvoy-shag.png', fullPage: true });
+    await p.locator('.stg-btn', { hasText: 'Я отправил' }).click(); await p.waitForTimeout(150); ok(p.db['i:1.7'].me, 'marked'); ok(await fits(p) && !p.errs.length, 'turn: fits, no errors ' + p.errs);
   };
   const nosql = async () => {
     const p = await open({ width: 390, height: 844 }, { sql: false, url: '/hq?v=strategy&st=4' }); await p.locator('.stg-row [role=checkbox]').first().click(); await p.waitForTimeout(150); await p.reload(); await p.locator('.stg-row').first().waitFor();
@@ -92,6 +100,6 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
     await p.locator('.stg-btn', { hasText: 'Согласен' }).click(); await p.waitForTimeout(150); ok(p.db['i:3.4']?.off && await p.locator('.stg-drop').count() === 0, 'dropped with his consent'); ok(!p.errs.length, 'review: no errors ' + p.errs);
   };
   const run = (f) => f().catch((e) => { ok(false, e.message.slice(0, 400)); });
-  await Promise.all([desk, phone, nosql, itog].map(run));
+  await Promise.all([desk, phone, turn, nosql, itog].map(run));
   await b.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
