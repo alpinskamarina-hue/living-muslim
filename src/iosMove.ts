@@ -4,7 +4,7 @@
 // reads the cookie, takes the copy (the server deletes it), decrypts it and starts with everything in place.
 // The key never leaves the phone: the server holds only ciphertext. Copies older than 30 days are dropped.
 // No imports: this runs in main.tsx before the app code loads.
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isIOS = () => (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';

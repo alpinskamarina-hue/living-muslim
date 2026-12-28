@@ -37,7 +37,7 @@
     try { if (q.get('ref') === 'share' && /^[a-z0-9]{4,10}$/i.test(q.get('f') || '')) localStorage.setItem('lm.ref.in', q.get('f').toLowerCase()); } catch (e) {}
     if (q.get('c')) { location.replace('/app/' + location.search); return; }
     if (q.has('home')) return;
-    try { if (localStorage.getItem('qadam.v1') || localStorage.getItem('lm.cloud') || localStorage.getItem('lm.signup') || localStorage.getItem('lm.auth')) location.replace('/app/' + (/[?&](src|ref|utm_source)=/.test(location.search) ? location.search : '')); } catch (e) {}
+    try { if (localStorage.getItem('qadam.v1') || localStorage.getItem('lm.cloud') || localStorage.getItem('lm.signup') || localStorage.getItem('lm.auth')) location.replace('/app/' + (/[?&](src|ref|utm_source|install)=/.test(location.search) ? location.search : '')); } catch (e) {}
   })();
 </script>
 <style>
@@ -81,14 +81,8 @@ section { padding: 72px 0; }
 .inst-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); max-width: 420px; text-align: center; }
 .inst-done { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; color: var(--green-2); }
 @media (max-width: 820px) { .inst-s .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; } .inst-art { height: 320px; order: 2; } .inst-ph { width: 210px; height: 290px; } .inst-ph > span, .inst-ph .me i { width: 36px; height: 36px; } }
-.inst-dim { position: fixed; inset: 0; background: rgba(8, 20, 14, .55); z-index: 60; }
-.inst-sheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 480px; z-index: 61; background: var(--bg); border-radius: 26px 26px 0 0; padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
-.inst-sheet .grab { align-self: center; width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
-.inst-sheet h3 { margin: 0; font-family: var(--f-serif); font-size: 28px; line-height: 1.1; color: var(--green-2); }
-.inst-sheet p { margin: 0; font-size: 14px; color: var(--ink-2); }
-.inst-step { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; font-size: 14.5px; line-height: 1.4; }
-.inst-step i { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; font-style: normal; font-weight: 800; display: grid; place-items: center; flex: none; }
-.inst-sheet .x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--green-soft); color: var(--ink); font: inherit; cursor: pointer; }
+.btn.hero-inst { display: none; gap: 8px; align-items: center; justify-content: center; background: none; border: 1.5px solid var(--gold-2); color: var(--gold-2); box-shadow: none; }
+@media (max-width: 1100px) and (pointer: coarse) { .btn.hero-inst { display: inline-flex; } }
 
 /* header */
 .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--green) 94%, transparent); backdrop-filter: blur(10px); color: var(--cream); }
@@ -889,6 +883,7 @@ section { padding: 56px 0; }
           <input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта" data-ph-en="Email" aria-label="Почта">
         </div>
         <button class="btn gold" type="submit"><span lang="ru">Начать бесплатно</span><span lang="en">Start for free</span></button>
+        <button type="button" class="btn hero-inst js-install"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span lang="ru">Поставить на телефон</span><span lang="en">Put it on your phone</span></button>
         <small><span lang="ru">Без пароля и без карты. Почта нужна для входа и сохранности твоих данных. Письма-новости только если отметишь галочку.</span><span lang="en">No password, no card. Your email is for signing in and keeping your data safe. News emails only if you tick the box.</span></small>
         <div class="err" role="alert"></div>
       </form>
@@ -1216,6 +1211,7 @@ window.lmHuman = (function () {
   }
   function setLang(l, pick) {
     root.setAttribute('data-l', l); root.lang = l;
+    var mf = document.querySelector('link[rel=manifest]'); if (mf) mf.href = l === 'en' ? '/manifest.en.webmanifest' : '/manifest.webmanifest';
     document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';
     btn.querySelectorAll('.lf').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lf === l ? 'true' : 'false'); });
     document.querySelectorAll('input[data-ph-en]').forEach(function (i) {
@@ -1303,7 +1299,7 @@ window.lmHuman = (function () {
     var gWrap = document.createElement('div'); gWrap.className = 'g-wrap';
     gWrap.innerHTML = '<div class="or"><span lang="ru">или</span><span lang="en">or</span></div>' +
       '<button type="button" class="g-btn">' + G_LOGO + '<span lang="ru">' + (loginMode ? 'Войти через Google' : 'Продолжить с Google') + '</span><span lang="en">' + (loginMode ? 'Sign in with Google' : 'Continue with Google') + '</span></button>';
-    f.insertBefore(gWrap, btn0.nextSibling);
+    f.insertBefore(gWrap, (f.querySelector('.hero-inst') || btn0).nextSibling);
     gWrap.querySelector('.g-btn').addEventListener('click', function () {
       var l = root.getAttribute('data-l');
       try {
@@ -2082,56 +2078,13 @@ window.lmHuman = (function () {
 </script>
 <script src="/hit.js" data-page="landing" defer></script>
 <script src="/tg-bar.js" defer></script>
+<script src="/install.js" defer></script>
 <script src="/meet-new.js" data-page="landing" defer></script>
 <script src="/ga.js" defer></script>
 
 <script>
-// Install on the phone: the system window where the browser offers one (Android, desktop Chrome),
-// otherwise the steps (iPhone: open the app, then Safari's Share → Add to Home Screen).
-(function () {
-  var deferred = null;
-  var ru = function () { return document.documentElement.getAttribute('data-l') !== 'en'; };
-  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
-  window.addEventListener('appinstalled', function () { deferred = null; done(); });
-  window.addEventListener('load', function () { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {}); });
-  function done() {
-    document.querySelectorAll('.js-install').forEach(function (b) {
-      var p = document.createElement('p'); p.className = 'inst-done';
-      p.textContent = ru() ? '✓ Установлено. Открой Living Muslim с экрана телефона.' : '✓ Installed. Open Living Muslim from your home screen.';
-      b.replaceWith(p);
-    });
-  }
-  function sheet() {
-    var r = ru();
-    var dim = document.createElement('div'); dim.className = 'inst-dim';
-    var box = document.createElement('div'); box.className = 'inst-sheet'; box.setAttribute('role', 'dialog');
-    var steps = ios
-      ? (r ? ['Нажми «Открыть приложение» ниже', 'В Safari нажми «Поделиться» внизу экрана', 'Выбери «На экран „Домой“» и нажми «Добавить»']
-           : ['Tap “Open the app” below', 'In Safari tap Share at the bottom', 'Choose “Add to Home Screen” and tap Add'])
-      : (r ? ['Открой меню браузера ⋮', 'Выбери «Установить приложение» или «Добавить на главный экран»']
-           : ['Open the browser menu ⋮', 'Choose “Install app” or “Add to Home screen”']);
-    var h = '<span class="grab"></span><button type="button" class="x" aria-label="' + (r ? 'Закрыть' : 'Close') + '">✕</button>' +
-      '<h3>' + (ios ? (r ? 'Установить на iPhone' : 'Install on iPhone') : (r ? 'Установить на телефон' : 'Install on your phone')) + '</h3>' +
-      '<p>' + (ios ? (r ? 'Apple не даёт сайтам ставить себя одной кнопкой, поэтому пара шагов в Safari.' : 'Apple does not let sites install with one tap, so a couple of steps in Safari.') : (r ? 'Этот браузер не показывает кнопку установки сам.' : 'This browser has no install button of its own.')) + '</p>';
-    steps.forEach(function (t, i) { h += '<div class="inst-step"><i>' + (i + 1) + '</i><span></span></div>'; });
-    h += ios ? '<a class="btn gold" href="/app/?install=1">' + (r ? 'Открыть приложение' : 'Open the app') + '</a>' : '<button type="button" class="btn gold ok">' + (r ? 'Понятно' : 'Got it') + '</button>';
-    box.innerHTML = h;
-    box.querySelectorAll('.inst-step span').forEach(function (el, i) { el.textContent = steps[i]; });
-    var close = function () { dim.remove(); box.remove(); };
-    dim.addEventListener('click', close);
-    box.querySelector('.x').addEventListener('click', close);
-    var ok = box.querySelector('.ok'); if (ok) ok.addEventListener('click', close);
-    document.body.appendChild(dim); document.body.appendChild(box);
-  }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.js-install'); if (!b) return;
-    if (deferred) { deferred.prompt(); deferred.userChoice.then(function (c) { deferred = null; if (c && c.outcome === 'accepted') done(); }); return; }
-    sheet();
-  });
-  if (standalone) done();
-})();
+// Install on the phone: public/install.js. Here only what makes the site installable.
+window.addEventListener('load', function () { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {}); });
 </script>
 <script src="/guest-ai.js" data-page="landing" defer></script>
 </body>

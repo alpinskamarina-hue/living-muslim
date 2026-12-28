@@ -1,0 +1,67 @@
+{
+  "id": "/app/",
+  "name": "Living Muslim",
+  "short_name": "Living Muslim",
+  "description": "Habits around the five daily prayers, the Quran, circles and tools for Muslims",
+  "lang": "en",
+  "start_url": "/app/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f5132",
+  "theme_color": "#0f5132",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Umrah",
+      "short_name": "Umrah",
+      "description": "Preparation, group and rites",
+      "url": "/app/?umrah&lang=en",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/install/en-quran.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "The Quran with translation and reciters"
+    },
+    {
+      "src": "/install/en-azkar.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Adhkar"
+    },
+    {
+      "src": "/install/en-qibla.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Qibla"
+    }
+  ]
+}

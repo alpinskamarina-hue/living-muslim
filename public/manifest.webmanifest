@@ -1,7 +1,8 @@
 {
+  "id": "/app/",
   "name": "Living Muslim",
   "short_name": "Living Muslim",
-  "description": "Привычки вокруг пяти намазов",
+  "description": "Привычки вокруг пяти намазов, Коран, круги и сервисы для мусульман",
   "lang": "ru",
   "start_url": "/app/",
   "scope": "/",
@@ -38,6 +39,29 @@
           "sizes": "192x192"
         }
       ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/install/ru-today.jpg",
+      "sizes": "780x1328",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Сегодня: намазы и привычки"
+    },
+    {
+      "src": "/install/ru-quran.jpg",
+      "sizes": "780x1328",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Коран с переводом и чтецами"
+    },
+    {
+      "src": "/install/ru-prayer.jpg",
+      "sizes": "780x1328",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Время намаза"
     }
   ]
 }
