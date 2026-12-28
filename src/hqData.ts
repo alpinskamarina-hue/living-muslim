@@ -49,6 +49,26 @@ export type Filter = 'all' | 'new' | 'google' | 'email' | 'news' | 'blocked' | '
 export interface People { total: number; counts: Record<Filter, number>; rows: Person[] }
 export const hqUsers = (q: string, filter: Filter, limit = 50, offset = 0) => rpc<People>('lm_hq_users', { p_q: q, p_filter: filter, p_limit: limit, p_offset: offset });
 
+
+/** «Пользователи» with more about people (supabase/hq-users-more.sql). Before that SQL the old list answers: `old`. */
+export type Step2 = 'code' | 'nick' | 'circle' | 'install' | 'remind' | 'done' | '';
+export interface Person2 extends Omit<Person, 'city' | 'seen'> { seen: string | null; inn: boolean; country: string; src: string; lang: string; step: Step2 }
+export type Filter2 = Filter | 'in' | 'nocode' | 'nonick' | 'nocircle' | 'away' | 'sis' | 'bro';
+export interface People2 {
+  old?: boolean; total: number; counts: Partial<Record<Filter2, number>>; rows: Person2[];
+  tiles?: { all: number; inn: number; nocode: number; week: number; old: number; back: number }; ccs?: KN[]; srcs?: KN[];
+}
+export async function hqPeople(q: string, f: Filter2, cc: string, src: string, offset = 0): Promise<People2 | null> {
+  try { return await rpc<People2>('lm_hq_people', { p_q: q, p_filter: f, p_cc: cc, p_src: src, p_limit: 50, p_offset: offset }); } catch (e) {
+    if ((e as Error).message !== '404') throw e;
+    const was: Filter[] = ['all', 'new', 'google', 'email', 'news', 'blocked', 'guests'];
+    const d = await hqUsers(q, was.find((x) => x === f) ?? 'all', 50, offset);
+    return d && { old: true, total: d.total, counts: d.counts, rows: d.rows.map((r) => ({ ...r, inn: true, country: '', src: '', lang: '', step: '' })) };
+  }
+}
+export interface Portrait { n: number; src: KN[]; cc: KN[]; sex: KN[]; lang: KN[]; way: { mail: number; code: number; nick: number; circle: number; old: number; back: number } }
+export const hqPortrait = () => rpc<Portrait>('lm_hq_portrait');
+
 export interface Card {
   key: string; email: string | null; nick: string | null; name: string; city: string; gender: string; provider: Provider; pw: boolean;
   created: string; last_in: string | null; seen: string | null; banned: string | null; lang: string | null;
@@ -56,8 +76,10 @@ export interface Card {
   consent: { ver: string; faith: boolean; at: string } | null;
   circles: { code: string; kind: string; title: string; owner: boolean; n: number; joined: string }[];
   reports: { dm: number; chat: number; posts: number; stories: number };
+  // hq-users-more.sql. known: the phone has told about the account at least once.
+  more?: boolean; inn?: boolean; country?: string; src?: string; device?: string; installed?: boolean | null; remind?: boolean; known?: boolean; step?: Step2;
 }
-export const hqUser = (key: string) => rpc<Card>('lm_hq_user', { p_key: key });
+export const hqUser = (key: string) => rpc<Card>('lm_hq_person', { p_key: key }).catch((e) => { if ((e as Error).message !== '404') throw e; return rpc<Card>('lm_hq_user', { p_key: key }); });
 export const hqBlock = (key: string, days: number, reason = '') => rpc<{ ok?: boolean; banned?: string | null; error?: string; msg?: string }>('lm_hq_user_block', { p_key: key, p_days: days, p_reason: reason });
 export type Why = 'gdpr' | 'rules' | 'robot';
 export const hqDelete = (key: string, reason: Why, confirm: string) => rpc<{ ok?: boolean; error?: string; msg?: string }>('lm_hq_user_delete', { p_key: key, p_reason: reason, p_confirm: confirm });

@@ -253,6 +253,15 @@ export function App() {
     const t = setTimeout(() => { void mailSync(state.settings, today, Boolean(state.settings.reminders?.on || tgLive)); }, 3000);
     return () => clearTimeout(t);
   }, [mailKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A few facts about my account for the team (src/acctFacts.ts, /privacy): once a day and right after signing in.
+  const remindOn = Boolean(state.settings.reminders?.on) || tgLive;
+  useEffect(() => {
+    if (!isCloud) return;
+    let t = 0;
+    const go = () => { clearTimeout(t); t = window.setTimeout(() => { if (authMe()) void import('./acctFacts').then((m) => m.syncAcct(state.settings.me, remindOn)).catch(() => {}); }, 9000); };
+    go(); window.addEventListener('lm:auth', go);
+    return () => { clearTimeout(t); window.removeEventListener('lm:auth', go); };
+  }, [today, state.settings.me, remindOn]);
   const { textScale = 1 } = state.settings;
   const [sysDark, setSysDark] = useState(sysPrefersDark);
   useEffect(() => {
