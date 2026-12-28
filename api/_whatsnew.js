@@ -13,6 +13,7 @@ export const WHATS_NEW_DAYS = 21;
 const MAX = 30;
 
 export const NEWS = [
+  { at: '2026-12-28', t: 'Халяль-сканер: the scanner itself can be sent to friends (WhatsApp, Telegram or a link). On the page living-muslim.app/halal tap «Поделиться сканером с друзьями».' },
   { at: '2026-12-27', t: 'Places in chats are shown on Google Maps, «Маршрут» opens the way there: in a chat «＋» → «Место».' },
   { at: '2026-12-27', t: 'Font and text size of chats: six fonts and a slider. Personal chat ⋯ → «Вид», circle ⋮ → «Вид», tab «Шрифт».' },
   { at: '2026-12-27', t: 'Eight Islamic backgrounds for chats, personal and circles: ⋯ or ⋮ → «Вид» → «Фон».' },

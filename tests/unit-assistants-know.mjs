@@ -34,6 +34,7 @@ const EXAM = [
   ['Как поговорить на английском?', ['Английский', '«Разговор»'], 'english'],
   ['Где в Никахе анкеты?', ['Никах', 'Анкеты'], 'nikah'],
   ['Что такое «Мои часы»?', ['«Мои часы»', '3 hours'], null],
+  ['Как отправить халяль-сканер подруге?', ['Халяль-сканер', 'barcode'], 'halal'],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
 ];
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
@@ -42,6 +43,8 @@ for (const [q, need, sec] of EXAM) {
   ok(lines.some((l) => need.every((w) => has(l, w))), q);
   if (sec) ok(svcGuide(sec).length > 200, `  «${sec}» is explained in depth`);
 }
+
+ok(svcGuide('halal').includes('«Поделиться сканером с друзьями»'), 'the halal section says how to send the scanner itself');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
