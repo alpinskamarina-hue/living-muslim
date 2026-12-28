@@ -3,7 +3,7 @@
 // required to call and to talk in a circle, and for nothing else; answering a call works without one.
 // Places: the first-day guide (onb), the first visit to «Круг» (circle), the bubble at the round button (nudge),
 // one line before the first post, circle or message (line), a tap on «Позвонить» (call) or «Войти» (room), joining by an
-// invitation (join), the assistant's button (ai).
+// invitation (join), the assistant's button (ai), the text of a review of a service (review).
 import { useEffect, useState } from 'react';
 import { cleanNick, cloudMe, getProfile, meRpc, NICK_RE, nickFree, nicksReady, saveProfile, signupName, type Profile } from './cloud';
 import { authMe } from './auth';
@@ -12,7 +12,7 @@ import { LANG, _t } from './i18n';
 import { track } from './usage';
 import type { AppState } from './types';
 
-export type NickSrc = 'onb' | 'circle' | 'nudge' | 'line' | 'call' | 'room' | 'join' | 'ai';
+export type NickSrc = 'onb' | 'circle' | 'nudge' | 'line' | 'call' | 'room' | 'join' | 'ai' | 'review';
 const CACHE = 'lm.profile'; // the same cache as components/Nick.tsx
 const EV = 'lm:nick';
 

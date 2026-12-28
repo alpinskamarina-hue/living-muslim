@@ -19,6 +19,8 @@ import { KZ_RULES, khazinLoad, khazinRules, kzWaiting, type KhazinState, type Kz
 import { khabarCards, khabarDone } from './AdminKhabar';
 import { socCards, upostCards } from './AdminUPosts';
 import { socQueue, type SocAdmin } from '../social';
+import { svcReviewsAdmin, type AdminSvcReview } from '../svcReviews';
+import { svcReviewCards } from './AdminSvcReviews';
 import { upostQueue, upostCheck, type UPostAdmin } from '../userPosts';
 import { khWaiting, khabarCfgSet, khabarLoad, type KhabarState } from '../khabar';
 import { bashirCards, bashirDone } from './AdminBashir';
@@ -95,22 +97,22 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
-  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
+  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; svr: AdminSvcReview[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
   mail: Missed[] | null; manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, svr: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 type Key = keyof Part;
 const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
   hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
   fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mh: () => mhLoad(7),
-  desk: deskInbox, uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), age: nkAgeList, mail: mailMissed, manual: manualCounts,
+  desk: deskInbox, uposts: upostQueue, soc: socQueue, svr: svcReviewsAdmin, hands: () => handsLoad(7), age: nkAgeList, mail: mailMissed, manual: manualCounts,
 };
 /** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
 const PARTS: Record<AgentId, Key[]> = {
   hakim: ['hakim', 'mail'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
-  kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'manual', 'age'], khadija: ['kh'],
+  kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'svr', 'manual', 'age'], khadija: ['kh'],
 };
 
 /** Parts of the data, at most six requests at a time (thirty at once made each of them wait 4–9 s); `keys` go in order.
@@ -204,6 +206,8 @@ function allCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string
   for (const c of upostCards(d.uposts, reload)) out.push({ key: c.key, agent: 'katiba', tag: c.tag, rank: c.rank, node: c.node });
   // Комментарии, в которых Мухтасиб не уверен, и комментарии с жалобами.
   for (const c of socCards(d.soc, reload)) out.push({ key: c.key, agent: 'muhtasib', tag: c.tag, rank: c.rank, node: c.node });
+  // Отзывы о сервисах: черновик ответа ждёт «Опубликовать», или Мухтасиб не уверен.
+  for (const c of svcReviewCards(d.svr, reload)) out.push({ key: c.key, agent: 'muhtasib', tag: c.tag, rank: c.rank, node: c.node });
   // «Руки» (20.12.2026): a change of a published post that waits for «Применить».
   for (const a of handsWaiting(d.hands)) out.push({ key: `hd${a.id}`, agent: a.agent, tag: ['ждёт тебя', 'look'], rank: 2, node: <HandsApplyCard a={a} reload={reload} /> });
   // A question that came by mail is answered by Амин's card above, not twice.
