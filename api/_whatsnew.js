@@ -13,10 +13,10 @@ export const WHATS_NEW_DAYS = 21;
 const MAX = 30;
 
 export const NEWS = [
-  { at: '2026-12-28', t: '«С возвращением»: after 3 or more missed days the app greets once with «Рады тебе снова» and offers «Начать с одного»: one habit stays, the others rest. They come back one by one, or at once: Профиль → «Привычки» → «На паузе после перерыва» → «Вернуть».' },
   { at: '2026-12-27', t: 'Places in chats are shown on Google Maps, «Маршрут» opens the way there: in a chat «＋» → «Место».' },
   { at: '2026-12-27', t: 'Font and text size of chats: six fonts and a slider. Personal chat ⋯ → «Вид», circle ⋮ → «Вид», tab «Шрифт».' },
   { at: '2026-12-27', t: 'Eight Islamic backgrounds for chats, personal and circles: ⋯ or ⋮ → «Вид» → «Фон».' },
+  { at: '2026-12-28', t: '«С возвращением»: after 3 or more missed days the app greets once with «Рады тебе снова» and offers «Начать с одного»: one habit stays, the others rest. They come back one by one, or at once: Профиль → «Привычки» → «На паузе после перерыва» → «Вернуть».' },
   { at: '2026-12-27', t: 'Книги: a new «Полка» with covers, one search over the library, my books and the text inside them, and the filter by «Кому» and «О чём».' },
   { at: '2026-12-27', t: 'Профиль is rebuilt into clear blocks: «Моё», «Аккаунт и вход», «Приватность», «Настройки», «Помощь». Name, photo and nick: «✎ Изменить».' },
   { at: '2026-12-27', t: 'Circles: a new one is made on one screen, invitations show «Кого ждём», one can leave, hand over or delete a circle and bring it back for 7 days.' },
