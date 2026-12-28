@@ -20,7 +20,7 @@ import { authMe, signInWithGoogle } from '../auth';
 import { askEmail } from '../emailAsk';
 import { NickPicker } from './NickTake';
 import { nickMissing } from '../nickPick';
-import { stepAnswer } from '../steps';
+import { nickRest, stepAnswer } from '../steps'; // «Позже» at the meeting (meetNew.ts) is not asked again here
 import { track } from '../usage';
 import { GoogleG } from './EmailSheet';
 import { LANG } from '../i18n';
@@ -132,7 +132,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
     if (step !== 2 || nick) return;
     let live = true;
     // a slow connection must not hold the guide
-    void Promise.race([nickMissing(), new Promise<boolean>((r) => setTimeout(() => r(false), 5000))]).then((x) => { if (!live) return; if (x) track('nick', 'ask_onb'); setNick(x ? 'ask' : 'ok'); });
+    void Promise.race([nickMissing(), new Promise<boolean>((r) => setTimeout(() => r(false), 5000))]).then((x) => { if (!live) return; const ask = x && !nickRest(1); if (ask) track('nick', 'ask_onb'); setNick(ask ? 'ask' : 'ok'); });
     return () => { live = false; };
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
