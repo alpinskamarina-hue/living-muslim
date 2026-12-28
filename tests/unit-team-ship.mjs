@@ -101,6 +101,11 @@ await ta('«Подготовить»: одна задача Claude, второе
   assert.equal(S.stale_prs[0].tid, added[0].id);
   r = res(); await siteShip(r, { act: 'prep', prs: [52] }, 'jwt'); assert.equal(added.length, 1);
 });
+await ta('«Подготовить» на уже выложенном: просто уходит с карточки, задачи нет', async () => {
+  reset([X], { 52: P({ state: 'closed', merged: true }) });
+  const r = res(); await siteShip(r, { act: 'prep', prs: [52] }, 'jwt');
+  assert.equal(r.code, 200); assert.equal(added.length, 0); assert.equal(S.stale_prs.length, 0);
+});
 await ta('«Подготовить» не обещает, если задача не записалась', async () => {
   const f = globalThis.fetch, e = console.error; console.error = () => {};
   globalThis.fetch = async (u, o) => (String(u).includes('lm_tasks_patch') ? new Response('x', { status: 500 }) : f(u, o));
@@ -140,4 +145,4 @@ await ta('понедельник не забывает, что уже отдан
   await staleTick({ ...S }, { dow: 0, hh: 7 });
   assert.equal(S.stale_prs[0].tid, 'p52-x'); assert.equal(S.stale_prs[0].conf, true);
 });
-console.log(`Всё прошло: ${ok}/17`);
+console.log(`Всё прошло: ${ok}/18`);

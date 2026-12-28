@@ -227,9 +227,11 @@ export async function siteShip(res, b, token) {
     const xs = s.stale_prs || [];
     const nums = (Array.isArray(b.prs) ? b.prs : []).map(Number).filter((n) => xs.some((x) => x.n === n)).slice(0, 10);
     if (!nums.length) return res.status(409).json({ error: 'nothing' });
-    const next = await stalePrep(xs, nums, token);
+    // already on the site or closed: nothing to prepare, it only leaves the card
+    const gone = (await Promise.all(nums.map((n) => ghJson(`pulls/${n}`).catch(() => null)))).filter((p) => p && p.state === 'closed').map((p) => p.number);
+    const next = await stalePrep(xs, nums.filter((n) => !gone.includes(n)), token);
     if (!next) return res.status(502).json({ error: 'tasks' });
-    await set({ stale_prs: next });
+    await set({ stale_prs: next.filter((x) => !gone.includes(x.n)) });
     return res.status(200).json({ ok: true });
   }
   if (b.act === 'close' || b.act === 'drop') {
