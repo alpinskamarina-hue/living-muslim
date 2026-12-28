@@ -24,7 +24,7 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
   await p.addInitScript(() => {
     if (window.top !== window || localStorage.getItem('lm.onb')) return;
     localStorage.setItem('lm.cloud', JSON.stringify({ uid: '00000000-0000-4000-a000-000000000002', token: 't2', name: 'Рустам', circles: [] }));
-    localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Рустам', me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
+    localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Рустам', me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true, lang: 'ru' } }));
     localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
   });
   const page = async () => { await p.goto(BASE + '/app/?go=games'); await p.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await p.locator('.kgm-play:not([disabled])').waitFor({ timeout: 25000 }); };
@@ -44,6 +44,12 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
     cut = false; await f3.waitForFunction(() => G.city.mode === 'map', null, { timeout: 40000 }); ok(asked.includes('map'), 'the connection is back: the city opens by itself');
     ok(!(await p.evaluate(async () => (await (await caches.open('lm-games')).keys()).some((r) => /old/.test(r.url)))), 'a part of an old version has left the device');
     if (process.env.LM_SHOTS) { await p.waitForTimeout(2500); await p.screenshot({ path: process.env.LM_SHOTS + 'load-map.png' }); }
+    // The English app: the same parts, every word on the screen and in the voice is English (src/gameEn.js), the progress is the same.
+    await p.evaluate(() => { const st = JSON.parse(localStorage.getItem('qadam.v1')); st.settings.lang = 'en'; localStorage.setItem('qadam.v1', JSON.stringify(st)); });
+    asked = []; await page(); const [f4] = await play(); await f4.locator('#go').click(); await f4.waitForFunction(() => G.city.mode === 'map', null, { timeout: 40000 }); await f4.locator('#pgo').waitFor(); await p.waitForTimeout(1500);
+    const seen = await f4.evaluate(() => ({ t: document.body.innerText, m: [...(LM_TR.missing || [])], l: document.documentElement.lang, vo: Object.keys(ASSETS.vo).length }));
+    ok(/Bridge/.test(seen.t) && !/[А-Яа-яЁё]/.test(seen.t) && !seen.m.length && seen.l === 'en' && !seen.vo, `in the English app the game is in English (${seen.m.join('; ')})`);
+    ok(!asked.some((x) => ['page', 'm1', 'map'].includes(x)), 'the same downloaded parts serve both languages'); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-en.png' });
   } catch (e) { ok(false, e.message.slice(0, 400)); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-fail.png' }); }
   await br.close(); srv.close?.(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();
