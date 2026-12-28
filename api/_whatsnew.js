@@ -13,6 +13,7 @@ export const WHATS_NEW_DAYS = 21;
 const MAX = 30;
 
 export const NEWS = [
+  { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes about Medina, 21 «Город выходит встречать», 22 «Мечеть и братство», 23 «Договор города». Сервисы → «Сира» → «Путь» → tap the episode.' },
   { at: '2026-12-28', t: 'Answers under posts, news and articles in Круг → «Лента» stand in one row: «Нравится», two words that fit the post and «Другие» with all eight; the number is beside each one, one\'s own answer is marked.' },
   { at: '2026-12-28', t: 'Халяль-сканер: the scanner itself can be sent to friends (WhatsApp, Telegram or a link). On the page living-muslim.app/halal tap «Поделиться сканером с друзьями».' },
   { at: '2026-12-27', t: 'Places in chats are shown on Google Maps, «Маршрут» opens the way there: in a chat «＋» → «Место».' },

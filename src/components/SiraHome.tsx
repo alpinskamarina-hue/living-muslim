@@ -23,6 +23,8 @@ const TABS: { k: Tab; t: string; d: string }[] = [
   { k: 'us', t: 'Вместе', d: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 2.700-5 6-5s6 2 6 5M16 6a3 3 0 010 5M17 14c2.500.5 4 2.400 4 5' },
 ];
 const epOf = (n: number) => EPISODES.find((e) => e.n === n);
+const LAST = EPISODES[EPISODES.length - 1]!.n;
+const titleOf = (n: number) => PARTS.flatMap((p) => p.eps).find(([i]) => i === n)?.[1] ?? '';
 const NONE: Pad = [0, 0, 0];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -137,7 +139,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
         <div><h1>Сира</h1><p>Жизнь Пророка Мухаммада ﷺ</p></div>
       </header>
       <div className="sra-prog">
-        <p><b>Пройдено {done.length} из {TOTAL}</b><span>Открыты серии 18–20</span></p>
+        <p><b>Пройдено {done.length} из {TOTAL}</b><span>Открыты серии {EPISODES[0]!.n}–{LAST}</span></p>
         <div aria-hidden="true">{PARTS.map((x) => { const n = x.eps.filter(([i]) => done.includes(i)).length; return <i key={x.t} style={{ flex: x.eps.length }}><u style={{ width: `${(n / x.eps.length) * 100}%` }} /></i>; })}</div>
       </div>
       <div ref={dock} className="sra-dock">
@@ -156,7 +158,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
           </section>
         ) : (
           <section className="sra-card">
-            <small>Ты прошёл все открытые серии</small><h2>Ты дошёл до Медины</h2><p>Следующая серия «Город выходит встречать» готовится. А пока нажми на любое место на карте.</p>
+            <small>Ты прошёл все открытые серии</small><h2>Ты дошёл до Медины</h2><p>Следующая серия «{titleOf(LAST + 1)}» готовится. А пока нажми на любое место на карте.</p>
             <button type="button" className="sra-b" onClick={() => onPlay(EPISODES[0]!)}><Svg fill d={PLAY} />Пройти путь ещё раз</button>
           </section>
         )}

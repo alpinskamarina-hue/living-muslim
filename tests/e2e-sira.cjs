@@ -24,7 +24,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
   ok(await call(S, `lm_sira_add('${S}', '')`) === 'no' && await call(S, 'lm_sira_list()') === null && await call(S, `lm_sira_remove('${G}')`) === 'no', 'a stranger cannot add himself, see or change the list');
   for (const t of ['lm_sira_keys', 'lm_sira_access']) for (const w of [S, O, null]) ok(/^ERR permission/.test(await call(w, `(select count(*) from ${t})`)), `${t} is not readable directly (${w || 'guest'})`);
   ok(await call(O, `lm_sira_add(' MAMA@test.dev ', 'Мама')`) === 'ok' && await call(O, `lm_sira_add('nope', '')`) === 'email', 'the owner adds an email; a typo is refused');
-  const yes = await call(G, 'lm_sira_me()'); ok(yes.ok && !yes.owner && Object.keys(yes.keys).length === 3, 'the invited person gets the keys, not the rights');
+  const yes = await call(G, 'lm_sira_me()'); ok(yes.ok && !yes.owner && Object.keys(yes.keys).length === 6, 'the invited person gets the keys, not the rights');
   ok(await call(G, `lm_sira_add('${S}', '')`) === 'no' && await call(G, 'lm_sira_list()') === null, 'the invited person cannot invite others or see the list');
   ok(await call(O, `lm_sira_remove('${G}')`) === 'ok' && (await call(G, 'lm_sira_me()')).ok === false, 'removed: closed at once');
 
@@ -53,13 +53,13 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
 
     p = await page(G); await p.locator('.sra-card').waitFor(); await us(p); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the app without the list of people');
     if (process.env.LM_SIRA_KEYS || process.env.LM_KEYS) {
-      for (const n of process.env.LM_SHORT ? [] : [18, 19, 20]) {
+      for (const n of process.env.LM_SHORT ? [] : [18, 19, 20, 21, 22, 23]) {
         await p.locator('.sra-nav button', { hasText: 'Путь' }).click(); await p.locator('.sra-part li button').nth(n - 18).click(); await p.locator('.sra-sheet .sra-b').click();
         const f = p.frameLocator('.sira-play iframe'); await f.locator('#go').waitFor(); await f.locator('#ld').waitFor({ state: 'detached', timeout: 60000 });
         await f.locator('#go').click(); await p.waitForTimeout(2500);
         const fr = p.frames().find((x) => x.url().startsWith('blob:'));
         ok(await fr.evaluate(() => Number(document.querySelector('#sl').value) > 0), `episode ${n} opens and plays`);
-        if (n < 20) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
+        if (n < 23) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
         else { await fr.evaluate(() => parent.postMessage('sira-end', '*')); await p.locator('.sra-stop').waitFor(); await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-part em').waitFor(); ok(true, 'the end of an episode is remembered'); }
       }
     }

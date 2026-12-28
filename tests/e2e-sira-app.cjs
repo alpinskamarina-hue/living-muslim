@@ -72,7 +72,7 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
       await p.context().close();
     }
     if (part !== '1') {
-      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 3, '40 episodes, 3 are open');
+      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 6, '40 episodes, 6 are open');
       ok(await p.locator('.sra-part em').count() === 2, 'the path of another device is here'); ok(await wide(p) <= 0, 'nothing is wider than the phone');
       await p.locator('.sra-part.now li button', { hasText: 'Дорога в Медину' }).click(); await p.locator('.sra-sheet').waitFor(); await p.waitForTimeout(400); await shot(p, 'b2-episode');
       ok(await p.locator('.sra-row', { hasText: 'Аят' }).isDisabled(), 'the questions open after the episode'); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read p').first().waitFor(); await shot(p, 'b3-read');

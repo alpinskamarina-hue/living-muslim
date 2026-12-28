@@ -48,6 +48,8 @@ for (const [q, need, sec] of EXAM) {
 
 ok(svcGuide('halal').includes('«Поделиться сканером с друзьями»'), 'the halal section says how to send the scanner itself');
 
+ok(['«Сира»', 'by invitation', 'Сервисы'].every((w) => CLOSED.includes(w)), 'Как послушать новые серии «Сиры»? By invitation, the tile stands in «Сервисы»');
+
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
 ok(whatsNew(day(0)).includes(NEWS.find((x) => !x.who).t), 'a fresh change is in the prompt at once');

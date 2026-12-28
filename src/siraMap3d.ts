@@ -26,7 +26,7 @@ export interface SiraMap {
 }
 /** The end of the way to the cave, as a part of the whole line. */
 let caveAt = 0.02;
-export const wayTo = (done: number[]) => (done.includes(20) ? 1 : done.includes(19) || done.includes(18) ? caveAt : 0);
+export const wayTo = (done: number[]) => (done.some((n) => n >= 20) ? 1 : done.includes(19) || done.includes(18) ? caveAt : 0);
 
 const SKY = `uniform vec3 hz,zen;vec3 skyc(vec3 d){return mix(hz,zen,smoothstep(0.,1.,pow(clamp(d.y*1.6+.03,0.,1.),.8)));}`;
 
