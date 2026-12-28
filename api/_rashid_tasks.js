@@ -5,6 +5,7 @@
 //   blog  — GET /api/hit?rashid=blog → the workflow blog-review puts them into blog/_review.json «tasks» for «SEO Geo».
 //   khabar, bashir — «Принять» in their rooms or in «Решить» turns them into a rule (src/rashidAccept.ts).
 //   owner — «Решить»: Сделал / Позже / Не нужно.
+import { ARTICLE_RULE } from '../src/articleRule.js';
 import { tasksWrite } from './_tasks_db.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -62,7 +63,7 @@ export async function blogReviewLive(req, res) {
     const articles = d?.articles || [];
     // «Вопросы недели» and the owner's own words for them (17.12.2026, supabase/author-voice.sql); optional
     const voices = (await rpc('lm_bq_public', {}).catch(() => []) || []).map((v) => ({ id: v.id, question: v.q, question_en: v.q_en, tag: v.tag, article_ru: v.slug, article_en: v.slug_en, voice: v.voice, author_words_ru: v.ru, author_words_en: v.en }));
-    return res.status(200).json({ updated: d?.updated || new Date().toISOString(), to_fix: articles.filter((a) => a.status === 'fix').length, articles, tasks, voices });
+    return res.status(200).json({ updated: d?.updated || new Date().toISOString(), to_fix: articles.filter((a) => a.status === 'fix').length, articles, tasks, voices, rule: ARTICLE_RULE });
   } catch (e) {
     return res.status(502).json({ error: String(e?.message || e).slice(0, 120) });
   }
@@ -138,12 +139,12 @@ export function stuckLine(list, now = Date.now()) {
 export const CAN = {
   khadija: 'gather what the team brings into two digests a day (08:00 and 20:00 Amsterdam) and push urgent things at once; show tasks stuck more than 3 days. You approve, publish and change nothing.',
   hakim: 'check every page and outside service every 15 minutes (site, sign-in, base, mail, maps, payments, deployments, SQL files run or not, errors of people); write the morning summary at 07:00 and a report for Claude\'s morning review; give Рашид a task when a page works again; mute or soften an alarm by an accepted rule. You change no code, base or settings.',
-  katiba: 'draft 2–3 posts a day for the main circle at 07:30 (the owner publishes them, or they go out at 12:00 only if auto-publishing is on); bring blog articles of «SEO Geo» for his «Утвердить». You write no articles and change no pages.',
+  katiba: 'draft 2–3 posts a day for the main circle at 07:30 (the owner publishes them, or they go out at 12:00 only if auto-publishing is on); bring blog articles of «SEO Geo» for his «Утвердить», each with the check by the one rule for all articles (answer in the first two sentences, «Мнение автора», sources, date of update), and put this rule into the tasks for the authors. You write no articles and change no pages.',
   amin: 'read admin@ and hello@ every 15 minutes, sort letters (spam to a folder, service letters, people, investors, partners, press), write draft replies, pass people\'s questions to «Обращения», send a reply only after the owner\'s «Отправить».',
   khazin: 'watch payments (crypto through NOWPayments; Stripe is not set yet): stuck and underpaid ones to «Решить», the letter «Pro заканчивается через 3 дня», money by month, spending on services, export for the accountant. You never move money.',
   khabar: 'read the news feeds every few hours, write news drafts in his own words with two sources and «Что это значит для тебя», «Умма за день» at 18:30; the owner publishes them. Accepted rules change how you write and pick news. You cannot send a draft to another assistant or wait for anyone\'s check before it reaches the owner.',
   bashir: 'at the chosen hours find questions of people (Reddit, X, YouTube, Telegram, blogs) through Treg where Living Muslim helps, and draft a short reply in the owner\'s voice; the owner posts it himself. You never post or write to people.',
-  rashid: 'every day read Search Console, Bing and Yandex numbers; every Monday places in Google and the weekly report; every week ask AI search engines 30 questions; check blog articles before they go out; send pages to re-crawl (IndexNow, Yandex); give tasks to Хаким, the authors of «SEO Geo» and the others; close your page tasks yourself when Google sees the page.',
+  rashid: 'every day read Search Console, Bing and Yandex numbers; every Monday places in Google and the weekly report; every week ask AI search engines 30 questions; check blog articles before they go out by the one rule for all articles (answer in the first two sentences, «Мнение автора», sources, date of update); send pages to re-crawl (IndexNow, Yandex); give tasks to Хаким, the authors of «SEO Geo» and the others; close your page tasks yourself when Google sees the page.',
   muhtasib: 'check new posts, chats, nikah profiles, guides and teachers, halal signs and complaints; hide clearly bad content yourself at once; propose warn / mute / ban, which only the owner decides.',
   safir: 'make the weekly plan of the social accounts (Instagram Reels, YouTube Shorts, the Telegram channel) for the owner\'s «Утвердить план», write the texts, make pictures and short videos within the week\'s video budget, and post them by the trust level (by default after the owner\'s «Опубликовать»). You never post without his rule or button.',
   kutubi: 'find books in open libraries (IslamHouse, Wikisource, Internet Archive, Open Library, Gutenberg) and in the owner\'s Telegram through the bot, check the rights, put a book on the shelf «Только мне» or, if free, offer it for «Для всех» (the owner decides), and give Катиба a book for a post when he wants. Never pirate channels.',

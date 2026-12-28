@@ -29,6 +29,7 @@ import { techWork } from './_task_check.js';
 import { PLAIN_RULE } from './_plain.js';
 import { linkOn, links } from './_link_task.js';
 import { aiRefs, refQuestions } from './_ai_refs.js';
+import { ruleChecks, ruleText } from '../src/articleRule.js';
 import { bingBatch, openCount, BING_ORDER } from '../src/bingOpen.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
@@ -335,12 +336,17 @@ async function reviewArticle(client, cfg, a) {
   const qs = await rpc('lm_bq_cron', { p_secret: process.env.PUSH_SECRET }).catch(() => null);
   const vq = (qs || []).find((x) => (p.fm.question && x.id === String(p.fm.question)) || (a.lang === 'en' ? x.slug_en === a.slug : x.slug === a.slug));
   f.question = vq ? vq.q : ''; f.author_voice = vq?.vst === 'ok';
+  // «Одно требование ко всем статьям» (28.12.2026): these lines the code checks itself, they always stand first
+  const rule = ruleChecks(p.fm, { voice: f.author_voice, live: Boolean(a.live_at) }).map((c) => ({ st: c.ok ? 'ok' : 'warn', t: c.t }));
   const { json } = await opus(client, {
     task: 'rashid.article', system: system(cfg), effort: 'high', max: 16000, schema: REVIEW,
     user: `Проверь статью блога до выхода. Она ждёт «Утвердить» Ильгиза; твои замечания он может отправить авторам (проект «Living Muslim SEO Geo»).
 Оцени: заголовок и описание (длина, главный запрос), структура (H2 как вопросы), блок «Коротко» в начале, вопросы-ответы в конце, внутренние ссылки на сервисы и города (что именно подходит этой статье: /prayer, /qibla, /quran, /azkar, /halal, /zakat, /ramadan, /umrah, /mosques, /new, /prayer/<город> …), пара на другом языке, источники хадисов и аятов (сборник и номер, сура и аят), факты с цифрами, честность, всё ли понятно новичку. Ничего не выдумывай про статью.
-С 17.12 статьи пишутся под реальные вопросы людей. Проверь отдельными строками: (1) заголовок звучит как вопрос, который человек задал бы Google или ChatGPT; «Коротко» сразу отвечает на него в 40–60 словах; (2) в статье есть мысль, пример или угол, которого нет в обычных статьях первой десятки Google на эту тему (не пересказ того же, что везде); (3) «Мнение автора»: author_voice в данных кода. Если false, строка warn «ждёт голос Ильгиза» — это делает Ильгиз, не авторы, в fixes это не пиши.
-checks: 5–9 строк (ok/warn/bad), коротко. fixes: только то, что стоит исправить, по одному действию, понятно авторам. score: честно.
+С 17.12 статьи пишутся под реальные вопросы людей. Проверь отдельными строками: (1) заголовок звучит как вопрос, который человек задал бы Google или ChatGPT; первые два предложения «Коротко» прямо отвечают на него; (2) в статье есть мысль, пример или угол, которого нет в обычных статьях первой десятки Google на эту тему (не пересказ того же, что везде).
+ОДНО ТРЕБОВАНИЕ КО ВСЕМ СТАТЬЯМ:
+${ruleText()}
+Это код уже проверил и покажет сам, в checks не повторяй: ${JSON.stringify(rule)}. Если там warn про «Коротко», источники или дату, напиши в fixes, что именно исправить. «Мнение автора» делает Ильгиз, не авторы: в fixes его не пиши. Хадис, аят или цифра в тексте без источника: строка bad и пункт в fixes.
+checks: 4–7 строк (ok/warn/bad), коротко. fixes: только то, что стоит исправить, по одному действию, понятно авторам. score: честно.
 
 Что видит код: ${JSON.stringify(f)}
 
@@ -353,7 +359,7 @@ ${String(p.body).slice(0, 40000)}`,
   return {
     sha: a.sha, lang: a.lang, slug: a.slug, title: clip(a.title || p.fm.title, 160), at: new Date().toISOString(), facts: f,
     score: Math.max(0, Math.min(100, Number(json.score) || 0)),
-    checks: (json.checks || []).slice(0, 10).map((c) => ({ st: ['ok', 'warn', 'bad'].includes(c.st) ? c.st : 'warn', t: clip(c.t, 200) })),
+    checks: [...rule, ...(json.checks || []).slice(0, 8).map((c) => ({ st: ['ok', 'warn', 'bad'].includes(c.st) ? c.st : 'warn', t: clip(c.t, 200) }))],
     fixes: (json.fixes || []).slice(0, 8).map((x) => clip(x, 300)).filter(Boolean),
     summary: clip(json.summary, 300),
   };
