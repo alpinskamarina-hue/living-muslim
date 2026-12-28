@@ -36,7 +36,7 @@ export const NEWS = [
   { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes, 4 «Сирота», 5 «Юность и торговля», 6 «Хадиджа и Чёрный камень»: the whole part «До откровения» is ready. Сервисы → «Сира» → «Путь» → tap the episode. Open now: 1–6 and 18–23.' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: the story now starts from the beginning: episodes 1 «Аравия до ислама», 2 «Год Слона и рождение», 3 «Детство в пустыне». Сервисы → «Сира» → «Начать путь», or «Путь» → tap the episode. ' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes about Medina, 21 «Город выходит встречать», 22 «Мечеть и братство», 23 «Договор города». Сервисы → «Сира» → «Путь» → tap the episode.' },
-  { at: '2026-12-28', t: 'Answers under posts, news and articles in Круг → «Лента» stand in one row: «Нравится», two words that fit the post and «Другие» with all eight; the number is beside each one, one\'s own answer is marked.' },
+  { at: '2026-12-28', t: 'Answers under posts, news and articles in Круг → «Лента» stand in one small row: the heart («Нравится»), one word that fits the post, the words of others as an icon with a number, and three dots («Другие») with all eight; one\'s own answer is marked and the number stands beside it.' },
   { at: '2026-12-28', t: 'Халяль-сканер: the scanner itself can be sent to friends (WhatsApp, Telegram or a link). On the page living-muslim.app/halal tap «Поделиться сканером с друзьями».' },
   { at: '2026-12-27', t: 'Places in chats are shown on Google Maps, «Маршрут» opens the way there: in a chat «＋» → «Место».' },
   { at: '2026-12-27', t: 'Font and text size of chats: six fonts and a slider. Personal chat ⋯ → «Вид», circle ⋮ → «Вид», tab «Шрифт».' },
