@@ -128,7 +128,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
   const next = nextEp(done), ready = EPISODES.filter((e) => done.includes(e.n)).length;
   const view = useMemo<View>(() => (at ? { to: PLACES[at].at, d: PLACES[at].near, az: 350, p: 40 } : wide ? WHOLE_WIDE : { ...WHOLE, d: WHOLE.d * (tall ? 1.24 : 1) }), [at, wide, tall]);
   const pins = useMemo<Pin[]>(() => (at
-    ? [...new Set<PlaceId>(['mecca', 'thawr', 'usfan', 'juhfa', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
+    ? [...new Set<PlaceId>(['mecca', 'thawr', 'usfan', 'juhfa', 'abwa', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
     : [{ id: 'medina', big: true }, { id: 'juhfa' }, { id: 'usfan' }, { id: 'mecca', big: true }]), [at]);
   const p = at ? PLACES[at] : null, pe = p?.ep ? epOf(p.ep) : undefined;
   return (
