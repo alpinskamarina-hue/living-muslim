@@ -30,7 +30,7 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
       if (u === 'lm_strategy_set') { if (a.p_v === null) delete db[a.p_k]; else db[a.p_k] = a.p_v; return say(true); }
       if (u === 'lm_rashid_state') return say({ ...rashid(`${day}T07:00:00Z`), tasks: { list: tasks } });
       if (u === 'lm_tasks_patch_admin') { tasks.unshift(...a.p_add); for (const [id, p] of Object.entries(a.p_patch)) { const x = tasks.find((y) => y.id === id); for (const [k, v] of Object.entries(p)) if (v === null) delete x[k]; else x[k] = v; } return say(1); }
-      if (u === 'ask' && a.op === 'task') { const x = tasks.find((y) => y.id === a.id); x.st = 'took'; x.ans = x.to === 'rashid' ? ANS : 'Взяла. Пришлю черновик до 10 января.'; x.ans_at = `${day}T12:01:00Z`; return say({ ans: x.ans, st: x.st }); }
+      if (u === 'ask' && a.op === 'task') { const x = tasks.find((y) => y.id === a.id); x.st = 'took'; if (x.then) { x.st = 'done'; tasks.unshift({ id: 'h' + x.id, to: 'hakim', from: x.to + ':code', parent: x.id, t: x.t + ' · поставить на сайт', why: '', st: 'took', code: true, at: `${day}T12:01:00Z`, sent: `${day}T12:01:00Z`, took: `${day}T12:01:00Z` }); } x.ans = x.to === 'rashid' ? ANS : 'Взяла. Пришлю черновик до 10 января.'; x.ans_at = `${day}T12:01:00Z`; return say({ ans: x.ans, st: x.st }); }
       if (u === 'lm_team_me') return say({ role: 'super', fresh: true, email: 'owner@test.dev', name: 'Ильгиз', perms: {}, countries: [] });
       return say(null); });
     const p = await c.newPage(); Object.assign(p, { errs: [], db, tasks, calls, down: (x) => { down = x; } }); p.on('pageerror', (e) => p.errs.push(e.message)); p.on('dialog', (d) => d.accept());
@@ -49,16 +49,22 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
     await p.locator('.stg-row', { hasText: '2.12' }).locator('[role=checkbox]').click(); await p.waitForTimeout(150); ok(p.db['i:2.12']?.done === '2026-12-28' && /готово 1 из 12/.test(await text(p)), 'a tick closes a point');
     await p.locator('.stg-row', { hasText: '2.12' }).locator('[role=checkbox]').click(); await p.waitForTimeout(150); ok(!('i:2.12' in p.db), 'a second tick takes it back');
     await p.locator('.stg-row', { hasText: '2.6 ' }).locator('.stg-open').click(); await p.screenshot({ path: OUT + '3-punkt.png', fullPage: true });
-    await p.locator('textarea').fill('Мой опыт: учился у отца'); await p.locator('.stg-btn.g.big', { hasText: 'Отдать Катибе' }).click(); await p.locator('.tsa').waitFor(); t = await text(p);
-    ok(p.tasks.length === 1 && p.tasks[0].to === 'katiba' && p.tasks[0].from === 'strategy' && p.tasks[0].why.includes('учился у отца'), 'Катиба has the task with the note'); ok(/Взяла\. Пришлю/.test(t) && p.db['i:2.6'].tk === p.tasks[0].id && p.db['i:2.6'].note, 'her answer is here');
-    await p.screenshot({ path: OUT + '4-otdano.png', fullPage: true });
-    await p.locator('button', { hasText: 'Забрать назад' }).click(); await p.locator('.stg-btn.g.big').waitFor(); ok(p.tasks[0].st === 'no' && !p.db['i:2.6'].tk, 'taken back');
-    await p.locator('.stg-btn.g.big').click(); await p.locator('.tsa').waitFor(); ok(p.tasks.length === 1 && p.tasks[0].st === 'took', 'given again: the same task, no double');
-    p.tasks[0].st = 'done'; await p.reload(); await p.locator('.stg-pill.check').first().waitFor(); ok(!p.db['i:2.6'].done, 'she finished: «Проверь», the point waits for him');
+    await p.locator('textarea').fill('Мой опыт: учился у отца'); await p.locator('.stg-btn.g.big', { hasText: 'Начать' }).click(); await p.locator('.tsa').nth(1).waitFor(); t = await text(p);
+    const by = (to) => p.tasks.filter((x) => x.to === to);
+    ok(by('katiba').length === 1 && by('rashid').length === 1 && by('katiba')[0].from === 'strategy' && by('katiba')[0].why.includes('учился у отца'), 'one tap: Катиба and Рашид have tasks, with the note'); ok(p.db['i:2.6'].tks.length === 2 && p.db['i:2.6'].note, 'the point remembers them');
+    ok(by('hakim').length === 1 && by('hakim')[0].code && /У Claude/.test(t) && /Взяла\. Пришлю/.test(t), 'the material went on to Claude, all three are on the point');
+    await p.screenshot({ path: OUT + '4-v-rabote.png', fullPage: true });
+    await p.locator('button', { hasText: 'Остановить' }).click(); await p.locator('.stg-btn.g.big').waitFor(); ok(p.tasks.every((x) => x.st === 'no' || x.st === 'done') && !p.db['i:2.6'].tk, 'stopped, the tasks too');
+    await p.locator('.stg-btn.g.big').click(); await p.waitForTimeout(500); ok(by('katiba').length === 1 && by('rashid').length === 1, 'started again: the same tasks, no doubles');
+    p.tasks.forEach((x) => { x.st = 'done'; }); await p.reload(); await p.locator('.stg-pill.check').first().waitFor(); ok(!p.db['i:2.6'].done, 'all finished: «Проверь», the point waits for him');
     await p.locator('.stg-btn', { hasText: /^Готово$/ }).click(); await p.waitForTimeout(150); ok(p.db['i:2.6'].done === '2026-12-28', 'closed by him');
     await p.goBack(); await p.waitForTimeout(200); ok(/st=2$/.test(p.url()) && await p.locator('.stg-row').count() === 12, '«назад» works');
     await p.locator('.hqx-tabs button', { hasText: 'Стратегия' }).click(); await p.locator('.stg-hd').waitFor(); ok(!/st=/.test(p.url()), 'the menu opens the first screen');
     await p.locator('.stg-btn', { hasText: 'Весь план' }).click(); ok(await p.locator('.stg-row').count() === 52 && await fits(p), 'the whole plan'); await p.screenshot({ path: OUT + '5-ves-plan.png' });
+    await p.locator('.stg-row', { hasText: '1.2 ' }).locator('.stg-go').click(); await p.waitForTimeout(300); ok(by('hakim').some((x) => x.code && x.st === 'took' && /пункт 1\.2/.test(x.t)), 'started from the list: Claude has it');
+    await p.locator('.stg-row', { hasText: '3.4 ' }).locator('.stg-go').click(); await p.waitForTimeout(500);
+    await p.locator('.stg-top button').click(); t = await p.locator('.stg-now').innerText(); ok(/Сейчас в работе · 2/.test(t) && /Claude/.test(t) && /Сафир/.test(t) && await p.locator('.stg-who').count() === 2 && await fits(p), 'who does what is on the first screen'); await p.screenshot({ path: OUT + '1b-v-rabote.png' });
+    await p.locator('.stg-run').first().click(); ok(/st=/.test(p.url()), 'a line opens the point'); await p.goto('http://localhost:5198/hq?v=strategy&st=plan'); await p.locator('.stg-row').first().waitFor();
     p.down(true); const before = await p.locator('.stg-row.done').count(); await p.locator('.stg-row:not(.done) [role=checkbox]').first().click(); await p.locator('.my-toast').waitFor(); ok(/Не сохранилось/.test(await p.locator('.my-toast').innerText()) && await p.locator('.stg-row.done').count() === before, 'not saved: said, and the tick goes away');
     ok(!p.errs.length, 'no errors ' + p.errs);
   };
@@ -66,9 +72,10 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
     const p = await open({ width: 390, height: 844 }); ok(await fits(p), 'phone: overview fits'); await p.screenshot({ path: OUT + '6-tel-obzor.png', fullPage: true });
     for (const [st, f] of [['2', '7-tel-napravlenie'], ['5.1', '8-tel-punkt'], ['itog', '9-tel-itog'], ['plan', '']]) { await p.goto(`http://localhost:5198/hq?v=strategy&st=${st}`); await p.locator('.stg-top').waitFor(); await p.waitForTimeout(300); ok(await fits(p), `phone: ${st} fits`); if (f) await p.screenshot({ path: OUT + f + '.png', fullPage: true }); }
     ok(!p.calls.some(([u]) => u === 'ask'), 'nobody asks Рашид before 1 February');
-    await p.goto('http://localhost:5198/hq?v=strategy&st=5.1'); await p.locator('.stg-btn', { hasText: 'Утверждаю' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.1']?.done === '2026-12-28' && await p.locator('.stg-team').count() === 0, 'approved = done, nothing to give away');
+    await p.goto('http://localhost:5198/hq?v=strategy&st=5.1'); await p.locator('.stg-btn', { hasText: 'Утверждаю' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.1']?.done === '2026-12-28' && await p.locator('.stg-team, .stg-go').count() === 0 && await p.locator('button', { hasText: 'Начать' }).count() === 0, 'approved = done, nothing to give away');
     await p.goto('http://localhost:5198/hq?v=strategy&st=5.3'); await p.locator('.stg-btn', { hasText: 'Сделал' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.3']?.me && !p.db['i:5.3'].done, 'his part of a shared point does not close it');
     await p.locator('.stg-btn', { hasText: 'Отложить' }).click(); await p.waitForTimeout(150); ok(p.db['i:5.3'].due === '2027-01-17', 'moved a week'); ok(!p.errs.length, 'phone: no errors ' + p.errs);
+    await p.goto('http://localhost:5198/hq?v=strategy'); await p.locator('.stg-go').first().click(); await p.locator('.stg-run').waitFor(); await p.waitForTimeout(300); ok(await fits(p), 'phone: with work fits'); await p.screenshot({ path: OUT + '6b-tel-v-rabote.png', fullPage: true });
     const w = await open({ width: 320, height: 640 }); ok(await fits(w), '320 fits'); const m = await open({ width: 820, height: 1100 }); ok(await fits(m), 'tablet fits');
     const n = await open({ width: 390, height: 844 }, { theme: 'dark' }); await n.screenshot({ path: OUT + '10-temnaya.png', fullPage: true });
   };
