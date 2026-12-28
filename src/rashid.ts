@@ -46,6 +46,7 @@ export function rsFrom(from?: string) {
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   if (f === 'mine') return 'ты, из «Моих задач»';
+  if (f === 'strategy') return 'ты, из «Стратегии»';
   if (f === FB_FROM) return 'ты, из «Обращений»';
   if (f === 'stale') return 'ты, из «Старых заготовок»';
   return 'Рашид';
