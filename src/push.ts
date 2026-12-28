@@ -3,7 +3,7 @@ import { aiName } from './assistant';
 import { isCloud } from './cloud';
 import type { Anchor, AppState, Ping, RamadanPush, ReminderPrefs, Settings } from './types';
 import { adhanServer } from './adhan';
-import { _t, isEn } from './i18n';
+import { _t, isEn, LANG } from './i18n';
 import type { PlanRing } from './plans';
 export type { ReminderPrefs, RamadanPush };
 
@@ -120,7 +120,7 @@ export function serverPrefs(s: Settings, p: ReminderPrefs) {
     common: !commonMuted(),
     lat: s.lat, lng: s.lng, method: s.method, madhab: s.madhab, offsets: s.offsets ?? {},
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone, prayers: p.prayers, before: p.before, muhasaba: p.muhasaba,
-    ramadan: rpushOf(p), chat: p.chat !== false, quiet: Boolean(s.quiet), lang: s.lang ?? (/^en\b/i.test(navigator.language) ? 'en' : 'ru'),
+    ramadan: rpushOf(p), chat: p.chat !== false, quiet: Boolean(s.quiet), lang: s.lang ?? LANG,
     adhan: adhanServer(s),
     freq: p.freq ?? 'all', tips: p.tips !== false ? tips : [], back: p.back !== false, friday: p.friday !== false,
     seen: nudge?.d ?? '', she: s.me === 'f', city: s.placeBy && s.place !== _t("Моё место") ? (s.place ?? '').slice(0, 40) : '', ok: p.since ?? '',

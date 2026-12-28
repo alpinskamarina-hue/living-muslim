@@ -307,7 +307,7 @@ function TalksView({ su, me, names }: Props) {
     setF(null);
   };
   const ask = () => askAssistant(_tj("Сведи итог разговоров с клиентами для стартапа: у кого проблема сильнее всего, кому неинтересно, что проверить дальше. Коротко. Разговоры: {0}",
-    d.talks.slice(0, 30).map((t) => `${t.who} (боль ${t.pain}/5): ${t.quote}`).join('; ')));
+    d.talks.slice(0, 30).map((t) => _t("{0} (боль {1}/5): {2}", t.who, t.pain, t.quote)).join('; ')));
   return (
     <>
       {sum.n > 0 && (

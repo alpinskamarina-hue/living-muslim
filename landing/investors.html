@@ -516,6 +516,8 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
 })();
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
   document.documentElement.dataset.l = b.dataset.set; document.documentElement.lang = b.dataset.set;
+  document.title = b.dataset.set === 'en' ? 'Living Muslim · For investors' : 'Living Muslim · Для инвесторов';
+  b.parentNode.setAttribute('aria-label', b.dataset.set === 'en' ? 'Language' : 'Язык');
   document.querySelectorAll('[data-set]').forEach(x => x.classList.toggle('on', x === b));
   b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
 });

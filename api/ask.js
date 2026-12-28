@@ -648,7 +648,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ text, left: take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null });
   } catch (e) {
     // «Доли бюджета» → «ИИ в приложении: Ограничить» (only when the owner chose it)
-    if (e?.budget === 'app') return res.status(200).json({ text: 'Сегодня я уже много ответил. Давай продолжим завтра, ин шаа Аллах.' });
+    if (e?.budget === 'app') return res.status(200).json({ text: String(req.body?.lang || '') === 'en' ? 'I have already answered a lot today. Let us continue tomorrow, in sha Allah.' : 'Сегодня я уже много ответил. Давай продолжим завтра, ин шаа Аллах.' });
     const status = e?.status || 500;
     console.error('ask failed', status, e?.message);
     later(failed(e));

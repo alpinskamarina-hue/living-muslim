@@ -17,7 +17,7 @@
   var LIMIT = 15;
   var WA = 'https://wa.me/359885282094';
 
-  function lang() { return (document.documentElement.lang || 'ru').slice(0, 2) === 'en' ? 'en' : 'ru'; }
+  function lang() { return /^\/en(\/|$)/.test(location.pathname) || (document.documentElement.lang || 'ru').slice(0, 2) === 'en' ? 'en' : 'ru'; }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
 

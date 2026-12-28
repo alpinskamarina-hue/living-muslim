@@ -864,6 +864,7 @@ footer a { color: var(--ink-2); }
   function setLang(l, keep) {
     root.setAttribute('data-l', l); root.lang = l;
     btn.querySelectorAll('.lf').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lf === l ? 'true' : 'false'); });
+    btn.setAttribute('aria-label', l === 'en' ? 'Language' : 'Язык');
     document.title = l === 'ru' ? 'Как пользоваться · Living Muslim' : 'How to use · Living Muslim';
     if (keep) try { localStorage.setItem('lm.lang', l); localStorage.setItem('lm.lang.pick', '1'); } catch (e) {}
     // Keep the reader in the same part of the guide after switching.

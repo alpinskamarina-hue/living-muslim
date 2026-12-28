@@ -1,12 +1,15 @@
 // Entry: the English dictionary is a separate download, fetched only for English, and set before any
 // module that translates strings at load time is evaluated.
-import { isEn, setEN } from './i18n';
+import { isEn, LANG, setEN } from './i18n';
 import { guardDom } from './domGuard';
 import { startErrorLog } from './errlog';
 import { staleReload } from './stale';
 
 // Errors in people's browsers go to «Хаким» (the owner's technical director).
 startErrorLog();
+// index.html says «ru»; the page is in the language of the app (the guest assistant, the browser's translator and screen
+// readers go by it).
+document.documentElement.lang = LANG;
 // Before React draws anything: a translated page must not break the app.
 guardDom();
 
