@@ -63,6 +63,7 @@ const set = (id, ver, a, note = '', draft = '', s = S) => as('', 'select public.
     ok((await rate(a, 'dua', 4, 'Другой текст')).status === 'hid', 'the same text stays hidden');
     ok((await page(a, 'dua')).mine.why === 'ads', 'the author knows why');
     ok((await act(r1.id, 'show')) && (await page(b, 'dua')).list.length === 1, 'shown again');
+    ok((await adm()).find((x) => x.id === r1.id).note === 'owner', 'and it is known that the owner let it through');
 
     const more = []; for (let i = 0; i < 4; i++) more.push(await person(`more_rv${i}`));
     for (const m of more.slice(0, 3)) await rate(m, 'dua', 5);
