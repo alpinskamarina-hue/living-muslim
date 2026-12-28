@@ -14,7 +14,7 @@ import { movePack, needsMove } from '../iosMove';
 
 const SAVE_AFTER = 8000;
 
-export function DataGuard({ state, today, replace }: { state: AppState; today: string; replace: Dispatch<SetStateAction<AppState>> }) {
+export function DataGuard({ state, today, replace, hold }: { state: AppState; today: string; replace: Dispatch<SetStateAction<AppState>>; hold?: boolean }) {
   const [ask, setAsk] = useState(false);
   const [steps, setSteps] = useState(false);
   const [came, setCame] = useState(0);
@@ -65,11 +65,14 @@ export function DataGuard({ state, today, replace }: { state: AppState; today: s
   useEffect(() => { if (!moved) return; const t = setTimeout(() => setMoved(false), 6000); return () => clearTimeout(t); }, [moved]);
 
   // The one-time choice: 7 days with marks, not on the home screen yet, and not on a day the app already asked for an email.
+  // Not on an open that already greets with «С возвращением»: one sheet at a time, this one waits for another day.
+  const held = useRef(false);
+  if (hold) held.current = true;
   const days7 = activeDays(state, today, 90).length >= 7;
   useEffect(() => {
     if (!isCloud || !days7 || isStandalone() || !safeAskDue()) return;
     try { const a = JSON.parse(localStorage.getItem('lm.ask') || '{}'); if (a.last && Date.now() - a.last < 864e5) return; } catch { /* */ }
-    const t = setTimeout(() => setAsk(true), 2500);
+    const t = setTimeout(() => { if (!held.current) setAsk(true); }, 2500);
     return () => clearTimeout(t);
   }, [days7]);
 
