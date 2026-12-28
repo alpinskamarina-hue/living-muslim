@@ -9,6 +9,7 @@ import { cloudMe } from '../cloud';
 import { authMe } from '../auth';
 import { askEmail } from '../emailAsk';
 import { CryptoPay } from './CryptoPay';
+import { useCryptoOk } from '../region';
 import { CryptoSubs } from './CryptoSubs';
 import type { CryptoOrder } from '../cryptoPay';
 
@@ -90,6 +91,7 @@ function usePay(kind: PayKind, onPaid: () => void) {
  *  charge by itself, so once a month a letter and a push bring the link to pay. */
 function CryptoBtn({ order, disabled, onPaid }: { order: CryptoOrder & { kind: 'sadaqa' }; disabled: boolean; onPaid: () => void }) {
   const [open, setOpen] = useState(false);
+  if (!useCryptoOk()) return null;
   return (
     <>
       <button type="button" className="ghost-btn sq-crypto" disabled={disabled} onClick={() => setOpen(true)}>{order.monthly ? _tj("Оплатить криптой · €{0} в месяц", order.eur) : _tj("Оплатить €{0} криптой", order.eur)}<small>{_t("USDT, BTC, ETH и ещё 300+ монет")}</small></button>
@@ -100,6 +102,7 @@ function CryptoBtn({ order, disabled, onPaid }: { order: CryptoOrder & { kind: '
 
 /** «Подари Pro»: the full screen (in Садака and from the Stripe return). */
 export function GiftPro() {
+  const crypto = useCryptoOk();
   const ready = useSadaqaReady();
   const w = useWall();
   const [mine, reload] = useMine();
@@ -127,7 +130,7 @@ export function GiftPro() {
           <button type="button" aria-pressed={mode === 'once'} onClick={() => setMode('once')}>{_t("Один раз")}</button>
           <button type="button" aria-pressed={mode === 'month'} onClick={() => setMode('month')}>{_t("Каждый месяц")}</button>
         </div>
-        {mode === 'month' && <small>{_t("Каждый месяц та же сумма закрывает Pro следующему, кто попросит. Отменить можно в любой момент: картой по ссылке из письма Stripe, криптой в «Мои ежемесячные».")}</small>}
+        {mode === 'month' && <small>{crypto ? _t("Каждый месяц та же сумма закрывает Pro следующему, кто попросит. Отменить можно в любой момент: картой по ссылке из письма Stripe, криптой в «Мои ежемесячные».") : _t("Каждый месяц та же сумма закрывает Pro следующему, кто попросит. Отменить можно в любой момент по ссылке из письма Stripe.")}</small>}
       </div>
       <div className="h-card">
         <b>{_t("Как подписать")}</b>
@@ -141,11 +144,11 @@ export function GiftPro() {
         {mode === 'month' ? _tj("Дарить €{0} каждый месяц", eur) : _tj("Подарить €{0}", eur)}
       </button>
       <CryptoBtn order={{ kind: 'sadaqa', skind: 'gift', eur, sign, wall: '', title: _t("Подари Pro тому, кто просит"), monthly: mode === 'month' }} disabled={!ready || pay.busy} onPaid={() => { reload(); setBump((x) => x + 1); }} />
-      {mode === 'month' && <small className="sq-crypto-note">{_t("Криптой каждый месяц: сейчас первый платёж, дальше раз в месяц пришлём письмо и уведомление со ссылкой. Ничего не спишется само, остановить можно в любой момент.")}</small>}
+      {crypto && mode === 'month' && <small className="sq-crypto-note">{_t("Криптой каждый месяц: сейчас первый платёж, дальше раз в месяц пришлём письмо и уведомление со ссылкой. Ничего не спишется само, остановить можно в любой момент.")}</small>}
       <CryptoSubs only="sadaqa" bump={bump} />
       {isOwner() && ready && <button type="button" className="ghost-btn" disabled={pay.busy} onClick={() => pay.run({ eur, mode, sign, wall: '' }, true)}>{_t("Тестовая запись без оплаты (только владелец)")}</button>}
       {pay.msg && <p className="pro-note">{pay.msg}</p>}
-      <p className="q-msg left tiny-note">{_t("Оплата картой через Stripe (Apple Pay, Google Pay) или криптой (USDT, BTC, ETH). Российские карты Stripe пока не принимает, крипту можно из любой страны. Если все просьбы закрыты, подарок ждёт следующего, кто попросит.")}</p>
+      <p className="q-msg left tiny-note">{crypto === null ? null : crypto ? _t("Оплата картой через Stripe (Apple Pay, Google Pay) или криптой (USDT, BTC, ETH). Российские карты Stripe пока не принимает. Если все просьбы закрыты, подарок ждёт следующего, кто попросит.") : <>{_t("Из России оплатить в приложении пока нельзя.")} {_t("Если все просьбы закрыты, подарок ждёт следующего, кто попросит.")}</>}</p>
       <div className="deed sq-note"><small>{_t("Это ближе всего к садаке внутри приложения: польза идёт конкретному человеку. Отметь «Сегодня дал» в дневнике садаки, если хочешь.")}</small></div>
       {gifts.length > 0 && (
         <div className="h-card">
@@ -254,6 +257,7 @@ export function WhereToGive({ onMark, onJariya }: { onMark: () => void; onJariya
 
 /** Профиль → «Поддержать Living Muslim». Honestly not sadaqa. */
 export function SupportPage({ onFounders, onGift }: { onFounders?: () => void; onGift?: () => void }) {
+  const crypto = useCryptoOk();
   const ready = useSadaqaReady();
   const w = useWall();
   const [mine, reload] = useMine();
@@ -293,11 +297,11 @@ export function SupportPage({ onFounders, onGift }: { onFounders?: () => void; o
         {mode === 'month' ? _tj("Поддерживать €{0} каждый месяц", eur) : _tj("Поддержать €{0}", eur)}
       </button>
       <CryptoBtn order={{ kind: 'sadaqa', skind: 'support', eur, sign: 'secret', wall: anon ? '' : wall.trim(), title: _t("Поддержать Living Muslim"), monthly: mode === 'month' }} disabled={!ready || pay.busy || (!anon && !wall.trim())} onPaid={() => { reload(); setBump((x) => x + 1); }} />
-      {mode === 'month' && <small className="sq-crypto-note">{_t("Криптой каждый месяц: сейчас первый платёж, дальше раз в месяц пришлём письмо и уведомление со ссылкой. Ничего не спишется само, остановить можно в любой момент.")}</small>}
+      {crypto && mode === 'month' && <small className="sq-crypto-note">{_t("Криптой каждый месяц: сейчас первый платёж, дальше раз в месяц пришлём письмо и уведомление со ссылкой. Ничего не спишется само, остановить можно в любой момент.")}</small>}
       <CryptoSubs bump={bump} />
       {isOwner() && ready && <button type="button" className="ghost-btn" disabled={pay.busy} onClick={() => pay.run({ eur, mode, sign: 'secret', wall: anon ? '' : wall.trim() }, true)}>{_t("Тестовая запись без оплаты (только владелец)")}</button>}
       {pay.msg && <p className="pro-note">{pay.msg}</p>}
-      <p className="q-msg left tiny-note">{_t("Это не садака и не пожертвование, а поддержка проекта (оплата услуги). Оплата картой через Stripe (российские карты пока не принимаются) или криптой из любой страны.")}</p>
+      <p className="q-msg left tiny-note">{crypto === null ? null : crypto ? _t("Это не садака и не пожертвование, а поддержка проекта (оплата услуги). Оплата картой через Stripe (российские карты пока не принимаются) или криптой.") : <>{_t("Это не садака и не пожертвование, а поддержка проекта (оплата услуги).")} {_t("Из России оплатить в приложении пока нельзя.")}</>}</p>
       {onGift && <button type="button" className="link-btn sq-ask-link" onClick={onGift}>{_t("Хочешь садаку? Подари Pro тому, кто просит ›")}</button>}
       {onFounders && (
         <button type="button" className="h-card sq-row" onClick={onFounders}>

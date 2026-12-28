@@ -7,7 +7,8 @@ import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPay, gamesPeople, load
 import { useLayer } from '../layer';
 import PRICES from '../storePrices.json';
 import { track } from '../usage';
-import { CryptoPay } from './CryptoPay';
+import { CryptoPay, NoPay } from './CryptoPay';
+import { useCryptoOk } from '../region';
 import { Ava } from './Nick';
 
 /** The game over the whole screen, with no menu of the app around it: a child cannot wander off into other sections. */
@@ -103,6 +104,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
   const [on, setOn] = useState(false);
   const [term, setTerm] = useState<Term>('y');
   const [pay, setPay] = useState(false);
+  const cryptoOk = useCryptoOk();
   const [asGuest, setAsGuest] = useState(false); // the owner looks at the page as those he invited see it
   const [demo, setDemo] = useState(false); // a test link: the payment went through, but nothing was charged or opened
   const alive = useRef(true);
@@ -177,10 +179,11 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
               {playBtn(_t("Играть"), ' gap')}
             </>) : owner || paid ? playBtn(_t("Играть")) : (<>
               <div className="kgm-free"><b>{_t("Мечеть бесплатно, дальше платно")}</b><span>{_t("Попробуйте с ребёнком. Подписка откроет сад, мост, рынок и все новые игры.")}</span></div>
-              {terms}
-              <button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button>
+              {cryptoOk && <>{terms}
+              <button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button></>}
+              {cryptoOk === false && <NoPay />}
               {playBtn(_t("Попробовать бесплатно"), ' line')}
-              <p className="kgm-soon">{_t("Скоро можно будет оплатить и картой.")}</p>
+              {cryptoOk && <p className="kgm-soon">{_t("Скоро можно будет оплатить и картой.")}</p>}
             </>)}
             {err && <p className="kgm-err" role="alert">{_t("Игра не загрузилась. Проверь интернет и попробуй ещё раз.")}</p>}
           </div>
@@ -189,7 +192,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
         {!beta && !owner && !paid && !authMe() && <p className="kgm-note">{_t("Перед оплатой войди по почте, чтобы подписка сохранилась за тобой.")} <a href="/app/?go=me">{_t("Войти по почте")}</a></p>}
         {!beta && !owner && paid && (<>
           <p className="kgm-ok" role="status">{m.until ? _tj("Все игры открыты до {0}, новые тоже.", dayOf(m.until)) : _t("Все игры открыты, новые тоже.")}</p>
-          {m.until && <details className="kgm-more"><summary>{_t("Продлить подписку")}</summary>{terms}<button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button><p>{_t("Новый срок прибавится к оплаченному.")}</p></details>}
+          {cryptoOk && m.until && <details className="kgm-more"><summary>{_t("Продлить подписку")}</summary>{terms}<button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button><p>{_t("Новый срок прибавится к оплаченному.")}</p></details>}
           <p className="kgm-note">{_t("Подписка привязана к твоему профилю. На другом телефоне войди со своей почтой, и игры откроются там.")}</p>
         </>)}
         <p className="kgm-note">{_t("Игра сохраняется сама, а после входа в аккаунт она одинакова на всех твоих устройствах. Новые игры появятся здесь.")}</p>

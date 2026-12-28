@@ -3,6 +3,7 @@ import { _t, _tj, LOC } from '../i18n';
 import { type CryptoSub, SUB_NAME, mySubs, subGet, subOrder, subStop, coinLabel } from '../cryptoPay';
 import { cloudMe } from '../cloud';
 import { CryptoPay } from './CryptoPay';
+import { useCryptoOk } from '../region';
 
 // «Мои ежемесячные» (06.12.2026, макет /mnt/project-files/crypto-pay/monthly/mockup.png, экран 4): monthly crypto
 // payments of mine — what is paid, when the next one is, «Оплатить сейчас», «Остановить». Nothing is charged by itself.
@@ -13,6 +14,7 @@ export function CryptoSubs({ only, bump = 0 }: { only?: 'pro' | 'sadaqa'; bump?:
   const [list, setList] = useState<CryptoSub[] | null>(null);
   const [paying, setPaying] = useState<CryptoSub | null>(null);
   const [busy, setBusy] = useState('');
+  const cryptoOk = useCryptoOk();
   const load = () => { if (cloudMe()) mySubs().then(setList); };
   useEffect(load, [bump]);
   const rows = (list ?? []).filter((s) => !only || s.kind === only);
@@ -34,7 +36,7 @@ export function CryptoSubs({ only, bump = 0 }: { only?: 'pro' | 'sadaqa'; bump?:
               {s.last_paid && <small className="csub-ok">✓ {_tj("Последний платёж {0}", fmt(s.last_paid))}</small>}
               {s.next_due && <small className={late ? 'csub-late' : ''}>{late ? _tj("Ждём оплату с {0}", fmt(s.next_due)) : _tj("Следующий: {0}. Пришлём письмо и уведомление", fmt(s.next_due))}</small>}
               <div className="csub-btns">
-                <button type="button" className={late ? 'pri-btn' : 'ghost-btn'} onClick={() => setPaying(s)}>{_t("Оплатить сейчас")}</button>
+                {cryptoOk && <button type="button" className={late ? 'pri-btn' : 'ghost-btn'} onClick={() => setPaying(s)}>{_t("Оплатить сейчас")}</button>}
                 <button type="button" className="link-btn" disabled={busy === s.id} onClick={() => stop(s)}>{_t("Остановить")}</button>
               </div>
             </>)}
