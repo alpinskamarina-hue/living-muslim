@@ -14,7 +14,8 @@ const MAX = 30;
 
 export const NEWS = [
   { at: '2026-12-28', t: 'One person, one account. Signed in with Google or another email and the circles, nick and invitations are gone? This is a new second account, the first one is safe. Right after signing in: «Уже заходил сюда раньше?» → «Войти в прежний аккаунт» → the earlier email and a code, or «Другой аккаунт Google». Later: Профиль → «Аккаунт и вход» → «Выйти» and sign in the earlier way.' },
-  { at: '2026-12-28', who: 'closed', t: '«Сира»: the story now starts from the beginning: episodes 1 «Аравия до ислама», 2 «Год Слона и рождение», 3 «Детство в пустыне». Сервисы → «Сира» → «Начать путь», or «Путь» → tap the episode. Open: 1–3 and 18–23.' },
+  { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes, 4 «Сирота», 5 «Юность и торговля», 6 «Хадиджа и Чёрный камень»: the whole part «До откровения» is ready. Сервисы → «Сира» → «Путь» → tap the episode. Open now: 1–6 and 18–23.' },
+  { at: '2026-12-28', who: 'closed', t: '«Сира»: the story now starts from the beginning: episodes 1 «Аравия до ислама», 2 «Год Слона и рождение», 3 «Детство в пустыне». Сервисы → «Сира» → «Начать путь», or «Путь» → tap the episode. ' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes about Medina, 21 «Город выходит встречать», 22 «Мечеть и братство», 23 «Договор города». Сервисы → «Сира» → «Путь» → tap the episode.' },
   { at: '2026-12-28', t: 'Answers under posts, news and articles in Круг → «Лента» stand in one row: «Нравится», two words that fit the post and «Другие» with all eight; the number is beside each one, one\'s own answer is marked.' },
   { at: '2026-12-28', t: 'Халяль-сканер: the scanner itself can be sent to friends (WhatsApp, Telegram or a link). On the page living-muslim.app/halal tap «Поделиться сканером с друзьями».' },
