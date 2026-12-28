@@ -73,7 +73,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok(await art.locator('.soc-row button').count() === 2, 'an article: comments, «Поделиться»');
     await art.locator('.soc-like').click();
     await until(async () => (await art.locator('.soc-like em').innerText()).trim() === '1', 'a like on an article');
-    ok(await art.locator('.soc-rx .soc-word').count() === 2 && await art.locator('.soc-rx-all').isVisible(), 'the Islamic answers are in sight');
+    ok(await art.locator('.soc-rx .soc-word').count() === 1 && await art.locator('.soc-rx-all').isVisible(), 'the Islamic answers are in sight');
     await art.locator('.soc-share').click();
     await A.locator('.soc-sheet').waitFor();
     ok((await A.locator('.soc-prev').innerText()).includes(title), 'the sheet shows what is shared');

@@ -72,7 +72,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok((await A.locator('.wa-filt button').allInnerTexts()).map((x) => x.replace(/\d+/g, '').trim()).join(' ').startsWith('Всё Мир Круги'), 'filters: Всё, Мир, Круги…');
     const art = A.locator('.cb-card').first(); await art.scrollIntoViewIfNeeded();
     const title = await art.locator('.cb-open > b').innerText();
-    ok(await art.locator('.soc-rx .soc-word').count() === 2 && await art.locator('.soc-rx .soc-like').count() === 1, 'the answers are in sight under an article');
+    ok(await art.locator('.soc-rx .soc-word').count() === 1 && await art.locator('.soc-rx .soc-like').count() === 1, 'the answers are in sight under an article');
     await shot(A, 'ws-1-feed');
     await art.locator('.soc-share').click(); await A.locator('.soc-sheet').waitFor(); await wait(500);
     ok((await A.locator('.soc-go').innerText()) === 'Рассказать миру', 'the world is chosen from the start');
@@ -93,7 +93,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok((await pc.locator('.ps-by').innerText()).includes('Нидерланды') && (await pc.locator('.up-tag').innerText()) === 'Мир', 'the country and «Мир»');
     ok((await pc.locator('.soc-shared.art').innerText()).includes(title), 'the card of the article');
     await until(async () => /url|gradient/.test(await pc.locator('.soc-shared.art > i').evaluate((e) => getComputedStyle(e).backgroundImage)), 'with its cover');
-    await pc.locator('.soc-rx .soc-word', { hasText: 'Джазак' }).click();
+    await pc.locator('.soc-rx-all').click(); await C.locator('.rx8-grid button', { hasText: 'Джазак' }).click();
     await until(async () => (await pc.locator('.soc-rx .soc-word.on').innerText()).includes('Джазак'), 'my answer is marked');
     await pc.locator('.soc-like').click();
     await until(async () => (await q1(`select reacts r from user_posts where id = $1`, [p1.id])).r[`${c.uid}:h`] === '♥' && (await q1(`select reacts r from user_posts where id = $1`, [p1.id])).r[c.uid] === '❤', 'the heart and the word together');
@@ -142,7 +142,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
 
     // ---------- the author sees who answered and how many saw it ----------
     await until(async () => (await q1(`select count(*)::int n from user_post_seen where post_id = $1`, [p1.id])).n === 2, 'who saw a post is counted', 15000);
-    await ac.locator('.soc-rx .soc-word').nth(1).click(); await wait(500);
+    await ac.locator('.soc-rx .soc-word').first().click(); await wait(500);
     await C.reload(); await wait(1500); await toFeed(C); await chip(C, 'Мир').click();
     const mine = C.locator(`.cf-feed .up-card[data-up="${p2.id}"]`); await mine.waitFor();
     await until(async () => /увидел[иа]? 1 человек, 1 ответил/.test(await mine.locator('.soc-seen').innerText()), '«Твой пост увидели…, ответили…»');

@@ -7,6 +7,7 @@
 //   tidied, his words stay; an English version and 1–2 quotes → «Так оставить» (vst ok) → scripts/blog.mjs puts it
 //   into the article as «Мнение автора» with his photo and the recording.
 // Data: supabase/author-voice.sql (blog_voice).
+import { ruleText } from '../src/articleRule.js';
 import { tasksWrite } from './_tasks_db.js';
 import { toText } from './_stt.js';
 import { SONNET, logUsage } from './_route.js';
@@ -94,8 +95,10 @@ async function ownQuestion(client, words) {
 }
 
 const taskText = (v) => `Новая статья под реальный вопрос людей: «${v.q}»${v.q_en ? ` (EN: «${v.q_en}»)` : ''}.
-Как писать: заголовок = этот вопрос (можно чуть естественнее), answer («Коротко») 40–60 слов и сразу отвечает на вопрос, H2 — подвопросы, в конце faq. В шапке обоих файлов (RU и EN) поставь question: ${v.id}.
-Голос автора: Ильгиз сам наговорит своё мнение, сайт вставит его блоком «Мнение автора» после «Коротко» — этот блок в файл не пиши. Если его слова уже есть (voices → id ${v.id} в /api/hit?blog=review), опирайся на его опыт в тексте, но не копируй их дословно.`;
+Как писать: заголовок = этот вопрос (можно чуть естественнее), H2 — подвопросы, в конце faq. В шапке обоих файлов (RU и EN) поставь question: ${v.id}.
+Голос автора: Ильгиз сам наговорит своё мнение, сайт вставит его блоком «Мнение автора» после «Коротко» — этот блок в файл не пиши. Если его слова уже есть (voices → id ${v.id} в /api/hit?blog=review), опирайся на его опыт в тексте, но не копируй их дословно.
+Одно требование ко всем статьям:
+${ruleText()}`;
 
 const PLAN = {
   type: 'object', additionalProperties: false, required: ['list'],
@@ -128,7 +131,9 @@ export async function planQuestions(client, picked, arts) {
 }
 const upText = (a, qs) => `Усилить вышедшую статью ${a.pages.map((p) => p.p).join(' и ')}, новую НЕ писать: на эту тему она уже есть.
 Вопросы людей, на которые статья должна отвечать: ${qs.map((v) => `«${v.q}»${v.q_en && v.q_en !== v.q ? ` (EN: «${v.q_en}»)` : ''}`).join('; ')}.
-Что сделать в обеих версиях (RU и EN): «Коротко» (answer) сразу отвечает на эти вопросы; эти вопросы есть в faq или в H2; есть ссылки на нужный раздел приложения. Поставь в шапке updated: сегодняшняя дата. Адрес, date и блок «Мнение автора» не трогай. Задача закроется сама, когда файлы обеих версий изменятся.`;
+Что сделать в обеих версиях (RU и EN): «Коротко» (answer) сразу отвечает на эти вопросы; эти вопросы есть в faq или в H2; есть ссылки на нужный раздел приложения. Поставь в шапке updated: сегодняшняя дата. Адрес, date и блок «Мнение автора» не трогай. Задача закроется сама, когда файлы обеих версий изменятся.
+Одно требование ко всем статьям:
+${ruleText()}`;
 /** The tasks for the authors. plan: [{ id, article }]. One task per article to make better, one per new article. */
 export function questionTasks(picked, plan, arts, now = Date.now()) {
   const iso = new Date(now).toISOString();
