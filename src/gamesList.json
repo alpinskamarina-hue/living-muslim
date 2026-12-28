@@ -13,8 +13,8 @@
       "size": 1026684
     },
     "m2": {
-      "file": "city-m2-729937404f.bin",
-      "size": 796705
+      "file": "city-m2-206262b15f.bin",
+      "size": 858312
     },
     "m3": {
       "file": "city-m3-b7cdebb317.bin",
@@ -25,16 +25,16 @@
       "size": 1436926
     },
     "map": {
-      "file": "city-map-023f317278.bin",
-      "size": 931905
+      "file": "city-map-887e897711.bin",
+      "size": 1080573
     },
     "market": {
       "file": "city-market-64bc171b10.bin",
       "size": 1259415
     },
     "page": {
-      "file": "city-page-a535adb60e.bin",
-      "size": 361803
+      "file": "city-page-2cfb0d805d.bin",
+      "size": 362380
     }
   },
   "city-free": {
@@ -43,8 +43,8 @@
       "size": 1026684
     },
     "m2": {
-      "file": "city-free-m2-90fb9af36d.bin",
-      "size": 796705
+      "file": "city-free-m2-b711c5ad21.bin",
+      "size": 858312
     },
     "m3": {
       "file": "city-free-m3-4fc1b88ab2.bin",
@@ -55,8 +55,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-c4f278af29.bin",
-      "size": 345973
+      "file": "city-free-page-548db44128.bin",
+      "size": 346495
     }
   }
 }
