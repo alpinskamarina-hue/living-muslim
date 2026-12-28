@@ -6,7 +6,7 @@ import { AccountBtn } from './AccountBtn';
 import { refNameOf, refOpened, refStarted } from '../refLink';
 import { useEffect, useRef, useState } from 'react';
 import { SvcMore } from './SvcMore';
-import { HalalScan, HalalMoon, dayWord, type HalalGate } from './HalalScan';
+import { HalalScan, HalalMoon, ShareSheet, dayWord, type HalalGate } from './HalalScan';
 import { EmailSheet } from './EmailSheet';
 import { PIcon } from './PIcon';
 import { history, syncHistory, type Hist } from '../halal';
@@ -42,6 +42,7 @@ export function HalalPage() {
   const [me, setMe] = useState(authMe());
   const [ask, setAsk] = useState(false);
   const [from, setFrom] = useState('');
+  const [share, setShare] = useState(false);
   const [, bump] = useState(0);
   const pending = useRef<(() => void) | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -126,6 +127,10 @@ export function HalalPage() {
           <button type="button" className="ghost-btn" onClick={() => setOpen({ start: 'type' })}>{_t("Ввести цифры")}</button>
           <button type="button" className="ghost-btn" onClick={photo}>{_t("Фото состава")}</button>
         </div>
+        <button type="button" className="hp-share" onClick={() => { track('halal', 'share_app'); setShare(true); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+          <span><b>{_t("Поделиться сканером с друзьями")}</b><small>{_t("WhatsApp, Telegram или ссылкой")}</small></span>
+        </button>
         {!me && (
           <p className="hp-cnt">
             {Array.from({ length: FREE }, (_, i) => <i key={i} className={i < left ? 'on' : ''} />)}
@@ -154,6 +159,7 @@ export function HalalPage() {
         </a>
         <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy">{_t("Приватность")}</a></p>
       </main>
+      {share && <div className="hp-ask"><ShareSheet onClose={() => setShare(false)} /></div>}
       {me && <SvcOwnAiAlone sec="halal" />}
       {sheet}
     </div>

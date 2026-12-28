@@ -125,7 +125,7 @@ G.halal = `ХАЛЯЛЬ-СКАНЕР (Halal scanner; living-muslim.app/halal, in
 - «Сканировать штрихкод»: point the camera (it catches it by itself; «Фонарик»), or «Ввести цифры» (usually 13 digits). Searches the open base Open Food Facts and our shared base.
 - Verdicts: «знак халяль / есть сертификат» (marked on the package; the producer puts the mark), «запрещённого нет» (no haram ingredients found, but no halal mark), «проверь состав» (doubtful additives: some E-numbers, gelatin, enzymes, flavourings of unknown origin), «есть запрещённое» (pork, alcohol, carmine E120 and so on), «состава нет».
 - «Товара нет в базе» → «Фото состава»: AI reads the ingredients from a photo of the package and checks them by the same rules (needs sign-in). A person can mark «знак халяль на упаковке»; after sign-in it goes to the shared base, the owner checks marks.
-- «Недавно проверял» history, «Поделиться» to messengers. Without sign-in a limited number of checks a day.
+- «Недавно проверял» history, «Поделиться» sends the answer about a product to messengers. To send the scanner itself: the page living-muslim.app/halal → «Поделиться сканером с друзьями» (WhatsApp, Telegram or a link; the friend checks without signing in). Without sign-in a limited number of checks a day.
 - It is a hint by composition, not a fatwa; meat needs a trusted certificate.
 Help: what an E-number means, gelatin and enzymes, what to do when unsure (leave the doubtful, ask the producer).`;
 

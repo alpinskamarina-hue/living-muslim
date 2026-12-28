@@ -17,6 +17,8 @@ export interface Habit {
   createdAt: string; // YYYY-MM-DD
   /** Hijri year: a habit taken on only for that Ramadan. */
   ramadan?: number;
+  /** Rested after a return («С возвращением»): archived for now, comes back one by one. */
+  rest?: boolean;
   /** «Смысл аята» habits: the ayah being studied now (src/meaning.ts). order: the prayer order (al-Fatiha, then short surahs). n: ayahs understood. */
   study?: { s: number; a: number; order: boolean; n?: number };
 }
@@ -223,6 +225,10 @@ export interface AppState {
   /** «Планы»: things to do on a day, between the prayers. */
   plans?: import('./plans').Plan[];
   plansSet?: import('./plans').PlansSettings;
+  /** Last day the app was opened (for «С возвращением»). */
+  seen?: string;
+  /** The last return after a gap: answer, rested habits, when to offer the next one back. */
+  back?: import('./comeback').BackState;
   /** «Для сестёр»: days without prayer, kept on this phone only. */
   sis?: import('./sisters').SisState;
 }
