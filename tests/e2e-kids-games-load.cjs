@@ -11,7 +11,7 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
 (async () => {
   const srv = L.server(PORT);
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'ru-RU', serviceWorkers: 'block' });
   const p = await c.newPage(); p.on('pageerror', (e) => console.log('    page:', e.message.slice(0, 200)));
   let asked = [], cut = false; const Mbit = +(process.env.MBIT || 0); let free = Date.now();
   await c.route('**/games-data/*.bin', async (r) => {
@@ -44,6 +44,12 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
     cut = false; await f3.waitForFunction(() => G.city.mode === 'map', null, { timeout: 40000 }); ok(asked.includes('map'), 'the connection is back: the city opens by itself');
     ok(!(await p.evaluate(async () => (await (await caches.open('lm-games')).keys()).some((r) => /old/.test(r.url)))), 'a part of an old version has left the device');
     if (process.env.LM_SHOTS) { await p.waitForTimeout(2500); await p.screenshot({ path: process.env.LM_SHOTS + 'load-map.png' }); }
+    // The English app: the same parts, every word on the screen and in the voice is English (src/gameEn.js), the progress is the same.
+    await p.evaluate(() => { const st = JSON.parse(localStorage.getItem('qadam.v1')); st.settings.lang = 'en'; localStorage.setItem('qadam.v1', JSON.stringify(st)); });
+    asked = []; await page(); const [f4] = await play(); await f4.locator('#go').click(); await f4.waitForFunction(() => G.city.mode === 'map', null, { timeout: 40000 }); await f4.locator('#pgo').waitFor(); await p.waitForTimeout(1500);
+    const seen = await f4.evaluate(() => ({ t: document.body.innerText, m: [...(LM_TR.missing || [])], l: document.documentElement.lang, vo: Object.keys(ASSETS.vo).length }));
+    ok(/Bridge/.test(seen.t) && !/[А-Яа-яЁё]/.test(seen.t) && !seen.m.length && seen.l === 'en' && !seen.vo, `in the English app the game is in English (${seen.m.join('; ')})`);
+    ok(!asked.some((x) => ['page', 'm1', 'map'].includes(x)), 'the same downloaded parts serve both languages'); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-en.png' });
   } catch (e) { ok(false, e.message.slice(0, 400)); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-fail.png' }); }
   await br.close(); srv.close?.(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

@@ -7,6 +7,7 @@ import type { AvatarPick } from './avatar';
 import { cloudMe, meRpc } from './cloud';
 import { adminCall } from './isAdmin';
 import LIST from './gamesList.json';
+import { LANG } from './i18n';
 import { payMode } from './svcStore';
 
 /** 27.12.2026 (Ильгиз): the plaque «платно» hangs already, the payment itself waits for his word (closed beta, those invited play for free).
@@ -154,6 +155,8 @@ export async function loadGame(id: GameId, key: string, on: (part: number) => vo
     ready.delete(n);
     return (b.byteLength === b.buffer.byteLength ? b : b.slice()).buffer as ArrayBuffer;
   };
+  // The game is written in Russian; in the English app its texts and voice pass through src/gameEn.js.
+  const en = LANG === 'en' ? `<script>${(await import('./gameEn.js?raw')).default}</script>` : '';
   // LM_HOST: the game shows its «back» on the first screen too and tells this page to close it.
-  return URL.createObjectURL(new Blob(['<!doctype html><script>window.LM_HOST=1</script>', page as BlobPart], { type: 'text/html;charset=utf-8' }));
+  return URL.createObjectURL(new Blob([`<!doctype html><script>window.LM_HOST=1</script>${en}`, page as BlobPart], { type: 'text/html;charset=utf-8' }));
 }
