@@ -603,7 +603,10 @@ window.lmHuman = (function () {
       })
       .catch(function () { m.hidden = false; m.className = 'msg err'; m.textContent = T[l].err; b.disabled = false; });
   });
-  if (/^en/.test(navigator.language || '') && !/[?&]l=ru/.test(location.search)) document.querySelector('[data-set="en"]').click();
+  // The language: from the address, else the one picked on the site (lm.lang), else the phone's.
+  var ln = (location.search.match(/[?&]l(?:ang)?=(ru|en)/) || [])[1];
+  if (!ln) try { ln = localStorage.getItem('lm.lang'); } catch (e) {}
+  if (ln ? ln === 'en' : /^en/.test(navigator.language || '')) document.querySelector('[data-set="en"]').click();
 })();
 // Founders Circle: the progress bar and the wall from Supabase (lm_founders_wall, supabase/founders.sql).
 (function () {
