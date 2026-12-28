@@ -52,13 +52,17 @@
       "file": "city-market-64bc171b10.bin",
       "size": 1259415
     },
+    "observ": {
+      "file": "city-observ-3265ec77ea.bin",
+      "size": 1182597
+    },
     "page": {
-      "file": "city-page-c8270cc856.bin",
-      "size": 402006
+      "file": "city-page-0bd4b426f2.bin",
+      "size": 413871
     },
     "quarter": {
-      "file": "city-quarter-432b25f60c.bin",
-      "size": 214439
+      "file": "city-quarter-d8133590dc.bin",
+      "size": 235782
     },
     "square": {
       "file": "city-square-ea39e950ce.bin",
@@ -83,8 +87,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-f55bd1edb9.bin",
-      "size": 386101
+      "file": "city-free-page-b83183adf3.bin",
+      "size": 397843
     }
   }
 }

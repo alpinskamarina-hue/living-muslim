@@ -6,7 +6,7 @@ const LIST = require('../src/gamesList.json').city; const PORT = 5262, BASE = `h
 const key = fs.readFileSync(process.env.LM_GAMES_KEYS + '/games-key.txt', 'utf8').trim();
 let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
 // The parts of the daily task and of the money jar are asked for only when the whole city is lit.
-const LATER = ['archp', 'archw', 'bank', 'square', 'quarter', 'bakery', 'library'], CITY = Object.keys(LIST).filter((k) => !LATER.includes(k));
+const LATER = ['archp', 'archw', 'bank', 'square', 'quarter', 'bakery', 'library', 'observ'], CITY = Object.keys(LIST).filter((k) => !LATER.includes(k));
 const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1, cs: 1 };
 (async () => {
   const srv = L.server(PORT);

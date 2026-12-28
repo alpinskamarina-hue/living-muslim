@@ -15085,6 +15085,7 @@ button.svs-coll { cursor: pointer; }
 .rv-ad .svt-mh b, .rv-sheet .svt-mh b { display: block; font-size: 15px; }
 .rv-ad .svt-mh small, .rv-sheet .svt-mh small { color: var(--ink-2); font-size: 12px; }
 .rv-sheet .svt-mh b { font-size: 17px; }
+.rv-okd { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--green-2); }
 .rv-warn { background: var(--gold-soft); border-radius: 12px; padding: 9px 12px; margin-top: 8px; font-size: 13px; }
 .rv-ad .rv-ta { margin-top: 8px; min-height: 80px; }
 .rv-ad .kt-acts { margin-top: 10px; }

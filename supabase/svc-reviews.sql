@@ -156,7 +156,7 @@ declare t text := trim(coalesce(p_text, ''));
 begin
   if not _lm_is_admin() then return false; end if;
   if p_act = 'show' then
-    update lm_svc_reviews set status = 'ok', note = '', why = '', reports = 0 where id = p_id;
+    update lm_svc_reviews set status = 'ok', note = 'owner' /* who let it through: he, not Мухтасиб */, why = '', reports = 0 where id = p_id;
     if not found then return false; end if;
     delete from lm_svc_review_reports where id = p_id; return true;
   elsif p_act = 'hide' then

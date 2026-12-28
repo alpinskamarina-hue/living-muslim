@@ -1,0 +1,140 @@
+<!-- /ai and /en/ai (strategy 1.4): Living Muslim inside ChatGPT and Claude. What the server can do, how to add it, what it sees.
+     Built by scripts/landing.mjs from the landing's head, header and footer plus this file. Every claim is checked against api/_mcp.js. -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+.mc-chat { justify-self: center; width: 100%; max-width: 400px; background: var(--bg); color: var(--ink); border-radius: 26px; padding: 18px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.mc-me { margin: 0 0 12px auto; width: fit-content; max-width: 88%; background: var(--green-soft); border-radius: 18px 18px 5px 18px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
+.mc-by { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
+.mc-by i { width: 8px; height: 8px; border-radius: 50%; background: var(--green-2); }
+.mc-t { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.mc-t div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; color: var(--ink-2); }
+.mc-t b { display: block; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mc-t .on { background: var(--green); border-color: var(--green); color: rgba(255,255,255,.8); } .mc-t .on b { color: #fff; }
+.mc-src { margin: 11px 0 0; font-size: 13px; color: var(--ink-2); } .mc-src a { color: var(--green-2); font-weight: 700; overflow-wrap: anywhere; }
+.mc-cap { text-align: center; font-size: 12.5px; color: rgba(246,236,212,.7); margin: 12px 0 0; }
+.mc-can { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.mc-c { grid-column: span 2; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; }
+.mc-c.w { grid-column: span 3; }
+.mc-c .hd { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 800; }
+.mc-c .hd svg { width: 40px; height: 40px; flex: none; }
+.mc-c .q { margin: 14px 0 8px; font-weight: 700; font-size: 15px; }
+.mc-c .a { margin: 0 0 14px; font-size: 14.5px; color: var(--ink-2); line-height: 1.5; }
+.mc-c > a { margin-top: auto; font-size: 14px; font-weight: 700; color: var(--green-2); }
+.mc-addr { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: var(--gold-soft); border: 1px solid var(--gold-2); border-radius: 16px; padding: 10px 10px 10px 18px; margin: 22px 0 16px; max-width: 560px; }
+.mc-addr code { font: 700 16px/1.3 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.mc-addr .btn { min-height: 44px; padding: 0 16px; font-size: 15px; flex: none; }
+.mc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.mc-how { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; }
+.mc-how h3 { font-family: var(--f-serif); font-size: 28px; line-height: 1.1; margin: 0 0 14px; }
+.mc-how ol { list-style: none; counter-reset: s; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.mc-how li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 11px; font-size: 15px; line-height: 1.5; }
+.mc-how li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--green-soft); color: var(--green-2); font-weight: 800; display: grid; place-items: center; }
+.mc-how .btn { margin-top: auto; }
+.mc-note { font-size: 14px; color: var(--ink-2); margin: 14px 0 0; max-width: 760px; }
+.mc-see { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 22px 0 0; }
+.mc-see > div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 18px; padding: 18px; }
+.mc-see b { display: block; color: var(--gold-2); font-size: 17px; margin-bottom: 8px; }
+.mc-see ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 15px; color: rgba(246,236,212,.88); }
+.mc-dk-n { font-size: 14.5px; color: rgba(246,236,212,.75); margin: 14px 0 34px; max-width: 760px; } .mc-dk-n a { color: var(--gold-2); }
+.mc-faq { max-width: 760px; margin: 0 auto; } .mc-faq h2 { margin-bottom: 18px; }
+@media (max-width: 900px) { .mc-c, .mc-c.w { grid-column: span 3; } }
+@media (max-width: 760px) {
+  .al-hero .wrap, .mc-two, .mc-see { grid-template-columns: minmax(0, 1fr); } .al-hero .wrap { gap: 26px; }
+  .al section { padding: 42px 0; } .mc-c, .mc-c.w { grid-column: 1 / -1; padding: 16px; } .mc-can { gap: 10px; margin-top: 18px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; } .mc-chat { padding: 14px; } .mc-how { padding: 18px; }
+  .mc-addr { flex-direction: column; align-items: stretch; padding: 14px 12px 12px; text-align: center; } .mc-addr code { font-size: 15px; }
+}
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Living Muslim в ChatGPT и Claude</span><span lang="en">Living Muslim in ChatGPT and Claude</span></p>
+      <h1><span lang="ru">Спроси про намаз там, <i>где уже спрашиваешь обо всём.</i></span><span lang="en">Ask about prayer <i>where you already ask everything.</i></span></h1>
+      <p class="lead"><span lang="ru">Добавь Living Muslim в ChatGPT или Claude один раз. Время намаза, кибла, Рамадан, азкары и закят придут в чат из нашего расчёта, со ссылкой для проверки.</span><span lang="en">Add Living Muslim to ChatGPT or Claude once. Prayer times, qibla, Ramadan, adhkar and zakat come into the chat from our calculation, with a link to check.</span></p>
+      <div class="al-acts"><a class="btn gold" href="#connect"><span lang="ru">Как подключить</span><span lang="en">How to connect</span></a></div>
+    </div>
+    <div>
+      <div class="mc-chat">
+        <p class="mc-me"><span lang="ru">Во сколько сегодня Магриб в Казани?</span><span lang="en">What time is Maghrib in London today?</span></p>
+        <div class="mc-by"><i></i><span lang="ru">Ответ от Living Muslim</span><span lang="en">Answer from Living Muslim</span></div>
+        <div class="mc-t" lang="ru"><div>Фаджр<b>05:53</b></div><div>Восход<b>08:14</b></div><div>Зухр<b>11:46</b></div><div>Аср<b>13:29</b></div><div class=on>Магриб<b>15:16</b></div><div>Иша<b>17:30</b></div></div><div class="mc-t" lang="en"><div>Fajr<b>06:25</b></div><div>Sunrise<b>08:06</b></div><div>Dhuhr<b>12:07</b></div><div>Asr<b>13:42</b></div><div class=on>Maghrib<b>16:01</b></div><div>Isha<b>17:35</b></div></div>
+        <p class="mc-src"><span lang="ru">На весь месяц: <a href="/prayer/kazan">living-muslim.app/prayer/kazan</a></span><span lang="en">This month: <a href="/en/prayer/london">living-muslim.app/en/prayer/london</a></span></p>
+      </div>
+      <p class="mc-cap"><span lang="ru">Пример на 28 декабря 2026. Вид ответа зависит от помощника.</span><span lang="en">Example for 28 December 2026. The look depends on the assistant.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="can">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что умеет</span><span lang="en">What it can do</span></p>
+    <h2><span lang="ru">Пять вопросов, <i>на которые нужен точный ответ</i></span><span lang="en">Five questions <i>that need an exact answer</i></span></h2>
+    <div class="mc-can">
+      <div class="mc-c"><div class="hd">{{ICON:prayer}}<span lang="ru">Время намаза</span><span lang="en">Prayer times</span></div><p class="q"><span lang="ru">«Когда завтра Фаджр в Казани?»</span><span lang="en">“When is Fajr in London tomorrow?”</span></p><p class="a"><span lang="ru">Все шесть времён на любой день, для 1 259 городов. Метод и мазхаб для Асра названы в ответе.</span><span lang="en">All six times for any day, in 1,259 cities. The answer names the method and the school used for Asr.</span></p><a href="/prayer" data-en="/en/prayer"><span lang="ru">Время намаза на сайте</span><span lang="en">Prayer times on the site</span></a></div>
+      <div class="mc-c"><div class="hd">{{ICON:qibla}}<span lang="ru">Кибла</span><span lang="en">Qibla</span></div><p class="q"><span lang="ru">«Куда молиться в Берлине?»</span><span lang="en">“Which way is the qibla from Berlin?”</span></p><p class="a"><span lang="ru">137° от севера, это юго-восток. До Каабы около 4 130 км.</span><span lang="en">137° from north, which is southeast. About 4,130 km to the Kaaba.</span></p><a href="/qibla" data-en="/en/qibla"><span lang="ru">Компас на сайте</span><span lang="en">Compass on the site</span></a></div>
+      <div class="mc-c"><div class="hd">{{ICON:ramadan}}<span lang="ru">Рамадан 2027</span><span lang="en">Ramadan 2027</span></div><p class="q"><span lang="ru">«Сухур и ифтар в Москве в первый день?»</span><span lang="en">“Suhoor and iftar in London on day one?”</span></p><p class="a"><span lang="ru">8 февраля: сухур до 06:04, ифтар в 17:18. День может сдвинуться из-за новолуния.</span><span lang="en">8 February: suhoor until 05:51, iftar at 17:05. The day may move with the new moon.</span></p><a href="/ramadan-2027" data-en="/en/ramadan-2027"><span lang="ru">Расписание на сайте</span><span lang="en">Timetable on the site</span></a></div>
+      <div class="mc-c w"><div class="hd">{{ICON:azkar}}<span lang="ru">Утренние и вечерние азкары</span><span lang="en">Morning and evening adhkar</span></div><p class="q"><span lang="ru">«Прочитай вечерние азкары»</span><span lang="en">“Give me the evening adhkar”</span></p><p class="a"><span lang="ru">Арабский текст, транскрипция, смысл, сколько раз читать и источник хадиса. Короткий набор из 7 или полный.</span><span lang="en">Arabic text, transliteration, meaning, how many times to say each and the hadith source. A short set of 7 or the full one.</span></p><a href="/azkar" data-en="/en/azkar"><span lang="ru">Азкары со счётчиком</span><span lang="en">Adhkar with a counter</span></a></div>
+      <div class="mc-c w"><div class="hd">{{ICON:zakat}}<span lang="ru">Закят</span><span lang="en">Zakat</span></div><p class="q"><span lang="ru">«Сколько закята с 10 000 евро?»</span><span lang="en">“How much zakat on 10,000 euros?”</span></p><p class="a"><span lang="ru">250 €, если сумма держалась выше нисаба лунный год. Нисаб считается по цене золота и серебра на сегодня, 9 валют.</span><span lang="en">€250, if the sum stayed above the nisab for a lunar year. The nisab uses today’s gold and silver prices, in 9 currencies.</span></p><a href="/zakat" data-en="/en/zakat"><span lang="ru">Калькулятор на сайте</span><span lang="en">Calculator on the site</span></a></div>
+    </div>
+  </div>
+</section>
+
+<section id="connect" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как подключить</span><span lang="en">How to connect</span></p>
+    <h2><span lang="ru">Один адрес, <i>пара минут</i></span><span lang="en">One address, <i>a couple of minutes</i></span></h2>
+    <div class="mc-addr"><code id="mcUrl">https://living-muslim.app/mcp</code><button class="btn green" type="button" id="mcCopy"><span lang="ru">Скопировать</span><span lang="en">Copy</span></button></div>
+    <div class="mc-two">
+      <div class="mc-how"><h3>Claude</h3><ol><li><span><span lang="ru">Открой настройки коннекторов по кнопке ниже.</span><span lang="en">Open the connector settings with the button below.</span></span></li><li><span><span lang="ru">Нажми «+ Add», затем «Add custom connector».</span><span lang="en">Press “+ Add”, then “Add custom connector”.</span></span></li><li><span><span lang="ru">Назови его Living Muslim и вставь адрес. Вход не нужен.</span><span lang="en">Name it Living Muslim and paste the address. No sign-in is needed.</span></span></li><li><span><span lang="ru">Спроси в новом чате: «Когда Магриб в Казани?»</span><span lang="en">Ask in a new chat: “When is Maghrib in London?”</span></span></li></ol>
+        <a class="btn green" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener"><span lang="ru">Открыть Claude</span><span lang="en">Open Claude</span></a></div>
+      <div class="mc-how"><h3>ChatGPT</h3><ol><li><span><span lang="ru">Открой раздел «Плагины» по кнопке ниже.</span><span lang="en">Open Plugins with the button below.</span></span></li><li><span><span lang="ru">Нажми «Добавить», затем «Добавить пользовательский сервер MCP».</span><span lang="en">Press “Add”, then “Add custom MCP server”.</span></span></li><li><span><span lang="ru">Назови его Living Muslim, вставь адрес и выбери «Без аутентификации».</span><span lang="en">Name it Living Muslim, paste the address and choose “No authentication”.</span></span></li><li><span><span lang="ru">Напиши в чате @Living Muslim и свой вопрос.</span><span lang="en">Type @Living Muslim and your question in a chat.</span></span></li></ol>
+        <a class="btn green" href="https://chatgpt.com/plugins" target="_blank" rel="noopener"><span lang="ru">Открыть ChatGPT</span><span lang="en">Open ChatGPT</span></a></div>
+    </div>
+    <p class="mc-note"><span lang="ru">Если помощник отвечает без ссылки на living-muslim.app, он ответил сам. Добавь к вопросу «через Living Muslim». Нет нужной кнопки? Она зависит от тарифа, а в рабочем аккаунте серверы добавляет администратор.</span><span lang="en">If the assistant answers without a living-muslim.app link, it answered on its own. Add “use Living Muslim” to the question. No such button? It depends on your plan, and in a work account an administrator adds servers.</span></p>
+  </div>
+</section>
+
+<section class="al-dk" id="data">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Какие данные видит</span><span lang="en">What data it sees</span></p>
+    <h2><span lang="ru">Только то, что нужно <i>для ответа</i></span><span lang="en">Only what the answer <i>needs</i></span></h2>
+    <div class="mc-see">
+      <div><b><span lang="ru">Что приходит к нам</span><span lang="en">What reaches us</span></b><ul><li><span lang="ru">город и дата из вопроса</span><span lang="en">the city and date in your question</span></li><li><span lang="ru">сумма и валюта, если спросил про закят</span><span lang="en">the sum and currency, if you ask about zakat</span></li><li><span lang="ru">язык ответа</span><span lang="en">the language of the answer</span></li></ul></div>
+      <div><b><span lang="ru">Чего мы не получаем</span><span lang="en">What we do not get</span></b><ul><li><span lang="ru">имя, почту и твой аккаунт</span><span lang="en">your name, email or account</span></li><li><span lang="ru">твою геолокацию</span><span lang="en">your location</span></li><li><span lang="ru">остальную переписку с помощником</span><span lang="en">the rest of your chat</span></li></ul></div>
+    </div>
+    <p class="mc-dk-n"><span lang="ru">Город и сумму мы не сохраняем, отмечаем только, какая функция сработала. Сам чат хранит ChatGPT или Claude по своим правилам. Подробнее в <a href="/privacy">политике конфиденциальности</a>.</span><span lang="en">We do not store the city or the sum, we only note which function was used. The chat itself is kept by ChatGPT or Claude under their own rules. More in our <a href="/privacy">privacy policy</a>.</span></p>
+    <div class="mc-faq">
+      <h2><span lang="ru">Частые <i>вопросы</i></span><span lang="en">Common <i>questions</i></span></h2>
+      <div class="faq" id="faq">
+        <details open><summary><span lang="ru">Нужен ли аккаунт в Living Muslim?</span><span lang="en">Do I need a Living Muslim account?</span></summary><p lang="ru">Нет. Регистрация и вход у нас не нужны. Нужен только твой аккаунт в ChatGPT или Claude.</p><p lang="en">No. You do not sign up or sign in with us. You only need your own ChatGPT or Claude account.</p></details>
+        <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p lang="ru">С нашей стороны бесплатно. Можно ли добавлять свои серверы, зависит от твоего тарифа в ChatGPT или Claude.</p><p lang="en">It is free on our side. Whether you can add your own servers depends on your ChatGPT or Claude plan.</p></details>
+        <details><summary><span lang="ru">Почему в моей мечети другое время?</span><span lang="en">Why does my mosque show another time?</span></summary><p lang="ru">Мы берём метод расчёта, принятый в стране. Мечеть может считать иначе, поэтому разница бывает в несколько минут. Ориентируйся на свою мечеть.</p><p lang="en">We use the calculation method usual for the country. A mosque may count differently, so a few minutes of difference is normal. Follow your mosque.</p></details>
+        <details><summary><span lang="ru">Может ли он ответить на вопрос по фикху?</span><span lang="en">Can it answer a fiqh question?</span></summary><p lang="ru">Нет, мы даём только расчёты и тексты азкаров с источниками. С вопросом по фикху иди к знающему человеку.</p><p lang="en">No. We only give calculations and adhkar texts with their sources. Take a fiqh question to a scholar.</p></details>
+        <details><summary><span lang="ru">Как отключить?</span><span lang="en">How do I turn it off?</span></summary><p lang="ru">Удали Living Muslim в том же разделе, где добавлял. У нас ничего удалять не нужно, мы ничего не сохранили.</p><p lang="en">Remove Living Muslim in the same place where you added it. There is nothing to delete on our side, because we stored nothing.</p></details>
+      </div>
+    </div>
+    <div class="al-fin"><a class="btn gold" href="#connect"><span lang="ru">Подключить</span><span lang="en">Connect</span></a><p><span lang="ru">Living Muslim: самостоятельный проект, не часть OpenAI или Anthropic.</span><span lang="en">Living Muslim is an independent project, not part of OpenAI or Anthropic.</span></p></div>
+  </div>
+</section>
+
+</div>
+<script>(function () { var b = document.getElementById('mcCopy'), u = document.getElementById('mcUrl'); b.addEventListener('click', function () { var ok = function () { var o = b.innerHTML; b.textContent = document.documentElement.dataset.l === 'en' ? 'Copied' : 'Скопировано'; setTimeout(function () { b.innerHTML = o; }, 1800); }; var sel = function () { var r = document.createRange(); r.selectNodeContents(u); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }; if (navigator.clipboard) navigator.clipboard.writeText(u.textContent).then(ok, sel); else sel(); }); })();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Нужен ли аккаунт в Living Muslim?","acceptedAnswer":{"@type":"Answer","text":"Нет. Регистрация и вход у нас не нужны. Нужен только твой аккаунт в ChatGPT или Claude."}},{"@type":"Question","name":"Do I need a Living Muslim account?","acceptedAnswer":{"@type":"Answer","text":"No. You do not sign up or sign in with us. You only need your own ChatGPT or Claude account."}},{"@type":"Question","name":"Сколько это стоит?","acceptedAnswer":{"@type":"Answer","text":"С нашей стороны бесплатно. Можно ли добавлять свои серверы, зависит от твоего тарифа в ChatGPT или Claude."}},{"@type":"Question","name":"How much does it cost?","acceptedAnswer":{"@type":"Answer","text":"It is free on our side. Whether you can add your own servers depends on your ChatGPT or Claude plan."}},{"@type":"Question","name":"Почему в моей мечети другое время?","acceptedAnswer":{"@type":"Answer","text":"Мы берём метод расчёта, принятый в стране. Мечеть может считать иначе, поэтому разница бывает в несколько минут. Ориентируйся на свою мечеть."}},{"@type":"Question","name":"Why does my mosque show another time?","acceptedAnswer":{"@type":"Answer","text":"We use the calculation method usual for the country. A mosque may count differently, so a few minutes of difference is normal. Follow your mosque."}},{"@type":"Question","name":"Может ли он ответить на вопрос по фикху?","acceptedAnswer":{"@type":"Answer","text":"Нет, мы даём только расчёты и тексты азкаров с источниками. С вопросом по фикху иди к знающему человеку."}},{"@type":"Question","name":"Can it answer a fiqh question?","acceptedAnswer":{"@type":"Answer","text":"No. We only give calculations and adhkar texts with their sources. Take a fiqh question to a scholar."}},{"@type":"Question","name":"Как отключить?","acceptedAnswer":{"@type":"Answer","text":"Удали Living Muslim в том же разделе, где добавлял. У нас ничего удалять не нужно, мы ничего не сохранили."}},{"@type":"Question","name":"How do I turn it off?","acceptedAnswer":{"@type":"Answer","text":"Remove Living Muslim in the same place where you added it. There is nothing to delete on our side, because we stored nothing."}}]}</script>

@@ -284,7 +284,7 @@ export async function mcp(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST, OPTIONS');
-    return res.status(405).json(err(null, -32600, `This address is for AI assistants (Model Context Protocol, POST). The site: ${SITE}`));
+    return res.status(405).json(err(null, -32600, `This address is for AI assistants (Model Context Protocol, POST). How to add it: ${SITE}/en/ai`));
   }
   let b;
   try { b = req.body; if (typeof b === 'string' || Buffer.isBuffer(b)) b = JSON.parse(String(b)); } catch { return res.status(400).json(err(null, -32700, 'The body is not valid JSON.')); }
