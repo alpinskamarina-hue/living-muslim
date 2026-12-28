@@ -5,6 +5,7 @@ import {
   walletLink, coinLabel, netOf, mySubs,
 } from '../cryptoPay';
 import { authMe } from '../auth';
+import { useCryptoOk } from '../region';
 
 // Оплата криптой (макет 06.12.2026): «Как оплатить?» → монета → сумма, QR, адрес → ожидание → «Pro открыт».
 // One overlay over the Pro screen. Nothing renews by itself.
@@ -15,7 +16,29 @@ const COLORS: Record<string, [string, string]> = {
 };
 const fmtD = (d: string | Date) => new Date(d).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function CryptoPay({ plan, order: given, onClose, onPaid, onDemo }: { plan?: PayPlan; order?: CryptoOrder; onClose: () => void; onPaid?: () => void; onDemo?: () => void }) {
+type Props = { plan?: PayPlan; order?: CryptoOrder; onClose: () => void; onPaid?: () => void; onDemo?: () => void };
+
+/** The door to every crypto payment, also from an old letter: in Russia it is closed (src/region.ts). */
+export function CryptoPay(p: Props) {
+  const ok = useCryptoOk();
+  if (ok === null) return null;
+  return ok ? <PayFlow {...p} /> : (
+    <>
+      <div className="dim" onClick={p.onClose} />
+      <div className="sheet cp-sheet" role="dialog" aria-label={_t("Оплата недоступна")}>
+        <div className="grab" />
+        <h3 className="cp-st">{_t("Оплата недоступна")}</h3>
+        <NoPay />
+        <button type="button" className="pri-btn big-btn" onClick={p.onClose}>{_t("Понятно")}</button>
+      </div>
+    </>
+  );
+}
+
+/** Instead of the way to pay, for people in Russia. */
+export const NoPay = () => <p className="cp-sp">{_t("Из России оплатить в приложении пока нельзя.")}</p>;
+
+function PayFlow({ plan, order: given, onClose, onPaid, onDemo }: Props) {
   // Pro opens on «Как оплатить?»; founders and sadaqa already chose crypto next to the card, so they start at the coin.
   const order = useMemo<CryptoOrder>(() => given ?? { kind: 'pro', plan: plan ?? 'year' }, [given, plan]);
   const kind = order.kind;

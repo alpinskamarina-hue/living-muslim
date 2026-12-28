@@ -6,7 +6,8 @@ import { cloudMe } from '../cloud';
 import { authMe } from '../auth';
 import { cachedProfile } from './Nick';
 import { _t, _tj, LANG, LOC } from '../i18n';
-import { CryptoPay } from './CryptoPay';
+import { CryptoPay, NoPay } from './CryptoPay';
+import { useCryptoOk } from '../region';
 import type { CryptoOrder } from '../cryptoPay';
 
 // «Круг основателей» in the Profile: the levels and the payment, «Мой вклад» after it, gift codes, the wall.
@@ -173,6 +174,7 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
+  const cryptoOk = useCryptoOk();
   const cryptoPaid = useRef(false);
   const [open, setOpen] = useState(!hasOne || Boolean(start?.tier));
   useEffect(() => { if (start?.tier) setOpen(true); }, [start?.tier]);
@@ -228,9 +230,10 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
         <button type="button" className="pri-btn big-btn fd-pay" disabled={!ok || busy} onClick={pay}>
           {_t("Оплатить {0}", eur(t.amount))}<small>{_t("карта · Apple Pay · Google Pay · безопасно через Stripe")}</small>
         </button>
-        <button type="button" className="ghost-btn fd-crypto" disabled={!ok || busy} onClick={() => { setMsg(''); setCrypto({ kind: 'founder', ...order(), eur: t.amount / 100, title: `${_t("Круг основателей")} · ${tierName(tier)}` }); }}>
+        {cryptoOk && <button type="button" className="ghost-btn fd-crypto" disabled={!ok || busy} onClick={() => { setMsg(''); setCrypto({ kind: 'founder', ...order(), eur: t.amount / 100, title: `${_t("Круг основателей")} · ${tierName(tier)}` }); }}>
           {_t("Оплатить криптой")}<small>{_t("USDT, BTC, ETH и ещё 300+ монет")}</small>
-        </button>
+        </button>}
+        {cryptoOk === false && <NoPay />}
         {crypto && <CryptoPay order={crypto} onPaid={() => { cryptoPaid.current = true; try { sessionStorage.removeItem(DRAFT); } catch { /* */ } }} onClose={() => {
           setCrypto(null);
           // After «Готово» on a paid one: the new record, as after the card (the done screen stays until then).
@@ -238,7 +241,7 @@ function Order({ start, admin, hasOne, onTerms, onDone }: { start?: FounderStart
         }} />}
         {admin && <button type="button" className="ghost-btn" disabled={busy} onClick={test}>{_t("Тестовая запись без оплаты (только владелец)")}</button>}
         {msg && <p className="pro-note">{msg}</p>}
-        <p className="tiny">{_t("Сертификат и чек придут на почту сразу после оплаты, картой или криптой. Привилегии включаются сами.")}</p>
+        <p className="tiny">{cryptoOk ? _t("Сертификат и чек придут на почту сразу после оплаты, картой или криптой. Привилегии включаются сами.") : _t("Сертификат и чек придут на почту сразу после оплаты. Привилегии включаются сами.")}</p>
       </div>
     </div>
   );
@@ -263,13 +266,14 @@ export function WallBlock({ wall }: { wall: Wall | null }) {
 
 /** The terms the checkbox points to. A short page in the person's words; the legal review is the owner's.  */
 export function FounderTerms() {
+  const crypto = useCryptoOk();
   if (LANG === 'en') return (
     <div className="fd-terms">
       <p><b>What you buy.</b> Membership in the Founders Circle of Living Muslim at the chosen level: All inclusive (every paid service of the store) for the level's time (3 months, a year, or forever), your name on the wall of founders (or anonymity), the founder's mark next to your nick, a named certificate, and for the higher levels gift All inclusive codes, a voice in the monthly roadmap poll and a yearly call with the team. These are services of the app, provided by Navo Motors Bulgaria EOOD (Bulgaria).</p>
       <p><b>The recorded contribution.</b> The payment minus the price of the privileges (€15 / €30 / €60 / €100) is recorded in your account as your contribution to the project. It is not a share in the company, not a loan, not a promise of income, and it is not paid back. If the project later offers founders a way to take part in a round, members of the Circle are told first; the terms of that will be a separate agreement.</p>
       <p><b>Refunds.</b> Within 14 days of payment, on request by email, if the gift codes have not been used, in full. After that the privileges stay for their whole time and the payment is not refunded.</p>
       <p><b>Fair play.</b> No ads, no sale of data, no gambling mechanics. The wall shows only what you typed in «show on the wall». The certificate code is personal: whoever has the link can open the PDF.</p>
-      <p><b>Taxes and payments.</b> Payments go by card through Stripe (the receipt comes from Stripe) or in crypto through NOWPayments. Cards issued in Russia are not accepted. Prices include VAT where it applies.</p>
+      <p><b>Taxes and payments.</b> Payments go by card through Stripe (the receipt comes from Stripe){crypto && ' or in crypto through NOWPayments'}. Cards issued in Russia are not accepted. Prices include VAT where it applies.</p>
       <p className="tiny">This text is the plain-words version of the terms. The general <a href="/terms#payments-en">Terms of Use</a> also apply.</p>
     </div>
   );
@@ -279,7 +283,7 @@ export function FounderTerms() {
       <p><b>Запись вклада.</b> Платёж минус стоимость привилегий (€15 / €30 / €60 / €100) записывается в вашем кабинете как ваш вклад в проект. Это не доля в компании, не займ, не обещание дохода, и он не возвращается. Если проект позже предложит основателям участие в раунде, членам Круга скажут первыми; условия этого будут отдельным соглашением.</p>
       <p><b>Возврат.</b> В течение 14 дней после оплаты, по письму на почту, если подарочные коды не использованы, полностью. После этого привилегии действуют весь срок, а платёж не возвращается.</p>
       <p><b>Честно.</b> Без рекламы, продажи данных и азартных механик. На стене показывается только то, что вы сами написали в поле «на стене показать». Код сертификата личный: у кого ссылка, тот и откроет PDF.</p>
-      <p><b>Налоги и оплата.</b> Оплата картой через Stripe (чек приходит от Stripe) или криптовалютой через NOWPayments. Карты, выпущенные в России, не принимаются. Цены включают НДС там, где он применяется.</p>
+      <p><b>Налоги и оплата.</b> Оплата картой через Stripe (чек приходит от Stripe){crypto && ' или криптовалютой через NOWPayments'}. Карты, выпущенные в России, не принимаются. Цены включают НДС там, где он применяется.</p>
       <p className="tiny">Это условия простыми словами. Также действуют общие <a href="/terms#payments">Условия использования</a>.</p>
     </div>
   );

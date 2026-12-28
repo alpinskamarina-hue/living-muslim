@@ -6,7 +6,8 @@ import { catOf } from '../videos';
 import { buyCourse, courseOpen, lessonKey, lessonOpen, lmOf, lmPoster, walletCached, walletSync, type LmLesson } from '../ownCourse';
 import { eur, FREE_NOW, owned, PAID_LATER, payMode } from '../svcStore';
 import { askAssistant } from './Assistant';
-import { CryptoPay } from './CryptoPay';
+import { CryptoPay, NoPay } from './CryptoPay';
+import { useCryptoOk } from '../region';
 import { drawCard, shareCard, type CardSpec } from '../share';
 import { courseLink } from '../courseFlow';
 import { cachedProfile } from './Nick';
@@ -57,6 +58,7 @@ function BuySheet({ item, onClose, onOpen }: { item: VideoItem; onClose: () => v
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [pay, setPay] = useState(false);
+  const cryptoOk = useCryptoOk();
   useEffect(() => { walletSync(true).then(setW); }, []);
   const buy = async () => {
     setBusy(true); setMsg('');
@@ -77,7 +79,7 @@ function BuySheet({ item, onClose, onOpen }: { item: VideoItem; onClose: () => v
         <div className="lmc-wallet"><span>{_t("Кошелёк курсов")}</span><b>{eur(cents / 100)}</b></div>
         {cents >= 100 ? (
           <button type="button" className="pri-btn big-btn" disabled={busy} onClick={buy}>{busy ? '…' : _t("Взять за €1 из кошелька")}</button>
-        ) : (
+        ) : !cryptoOk ? cryptoOk === false && <NoPay /> : (
           <>
             <p className="tiny">{_t("Сначала пополни кошелёк на €5. Потом каждый курс стоит €1, это 5 курсов.")}</p>
             <button type="button" className="pri-btn big-btn" onClick={() => setPay(true)}>{_t("Пополнить €5")}</button>
