@@ -50,6 +50,8 @@ ok(svcGuide('halal').includes('«Поделиться сканером с дру
 
 ok(['«Сира»', 'by invitation', 'Сервисы'].every((w) => CLOSED.includes(w)), 'Как послушать новые серии «Сиры»? By invitation, the tile stands in «Сервисы»');
 
+ok(NEWS.some((x) => x.who === 'closed' && ['«Сира»', '«Начать путь»', '1–3 and 18–23'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
+
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
 ok(whatsNew(day(0)).includes(NEWS.find((x) => !x.who).t), 'a fresh change is in the prompt at once');

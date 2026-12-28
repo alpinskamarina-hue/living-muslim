@@ -48,7 +48,9 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
   const part = process.env.LM_PART || '';
   try {
     if (part !== '2') {
-      const p = await open(2); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a1-map');
+      const p = await open(2); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a0-first');
+      ok((await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама' && await p.locator('.sra-prog', { hasText: '1–3 и 18–23' }).count() === 1, 'the path starts from episode 1, two groups are open');
+      await p.evaluate(() => localStorage.setItem('lm.sira.done', '[1,2,3]')); await p.reload(); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a1-map');
       ok(await p.evaluate(() => document.querySelector('link[rel=manifest]').getAttribute('href')) === '/sira.webmanifest', 'its own icon and name when installed');
       await p.locator('.sra-pin', { hasText: 'Мекка' }).click(); await p.locator('.sra-card h2', { hasText: 'Мекка' }).waitFor(); await p.waitForTimeout(700); await shot(p, 'a2-place');
       await p.locator('.sra-cx').click();
@@ -66,18 +68,23 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
       await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-chip', { hasText: 'Дело на сегодня' }).waitFor(); await mapOk(p); await p.waitForTimeout(500); await shot(p, 'a8-map2');
       await p.locator('.sra-chip button').click(); ok(await p.locator('.sra-chip').count() === 0, 'the deed is done');
       ok((await p.locator('.sra-card h2').textContent()) === 'Пещера Савр', 'the next episode waits on the map');
-      ok((await q('select eps from lm_sira_done where uid = $1', [uid(2)]))[0].eps.join() === '18', 'the finished episode is kept with the profile');
+      ok((await q('select eps from lm_sira_done where uid = $1', [uid(2)]))[0].eps.join() === '1,2,3,18', 'the finished episode is kept with the profile');
       await p.evaluate(() => { const m = JSON.parse(localStorage['lm.sira.q']); for (const k in m) m[k].due = 0; localStorage['lm.sira.q'] = JSON.stringify(m); }); await p.reload();
       await p.locator('.sra-chip', { hasText: '2 вопроса' }).click(); await p.locator('.sra-quiz').waitFor(); ok(true, 'the questions come back'); await p.goBack();
       await p.context().close();
     }
     if (part !== '1') {
-      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 6, '40 episodes, 6 are open');
+      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 9, '40 episodes, 9 are open');
       ok(await p.locator('.sra-part em').count() === 2, 'the path of another device is here'); ok(await wide(p) <= 0, 'nothing is wider than the phone');
       await p.locator('.sra-part.now li button', { hasText: 'Дорога в Медину' }).click(); await p.locator('.sra-sheet').waitFor(); await p.waitForTimeout(400); await shot(p, 'b2-episode');
       ok(await p.locator('.sra-row', { hasText: 'Аят' }).isDisabled(), 'the questions open after the episode'); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read p').first().waitFor(); await shot(p, 'b3-read');
       await p.keyboard.press('Escape'); await p.locator('.sra-full').waitFor({ state: 'detached' });
-      await tab(p, 'Откровения'); await shot(p, 'b4-revelation'); await p.locator('.sra-su button').first().click(); await p.waitForTimeout(300); ok(p.ayat?.[0] === '096001.mp3', 'a passage is read from its first ayah');
+      // episode 3 is the last of its group: its stop and what comes after it
+      await p.locator('.sra-part.now li button', { hasText: 'Детство в пустыне' }).click(); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read > .sra-b').click();
+      await p.locator('.sra-stop').waitFor(); await p.waitForTimeout(400); await shot(p, 'b3a-stop3'); await p.locator('.sra-stop > section > .sra-b').click();
+      for (const w of ['У него не было отца', 'Водой Замзама']) { await p.locator('.sra-opts button', { hasText: w }).click(); await p.locator('.sra-ok', { hasText: 'Верно' }).waitFor(); await p.locator('.sra-quiz > .sra-b').click(); }
+      await p.locator('.sra-soon', { hasText: 'Сирота' }).waitFor(); ok(await p.locator('.sra-take .sra-b', { hasText: 'Пока: серия 18. Ночь ухода' }).count() === 1, 'episode 4 is being prepared, the next open one is offered'); await shot(p, 'b3b-take3'); await p.locator('.sra-full .sra-x').click(); p.ayat = [];
+      await tab(p, 'Откровения'); await shot(p, 'b4-revelation'); await p.locator('.sra-su button').first().click(); await p.waitForTimeout(300); ok(p.ayat?.[0] === '105001.mp3', 'a passage is read from its first ayah');
       await tab(p, 'Вместе'); await p.locator('.sra-men li', { hasText: 'Ильгиз' }).waitFor(); await shot(p, 'b5-together'); ok(await p.locator('.sira-guests').count() === 0 && await p.locator('.sra-men li').count() === 2, 'a guest sees only the owner and himself'); await p.context().close();
       const o = await open(1, O); await tab(o, 'Вместе'); await o.locator('.sra-men li', { hasText: 'Марат' }).waitFor(); await o.locator('.sira-people li').first().waitFor(); await o.screenshot({ path: `${OUT}b6-owner.png`, fullPage: true }); ok(await o.locator('.sra-men li').count() === 3 && await wide(o) <= 0, 'the owner sees who has gone how far, and the access by nick'); await o.context().close();
       const d = await open(1, O, { width: 1360, height: 820 }); await mapOk(d); await d.waitForTimeout(1000); await shot(d, 'c1-desktop'); await tab(d, 'Путь'); await d.waitForTimeout(400); await shot(d, 'c2-desktop-path'); await d.context().close();
