@@ -125,7 +125,7 @@ export const SQL_FNS = {
   'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'feedback-seen': 'lm_fb_marks', 'feedback-work': 'lm_fb_work', 'feedback-live': 'lm_fb_live', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
-  'hq-users': 'lm_hq_users', 'team-pause': 'lm_admin_agent_pauses',
+  'hq-users': 'lm_hq_users', 'hq-users-more': 'lm_hq_people', 'team-pause': 'lm_admin_agent_pauses',
   // 08.12: all project finance of Хазин (khazin-all.sql) and the model per task of the assistants (model-routing.sql).
   'khazin-all': 'lm_kz_fin', 'model-routing': 'lm_admin_models',
   // 09.12: shares of the budget per assistant (Хазин, kz-budget.sql).

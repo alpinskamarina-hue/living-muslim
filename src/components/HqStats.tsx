@@ -23,7 +23,7 @@ const SVC: Record<string, string> = {
 const DEV: Record<string, string> = { phone: 'Телефон', mobile: 'Телефон', desktop: 'Компьютер', tablet: 'Планшет', '?': 'Неизвестно' };
 const n0 = (n: number | null | undefined) => (n == null ? '—' : n < 0 ? '<5' : n.toLocaleString('ru-RU'));
 const refName = (k: string) => (k === 'direct' ? 'Прямой заход' : k.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''));
-const ccName = (k: string) => (k === '?' ? '🌐 Неизвестно' : `${flag(k)} ${countryName(k)}`);
+export const ccName = (k: string) => (k === '?' ? '🌐 Неизвестно' : `${flag(k)} ${countryName(k)}`);
 
 function Delta({ a, b }: { a: number | null; b: number | null }) {
   if (a == null || b == null || a < 0 || b < 0) return null;
@@ -33,7 +33,7 @@ function Delta({ a, b }: { a: number | null; b: number | null }) {
   return <span className={`hqx-st-d ${p > 0 ? 'up' : 'dn'}`}>{p > 0 ? '▲' : '▼'} {Math.abs(p)}% к прошлому сроку</span>;
 }
 
-function Bars({ rows, name, tone = '' }: { rows: KN[]; name: (k: string) => string; tone?: string }) {
+export function Bars({ rows, name, tone = '' }: { rows: KN[]; name: (k: string) => string; tone?: string }) {
   if (!rows.length) return <p className="tiny">Пока нет данных.</p>;
   const max = Math.max(1, ...rows.map((r) => (r.n < 0 ? 4 : r.n)));
   return <div className="hqx-st-bars">{rows.map((r) => (
@@ -226,6 +226,8 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
   );
 }
 
+/** What a newcomer says is closer now (the meeting, public/meet-new.js). */
+export const NEAR: [string, string][] = [['near_pray', 'молиться вовремя'], ['near_quran', 'читать Коран'], ['near_habits', 'привычки'], ['near_path', 'недавно в исламе'], ['near_circle', 'общаться']];
 /** «Встреча новичков» (27.12.2026): at which step new people leave the meeting with Юсуф and Марьям. Counted by the phones
  *  themselves (section 'meet' of the counter, public/meet-new.js, src/meetNew.ts), numbers only. */
 function MeetCard({ days }: { days: number }) {
@@ -233,14 +235,13 @@ function MeetCard({ days }: { days: number }) {
   useEffect(() => { let live = true; void sectionActs('meet', days).then((x) => { if (live) setD(x); }); return () => { live = false; }; }, [days]);
   if (!d) return null;
   const n = (k: string) => d[k] ?? 0;
-  const near: [string, string][] = [['near_pray', 'молиться вовремя'], ['near_quran', 'читать Коран'], ['near_habits', 'привычки'], ['near_path', 'недавно в исламе'], ['near_circle', 'общаться']];
-  const all = near.reduce((a, [k]) => a + n(k), 0);
+    const all = NEAR.reduce((a, [k]) => a + n(k), 0);
   return (
     <div className="hqx-st-card">
       <b>Встреча новичков за {days} дн.</b>
       <div className="hqx-nd-row"><span>1. Увидели Юсуфа и Марьям</span><b>{n('seen')} <small>(«Посмотрю сам»: {n('skip1')})</small></b></div>
       <div className="hqx-nd-row"><span>2. Выбрали «брат» или «сестра»</span><b>{n('bro') + n('sis')} <small>(братья {n('bro')}, сёстры {n('sis')}, ушли после: {n('skip2') + n('skip3')})</small></b></div>
-      <div className="hqx-nd-row"><span>3. Ответили, что ближе</span><b>{all} <small>({near.map(([k, t]) => `${t} ${n(k)}`).join(', ')})</small></b></div>
+      <div className="hqx-nd-row"><span>3. Ответили, что ближе</span><b>{all} <small>({NEAR.map(([k, t]) => `${t} ${n(k)}`).join(', ')})</small></b></div>
       <div className="hqx-nd-row"><span>4. Нажали «Сохранить»</span><b>{n('google') + n('mail')} <small>(Google {n('google')}, почта {n('mail')}, «Пока без аккаунта» {n('noacct')})</small></b></div>
       <div className="hqx-nd-row"><span>5. Появился аккаунт</span><b>{n('acct')}</b></div>
     </div>
