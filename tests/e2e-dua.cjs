@@ -1,5 +1,5 @@
 // Run: npm run build, npx vite preview --port 5191, then node tests/e2e-dua.cjs [outdir]
-// «Дуа» in «Сервисы» → «Бесплатные»: tile, its page, the list, one dua and back, without leaving the app; English; search.
+// «Дуа» in «Сервисы» → «Намаз и Коран»: the shelf, its page, the list, one dua and back, without leaving the app; English; search.
 const { chromium } = require('playwright');
 const BASE = 'http://localhost:5191';
 const OUT = (process.argv[2] || __dirname + '/shots') + '/';
@@ -19,16 +19,16 @@ async function open(b, lang, theme = 'light') {
   }, [lang, theme]);
   await pg.goto(BASE + '/app/?tab=services'); await wait(1200);
   await pg.addStyleTag({ content: '.ai-nudge{display:none!important}' });
-  if (!(await pg.locator('.svs-seg').count())) await pg.locator('nav button', { hasText: lang === 'en' ? /Services|Tools/ : 'Сервисы' }).first().click();
-  await pg.locator('.svs-seg button').nth(1).click();
+  if (!(await pg.locator('section[data-cat]').count())) await pg.locator('nav button', { hasText: lang === 'en' ? /Services|Tools/ : 'Сервисы' }).first().click();
+  await pg.locator('section[data-cat="pray"] .link-btn').click();
   return { ctx, pg };
 }
 async function ru(b) {
   const { ctx, pg } = await open(b, 'ru');
-  const tile = pg.locator('.svs-tile').filter({ has: pg.getByText('Дуа', { exact: true }) });
-  ok(await tile.count() === 1, 'tile «Дуа» in «Бесплатные»');
+  const tile = pg.locator('.svs-row').filter({ has: pg.getByText('Дуа', { exact: true }) });
+  ok(await tile.count() === 1, '«Дуа» is on the shelf «Намаз и Коран»');
   await pg.screenshot({ path: OUT + 'dua-1-free.png' });
-  await tile.click();
+  await tile.locator('.svs-rt').click();
   ok((await pg.locator('.svs-top').innerText()).includes('Бесплатно навсегда'), 'service page says free forever');
   await wait(300); await pg.screenshot({ path: OUT + 'dua-2-page.png' });
   await pg.locator('.svs-cta .svs-b1').click();
@@ -54,13 +54,13 @@ async function ru(b) {
 }
 async function en(b) {
   const { ctx, pg } = await open(b, 'en', 'dark');
-  await pg.locator('.svs-tile').filter({ has: pg.getByText('Dua', { exact: true }) }).click();
+  await pg.locator('.svs-row').filter({ has: pg.getByText('Dua', { exact: true }) }).locator('.svs-rt').click();
   ok(!/[а-яё]/i.test(await pg.locator('.svs-page').innerText()), 'no Russian on the English service page');
   await pg.locator('.svs-cta .svs-b1').click(); await pg.locator('.du-cat').first().waitFor();
   ok(!/[а-яё]/i.test(await pg.locator('.du-app').innerText()), 'no Russian on the English list');
   await wait(300); await pg.screenshot({ path: OUT + 'dua-5-en-dark.png' });
   await pg.locator('.pro-back').click(); await wait(300);
-  ok(await pg.locator('.svs-seg').count() === 1, 'back to «Сервисы»');
+  ok(await pg.locator('section[data-cat], .svs-row').count() > 0, 'back to «Сервисы»');
   await ctx.close();
 }
 (async () => {

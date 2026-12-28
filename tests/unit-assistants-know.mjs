@@ -32,6 +32,8 @@ const EXAM = [
   ['Куда делись мои привычки после перерыва?', ['«На паузе после перерыва»', '«Вернуть»', 'nothing is deleted'], 'today'],
   ['Где азкары, раньше были в «Практике»?', ['СЕРВИСЫ|Время намаза', 'Азкары'], 'practice'],
   ['Как поставить сервис рядом с Кораном?', ['«Мои сервисы»', '«Добавить в'], 'services'],
+  ['Как оставить отзыв о сервисе и увидят ли моё имя?', ['«★ Написать отзыв»', 'with the nick', 'Сервисы'.toUpperCase()], 'services'],
+  ['Где теперь «Бесплатные» и подборки в Сервисах?', ['five shelves', '«Все»'], 'services'],
   ['Где дуа на дорогу?', ['Сервисы → Дуа'], 'dua'],
   ['Кто может вести меня каждый день по плану?', ['Наставник', 'weekly plan'], 'mentor'],
   ['Как составить меню на неделю?', ['Питание', 'week\'s menu'], 'food'],
@@ -55,6 +57,8 @@ for (const [q, need, sec] of EXAM) {
   ok(lines.some((l) => need.every((w) => has(l, w))), q);
   if (sec) ok(svcGuide(sec).length > 200, `  «${sec}» is explained in depth`);
 }
+
+ok(['«Оставить только звёзды»', 'never hidden', '«Сообщить команде»', '«Пожаловаться на отзыв»'].every((w) => svcGuide('services').includes(w)), 'Спрячут ли плохой отзыв и можно ли без ника? The section of «Сервисы» answers');
 
 ok(svcGuide('halal').includes('«Поделиться сканером с друзьями»'), 'the halal section says how to send the scanner itself');
 

@@ -13,11 +13,12 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 /** The old tabs of «Для владельца»; each one is now a tile in «Вручную». */
-export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog' | 'pay';
+export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog' | 'pay' | 'reviews';
 export const MANUAL: Record<ManualKey, [string, string]> = {
   stats: ['Аналитика', 'посещения, откуда, почты'],
   sections: ['Разделы', 'что открывают и делают'],
   services: ['Сервисы', 'страницы, «Поделиться», GA'],
+  reviews: ['Отзывы о сервисах', 'ответить, спорные, все'],
   blog: ['Комментарии блога', 'одобрить или скрыть'],
   open: ['Открытые круги', 'проверка, посты, дуа'],
   reports: ['Жалобы', 'сообщения, сторис, личка'],
@@ -67,7 +68,7 @@ export const AGENTS: Agent[] = [
   { id: 'rashid', name: 'Рашид', role: 'SEO и GEO', does: 'Следит, чтобы нас находили в Google и в ИИ-поиске; проверяет статьи до выхода', manual: [] },
   // Мухтасиб = модератор since 07.12.2026 (src/muhtasib.ts, components/AdminMuhtasib.tsx, api/_muhtasib.js, supabase/muhtasib.sql):
   // complaints, nikah profiles, guides and teachers, halal signs, new posts. Hides and marks; punishes only the owner.
-  { id: 'muhtasib', name: 'Мухтасиб', role: 'Модератор: жалобы, Никах, гиды, халяль, посты', does: 'Смотрит жалобы и анкеты каждые 5 минут, сам только скрывает и помечает', manual: ['reports', 'nikah', 'guides', 'teach', 'halal'] },
+  { id: 'muhtasib', name: 'Мухтасиб', role: 'Модератор: жалобы, Никах, гиды, халяль, посты', does: 'Смотрит жалобы и анкеты каждые 5 минут, сам только скрывает и помечает', manual: ['reviews', 'reports', 'nikah', 'guides', 'teach', 'halal'] },
   // Хазин = вся касса since 06.12.2026 (src/khazin.ts, components/AdminKhazin.tsx, api/_khazin.js, supabase/khazin.sql):
   // payments in, spending on services out (Хаким's «Оплаты» moved here), the export for the accountant.
   { id: 'khazin', name: 'Хазин', role: 'Казначей: оплаты и расходы', does: 'Проверяет оплаты каждые 15 минут, ловит недоплаты, сводка', manual: ['pay', 'founders', 'sadaqa'] },

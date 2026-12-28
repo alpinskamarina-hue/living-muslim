@@ -5,6 +5,7 @@ import { halalImage, halalPage } from './_halal.js';
 import { posterPrint, svcImage, svcManifest, svcPage, metalPrices, bingSitemap } from './_svc.js';
 import { newsPage } from './_news.js';
 import { tzCountry } from './_tz.js';
+import { mcp } from './_mcp.js';
 import { isServerNet } from './_dcnet.js';
 import { blogReviewLive, rashidBlogTasks } from './_rashid_tasks.js';
 
@@ -65,6 +66,8 @@ function ip(req, res) {
 }
 
 export default async function handler(req, res) {
+  // living-muslim.app/mcp: the server for ChatGPT and Claude (api/_mcp.js).
+  if (req.query?.mcp) return mcp(req, res);
   if (req.method === 'GET' && req.query?.wx) return wx(req, res);
   if (req.method === 'GET' && req.query?.ip) return ip(req, res);
   // living-muslim.app/halal and /halal/<barcode> (rewrites in vercel.json): the scanner page and its link preview.

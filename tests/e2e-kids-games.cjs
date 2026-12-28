@@ -63,14 +63,14 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     await p.goto(BASE + url); await p.addStyleTag({ content: '.ai-nudge{display:none!important}' }); return p;
   };
   const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
-  const tile = (p) => p.locator('.svs-row', { has: p.locator('b', { hasText: /^Детские игры$/ }) });
+  const tile = (p) => p.locator('section[data-cat="family"] .svt-sm', { hasText: 'Детские игры' });
   const narrow = async (p) => await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0;
   try {
-    let g = await open(2, null, '/app/?go=services'); await g.locator('.svs-list').first().waitFor(); await g.waitForTimeout(1200); ok(await tile(g).count() === 0, 'before: no tile for others');
+    let g = await open(2, null, '/app/?go=services'); await g.locator('section[data-cat]').first().waitFor(); await g.waitForTimeout(1200); ok(await tile(g).count() === 0, 'before: no tile for others');
     await g.goto(BASE + '/app/?go=games'); await g.locator('text=открыты только по приглашению').waitFor(); ok(await g.locator('.kgm-play').count() === 0, 'before: the direct address opens nothing'); await g.context().close();
 
     const o = await open(1, O, '/app/?go=services'); await tile(o).first().waitFor(); await tile(o).first().scrollIntoViewIfNeeded(); await shot(o, 'g1-tile'); ok(true, 'the owner sees the tile');
-    await tile(o).first().locator('button.svs-open').click(); await o.locator('.kgm-play').waitFor(); await o.waitForTimeout(500); await shot(o, 'g2-page'); ok(await narrow(o), 'the page is not wider than the phone');
+    await tile(o).first().click(); await o.locator('.svs-cta .svs-b1').click(); await o.locator('.kgm-play').waitFor(); await o.waitForTimeout(500); await shot(o, 'g2-page'); ok(await narrow(o), 'the page is not wider than the phone');
     await o.locator('.kgm-who input').fill('@Rus'); await o.locator('.kgm-hits li').first().waitFor(); await o.locator('.kgm-who').evaluate((e) => e.scrollIntoView()); await shot(o, 'g3-search');
     await o.locator('.kgm-hits li', { hasText: '@rustam' }).locator('button').click(); await o.locator('text=приглашение уже в личных сообщениях').waitFor(); await o.locator('.kgm-people li').waitFor(); await shot(o, 'g4-sent'); ok(await narrow(o), 'the list is not wider than the phone');
     const m = await q('select m.*, d.a, d.b from chat_msgs m join dms d on d.code = m.code'); ok(m.length === 1 && m[0].uid === uid(1) && m[0].b === uid(2), 'one message, from the owner to the person');

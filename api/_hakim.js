@@ -124,7 +124,7 @@ export const SQL_FNS = {
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'push-heal': 'lm_push_drop', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
-  'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
+  'svc-stats': 'lm_admin_services', 'svc-reviews': 'lm_svc_stats', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'feedback-seen': 'lm_fb_marks', 'feedback-work': 'lm_fb_work', 'feedback-live': 'lm_fb_live', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
   'hq-users': 'lm_hq_users', 'hq-users-more': 'lm_hq_people', 'team-pause': 'lm_admin_agent_pauses',
@@ -139,9 +139,11 @@ export const SQL_FNS = {
   // 09.12: аудит безопасности (лимиты и «Безопасность» Хакима).
   'rate-guard': 'lm_rate_srv', 'security-watch': 'lm_admin_security',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
+  // 28.12: фото и видео кругов, новые комментарии, «Стратегия» Штаба, отчёт о Юсуфе и Марьям.
+  'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix'];
+const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
@@ -694,8 +696,8 @@ export async function registryGaps() {
     gh('contents/supabase').catch(() => null),
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
-  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents.
-  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts'].forEach((x) => known.add(x));
+  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents, the server for ChatGPT and Claude (/mcp, api/_mcp.js: it answers only POST).
+  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts', 'mcp'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
@@ -898,6 +900,7 @@ const OWNER_TABS = [
   ['ga_weeks', 'Google Analytics по неделям', 'lm_admin_ga', () => ({})],
   ['sections', 'Разделы: что открывают и делают', 'lm_admin_sections', (d) => ({ p_days: d })],
   ['services', 'Сервисы: страницы, поделиться, ссылки', 'lm_admin_services', (d) => ({ p_days: d })],
+  ['svc_reviews', 'Отзывы о сервисах: звёзды, тексты, ответы, спорные', 'lm_admin_svc_reviews', () => ({})],
   ['posters', 'QR-плакаты мечетей', 'lm_admin_posters', (d) => ({ p_days: d })],
   ['reports_chat', 'Жалобы на сообщения в кругах', 'lm_chat_reports', () => ({})],
   ['reports_dm', 'Жалобы в личных сообщениях', 'lm_admin_dm_reports', () => ({})],

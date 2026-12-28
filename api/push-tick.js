@@ -25,6 +25,7 @@ import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
 import { muhtasibCron, nkWatch } from './_muhtasib.js';
 import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
+import { svcReviewsAuto } from './_svcReviews.js';
 import { khadijaCron } from './_khadija.js';
 import { asstCron } from './_asst.js';
 import { ideasCron } from './_desk.js';
@@ -739,7 +740,7 @@ export default async function handler(req, res) {
     const mu = (async () => [
       off('muhtasib') ? `paused, ${await nkWatch(secret, 'Мухтасиб на паузе.').catch(() => 'nk ?')}` : await run('muhtasib', () => muhtasibCron(secret, ai('muhtasib'))),
       // Posts «для всех» the app could not hand over to Мухтасиб at once: every minute (api/_upostAuto.js).
-      await part('uposts', 'muhtasib', async () => `${await upostAuto(secret, ai('muhtasib'), null, true)}; comments ${await socAuto(secret, ai('muhtasib'))}`),
+      await part('uposts', 'muhtasib', async () => `${await upostAuto(secret, ai('muhtasib'), null, true)}; comments ${await socAuto(secret, ai('muhtasib'))}; reviews ${await svcReviewsAuto(secret, ai('muhtasib'))}`),
     ])();
     const [[h, b], m, ...rest] = await Promise.all([
       hb, mu,

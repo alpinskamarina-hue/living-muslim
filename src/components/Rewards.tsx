@@ -241,7 +241,7 @@ export function DaysPage({ onGo }: { onGo: (t: GoTo) => void }) {
 }
 const svcName = (id: string) => ({ arabic: _t("Арабский"), english: _t("Английский"), food: _t("Питание"), workout: _t("Тренировки"), books: _t("Книги с ИИ"), nikah: _t("Никах") } as Record<string, string>)[id] ?? id;
 
-/** «Сервисы» → «Премиум». */
+/** «Сервисы», only when the paid store is on. */
 export function DaysStrip({ onOpen }: { onOpen?: () => void }) {
   const { on, days } = useDays();
   if (!on || !onOpen) return null;

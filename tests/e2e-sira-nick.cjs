@@ -63,7 +63,7 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     g = await open(2, null, `/app/?chat=${m[0].code}`); await g.addStyleTag({ content: '.ai-nudge{display:none!important}' });
     await g.locator('.cc-sira').waitFor(); await g.waitForTimeout(700); await shot(g, 'n3-message');
     await g.locator('.cc-sira').click(); await g.locator('.sra-card').waitFor(); ok(new URL(g.url()).pathname === '/sira' && await g.locator('.sira-guests').count() === 0, 'one tap on the message and the person is inside, with no sign-in'); await shot(g, 'n4-inside');
-    await g.goto(BASE + '/app/?go=services'); await g.locator('.svs-list').first().waitFor(); ok(await g.locator('.svs-row', { has: g.locator('b', { hasText: /^Сира$/ }) }).count() === 1, 'and the tile is in their «Сервисы»');
+    await g.goto(BASE + '/app/?go=services'); await g.locator('section[data-cat="study"] .link-btn').click(); await g.locator('.svs-list').waitFor(); ok(await g.locator('.svs-row', { has: g.locator('b', { hasText: /^Сира$/ }) }).count() === 1, 'and the tile is in their «Сервисы»');
     await g.goto(BASE + '/app/'); await g.locator('nav.nav button', { hasText: 'Круг' }).click(); await g.locator('button', { hasText: 'Личные' }).first().click(); await g.locator('text=Ильгиз').first().waitFor(); await g.waitForTimeout(500); await shot(g, 'n5-list'); ok(true, 'the chat is in «Личные»');
     ok((await call(O, 'lm_sira_people()'))[0].seen !== null, 'the owner sees the visit');
     ok((await enter(2, 'wrong')).ok === false, 'a wrong token opens nothing');

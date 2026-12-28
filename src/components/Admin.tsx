@@ -9,6 +9,7 @@ import type { ComponentProps } from 'react';
 const AdminGa = lazyNamed<ComponentProps<typeof import('./AdminGa').AdminGa> & object>(() => import('./AdminGa').then((m) => m.AdminGa));
 const AdminNikah = lazyNamed<ComponentProps<typeof import('./AdminNikah').AdminNikah> & object>(() => import('./AdminNikah').then((m) => m.AdminNikah));
 const AdminServices = lazyNamed<ComponentProps<typeof import('./AdminServices').AdminServices> & object>(() => import('./AdminServices').then((m) => m.AdminServices));
+const AdminSvcReviews = lazyNamed<ComponentProps<typeof import('./AdminSvcReviews').AdminSvcReviews> & object>(() => import('./AdminSvcReviews').then((m) => m.AdminSvcReviews));
 const AdminSections = lazyNamed<ComponentProps<typeof import('./AdminSections').AdminSections> & object>(() => import('./AdminSections').then((m) => m.AdminSections));
 const AdminCourses = lazyNamed<ComponentProps<typeof import('./AdminCourses').AdminCourses> & object>(() => import('./AdminCourses').then((m) => m.AdminCourses));
 export { useIsAdmin };
@@ -61,7 +62,7 @@ const SCREENS: Record<ManualKey, () => React.ReactNode> = {
   stats: () => <AdminStats />, sections: () => <AdminSections />, services: () => <AdminServices />, courses: () => <AdminCourses />,
   reports: () => <AdminReports />, halal: () => <AdminHalal />, guides: () => <AdminGuides />, open: () => <AdminOpen />,
   teach: () => <AdminTeachers />, founders: () => <AdminFounders />, sadaqa: () => <AdminSadaqa />, nikah: () => <AdminNikah />,
-  blog: () => <AdminBlogComments />, pay: () => <AdminCrypto />,
+  blog: () => <AdminBlogComments />, pay: () => <AdminCrypto />, reviews: () => <AdminSvcReviews />,
 };
 
 interface Mail { profiles: number; with_email: number; news: number; news_wait: number; moments: { k: string; n: number }[]; list: string[] }
