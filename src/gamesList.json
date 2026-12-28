@@ -8,6 +8,10 @@
       "file": "city-archw-d94a248721.bin",
       "size": 1048355
     },
+    "bakery": {
+      "file": "city-bakery-c704775b06.bin",
+      "size": 1068726
+    },
     "bank": {
       "file": "city-bank-b8ff43ebd1.bin",
       "size": 327650
@@ -45,8 +49,12 @@
       "size": 1259415
     },
     "page": {
-      "file": "city-page-3ed28a4d85.bin",
-      "size": 374386
+      "file": "city-page-cd30c6c5e4.bin",
+      "size": 393796
+    },
+    "quarter": {
+      "file": "city-quarter-4842831649.bin",
+      "size": 193207
     },
     "square": {
       "file": "city-square-ea39e950ce.bin",
@@ -71,8 +79,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-9bd8d93241.bin",
-      "size": 358568
+      "file": "city-free-page-6f1cbfd908.bin",
+      "size": 377932
     }
   }
 }
