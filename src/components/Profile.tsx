@@ -29,6 +29,7 @@ import { Advice } from './Plan';
 import { GiftPass } from './GiftPass';
 import { Garden } from './Garden';
 import { garden, journey } from '../gamify';
+import { restoreHabit } from '../comeback';
 import { authMe, mailMe, mailSet, signInUrl, signOutOthers } from '../auth';
 import { signOutAsk } from '../regStatus';
 import { LoginWays } from './PasswordSheet';
@@ -503,10 +504,11 @@ function HabitsSettings({ state, update, onEdit }: { state: AppState; update: Pr
       <p className="page-sub">{SOFT ? _tj("Активных: {0}. Нажми на привычку, чтобы изменить её.", used) : _tj("{0} из {1} мест занято. Нажми на привычку, чтобы изменить её.", used, activeLimit())}</p>
       <Advice k="habits" n={used} adding={0} />
       <HabitGroup title={_t("Активные")} list={byStatus('active')} onEdit={onEdit} action={(h) => [_t("В архив"), () => setStatus(h.id, 'archived')]} />
+      <HabitGroup title={_t("На паузе после перерыва")} list={state.habits.filter((h) => h.rest && h.status === 'archived')} onEdit={onEdit} action={(h) => [_t("Вернуть"), () => update((x) => restoreHabit(x, h.id, dayKey(new Date())))]} />
       <HabitGroup title={_t("Очередь «Скоро»")} list={byStatus('queued')} onEdit={onEdit} action={(h) => [_t("Убрать"), () => setStatus(h.id, 'archived')]} />
       <HabitGroup
         title={_t("Архив")}
-        list={byStatus('archived')}
+        list={byStatus('archived').filter((h) => !h.rest)}
         onEdit={onEdit}
         action={(h) => (used < activeLimit() ? [_t("Вернуть"), () => setStatus(h.id, 'active')] : [_t("Удалить"), () => remove(h.id)])}
       />

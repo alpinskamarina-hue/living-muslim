@@ -9,6 +9,7 @@ Tabs at the bottom (since 04.12.2026): Сегодня (Today), Развитие 
 - Five prayers: one tap = on time, second tap = late, third tap clears. Late still counts.
 - Habits are grouped by the prayer they follow. Each habit has a full version and a minimum («минимум») for hard days; tap to mark done or minimum. Missing one day is fine, the rule is never miss twice in a row.
 - «＋ Добавить» (Add) creates a habit: what, after which prayer, minimum. Recommended up to 5 active habits; more is allowed.
+- After a break of 3+ missed days (trips, hard days and a sister's days without prayer do not count) a sheet «Рады тебе снова» comes once: «Что помешало?» (seen only by the person; illness or travel up to 10 days become hard days and the streak is kept), «Начать с одного» (the steadiest habit stays, the others rest, nothing is deleted) or «Продолжить как было». After every 3 counted days it offers to bring one more back. All of them at once: Профиль → «Привычки» → «На паузе после перерыва» → «Вернуть».
 - A habit is «сформирована» (formed) after 21 days at about 80%.
 - Install banner to put the app on the phone home screen; Ramadan card before Ramadan; garden leaves for active days.
 
