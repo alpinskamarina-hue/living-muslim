@@ -47,6 +47,7 @@ export function rsFrom(from?: string) {
   if (f === 'board') return 'ты, с доски задач';
   if (f === 'mine') return 'ты, из «Моих задач»';
   if (f === FB_FROM) return 'ты, из «Обращений»';
+  if (f === 'stale') return 'ты, из «Старых заготовок»';
   return 'Рашид';
 }
 export type RsSec = 'news' | 'blog' | 'cities' | 'quran' | 'pages';
@@ -210,7 +211,7 @@ export async function rsTaskRun(id: string, again = false): Promise<RsRun> {
   } catch { return { error: 'net' }; }
 }
 /** «Выложить» on task cards: merges Claude's pull requests on GitHub (api/_task_pr.js). */
-export interface RsShip { ok?: boolean; merged?: number[]; failed?: { n: number; why: string }[]; error?: string }
+export interface RsShip { ok?: boolean; merged?: number[]; failed?: { n: number; why: string; /** given to Claude (a conflict with the site) */ prep?: boolean }[]; error?: string }
 export async function rsTaskShip(prs: number[]): Promise<RsShip> {
   const t = await accessToken();
   try {
@@ -218,8 +219,8 @@ export async function rsTaskShip(prs: number[]): Promise<RsShip> {
     return (await r.json().catch(() => ({ error: 'net' }))) as RsShip;
   } catch { return { error: 'net' }; }
 }
-/** Шаг 7 (api/_ship.js): «Откатить сайт» / «Оставить» after a bad ship, «Закрыть» old pull requests. */
-export async function siteShip(act: 'rollback' | 'keep' | 'close' | 'drop', prs?: number[]): Promise<{ ok?: boolean; closed?: number[]; error?: string }> {
+/** Шаг 7 (api/_ship.js): «Откатить сайт» / «Оставить» after a bad ship, «Подготовить» / «Закрыть» old pull requests. */
+export async function siteShip(act: 'rollback' | 'keep' | 'prep' | 'close' | 'drop', prs?: number[]): Promise<{ ok?: boolean; closed?: number[]; error?: string }> {
   const t = await accessToken();
   try {
     const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'site_ship', act, prs }) });

@@ -13019,7 +13019,14 @@ body:has(.bk-app .la-nav) .ai-nudge.over { bottom: calc(92px + env(safe-area-ins
 .shp-pr input { margin-top: 3px; }
 .shp-pr span { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .shp-pr small { color: var(--muted, #6b7a70); font-size: 11.5px; }
-.shp-age { margin-left: auto; font-style: normal; font-weight: 800; font-size: 11.5px; color: #a2321e; white-space: nowrap; }
+.shp-pr .tk-where { font-style: normal; margin-top: 7px; width: fit-content; }
+.shp-sec { margin: 8px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-2); }
+.shp-pr a { color: var(--green-2); font-weight: 700; text-decoration: none; }
+div.shp-pr { cursor: default; }
+.shp-pr .shp-go { flex-direction: row; gap: 6px; margin-top: 7px; }
+.shp-go button { min-height: 36px; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 11px; border: 1.5px solid transparent; color: var(--ink-2); background: none; }
+.shp-go button.p { border-color: var(--green-2); color: var(--green-2); }
+.shp-go button:disabled { opacity: .5; }
 
 /* Сафир: любое время поста (21.12) — часы и минуты двумя списками */
 .sft-pick { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 6px 3px 12px; background: var(--surface); color: var(--ink); }

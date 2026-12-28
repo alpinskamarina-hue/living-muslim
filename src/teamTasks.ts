@@ -88,7 +88,7 @@ export function tkCounts(xs: RsTask[]): TkCounts {
 /** The face of who gave it, when it is one of the team (null = the owner himself). */
 export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
-  if (f === 'board' || f === 'mine' || f === FB_FROM || f.startsWith('chat:')) return null;
+  if (f === 'board' || f === 'mine' || f === FB_FROM || f === 'stale' || f.startsWith('chat:')) return null;
   if (f === 'amin:mail') return 'amin';
   if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note') || f.endsWith(':rest')) return f.slice(0, -5);
   return 'rashid';
@@ -130,6 +130,7 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
   if (x.to === 'owner') return { t: '✋ Ждёт тебя в «Решить»', tone: tone('me') };
   if (tkAsking(x)) return { t: `✋ Ждёт тебя · вопрос от ${x.ask!.by || 'Claude'} · ${tkFor({ ...x, sent: x.ask!.at })}`, tone: 'me' };
   if (x.pr && x.pr.st !== 'closed') {
+    if (x.pr.note?.startsWith('Соединить с сайтом')) return { t: '⏱ У Claude: соединит с сайтом и вернёт тебе', tone: tone('ok') };
     if (x.pr.note) return { t: '⏱ У Claude: исправит по твоему замечанию в ближайший разбор', tone: tone('ok') };
     if (x.pr.st === 'ready') return { t: '✋ Ждёт тебя: посмотри и нажми «Выложить»', tone: 'me' };
     if (x.pr.st === 'merged') return { t: '⏱ Выкладывается на сайт · 2–3 минуты', tone: 'ok' };
@@ -150,6 +151,7 @@ function starter(from: string) {
   if (from === 'board') return 'Ты поставил с доски задач';
   if (from === 'mine') return 'Ты отдал из «Моих задач»';
   if (from === FB_FROM) return 'Ты нажал «Сделать» в «Обращениях»';
+  if (from === 'stale') return 'Ты отдал из «Старых заготовок»';
   if (from.startsWith('chat:')) return `Ты поставил ${rsFrom(from).replace(/^ты, /, '')}`;
   if (from.endsWith(':auto')) return `${rsFrom(from).replace(/ сам$/, '')} поставил сам`;
   if (from.endsWith(':code')) return `${rsFrom(from).replace(/: нужен код$/, '')} передал Хакиму: нужен код`;
@@ -178,7 +180,7 @@ export function tkPath(x: RsTask): TkStep[] {
   if (pr) {
     if (pr.ready_at || pr.st !== 'build') out.push({ t: 'Claude сделал, тестовая ссылка', at: pr.ready_at || pr.at, k: 'done' });
     if (pr.note_done) out.push({ t: 'Claude исправил по замечанию', sub: pr.note_done, k: 'done' });
-    if (pr.note) out.push({ t: 'Ты вернул с замечанием', sub: pr.note, at: pr.note_at, k: 'done' });
+    if (pr.note) out.push({ t: pr.note.startsWith('Соединить с сайтом') ? 'Вернулось Claude' : 'Ты вернул с замечанием', sub: pr.note, at: pr.note_at, k: 'done' });
     if (pr.ship_at) out.push({ t: pr.ship_by === 'owner' || !pr.ship_by ? 'Выложено: ты нажал «Выложить»' : 'Выложено', at: pr.ship_at, k: 'done' });
     if (pr.st === 'live') {
       out.push({ t: 'На сайте, проверено', at: pr.live_at, k: 'done' });

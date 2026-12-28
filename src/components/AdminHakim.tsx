@@ -19,7 +19,7 @@ export interface Report { day: string; kind: string; text: string; data: { kpi?:
 export type HkSwitch = 'morning' | 'urgent' | 'night' | 'tg' | 'weekly';
 export interface HakimSettings extends HkLearn { morning?: boolean; urgent?: boolean; night?: boolean; tg?: boolean; weekly?: boolean; links?: Record<string, boolean>; /** шаг 6: links paused by themselves (api/_link_use.js) */ links_idle?: Record<string, { at?: string; n?: number; keep?: string }>; /** шаг 7 (api/_ship.js) */ ship_watch?: ShipWatch; stale_prs?: StalePr[]; stale_at?: string }
 export interface ShipWatch { at: string; prs: number[]; paths?: string[]; prev?: string; st: 'wait' | 'ok' | 'bad' | 'keep' | 'rolled' | 'nobuild'; chk?: string; lines?: string[]; rolled?: string }
-export interface StalePr { n: number; t: string; at: string; br: string; url: string; conf?: boolean; prev?: string }
+export interface StalePr { n: number; t: string; at: string; br: string; url: string; conf?: boolean; prev?: string; /** given to Claude at; its task; merged with the site and the test link opens at */ prep?: string; tid?: string; ready?: string }
 export interface HakimState {
   last: Check[]; day: DayRow[]; open: Inc[]; settings: HakimSettings; reports: Report[]; incidents: Inc[];
   today: { people: number; signins: number; errors: number }; subs: number;
