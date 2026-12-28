@@ -13049,4 +13049,9 @@ export const EN: Record<string, string> = {
   "Стереть данные или удалить аккаунт": "Erase data or delete account",
   "Войти или создать аккаунт": "Sign in or create an account",
   "Профиль → «Приватность»": "Profile → “Privacy”",
+  "Кого упомянуть": "Who to mention",
+  "без ника": "no nickname",
+  "ответит в этом чате": "answers in this chat",
+  "Тебя упомянули": "You were mentioned",
+  "К сообщению, где тебя упомянули: {0}": "Go to the message that mentions you: {0}",
 };

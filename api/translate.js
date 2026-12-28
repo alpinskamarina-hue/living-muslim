@@ -24,6 +24,7 @@ const outSystem = (from, to) => `You translate a short chat message that a Musli
 - Keep common Islamic phrases the way Muslims who speak ${OUT[to]} write them (InshaAllah, MashaAllah, Alhamdulillah, SubhanAllah, BarakAllahu feek, JazakAllahu khayran, Amin, Assalamu alaikum, Allahu Akbar, in that language's usual spelling).
 - If the message contains a verse of the Quran, a hadith or a du'a in Arabic, keep that Arabic exactly as written.
 - If it is already in ${OUT[to]}, return it unchanged.
+- Words that start with @ (like @yusuf_ams or @Юсуф) call a person: keep each of them exactly as written, letter for letter.
 - Return only the translation in "text".`;
 
 async function rpc(fn, args) {
@@ -68,6 +69,7 @@ Rules:
 - If a message is (almost) only a verse of the Quran quoted word for word, do NOT translate it: kind "quran" with its surah and ayah, only when you are sure; if unsure, kind "sacred".
 - If a message is (almost) only a hadith or a du'a/dhikr in Arabic, do NOT translate it: kind "sacred".
 - If a message mixes ordinary words with a short Arabic phrase, translate the ordinary words and keep the Arabic phrase as written.
+- Words that start with @ (like @yusuf_ams or @Юсуф) call a person: keep each of them exactly as written, letter for letter.
 - If a message is already in ${LANGS[to]}, kind "same".
 - Return one item per message, with the same id.`;
 

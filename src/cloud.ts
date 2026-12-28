@@ -569,8 +569,19 @@ function makeRuntime(me: CloudId & { circle: string }) {
       return out;
     },
   };
-  return { db, user, stop };
+  // everyone who is in the circle, also those who have not opened it yet and have no totals
+  let from: State['members'] | null = null, people: CirclePerson[] = [];
+  const all = () => {
+    if (state && from !== state.members) { from = state.members; people = from.map((m) => ({ uid: m.uid, name: m.name || '', nick: m.nick || '', color: m.avatar?.c || m.color || '#1f7a4d', avatarUrl: avatarUrl(m.avatar, m.avatar?.c || m.color, m.photo) })); }
+    return people;
+  };
+  return { db, user, stop, code: me.circle, all };
 }
+
+export interface CirclePerson { uid: string; name: string; nick: string; color: string; avatarUrl: string }
+const NOBODY: CirclePerson[] = [];
+/** The people of the circle that is open now (the same array until something changes); empty for any other chat. */
+export const circlePeople = (code: string | undefined): CirclePerson[] => (rt && code && rt.code === code ? rt.all() : NOBODY);
 
 let rt: ReturnType<typeof makeRuntime> | null = null;
 /** Connects to the circle that is current now. */
