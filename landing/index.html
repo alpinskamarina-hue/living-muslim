@@ -195,6 +195,25 @@ html[data-l="ru"] .top nav a.blog-l[href^="/en/"], html[data-l="en"] .top nav a.
 .form .code-step input { min-height: 54px; text-align: center; font-size: 24px; letter-spacing: 6px; font-weight: 700; }
 .form .code-step input::placeholder { letter-spacing: 0; font-size: 16px; font-weight: 500; }
 .form .links { display: flex; gap: 16px; flex-wrap: wrap; }
+.js-signup { scroll-margin-top: 84px; }
+.ml-host[hidden] { display: none; }
+.ml-typo, .ml-st, .ml-lost { border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.4; color: #2b2219; text-align: left; }
+.ml-typo { background: #f8e8c5; }
+.ml-typo > b { display: block; font-size: 16.5px; margin: 2px 0 10px; overflow-wrap: anywhere; }
+.ml-typo > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ml-typo button { min-height: 46px; border-radius: 13px; border: 1.5px solid #11553a; background: #11553a; color: #fff; font: inherit; font-weight: 700; padding: 6px; cursor: pointer; }
+.ml-typo button.n { background: #fffdf8; color: #11553a; }
+.ml-st { background: #f6efe2; }
+.ml-st.got { background: #e2ecd9; }
+.ml-st b, .ml-st p { display: block; }
+.form .code-step .ml-st p, .ml-st p { margin: 5px 0 0; font-size: 14px; }
+.ml-st i { font-style: normal; font-weight: 800; color: #11553a; margin-right: 9px; }
+.ml-lost { background: #f9ddd6; }
+.li-sheet .ml-host { margin: 8px 0; }
+.form .sent { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.form .sent b { min-width: 0; overflow-wrap: anywhere; font-size: 17px; }
+.form .lnk:disabled, .li-sheet .lnk:disabled { opacity: .65; text-decoration: none; cursor: default; }
+.form .once { font-size: 12.5px; opacity: .75; }
 .form .lnk { background: none; border: 0; padding: 4px 0; color: inherit; opacity: .8; text-decoration: underline; font: inherit; font-size: 13.5px; cursor: pointer; }
 .form .err .skip { color: inherit; font-weight: 700; }
 .light .form input { background: var(--surface); color: var(--ink); border-color: var(--line); }
@@ -1139,6 +1158,47 @@ section { padding: 56px 0; }
 <script>
 /* «Я не робот» без капчи: невидимая проверка Cloudflare Turnstile. Человек ничего не видит; окошко появляется
    только если Cloudflare сомневается. Ключ сайта публичный. Если скрипт не загрузился, токен пустой. */
+// What the forms say about the letter with the code (28.12.2026, mockup mail-safe): a slip in the address, where to look, why
+// it did not come. The app says the same (src/components/MailHelp.tsx); the knowledge itself is in /mail-help.js.
+window.lmMailUi = (function () {
+  function two(ru, en) { return '<span lang="ru">' + ru + '</span><span lang="en">' + en + '</span>'; }
+  function box(cls, html) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; }
+  function put(host, el) { host.innerHTML = ''; if (el) host.appendChild(el); host.hidden = !el; }
+  var H = function () { return window.lmMail; };
+  return {
+    host: function (cls) { var d = document.createElement('div'); d.className = 'ml-host' + (cls ? ' ' + cls : ''); d.hidden = true; d.setAttribute('role', 'status'); return d; },
+    put: put,
+    guess: function (e) { return H() ? H().typo(e) : ''; },
+    ask: function (e) { return H() ? H().ask(e) : Promise.resolve(''); },
+    ev: function (k, w) { if (H()) H().ev(k, w); },
+    watch: function (k, cb) { return H() ? H().watch(k, cb) : function () {}; },
+    lost: function (st) { return st === 'noaddr' || st === 'full' || st === 'refused' || st === 'error'; },
+    typo: function (to, yes, no) {
+      var d = box('ml-typo', two('Похоже на опечатку. Может быть, так?', 'This looks like a typo. Did you mean this?') + '<b></b><div><button type="button" class="y">' + two('Да, исправить', 'Yes, fix it') + '</button><button type="button" class="n">' + two('Оставить мой', 'Keep mine') + '</button></div>');
+      d.querySelector('b').textContent = to; d.querySelector('.y').onclick = yes; d.querySelector('.n').onclick = no;
+      return d;
+    },
+    status: function (st) {
+      return box('ml-st' + (st === 'ok' ? ' got' : ''), '<b>' + (st === 'ok' ? '✓ ' + two('Почта приняла письмо', 'Your mail service has the email') : st === 'slow' ? two('Почта задерживает письмо, обычно на пару минут', 'Your mail service is holding the email, usually for a couple of minutes') : two('Письмо отправлено, обычно приходит за минуту', 'Email sent, it usually takes a minute')) + '</b>'
+        + '<p><i>1</i>' + two('Ищи письмо от Living Muslim, код прямо в теме', 'Look for an email from Living Muslim, the code is in the subject') + '</p><p><i>2</i>' + two('Нет во «Входящих»? Посмотри папку «Спам»', 'Not in your inbox? Check the Spam folder') + '</p>');
+    },
+    lostBox: function (st) {
+      return box('ml-lost', st === 'noaddr' ? '<b>' + two('Такого адреса нет.', 'There is no such address.') + '</b> ' + two('Почта вернула письмо. Проверь, нет ли лишней или пропущенной буквы.', 'The email came back. Check for an extra or missing letter.')
+        : st === 'full' ? '<b>' + two('В твоём ящике нет места.', 'Your mailbox is full.') + '</b> ' + two('Освободи его или возьми другую почту.', 'Free up some space or use another email.')
+        : '<b>' + two('Почта не приняла письмо.', 'The mail service did not accept the email.') + '</b> ' + two('Возьми другую почту или войди через Google.', 'Use another email or sign in with Google.'));
+    },
+    /** «Отправить ещё раз» opens a minute after the last letter: sooner the service refuses. */
+    again: function (btn, from) {
+      clearInterval(btn._t);
+      var show = function () {
+        var n = Math.ceil((from + 60000 - Date.now()) / 1000), s = n >= 60 ? '1:00' : '0:' + (n < 10 ? '0' : '') + n;
+        btn.disabled = n > 0; btn.innerHTML = n > 0 ? two('Отправить ещё раз через ' + s, 'Send again in ' + s) : two('Отправить ещё раз', 'Send again');
+        if (n <= 0) clearInterval(btn._t);
+      };
+      btn._t = setInterval(show, 1000); show();
+    }
+  };
+})();
 window.lmHuman = (function () {
   var KEY = '0x4AAAAAAGcf7NEcQTOoHCUX';
   var ready = null, id = null;
@@ -1248,13 +1308,13 @@ window.lmHuman = (function () {
 
   var T = {
     ru: { name: 'Напиши имя.', email: 'Похоже, в почте опечатка.', sending: 'Отправляю код…', go: 'Открываю приложение…', check: 'Проверяю…',
-      sent: 'Мы отправили письмо на ', codeHint: 'Введи код из письма или просто нажми ссылку в нём.', code: 'Код из письма', enter: 'Войти',
-      again: 'Отправить ещё раз', other: 'Другая почта', wait: 'Письмо уже в пути. Новое можно запросить через минуту.',
+      fixed: 'Отправить на исправленный адрес', same: 'Это тот же адрес. Исправь его или возьми другую почту.', code: 'Код из письма', enter: 'Войти',
+      other: 'Изменить', wait: 'Письмо уже в пути. Новое можно запросить через минуту.',
       bad: 'Код не подошёл или устарел. Проверь письмо или запроси новый.', fail: 'Не получилось отправить письмо. Попробуй ещё раз чуть позже.',
       skip: 'Продолжить без входа', net: 'Нет связи. Проверь интернет.', resent: 'Отправили новое письмо.', start: 'Начать бесплатно', login: 'Получить код' },
     en: { name: 'Please enter your name.', email: 'That email looks off.', sending: 'Sending the code…', go: 'Opening the app…', check: 'Checking…',
-      sent: 'We sent an email to ', codeHint: 'Enter the code from the email, or just tap the link in it.', code: 'Code from the email', enter: 'Sign in',
-      again: 'Send again', other: 'Use another email', wait: 'The email is on its way. You can ask for a new one in a minute.',
+      fixed: 'Send to the corrected address', same: 'This is the same address. Correct it or use another email.', code: 'Code from the email', enter: 'Sign in',
+      other: 'Change', wait: 'The email is on its way. You can ask for a new one in a minute.',
       bad: 'That code didn’t work or has expired. Check the email or ask for a new one.', fail: 'Couldn’t send the email. Please try again a bit later.',
       skip: 'Continue without signing in', net: 'No connection. Check your internet.', resent: 'We sent a new email.', start: 'Start for free', login: 'Get a code' }
   };
@@ -1290,16 +1350,43 @@ window.lmHuman = (function () {
 
     // Step 2 UI, built once.
     var box = document.createElement('div'); box.className = 'code-step'; box.hidden = true;
-    box.innerHTML = '<p class="sent"></p><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
-      '<div class="links"><button type="button" class="lnk again"></button><button type="button" class="lnk other"></button></div>';
+    box.innerHTML = '<p class="sent"><b></b><button type="button" class="lnk other"></button></p><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
+      '<div class="links"><button type="button" class="lnk again"></button></div>' +
+      '<p class="once"><span lang="ru">Если код запрошен дважды, подходит только последний.</span><span lang="en">If you asked for a code twice, only the latest one works.</span></p>';
     f.insertBefore(box, btn0);
+    var U = window.lmMailUi, hint = U.host(), lost = U.host(), state = U.host(), mine = '', key = '', st = '', stop = null;
+    box.insertBefore(state, box.querySelector('input'));
+    f.insertBefore(lost, row); f.insertBefore(hint, row.nextSibling);
+    var came = document.createElement('button'); came.type = 'button'; came.className = 'lnk came'; came.hidden = true;
+    came.innerHTML = '<span lang="ru">Письмо всё же пришло, ввести код</span><span lang="en">The email came after all, enter the code</span>';
+    came.addEventListener('click', function () { show(2); codeIn.focus(); });
     var codeIn = box.querySelector('input');
+    /** 1 = the address, 2 = the code, 3 = the letter did not arrive: the address again. */
+    var show = function (n) {
+      step = n;
+      row.hidden = n === 2; box.hidden = n !== 2; gWrap.hidden = n === 2; news.hidden = n !== 1 || loginMode; if (small) small.hidden = n !== 1;
+      f.name.style.display = n === 3 || loginMode ? 'none' : ''; f.name.required = n === 1 && !loginMode; came.hidden = n !== 3;
+      U.put(hint, null); U.put(lost, n === 3 ? U.lostBox(st) : null); if (n === 2) U.put(state, U.status(st));
+      err.textContent = ''; paintTexts();
+      // the address or the reason must not hide under the header
+      if (n > 1) setTimeout(function () { if (f.getBoundingClientRect().top < 84) f.scrollIntoView({ block: 'start' }); }, 60);
+    };
+    var follow = function (k) {
+      if (stop) stop();
+      key = k; st = '';
+      stop = U.watch(k, function (x) {
+        st = x;
+        if (step === 2 && U.lost(x) && !codeIn.value) { f.email.value = rec.email; show(3); f.email.focus(); }
+        else if (step === 2) U.put(state, U.status(x));
+      });
+    };
 
     // «Продолжить с Google»: Supabase sends the person to Google and back to /app/#access_token=… (src/auth.ts reads it).
     var gWrap = document.createElement('div'); gWrap.className = 'g-wrap';
     gWrap.innerHTML = '<div class="or"><span lang="ru">или</span><span lang="en">or</span></div>' +
       '<button type="button" class="g-btn">' + G_LOGO + '<span lang="ru">' + (loginMode ? 'Войти через Google' : 'Продолжить с Google') + '</span><span lang="en">' + (loginMode ? 'Sign in with Google' : 'Continue with Google') + '</span></button>';
     f.insertBefore(gWrap, (f.querySelector('.hero-inst') || btn0).nextSibling);
+    f.insertBefore(came, gWrap.nextSibling);
     gWrap.querySelector('.g-btn').addEventListener('click', function () {
       var l = root.getAttribute('data-l');
       try {
@@ -1310,11 +1397,10 @@ window.lmHuman = (function () {
       location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
     });
     var paintTexts = function () {
-      btn0.textContent = step === 2 ? L().enter : loginMode ? L().login : L().start;
+      btn0.textContent = step === 2 ? L().enter : step === 3 ? L().fixed : loginMode ? L().login : L().start;
       codeIn.placeholder = L().code; codeIn.setAttribute('aria-label', L().code);
-      box.querySelector('.again').textContent = L().again; box.querySelector('.other').textContent = L().other;
-      if (rec) box.querySelector('.sent').innerHTML = '';
-      if (rec) { var p = box.querySelector('.sent'); p.appendChild(document.createTextNode(L().sent)); var b = document.createElement('b'); b.textContent = rec.email; p.appendChild(b); p.appendChild(document.createTextNode('. ' + L().codeHint)); }
+      box.querySelector('.other').textContent = L().other;
+      if (rec) box.querySelector('.sent b').textContent = rec.email;
     };
     btn0.addEventListener('lm-lang', paintTexts);
     paintTexts();
@@ -1332,18 +1418,21 @@ window.lmHuman = (function () {
     var sendCode = function (isResend) {
       busy(true, L().sending);
       var redirect = location.origin + APP;
-      return window.lmHuman.token(f).then(function (ts) {
+      var k = '';
+      return Promise.all([window.lmHuman.token(f), U.ask(rec.email)]).then(function (v) {
+        var ts = v[0]; k = v[1];
         return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirect), { email: rec.email, create_user: true, data: { name: rec.name, lang: rec.lang }, gotrue_meta_security: { captcha_token: ts } });
       }).then(function (r) {
           busy(false);
           if (r.ok) {
-            step = 2; row.hidden = true; news.hidden = true; gWrap.hidden = true; if (small) small.hidden = true; box.hidden = false; paintTexts();
+            codeIn.value = ''; follow(k); show(2); U.again(box.querySelector('.again'), Date.now());
             err.textContent = isResend ? L().resent : '';
             codeIn.focus();
             return;
           }
-          if (r.status === 429) { showErr(L().wait); if (!isResend) { step = 2; row.hidden = true; box.hidden = false; paintTexts(); } return; }
+          if (r.status === 429) { if (step !== 2) { show(2); U.again(box.querySelector('.again'), Date.now()); } showErr(L().wait); return; }
           if (r.status === 400 && /email/i.test(r.body.msg || r.body.error_description || '')) { showErr(L().email); return; }
+          if (r.status >= 500) U.ev(k, 'err');
           remember(rec); listSignup(rec);
           showErr(L().fail, true);
         }, function () { busy(false); showErr(L().net); });
@@ -1354,7 +1443,7 @@ window.lmHuman = (function () {
       if (token.length < 6) { showErr(L().bad); codeIn.focus(); return; }
       err.textContent = ''; busy(true, L().check);
       api('/auth/v1/verify', { type: 'email', email: rec.email, token: token }).then(function (r) {
-        if (!r.ok || !r.body.access_token) { busy(false); showErr(L().bad); codeIn.select(); return; }
+        if (!r.ok || !r.body.access_token) { U.ev(key, 'bad'); busy(false); showErr(L().bad); codeIn.select(); return; }
         var c = jwt(r.body.access_token) || {};
         var name = rec.name || (c.user_metadata && c.user_metadata.name) || '';
         try {
@@ -1377,7 +1466,7 @@ window.lmHuman = (function () {
 
     box.querySelector('.again').addEventListener('click', function () { sendCode(true); });
     box.querySelector('.other').addEventListener('click', function () {
-      step = 1; box.hidden = true; row.hidden = false; news.hidden = loginMode; gWrap.hidden = false; if (small) small.hidden = false; codeIn.value = ''; err.textContent = ''; paintTexts(); f.email.focus();
+codeIn.value = ''; show(1); f.email.focus();
     });
 
     f.addEventListener('submit', function (e) {
@@ -1385,7 +1474,15 @@ window.lmHuman = (function () {
       if (step === 2) { verify(); return; }
       var l = root.getAttribute('data-l');
       var name = f.name.value.trim(), email = f.email.value.trim().toLowerCase();
-      if (!loginMode && name.length < 2) { showErr(L().name); f.name.focus(); return; }
+      if (step === 1 && !loginMode && name.length < 2) { showErr(L().name); f.name.focus(); return; }
+      var to = email === mine ? '' : U.guess(email);
+      if (to) {
+        err.textContent = '';
+        U.put(hint, U.typo(to, function () { f.email.value = to; f.requestSubmit(); }, function () { mine = email; U.put(hint, null); f.requestSubmit(); }));
+        return;
+      }
+      U.put(hint, null);
+      if (step === 3 && st === 'noaddr' && rec && email === rec.email) { showErr(L().same); f.email.focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { showErr(L().email); f.email.focus(); return; }
       err.textContent = '';
       rec = { name: name, email: email, lang: l, source: location.search.slice(0, 120), pending: true };
@@ -1409,13 +1506,13 @@ window.lmHuman = (function () {
     ru: { email: 'Похоже, в почте опечатка.', pw: 'Введи пароль.', bad: 'Почта или пароль не подошли.', nopw: 'Если ты раньше входил кодом или через Google, пароля у тебя пока нет. Войди кодом, а пароль задашь в Профиле за минуту.',
       lock: 'Слишком много попыток. Подожди {0} мин или войди кодом.', net: 'Нет связи. Проверь интернет.', human: 'Не прошла проверка «я не робот». Попробуй ещё раз.', wait: 'Слишком часто. Подожди минуту и попробуй снова.',
       fail: 'Не получилось. Попробуй ещё раз чуть позже.', sent: 'Если такая почта у нас есть, мы отправили на неё код. Он действует 10 минут. Нет письма? Загляни в «Спам».',
-      sentLogin: 'Отправили код на {0}. Если письма нет, загляни в «Спам».', code: 'Код не подошёл или устарел. Проверь письмо или запроси новый.', short: 'Пароль должен быть не короче 8 символов.', likeMail: 'Пароль не должен быть похож на почту.',
+      sameMail: 'Это тот же адрес. Исправь его или возьми другую почту.', code: 'Код не подошёл или устарел. Проверь письмо или запроси новый.', short: 'Пароль должен быть не короче 8 символов.', likeMail: 'Пароль не должен быть похож на почту.',
       weak: 'Пароль слишком простой. Добавь цифры или другие буквы.', same: 'Это твой прежний пароль. Придумай новый.', check: 'Проверяю…', sending: 'Отправляю…', go: 'Открываю приложение…', show: 'Показать', hide: 'Скрыть',
       resendIn: 'Отправить ещё раз можно через {0} сек.', resend: 'Отправить код ещё раз', you: 'Ты вошёл как {0}', open: 'Открыть' },
     en: { email: 'That email looks off.', pw: 'Enter your password.', bad: 'The email or password didn’t match.', nopw: 'If you used to sign in with a code or Google, you don’t have a password yet. Sign in with a code and set one in Profile in a minute.',
       lock: 'Too many tries. Wait {0} min or sign in with a code.', net: 'No connection. Check your internet.', human: 'The “not a robot” check failed. Please try again.', wait: 'Too often. Wait a minute and try again.',
       fail: 'That didn’t work. Please try again a bit later.', sent: 'If this email is registered with us, we have sent it a code. It is valid for 10 minutes. No email? Check Spam.',
-      sentLogin: 'We sent a code to {0}. No email? Check Spam.', code: 'That code didn’t work or has expired. Check the email or ask for a new one.', short: 'The password must be at least 8 characters.', likeMail: 'The password must not look like your email.',
+      sameMail: 'This is the same address. Correct it or use another email.', code: 'That code didn’t work or has expired. Check the email or ask for a new one.', short: 'The password must be at least 8 characters.', likeMail: 'The password must not look like your email.',
       weak: 'That password is too simple. Add digits or other letters.', same: 'That is your old password. Choose a new one.', check: 'Checking…', sending: 'Sending…', go: 'Opening the app…', show: 'Show', hide: 'Hide',
       resendIn: 'You can resend in {0} s.', resend: 'Send the code again', you: 'Signed in as {0}', open: 'Open' }
   };
@@ -1461,10 +1558,10 @@ window.lmHuman = (function () {
     '<form class="m-in" novalidate>' +
       '<h3>' + R('С возвращением', 'Welcome back') + '</h3><p class="sub">' + R('Войди так же, как раньше', 'Sign in the way you did before') + '</p>' +
       '<div class="li-tabs" role="group"><button type="button" data-t="pw">' + R('Пароль', 'Password') + '</button><button type="button" data-t="code">' + R('Код на почту', 'Code by email') + '</button></div>' +
-      '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120">' +
+      '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120"><div class="ml-host hint" hidden></div><div class="ml-host lost" hidden></div>' +
       '<div class="pw-part"><label class="lab">' + R('Пароль', 'Password') + '</label><div class="fld"><input class="in" name="password" type="password" autocomplete="current-password" maxlength="72">' + EYE + '</div>' +
         '<div class="r"><button type="button" class="lnk forgot">' + R('Забыл пароль?', 'Forgot password?') + '</button></div></div>' +
-      '<div class="code-part" hidden><div class="li-ok sent-login"></div><label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
+      '<div class="code-part" hidden><div class="ml-host state" role="status"></div><label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
         '<div class="r"><button type="button" class="lnk again"></button></div></div>' +
       '<div class="li-warn nopw" hidden></div><div class="lm-ts"></div><p class="err" role="alert"></p>' +
       '<button type="submit" class="go"></button><button type="button" class="go2 retry" hidden>' + R('Попробовать ещё раз', 'Try again') + '</button>' +
@@ -1476,7 +1573,7 @@ window.lmHuman = (function () {
     '<form class="m-fg" novalidate hidden>' +
       '<h3>' + R('Новый пароль', 'New password') + '</h3>' +
       '<div class="fg1"><p class="sub">' + R('Пришлём код на почту. По нему задашь новый пароль.', 'We will email you a code. Use it to set a new password.') + '</p>' +
-        '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120"></div>' +
+        '<label class="lab">' + R('Почта', 'Email') + '</label><input class="in" name="email" type="email" inputmode="email" autocomplete="username" maxlength="120"><div class="ml-host hint" hidden></div></div>' +
       '<div class="fg2" hidden><div class="li-ok"></div>' +
         '<label class="lab">' + R('Код из письма', 'Code from the email') + '</label><input class="in code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">' +
         '<label class="lab">' + R('Новый пароль', 'New password') + '</label><div class="fld"><input class="in" name="password" type="password" autocomplete="new-password" maxlength="72">' + EYE + '</div>' +
@@ -1486,6 +1583,14 @@ window.lmHuman = (function () {
       '<p class="foot"><button type="button" class="lnk back">' + R('← Назад ко входу', '← Back to sign in') + '</button></p>' +
     '</form>';
 
+  var U = window.lmMailUi, mine = '', mailKey = '', mailSt = '', stop = null;
+  /** True when the address looks like a slip and the person was asked about it; go() runs after their answer. */
+  function slip(f, go) {
+    var h = f.querySelector('.hint'), email = f.email.value.trim().toLowerCase(), to = email === mine ? '' : U.guess(email);
+    U.put(h, to ? U.typo(to, function () { f.email.value = to; U.put(h, null); go(); }, function () { mine = email; U.put(h, null); go(); }) : null);
+    return Boolean(to);
+  }
+  function lostNow() { return Boolean(codeSent) && U.lost(mailSt); }
   var dim = null, sh = null, mode = 'pw', codeSent = '', fgEmail = '', timer = 0;
   function $(sel) { return sh.querySelector(sel); }
   function build() {
@@ -1522,18 +1627,17 @@ window.lmHuman = (function () {
   function setMode(m) {
     mode = m;
     sh.querySelectorAll('.li-tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === m ? 'true' : 'false'); });
-    $('.pw-part').hidden = m !== 'pw'; $('.code-part').hidden = !(m === 'code' && codeSent);
+    $('.pw-part').hidden = m !== 'pw'; $('.code-part').hidden = !(m === 'code' && codeSent && !lostNow()); U.put($('.m-in .lost'), m === 'code' && lostNow() ? U.lostBox(mailSt) : null); U.put($('.m-in .hint'), null);
     $('.nopw').hidden = true; $('.retry').hidden = true; $('.m-in .err').textContent = ''; paint();
   }
   function paint() {
     if (!sh) return;
     var busy = $('.m-in .go').disabled;
-    if (!busy) $('.m-in .go').textContent = mode === 'pw' ? (en() ? 'Sign in' : 'Войти') : codeSent ? (en() ? 'Sign in' : 'Войти') : (en() ? 'Get a code' : 'Получить код');
+    if (!busy) $('.m-in .go').textContent = mode === 'pw' ? (en() ? 'Sign in' : 'Войти') : lostNow() ? (en() ? 'Send to the corrected address' : 'Отправить на исправленный адрес') : codeSent ? (en() ? 'Sign in' : 'Войти') : (en() ? 'Get a code' : 'Получить код');
     $('.m-in [name=email]').placeholder = en() ? 'Email' : 'Почта';
     $('.m-in [name=password]').placeholder = en() ? 'Password' : 'Пароль';
     $('.m-in [name=code]').placeholder = en() ? 'Code' : 'Код';
-    $('.sent-login').textContent = codeSent ? L('sentLogin', codeSent) : '';
-    $('.again').textContent = L('resend');
+    U.put($('.m-in .state'), codeSent ? U.status(mailSt) : null);
     if (!$('.nopw').hidden) $('.nopw').innerHTML = '<b>' + esc(L('bad')) + '</b><br>' + esc(L('nopw'));
     if (!$('.retry').hidden) $('.m-in .go').textContent = en() ? 'Email me a code' : 'Прислать код на почту';
     var fb = $('.m-fg .go'); if (!fb.disabled) fb.textContent = fgEmail ? (en() ? 'Save and sign in' : 'Сохранить и войти') : (en() ? 'Send a code' : 'Прислать код');
@@ -1549,8 +1653,9 @@ window.lmHuman = (function () {
     var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
     var email = f.email.value.trim().toLowerCase();
     err.textContent = '';
+    if (slip(f, submitIn)) return;
     if (!okMail(email)) { err.textContent = L('email'); f.email.focus(); return; }
-    if (mode === 'code' || !$('.retry').hidden) { if (!$('.retry').hidden) { setMode('code'); } return codeSent === email && f.code.value ? verifyLogin() : sendLoginCode(); }
+    if (mode === 'code' || !$('.retry').hidden) { if (!$('.retry').hidden) { setMode('code'); } return codeSent === email && f.code.value && !lostNow() ? verifyLogin() : sendLoginCode(); }
     var left = lockLeft(); if (left) { err.textContent = L('lock', left); return; }
     var pw = f.password.value; if (!pw) { err.textContent = L('pw'); f.password.focus(); return; }
     busy(btn, true);
@@ -1570,17 +1675,31 @@ window.lmHuman = (function () {
   }
   function sendLoginCode() {
     var f = $('.m-in'), err = $('.m-in .err'), btn = $('.m-in .go');
-    var email = f.email.value.trim().toLowerCase();
+    var email = f.email.value.trim().toLowerCase(), k = '';
+    if (slip(f, sendLoginCode)) { err.textContent = ''; return; }
     if (!okMail(email)) { err.textContent = L('email'); f.email.focus(); return; }
+    if (mailSt === 'noaddr' && email === codeSent) { err.textContent = L('sameMail'); f.email.focus(); return; }
     busy(btn, true); err.textContent = '';
-    token(f).then(function (ts) {
+    Promise.all([token(f), U.ask(email)]).then(function (v) {
+      var ts = v[0]; k = v[1];
       return api('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + APP), { email: email, create_user: true, data: { lang: en() ? 'en' : 'ru' }, gotrue_meta_security: { captcha_token: ts } });
     }).then(function (r) {
       busy(btn, false);
       if (r.ok || r.status === 429) {
-        codeSent = email; mode = 'code'; setMode('code'); if (r.status === 429) err.textContent = L('wait');
+        
+        if (r.ok) {
+          if (stop) stop();
+          mailKey = k; mailSt = ''; U.again($('.again'), Date.now());
+          stop = U.watch(k, function (x) {
+            mailSt = x;
+            if (U.lost(x) && f.code.value) mailSt = 'slow'; // a code is being typed: the letter is there
+            if (lostNow() && mode === 'code') setMode('code'); else paint();
+          });
+        }
+        f.code.value = ''; codeSent = email; mode = 'code'; setMode('code'); if (r.status === 429) err.textContent = L('wait');
         setTimeout(function () { f.code.focus(); }, 50); return;
       }
+      if (r.status >= 500) U.ev(k, 'err');
       var m = errMsg(r); err.textContent = /captcha/i.test(m) ? L('human') : (r.status === 400 && /email/i.test(m)) ? L('email') : L('fail');
     }, function () { busy(btn, false); err.textContent = L('net'); });
   }
@@ -1590,7 +1709,7 @@ window.lmHuman = (function () {
     busy(btn, true);
     api('/auth/v1/verify', { type: 'email', email: codeSent, token: c }).then(function (r) {
       if (r.ok && r.body.access_token) return done(r.body);
-      busy(btn, false); err.textContent = L('code'); f.code.select();
+      U.ev(mailKey, 'bad'); busy(btn, false); err.textContent = L('code'); f.code.select();
     }, function () { busy(btn, false); err.textContent = L('net'); });
   }
 
@@ -1621,6 +1740,7 @@ window.lmHuman = (function () {
   function sendFgCode(again) {
     var g = $('.m-fg'), err = g.querySelector('.err'), btn = g.querySelector('.go');
     var email = (again ? fgEmail : g.email.value.trim().toLowerCase());
+    if (!again && slip(g, sendFgCode)) { err.textContent = ''; return; }
     if (!okMail(email)) { err.textContent = L('email'); g.email.focus(); return; }
     btn.disabled = true; btn.textContent = L('sending'); err.textContent = '';
     token(g).then(function (ts) {
@@ -2077,6 +2197,7 @@ window.lmHuman = (function () {
 })();
 </script>
 <script src="/hit.js" data-page="landing" defer></script>
+<script src="/mail-help.js" defer></script>
 <script src="/tg-bar.js" defer></script>
 <script src="/install.js" defer></script>
 <script src="/meet-new.js" data-page="landing" defer></script>

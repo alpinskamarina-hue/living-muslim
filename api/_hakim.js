@@ -18,6 +18,7 @@ import { SONNET, logUsage } from './_route.js';
 import { googleToken, report as gaReport } from './_ga.js';
 import tls from 'node:tls';
 import { blogLine } from './_blog.js';
+import { mailHealth } from './_mailwatch.js';
 import { billingRound } from './_billing.js';
 import { claudeTasks, taskPrompt, taskOf, teamTaskAdd, TASK_RULES } from './_rashid_tasks.js';
 import { khRoute, khadijaDigest } from './_khadija.js';
@@ -107,7 +108,7 @@ export const SQL_FNS = {
   'karina-hq': 'lm_desk_get', 'desk-files': 'lm_desk_file_send', 'desk-ideas': 'lm_idea_get', 'hq-here': 'lm_hq_here', 'nikah-desk2': 'lm_nk_list',
   'nikah-grow': 'lm_ng', 'share-everywhere': 'lm_story_open',
   'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats', 'safir-find': 'lm_safir_fd_list',
-  'mail-letters': 'lm_mail_friday', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'visits-net': 'lm_hq_sweep', 'online': 'lm_online_ping',
+  'mail-letters': 'lm_mail_friday', 'mail-watch': 'lm_mail_health', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'visits-net': 'lm_hq_sweep', 'online': 'lm_online_ping',
   // 28.12: «Детские игры» по нику и по подписке (#530, #533).
   'kids-games': 'lm_games_find', 'kids-games-pay': '_lm_games_until',
   // 27.12: «Сира», чаты (пересылка, медиа, писать всем) и круги (приглашения, выйти и вернуть 7 дней) (#500–#526).
@@ -150,6 +151,7 @@ export const CHECKS = {
   ai: { name: 'Помощник ИИ (Claude)', who: 'Марьям и Юсуф, книги, фото еды, перевод', todo: 'Ключ ANTHROPIC_API_KEY в Vercel и баланс в Anthropic Console.' },
   api: { name: 'Код помощников на сервере', who: 'Марьям, Юсуф, Хадиджа и чаты Штаба молчат; фото еды, перевод, голосовые', todo: 'Vercel → Logs: ошибка загрузки функции из заметки (часто опечатка в api/ после последней выкладки); вернуть прошлую выкладку или исправить.' },
   mail: { name: 'Письма (Brevo)', who: 'коды входа по почте, письма инвесторам', todo: 'Brevo → Transactional → Logs (что ушло и что нет); план и лимит писем. Ключ в Vercel ограничен правом «Transactional email», поэтому /v3/account даёт 403 — это норма.' },
+  mail_codes: { name: 'Письма с кодом входа', who: 'люди, которые входят по почте', todo: 'Штаб → Аналитика → «Письма с кодом»; Brevo → Transactional → Logs (причина отказа); Supabase → Auth → Logs; лимит 300 писем в день общий с Огледко и Veksa.' },
   owner_push: { name: 'Пуши команды тебе', who: 'срочное и сводки Хадиджи, ответы на задачи', todo: 'Открой Штаб на своём телефоне и нажми «Включить пуши здесь» (на iPhone — из установленного приложения).' },
   push: { name: 'Пуш-уведомления', who: 'напоминания о намазе и сообщения кругов', todo: 'VAPID-ключи в Vercel.' },
   tg: { name: 'Telegram-бот заявок', who: 'заявки инвесторов и пуши Хакима в Telegram', todo: 'Токен TG_BOT_TOKEN в Vercel; бот не удалён в @BotFather.' },
@@ -587,7 +589,7 @@ export async function hakimRound(secret, oidc) {
     const r = await inc('open', k, title, level, info);
     if (level === 'red' && r && !r.notified && S.urgent !== false) {
       const sec = SECURITY.has(k) || k.startsWith('sec:');
-      const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.`, { night: CRITICAL.has(k) || sec, agent: 'hakim', kind: sec ? 'security' : 'break' });
+      const n = await notify(secret, 'Хаким · срочно', `${r.title}${r.opened ? `, уже ${minsSince(r.opened)} мин` : ''}.${extra.say ? ` ${extra.say}` : ''}`, { night: CRITICAL.has(k) || sec, agent: 'hakim', kind: sec ? 'security' : 'break' });
       if (n) await inc('notified', k);
     }
     out.push(`open ${k}`);
@@ -619,6 +621,10 @@ export async function hakimRound(secret, oidc) {
     if (row.ok && row.ms > SLOW_MS && !NOT_SPEED.has(row.k)) await raise(`slow:${row.k}`, 'yellow', row, { title: `${checkName(row.k)}: медленно (${(row.ms / 1000).toFixed(1)} с)` });
     else if (row.ok) await settle(`slow:${row.k}`);
   }
+  // «Письма с кодом» (28.12.2026, api/_mailwatch.js): urgent only when it is broken for everybody; one lost letter waits in «Нужно от тебя».
+  const mw = await mailHealth(secret);
+  if (mw?.t) await raise('mail_codes', 'red', null, { title: mw.t.title, head: mw.t.title, say: mw.t.p });
+  else if (mw) await settle('mail_codes');
   // Many errors in people's browsers within the hour.
   const eh = Number(st.errors_hour || 0);
   const top = (st.errors_top_hour || [])[0];

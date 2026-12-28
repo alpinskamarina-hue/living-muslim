@@ -9,6 +9,8 @@ import { claimByEmail, signupName } from '../cloud';
 import { activeDays } from '../cweek';
 import { askEmail, registerEmailSheet, type AskResult, type Why } from '../emailAsk';
 import { humanToken, warmHuman } from '../human';
+import { mailAsk, mailEv, mailLost, mailTypo, mailWatch, type MailSt } from '../mailHelp';
+import { MailLostBox, MailResend, MailStatus, MailTypo } from './MailHelp';
 import { prevIn, welcomeHere } from '../regStatus';
 import { inTg, tgFree, tgIos, tgOut } from '../inTg';
 
@@ -37,7 +39,7 @@ export function EmailHost({ state, today }: { state: AppState; today: string }) 
 export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { why: Why; name: string; onClose: (r: AskResult | null) => void; head?: string; text?: string }) {
   const [email, setEmail] = useState('');
   const [news, setNews] = useState(false);
-  const [step, setStep] = useState<'mail' | 'code' | 'done'>('mail');
+  const [step, setStep] = useState<'mail' | 'code' | 'lost' | 'done'>('mail');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -49,6 +51,18 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
   const old = prev || back;
   const [none, setNone] = useState(false); // no account with this email: a new one only by a tap
   const tg = inTg() && !pay;
+  const [hint, setHint] = useState(''); // «Похоже на опечатку»: the address they probably meant
+  const mine = useRef('');              // «Оставить мой»: this one is not asked about again
+  const [key, setKey] = useState('');   // the ticket of the last letter
+  const [st, setSt] = useState<MailSt | ''>('');
+  const [sentTo, setSentTo] = useState('');
+  const [sentAt, setSentAt] = useState(0);
+  const typing = useRef('');
+  typing.current = code;
+  useEffect(() => mailWatch(key, (x) => {
+    setSt(x);
+    if (mailLost(x) && !typing.current) { setErr(''); setStep((v) => (v === 'code' ? 'lost' : v)); }
+  }), [key]);
 
   const head = head0 ? head0 : prev ? _t("Войти в прежний аккаунт") : back ? _t("Войти в свой аккаунт") : pay ? _t("Куда прислать чек?")
     : why === 'streak' ? _t("Сохрани свой путь")
@@ -68,16 +82,25 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
     : why === 'backup' ? _t("Войди один раз, и привычки, отметки и заметки будут сами сохраняться в облако. На новом телефоне просто войди снова, и всё вернётся.")
     : why === 'circle' ? '' : _t("Без пароля: пришлём код на почту. Так твои данные сохранятся на любом телефоне.");
 
-  const send = async (make = false) => {
-    const e = email.trim().toLowerCase();
+  const send = async (make = false, to = email) => {
+    const e = to.trim().toLowerCase();
+    const t = e === mine.current ? '' : mailTypo(e);
+    if (t && step !== 'code') { setErr(''); setHint(t); return; }
+    setHint('');
     if (!okMail(e)) { setErr(_t("Похоже, в почте опечатка.")); return; }
     if (prev && e === authMe()?.email?.toLowerCase()) { setErr(_t("Это почта нового аккаунта, ты уже в нём. Напиши прежнюю.")); return; }
     setErr(''); setNone(false);
     if (pay) { if (news) void mailConsentByEmail(e, 'pay'); onClose({ email: e, signedIn: false }); return; }
     setBusy(true);
     const ts = await humanToken(box.current);
+    const k = await mailAsk(e);
     const r = await sendCode(e, name, LANG, ts, old && !make);
     setBusy(false);
+    if (r === 'fail') mailEv(k, 'err');
+    // «wait»: no new letter, the earlier one is still followed
+    if (r === 'ok') { setKey(k); setSt(''); setSentAt(Date.now()); }
+    if (r === 'wait' && !sentAt) setSentAt(Date.now());
+    if (r === 'ok' || r === 'wait') setSentTo(e);
     if (r === 'none' && back) setNone(true);
     if (r === 'ok' || r === 'wait') { setStep('code'); if (r === 'wait') setErr(_t("Письмо уже в пути. Новое можно запросить через минуту.")); setTimeout(() => codeIn.current?.focus(), 50); return; }
     setErr(r === 'none' ? _t("С этой почтой аккаунта нет. Проверь, нет ли опечатки, или попробуй другую.") : r === 'email' ? _t("Похоже, в почте опечатка.") : r === 'net' ? _t("Нет связи. Проверь интернет.") : _t("Не получилось отправить письмо. Попробуй ещё раз чуть позже."));
@@ -87,11 +110,11 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
     const c = code.replace(/\D/g, '');
     if (c.length < 6) { setErr(_t("Код не подошёл или устарел. Проверь письмо или запроси новый.")); return; }
     setBusy(true); setErr('');
-    const s = await verifyCode(email.trim().toLowerCase(), c);
-    if (!s) { setBusy(false); setErr(_t("Код не подошёл или устарел. Проверь письмо или запроси новый.")); return; }
+    const s = await verifyCode(sentTo, c);
+    if (!s) { mailEv(key, 'bad'); setBusy(false); setErr(_t("Код не подошёл или устарел. Проверь письмо или запроси новый.")); return; }
     if (prev) prevIn(s.user.id); else await mailSet({ news, why });
     // The app shows «Ты зарегистрирован» itself (RegStatus.tsx), so the sheet just closes there.
-    if (welcomeHere) onClose({ email: email.trim().toLowerCase(), signedIn: true }); else setStep('done');
+    if (welcomeHere) onClose({ email: sentTo, signedIn: true }); else setStep('done');
     setBusy(false);
     const t = await accessToken();
     if (t) await claimByEmail(t, s.user.id, name || s.user.name || ''); // reloads if this email already had a profile
@@ -99,7 +122,7 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
 
   return (
     <>
-      <div className="dim" onClick={() => step !== 'code' && onClose(null)} />
+      <div className="dim" onClick={() => step !== 'code' && step !== 'lost' && onClose(null)} />
       <div className={`sheet em-sheet${prev ? ' em-prev' : ''}`} role="dialog" aria-modal="true" aria-label={head}>
         <span className="em-grab" aria-hidden="true" />
         {step === 'mail' && (
@@ -110,7 +133,8 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
               ? <ul className="em-why"><li>{_t("Откроешь круг на новом телефоне или планшете")}</li><li>{_t("Не потеряешь чат и общие цели")}</li><li>{_t("Близкие смогут найти тебя")}</li></ul>
               : <p className="em-p">{text}</p>}
             <input className="em-in" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder={prev ? _t("Прежняя почта") : _t("Твоя почта")} aria-label={prev ? _t("Прежняя почта") : _t("Твоя почта")}
-              value={email} onChange={(e) => { setEmail(e.target.value); setNone(false); }} onFocus={() => { if (!pay) warmHuman(box.current); }} />
+              value={email} onChange={(e) => { setEmail(e.target.value); setNone(false); setHint(''); }} onFocus={() => { if (!pay) warmHuman(box.current); }} />
+            {hint && <MailTypo to={hint} yes={() => { setEmail(hint); void send(false, hint); }} no={() => { mine.current = email.trim().toLowerCase(); void send(); }} />}
             {why !== 'remind' && !old && <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>}
             {back && !none && <p className="em-tip">{_t("Не помнишь, какая почта? Поищи в своих ящиках письмо от hello@living-muslim.app.")}</p>}
             <div ref={box} className="em-ts" />
@@ -133,24 +157,36 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
         {step === 'code' && (
           <form onSubmit={(e) => { e.preventDefault(); void verify(); }}>
             <h3 className="em-h">{_t("Код в письме")}</h3>
-            <p className="em-p">{_t("Отправили на {0}. Если письма нет, загляни в «Спам».", email.trim())}</p>
+            <p className="em-to"><b>{sentTo}</b><button type="button" className="link-btn" onClick={() => { setStep('mail'); setCode(''); setErr(''); }}>{_t("Изменить")}</button></p>
+            <MailStatus st={st} />
             <input ref={codeIn} className="em-in em-code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder={_t("Код из письма")} aria-label={_t("Код из письма")}
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
             <div ref={box} className="em-ts" />
             {err && <p className="em-err" role="alert">{err}</p>}
             <button type="submit" className="pri-btn big-btn" disabled={busy}>{busy ? _t("Проверяю…") : _t("Готово")}</button>
-            <div className="em-links">
-              <button type="button" className="link-btn" disabled={busy} onClick={() => { setCode(''); void send(); }}>{_t("Отправить ещё раз")}</button>
-              <button type="button" className="link-btn" onClick={() => { setStep('mail'); setCode(''); setErr(''); }}>{_t("Другая почта")}</button>
-            </div>
+            <MailResend key={sentAt} from={sentAt} busy={busy} go={() => { setCode(''); setEmail(sentTo); void send(false, sentTo); }} />
             {!prev && <p className="em-note">{_t("После входа всё, что есть на телефоне, сохраняется в профиле.")}</p>}
+          </form>
+        )}
+        {step === 'lost' && (
+          <form onSubmit={(e) => { e.preventDefault(); if (st === 'noaddr' && email.trim().toLowerCase() === sentTo) { setErr(_t("Это тот же адрес. Исправь его или возьми другую почту.")); return; } void send(); }}>
+            <h3 className="em-h">{_t("Письмо не дошло")}</h3>
+            <MailLostBox st={st} />
+            <input className="em-in em-bad" type="email" inputMode="email" autoComplete="email" maxLength={120} aria-label={_t("Твоя почта")} value={email} onChange={(e) => { setEmail(e.target.value); setNone(false); setHint(''); }} />
+            {hint && <MailTypo to={hint} yes={() => { setEmail(hint); void send(false, hint); }} no={() => { mine.current = email.trim().toLowerCase(); void send(); }} />}
+            <div ref={box} className="em-ts" />
+            {err && <p className="em-err" role="alert">{err}</p>}
+            {none && <button type="button" className="link-btn em-make" disabled={busy} onClick={() => void send(true)}>{_t("Создать новый аккаунт с этой почтой")}</button>}
+            <button type="submit" className="pri-btn big-btn" disabled={busy}>{busy ? _t("Отправляю код…") : st !== 'noaddr' && email.trim().toLowerCase() === sentTo ? _t("Отправить ещё раз") : _t("Отправить на исправленный адрес")}</button>
+            {!tg && <button type="button" className="g-btn em-g2" disabled={busy} onClick={() => signInWithGoogle(why, news, LANG, old)}><GoogleG />{prev ? _t("Другой аккаунт Google") : _t("Продолжить с Google")}</button>}
+            <button type="button" className="link-btn em-later" onClick={() => { setErr(''); setStep('code'); }}>{_t("Письмо всё же пришло, ввести код")}</button>
           </form>
         )}
         {step === 'done' && (
           <div className="em-done">
             <h3 className="em-h">{_t("Готово, данные сохранены")}</h3>
             <p className="em-p">{_t("Теперь можно войти по этой почте на любом телефоне.")}</p>
-            <button type="button" className="pri-btn big-btn" onClick={() => onClose({ email: email.trim().toLowerCase(), signedIn: true })}>{_t("Хорошо")}</button>
+            <button type="button" className="pri-btn big-btn" onClick={() => onClose({ email: sentTo, signedIn: true })}>{_t("Хорошо")}</button>
           </div>
         )}
       </div>
