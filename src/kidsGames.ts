@@ -132,8 +132,18 @@ export async function warmGame(id: GameId): Promise<void> {
   await Promise.all(FIRST.map((n) => { const p = partOf(id, n); return p && download(p).bytes; }));
 }
 
+/** On a test link (its own address, so its own empty storage) the city is already built: what comes after it can be looked at at once. */
+function testCity(): void {
+  if (!location.hostname.includes('-git-')) return;
+  try {
+    if (JSON.parse(localStorage.getItem('lm_city_1') || '{}').fn) return;
+    localStorage.setItem('lm_city_1', JSON.stringify({ p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1, cs: 1, g: 1, gs: 1, b: 1, bs: 1, m: 1, ms: 1, fn: 1 }));
+  } catch { /* the game starts from the beginning */ }
+}
+
 /** Opens a game; the answer is the address of its page for the frame. `on` gets the share downloaded, 0–1. */
 export async function loadGame(id: GameId, key: string, on: (part: number) => void): Promise<string> {
+  if (id === 'city') testCity();
   const [page, ...first] = await getParts(id, FIRST, key, on);
   const ready = new Map(FIRST.slice(1).map((n, i) => [n, first[i]]));
   // The game (a frame of the same origin) takes its parts here.

@@ -24,6 +24,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (win
 const openedAt = Date.now();
 // A link to one screen (/app/?go=games) must survive that reload: the app has already taken it out of the address.
 const openedOn = /^\?go=[a-z]+$/.test(location.search) ? location.href : '';
+if (openedOn) (window as any).__lmOpenedOn = { url: openedOn, at: openedAt }; // and the reload of a stale page (stale.ts)
 let touched = false;
 ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, () => { touched = true; }, { once: true, capture: true }));
 navigator.serviceWorker?.addEventListener('message', (e) => {
