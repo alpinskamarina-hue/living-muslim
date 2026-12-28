@@ -29,7 +29,23 @@ ok(S.stState(it('3.3'), {}, [], T) === 'next' && S.stState(it('3.3'), {}, [], '2
 ok(S.stState(it('4.1'), {}, [], T) === 'done' && S.stState(it('4.1'), { done: null }, [], T) === 'next', 'done in the plan can be taken back');
 ok(S.stStage('2027-01-10').n === 1 && S.stStage('2027-01-11').n === 2 && S.stStage('2028-01-01').n === 5, 'stages');
 ok(S.stTeam(it('1.2'))[0] === 'hakim' && S.stTeam(it('2.6'))[0] === 'katiba' && S.stTeam(it('5.1')).length === 6, 'whom to give');
-ok(S.stTaskOf(it('1.2'), { note: 'важно' }).why.includes('Claude') && S.stTaskOf(it('1.2'), { note: 'важно' }).why.includes('важно'), 'the note goes with the task');
+// «Начать»: one tap = a task for everybody in the point
+const parts = (id, m = {}, to) => S.stParts(it(id), m, to);
+ok(parts('1.2').length === 1 && parts('1.2')[0].code && parts('1.2')[0].to === 'hakim' && /тестовую ссылку/.test(parts('1.2')[0].why), "Claude's own point goes straight to him");
+ok(parts('2.6').map((p) => p.to).join() === 'katiba,rashid' && parts('2.6')[0].then === 'claude' && !parts('2.6')[1].then, 'a page: the material goes on to Claude once');
+ok(parts('1.3').map((p) => `${p.to}${p.code ? '!' : ''}`).join() === 'hakim!,rashid' && parts('3.1').map((p) => p.to).join() === 'safir', 'shared: each gets a part, his own part is not a task');
+ok(!parts('5.1').length && !parts('1.5').length && !parts('3.5').length, 'only his points have nothing to start');
+ok(parts('2.6', { note: 'важно' })[0].why.startsWith('Заметка Ильгиза: важно') && S.ST_ALL.every((x) => parts(x.id, { note: 'я'.repeat(8000) }).every((p) => p.why.length <= 1250)), 'the note goes first and all fits');
+ok(parts('2.6', {}, 'bashir').length === 1 && S.stGoes(it('2.6')) === 'Катиба и Рашид, потом Claude' && S.stGoes(it('1.3')) === 'Claude и Рашид', 'somebody else; who gets it');
+{
+  const m = { tk: 'a1', tks: ['a1', 'a2'], to: 'katiba' };
+  const kid = task({ id: 'h1', to: 'hakim', code: true, parent: 'a1', from: 'katiba:code' }), hint = task({ id: 'n1', to: 'safir', st: 'ok', parent: 'a1', from: 'katiba:note' });
+  const all = [task({ st: 'done' }), task({ id: 'a2', to: 'rashid', st: 'done' }), kid, hint, task({ id: 'zz' })];
+  ok(S.stTasks(m, all).map((y) => y.id).join() === 'a1,a2,h1', 'the point follows what went on to Claude, not the hints');
+  ok(S.stState(it('2.6'), m, all, T) === 'work' && S.stState(it('2.6'), m, all.map((y) => ({ ...y, st: 'done' })), T) === 'check', 'finished only when all are');
+  ok(S.stState(it('2.6'), m, all.map((y) => (y.id === 'h1' ? { ...y, pr: { n: 1, url: '', st: 'ready' } } : y)), T) === 'me', 'the test link waits for him');
+  ok(S.stState(it('2.6'), m, all.map((y) => ({ ...y, st: 'no' })), T) === 'next', 'stopped');
+}
 
 const q = (named, cited, o = {}) => ({ q: 'q', ru: true, at: T, by: { claude: { named, cited, brands: ['Athan'], hosts: ['rustore.ru'] } }, ...o });
 const geo = (len, at = '2026-12-27T10:00:00Z') => ({ k: 'g', at, v: { at, total: len, named: 2, by_engine: {}, brands: [], res: Array.from({ length: len }, (_, i) => q(i < 2, i === 0)) } });
