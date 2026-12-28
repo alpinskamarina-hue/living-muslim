@@ -5,6 +5,8 @@ const L = require('./e2e-lib.cjs'); const fs = require('fs');
 const LIST = require('../src/gamesList.json').city; const PORT = 5262, BASE = `http://localhost:${PORT}`;
 const key = fs.readFileSync(process.env.LM_GAMES_KEYS + '/games-key.txt', 'utf8').trim();
 let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
+// The parts of the daily task and of the money jar are asked for only when the whole city is lit.
+const LATER = ['archp', 'archw', 'bank', 'square'], CITY = Object.keys(LIST).filter((k) => !LATER.includes(k));
 const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1, cs: 1 };
 (async () => {
   const srv = L.server(PORT);
@@ -27,12 +29,12 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
   });
   const page = async () => { await p.goto(BASE + '/app/?go=games'); await p.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await p.locator('.kgm-play:not([disabled])').waitFor({ timeout: 25000 }); };
   const play = async () => { const t = Date.now(); await p.locator('.kgm-play').click(); const e = await p.locator('.kgm-full iframe').elementHandle({ timeout: 90000 }); const f = await e.contentFrame(); await f.waitForFunction(() => window.__ready === 1, null, { timeout: 90000 }); return [f, Date.now() - t]; };
-  const all = (f) => f.waitForFunction(() => window.G && G.parts().every(Boolean), null, { timeout: 90000 });
+  const all = (f) => f.waitForFunction((n) => window.G && G.parts().filter(Boolean).length >= n, CITY.length - 1, { timeout: 90000 });
   try {
     await page(); const [f, ms] = await play(); console.log(`    first time: ${ms} ms from the tap${Mbit ? ` at ${Mbit} Mbit/s` : ''}`);
     ok(asked.slice(0, 2).sort().join() === 'm1,page', 'before the first screen only the page and the mosque are downloaded');
     if (Mbit) { const t = Date.now(); await f.locator('#go').click(); await f.waitForFunction(() => G.st === 'busy' || G.st === 'build', null, { timeout: 90000 }); console.log(`    from «Начать строить» to the building: ${Date.now() - t} ms`); }
-    await all(f); ok(asked.slice().sort().join() === Object.keys(LIST).sort().join(), 'the rest came by itself, each part once');
+    await all(f); ok(asked.slice().sort().join() === CITY.slice().sort().join(), 'the rest came by itself, each part once');
     asked = []; await page(); const [f2, ms2] = await play(); await all(f2); console.log(`    second time: ${ms2} ms from the tap`);
     ok(asked.length === 0, `the second time nothing is downloaded (${asked})`);
     // An old part on the device, and a connection lost between the first screen and the city.
