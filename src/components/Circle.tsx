@@ -3,6 +3,8 @@ import { inRamadan } from '../rplan';
 import { THANKS, g, say, type Sex, type To } from '../words';
 import { sexOf } from './Words';
 import type { CircleApi, Member, Reacts } from '../circle';
+import { usePicsFresh } from '../circlePic';
+import { CircleFace, PicOwner } from './CirclePic';
 import { Ic, IcT, Rx } from './LIcon';
 import { plural } from '../dates';
 import type { UmrahApi } from '../umrahCircle';
@@ -283,6 +285,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   // «Круг создан» right after «Создать круг» (CloudSetup leaves the code), until it is closed.
   const [made, setMade] = useState(() => { try { return sessionStorage.getItem('lm.made') || ''; } catch { return ''; } });
   const closeMade = () => { setMade(''); try { sessionStorage.removeItem('lm.made'); } catch { /* */ } };
+  usePicsFresh();
   const people = useCirclePeople(joined && !listShown ? chatCode : undefined);
   const left = useLeft(joined && !listShown && !isDm(chatCode) ? chatCode : undefined);
   useGone(); // a circle its owner deleted closes here too
@@ -676,7 +679,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             <b>{_t("Данные круга")}</b>
           </div>
           <div className="wa-ihead">
-            <span className="wa-bigav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
+            {cur && !isDm(cur.code) ? <PicOwner key={cur.code} code={cur.code} kind={kind} title={cur.title} isOwner={isOwner} /> : <span className="wa-bigav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>}
             {nameEdit === null ? (
               <b className="wa-iname">{cur?.title || _t("Круг")}{cur && !isDm(cur.code) && <button type="button" className="wa-ren" aria-label={_t("Изменить название")} onClick={() => setNameEdit(suffixOf(cur.title, kind))}><Ic e="✎" /></button>}</b>
             ) : (
@@ -731,7 +734,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         <header className="wa-head">
           {backBtn}
           <button type="button" className="wa-who" onClick={() => openPanel()}>
-            <span className="wa-hav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
+            <CircleFace code={cur?.code} kind={kind} cls="wa-hav" />
             <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small className={ty ? 'wa-hty' : undefined}>{ty ? ty : talk?.room ? roomSub(talk.room) : others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
           </button>
           {cur && <RoomBtn look={talk} code={cur.code} title={cur.title || _t("Круг")} />}
@@ -843,7 +846,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         <div className="ch-tabs">
           {myCircles().map((c) => (
             <button key={c.code} type="button" aria-pressed={c.code === cur?.code} onClick={() => c.code !== cur?.code && switchCircle(c.code)}>
-              <Ic e={kindOf(c.kind)?.ic ?? '👥'} cls="lead" />{c.title}{c.code !== cur?.code && (chatUnread?.[c.code] ?? 0) > 0 && <span className="cc-badge">{chatUnread![c.code]}</span>}
+              <CircleFace code={c.code} kind={c.kind} cls="cpic-mini" lead="lead" />{c.title}{c.code !== cur?.code && (chatUnread?.[c.code] ?? 0) > 0 && <span className="cc-badge">{chatUnread![c.code]}</span>}
             </button>
           ))}
           <button type="button" className="ch-add" onClick={() => setAdding(true)}>{_t("+ Новый")}</button>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { meRpc, cloudMe, myCircles, currentCircle, kindOf, isDm, type CircleRef } from '../cloud';
+import { meRpc, cloudMe, myCircles, currentCircle, isDm, type CircleRef } from '../cloud';
 import type { Member } from '../circle';
 import { FounderMark } from './FounderBadge';
 import { FirstMark } from './Rewards';
@@ -33,6 +33,8 @@ import { isMissed } from './Calls';
 import { CallDetail, CallsTab, type HistOpen } from './CallHistory';
 import { useHistReady, useMissed } from '../callHist';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
+import { usePicsFresh } from '../circlePic';
+import { CircleFace } from './CirclePic';
 import { typingLine, useTypers, useTypingHere } from '../typing';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
@@ -135,6 +137,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   newcomer?: boolean;
 }) {
   useGone(); // draws the list again when a circle was deleted or came back
+  usePicsFresh();
   const all = myCircles();
   // «Личные»: chats of two (supabase/dm.sql)
   const dmOn = useDmReady();
@@ -308,7 +311,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
             const text = !m ? _t("Сообщений пока нет") : isJoin(m) ? joinText(m, m.uid === me, (r.who[m.uid] || _t("Участник")).split(' ')[0], sex, c.kind) : `${m.ref?.t === 'dua' ? '🤲 ' : ''}${who ? `${who}: ` : ''}${shortOf(m, 60)}`;
             return (
               <button key={c.code} type="button" className="wa-row" onClick={() => onOpen(c)}>
-                <span className="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }}><Ic e={kindOf(c.kind)?.ic ?? '👥'} /></span>
+                <CircleFace code={c.code} kind={c.kind} cls="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }} />
                 <span className="wa-rt">
                   <span className="wa-l1"><b>{c.title}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
                   <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
