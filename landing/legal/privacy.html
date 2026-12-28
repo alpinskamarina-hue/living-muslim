@@ -5,7 +5,7 @@
 
 <div class="toc"><b>Содержание</b><ol>
 <li><a href="#who">Кто отвечает за данные</a></li>
-<li><a href="#device">Что хранится только на устройстве</a></li>
+<li><a href="#device">Что хранится на твоём устройстве</a></li>
 <li><a href="#server">Что хранится на сервере и зачем</a></li>
 <li><a href="#faith">Данные о вере и особые данные</a></li>
 <li><a href="#ai">Помощник и другие функции ИИ</a></li>
@@ -146,7 +146,7 @@
 
 <div class="toc"><b>Contents</b><ol>
 <li><a href="#who-en">Who is responsible</a></li>
-<li><a href="#device-en">Stored only on your device</a></li>
+<li><a href="#device-en">Stored on your device</a></li>
 <li><a href="#server-en">Stored on our server and why</a></li>
 <li><a href="#faith-en">Faith and other special data</a></li>
 <li><a href="#ai-en">The assistant and other AI features</a></li>
@@ -165,12 +165,13 @@
 <p>The Living Muslim app and website (living-muslim.app) are run by {{CO_EN}}, company no. (EIK) {{EIK}}, Bulgaria, address: {{ADDR_EN}}. Under the GDPR it is the controller of your data.</p>
 <p>For data questions write to <a href="mailto:{{ADMIN}}">{{ADMIN}}</a>. General questions: <a href="mailto:{{HELLO}}">{{HELLO}}</a>. All details: <a href="/contacts">Contacts</a>.</p>
 
-<h2 id="device-en">2. Stored only on your device</h2>
+<h2 id="device-en">2. Stored on your device</h2>
 <ul>
 <li>Habits, prayer and sunnah check-ins, muhasabah and notes</li>
 <li>Goals, books, Quran, course and language progress</li>
-<li>«My cycle» for sisters (with an optional lock)</li>
-<li>Your chat with the assistant</li>
+<li>«My cycle» for sisters (with an optional lock): only on the device, never sent to the server</li>
+<li>Files of books and umrah documents, recordings of your voice in courses: only on the device</li>
+<li>Your chats with the assistant and the Mentor</li>
 <li>Settings: city, calculation method, theme, language</li>
 </ul>
 <p>This data is not sent to our server unless you turn on «Cloud copy» (see below). If you clear your browser data or remove the app without a copy, it is gone.</p>
@@ -183,7 +184,7 @@
 <tr><td>A few facts about the account: country (not the city), where you came from (only the kind: a friend, search, social network, blog), phone or computer, whether the app is installed, language, brother or sister (if you told us), whether reminders are on, the last day in the app</td><td>if you signed in, once a day when you open the app</td><td>To understand whom the app helps and at which step people struggle. Legitimate interest (Art. 6(1)(f)). Which sections you open is not kept here. Deleted together with the account; you can object by email.</td></tr>
 <tr><td>Setup steps: a random browser id, the account (if you signed in), which steps are done (sign-in, city, nickname, newsletter, install), language, the first day</td><td>when you open the app</td><td>So the assistant can remind you of a forgotten step and pass on the team's answer. Legitimate interest (Art. 6(1)(f)).</td></tr>
 <tr><td>Newsletter consent</td><td>if you ticked the box</td><td>App news. Consent (Art. 6(1)(a)). Unsubscribe at any time.</td></tr>
-<tr><td>Cloud copy: habits, check-ins, notes, settings</td><td>only if you turned it on</td><td>Moving your data to a new phone. Contract. Turning the copy off deletes it from the server.</td></tr>
+<tr><td>Cloud copy: habits, check-ins, goals, notes, food and workouts, zakat, umrah diary, plans, progress in courses and games, chats with the assistant and the Mentor, settings. Without «My cycle» and files</td><td>only if you turned it on</td><td>To keep everything the same on your devices and bring it back on a new phone. Contract. Turning the copy off deletes it from the server.</td></tr>
 <tr><td>Circles: name, daily total (how much you checked), weekly goal, dua requests</td><td>if you joined a Circle</td><td>Running Circles. Contract. Habit names and notes never go to a Circle.</td></tr>
 <tr><td>Circle chats and direct messages: text, voice, photos, files, reactions, read receipts</td><td>when you write</td><td>Delivering messages. Contract.</td></tr>
 <tr><td>Voice calls in private chats and conversations in Circles: who took part, time, length. The talk itself is encrypted and never recorded. It usually goes straight between the phones, which then see each other's network (IP) addresses; if the network does not allow it, through a Cloudflare relay</td><td>when you call, answer or join a conversation</td><td>Connecting you and showing the call or conversation in the chat. Contract.</td></tr>
@@ -206,10 +207,10 @@
 
 <h2 id="faith-en">4. Faith and other special data</h2>
 <p>Living Muslim is made for Muslims, so using it at all, and much of what is in it (prayers, Circles, a nikah profile), reveals your religion. Under the GDPR that is a special category of data. So we keep on the server only what a feature cannot work without, and process it on the basis of your explicit consent, which you give when you turn the feature on yourself (join a Circle, create a profile, write in a chat). You can withdraw it in Profile → Account and sign-in → «My consents», by leaving the Circle, deleting the profile or your account.</p>
-<p>Health data (food, workouts, «My cycle») stays on your device. If you photograph food to count calories, the photo goes to the AI for analysis and is not kept by us.</p>
+<p>«My cycle» stays on your device only. Food and workouts are on your device too and, if «Cloud copy» is on, also in the copy. If you photograph food to count calories, the photo goes to the AI for analysis and is not kept by us.</p>
 
 <h2 id="ai-en">5. The assistant and other AI features</h2>
-<p>The assistant (Yusuf or Maryam), book summaries, food photos, translation and voice transcription, and Circle tips run on AI models. When you use them, your question, attached files and a short summary of the data needed (for example your goals and habits) are sent to the AI provider, an answer comes back, and nothing is kept by us. Your chat with the assistant stays on your phone.</p>
+<p>The assistant (Yusuf or Maryam), book summaries, food photos, translation and voice transcription, and Circle tips run on AI models. When you use them, your question, attached files and a short summary of the data needed (for example your goals and habits) are sent to the AI provider, an answer comes back, and nothing is kept by us. Your chat with the assistant is kept on your device and, if «Cloud copy» is on, also in the copy.</p>
 <p>Providers: Anthropic (Claude models) and, for voice transcription, OpenAI via Vercel AI Gateway. The live voice talk runs on a Google model (Gemini) via the same Vercel AI Gateway: it receives the sound of the talk and, if you ask it to read or write a chat message, the text of those messages. Under their API terms they do not use this data to train models. Their servers are in the USA (transfer under the EU Standard Contractual Clauses).</p>
 <p>«For everyone» posts and news are flagged by AI for anything questionable before publishing; a person from the team decides.</p>
 <p>AI answers can be wrong. They are not a fatwa, nor medical or financial advice.</p>
