@@ -33,7 +33,10 @@ export function staleReload(): boolean {
   const fresh = /^\/app(\/|$)/.test(location.pathname)
     ? Promise.race([fetch('/app/', { cache: 'reload' }).catch(() => null), new Promise((r) => setTimeout(r, 3000))])
     : Promise.resolve();
-  fresh.then(() => location.reload());
+  // Opened by a link to one screen (/app/?go=games) a moment ago: the app has already taken it out of the address,
+  // so go back to the link itself, not to «Сегодня» (main.tsx).
+  const on = (window as any).__lmOpenedOn as { url: string; at: number } | undefined;
+  fresh.then(() => { if (on && Date.now() - on.at < 20000) location.replace(on.url); else location.reload(); });
   return true;
 }
 

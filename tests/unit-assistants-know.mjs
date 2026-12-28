@@ -59,6 +59,8 @@ ok(svcGuide('halal').includes('«Поделиться сканером с дру
 ok(['«Сира»', 'by invitation', 'Сервисы'].every((w) => CLOSED.includes(w)), 'Как послушать новые серии «Сиры»? By invitation, the tile stands in «Сервисы»');
 
 ok(NEWS.some((x) => x.who === 'closed' && ['«Сира»', '«Начать путь»'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
+ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'every day', 'a missed day puts nothing out', '«Играть»'].every((w) => x.t.includes(w))), 'Что нового в «Городе света»? A short task every day, a lantern for each');
+ok(NEWS.some((x) => x.who === 'closed' && ['golden coins', 'cannot be bought', 'sadaqa box', 'no coins are given for prayer'].every((w) => x.t.includes(w))), 'Можно ли купить монетки в «Городе света»? Play coins only: earned in the game, spent on the city or given as sadaqa');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
