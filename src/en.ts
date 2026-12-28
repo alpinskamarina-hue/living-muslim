@@ -13171,4 +13171,5 @@ export const EN: Record<string, string> = {
   "Увеличить фото": "Zoom the photo",
   "Двигай и увеличивай двумя пальцами. В круг попадёт то, что внутри кольца.": "Move and zoom with two fingers. What is inside the ring goes into the picture.",
   "Так увидят в списке": "How it looks in the list",
+  "Новые комментарии: {0}": "New comments: {0}",
 };

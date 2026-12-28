@@ -7,6 +7,7 @@ import { _t, _tj } from '../i18n';
 import { avatarUrl } from '../avatar';
 import { openPerson, personOk } from '../person';
 import { useLayer } from '../layer';
+import { cmSeen } from '../cmNew';
 import { postsGet, type Post } from '../posts';
 import { cloudMe, cloudRpc } from '../cloud';
 import { savedGender } from '../openCircles';
@@ -83,6 +84,8 @@ function PostView({ k, id, write, onClose }: { k: SocKind; id: number; write?: b
     if (r === undefined) return; // no connection: keep what is on the screen
     setD(r);
     if (r) socChanged(k, id, r.post);
+    const code = k === 'p' ? (r?.post as Post | undefined)?.code : null;
+    if (code) void cmSeen(code, id, Math.max(0, ...r!.cms.map((c) => c.id)));
   }, [k, id]);
   useEffect(() => {
     void load();
