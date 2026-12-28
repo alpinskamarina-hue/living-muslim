@@ -44,6 +44,7 @@ Tabs at the bottom (since 04.12.2026): Сегодня (Today), Развитие 
 - Members see only day totals (prayers count, habits done of total), never habit names or notes.
 - Look of chats, only the person sees it: font, text size and eight Islamic backgrounds. Personal chat: ⋯ → «Вид»; circle: ⋮ → «Вид». Tab «Шрифт» (applies to all chats at once), tab «Фон» («Только здесь» or «Во всех чатах»).
 - In any chat, long press on a message: react, «Ответить», «Переслать» (to up to 5 chats; the author is not named), «Выбрать несколько», pin for all, copy, report, delete one's own for everyone. A tap on the quote in a reply goes to the original message.
+- Call one person in a circle: type @ in the message and tap the person in the list that opens; they see in the notification that it is for them.
 - «＋» in the chat: camera, gallery (photos and video up to a minute), document (up to 5 MB), «Место» (one point, or live for 15 min / 1 hour, on a Google map). Photos, videos and files are kept for 90 days.
 - Voice message: hold the microphone, release to send, swipe left to cancel; up to 20 minutes, with speed 1×–2×; «Расшифровать» turns it into text.
 - Everything sent in a personal chat: ⋯ → «Медиа и файлы» (photos and videos, links, files, with search). Only personal chats have it: in the chat of a circle there is no such page, scroll the chat up.

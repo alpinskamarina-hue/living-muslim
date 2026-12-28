@@ -3,7 +3,7 @@ import { meRpc, cloudMe, myCircles, currentCircle, isDm, type CircleRef } from '
 import type { Member } from '../circle';
 import { FounderMark } from './FounderBadge';
 import { FirstMark } from './Rewards';
-import { readsReady, readStateOf, type ChatCopy, type ListRes, type Msg } from '../chat';
+import { readsReady, readStateOf, type ChatCopy, type ListRes, type Msg, menOf } from '../chat';
 import { snapGet, snapPut } from '../snap';
 import { Ticks, shortOf } from './CircleChat';
 import { _t, _tj, LOC } from '../i18n';
@@ -314,7 +314,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
                 <CircleFace code={c.code} kind={c.kind} cls="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }} />
                 <span className="wa-rt">
                   <span className="wa-l1"><b>{c.title}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-                  <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+                  <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && menOf(c.code).length > 0 && <em className="men-at" title={_t("Тебя упомянули")} aria-label={_t("Тебя упомянули")}>@</em>}{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
                 </span>
               </button>
             );

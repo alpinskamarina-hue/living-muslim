@@ -328,6 +328,9 @@ export function inPrayer(prefs, now) {
   return ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].some((a) => now >= t[a].getTime() && now - t[a].getTime() < 20 * 60000);
 }
 
+/** «@ник» (supabase/chat-mentions.sql): the message that calls this person goes first, even when others wrote after it. */
+export const menLine = (c, en) => `${c.men.from} ${en ? 'mentioned you' : 'обращается к тебе'}: ${c.men.body}`.slice(0, 140) + (c.n > 1 ? (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : '');
+
 /** New circle messages: one notification per circle, replaced by the next one (same tag). */
 async function chatPush(secret, subs, now) {
   let list;
@@ -342,14 +345,14 @@ async function chatPush(secret, subs, now) {
     const en = prefs.lang === 'en';
     // «Омар вступил в круг» (circle-invite.sql); «создал круг» is news to nobody
     const joined = c.kind === 'event' && /^(вступила? в круг|теперь в круге)$/.test(c.body || '');
-    if (c.kind === 'event' && /^созда(ла?|ёт) круг$/.test(c.body || '')) continue;
+    if (!c.men && c.kind === 'event' && /^созда(ла?|ёт) круг$/.test(c.body || '')) continue;
     // circle-leave.sql: «вышел из круга» alone does not ring, «передал круг. Теперь хозяин: Омар» does
     const left = c.kind === 'event' && /^(вышла? из круга|вышел из круга|больше не в круге)$/.test(c.body || '');
     if (left && c.n === 1) continue;
     const owner = c.kind === 'event' && /^переда(ла?|ёт) круг\. Теперь хозяин: (.*)$/.exec(c.body || '');
     const what = c.kind === 'voice' ? (en ? '🎙 voice message' : '🎙 голосовое') : c.kind === 'event' && String(c.body).startsWith('📞') ? (en ? (/Проп/.test(c.body) ? '📞 Missed call' : '📞 Call') : c.body) : c.kind === 'event' ? `🤲 ${c.body}` : c.kind === 'photo' ? `📷 ${c.body || (en ? 'photo' : 'фото')}` : c.kind === 'file' && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(c.body || '') ? (en ? '🎬 video' : '🎬 видео') : c.kind === 'file' ? `📄 ${c.body || (en ? 'file' : 'файл')}` : c.kind === 'ai' ? `✨ ${c.body}` : c.body;
     const title = prefs.quiet ? (en ? 'New message' : 'Новое сообщение') : c.title || (en ? 'Your circle' : 'Круг');
-    const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : joined ? `👋 ${c.from} ${en ? 'joined the circle' : c.body}` : left ? `${c.from} ${en ? 'left the circle' : c.body}` : owner ? `${c.from} ${en ? `handed the circle over. New owner: ${owner[2]}` : c.body}` : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
+    const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : c.men ? menLine(c, en) : joined ? `👋 ${c.from} ${en ? 'joined the circle' : c.body}` : left ? `${c.from} ${en ? 'left the circle' : c.body}` : owner ? `${c.from} ${en ? `handed the circle over. New owner: ${owner[2]}` : c.body}` : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}` }), { TTL: 3600 });
       sent++;
