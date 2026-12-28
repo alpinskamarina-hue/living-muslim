@@ -24,6 +24,10 @@
       "file": "city-garden-75c75dee84.bin",
       "size": 2268702
     },
+    "library": {
+      "file": "city-library-f7112e364e.bin",
+      "size": 1098198
+    },
     "m1": {
       "file": "city-m1-4256071d63.bin",
       "size": 1026684
@@ -49,12 +53,12 @@
       "size": 1259415
     },
     "page": {
-      "file": "city-page-cd30c6c5e4.bin",
-      "size": 393796
+      "file": "city-page-c8270cc856.bin",
+      "size": 402006
     },
     "quarter": {
-      "file": "city-quarter-4842831649.bin",
-      "size": 193207
+      "file": "city-quarter-432b25f60c.bin",
+      "size": 214439
     },
     "square": {
       "file": "city-square-ea39e950ce.bin",
@@ -79,8 +83,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-6f1cbfd908.bin",
-      "size": 377932
+      "file": "city-free-page-f55bd1edb9.bin",
+      "size": 386101
     }
   }
 }
