@@ -1,6 +1,7 @@
 import { AskBlock } from './TaskAsk';
-import { tkAsking, tkFromFace } from '../teamTasks';
-import type { AgentId } from '../hq';
+import { ownDone, tkAsking, tkFromFace } from '../teamTasks';
+import { humOf } from '../plainRules.js';
+import { agentOf, type AgentId } from '../hq';
 import { rashidAccept } from '../rashidAccept';
 import { TaskAnswer } from './RashidInbox';
 import { RS_ST, RS_TO, RS_WHERE, rsFrom, rashidCfgSet, rsPropsNew, rsReviews, rsTasksAnswer, rsTasksFor, rsTasksNew, rsTasksPatch, type RashidState, type RsCfg, type RsProp, type RsTask, type RsTo } from '../rashid';
@@ -68,6 +69,15 @@ export function RashidTasks({ s, reload, only }: { s: RashidState; reload: () =>
   );
 }
 
+/** «Подробнее» of his own card: what is done already and the assistant's text as it was (28.12.2026, clear-cards). */
+function PlainBody({ x, by }: { x: RsTask; by: string }) {
+  const h = humOf(x);
+  return <>
+    {(h?.done?.length ?? 0) > 0 && <ul className="need-ok">{h!.done!.map((t) => <li key={t}>{t}</li>)}</ul>}
+    <div className="need-orig"><b>Как написал {by}</b>{x.t}{x.why && <small>Зачем: {x.why}</small>}</div>
+  </>;
+}
+
 // ===== «Решить» =====
 export interface RsCard { key: string; /** whose card it is in «Решить» (23.12.2026: not everything is Рашид's) */ agent?: AgentId; tag: [string, string]; rank: number; node: JSX.Element }
 const CARD_OF: readonly string[] = ['khadija', 'hakim', 'katiba', 'amin', 'muhtasib', 'khazin', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'rashid'];
@@ -89,10 +99,9 @@ export function rashidCards(s: RashidState | null, reload: () => void): RsCard[]
   // Tasks for the owner himself: «Сделал / Позже / Не нужно».
   for (const x of rsTasksFor(s, 'owner')) out.push({ key: `rs-o-${x.id}`, agent: cardOf(tkFromFace(x.from) ?? 'khadija'), tag: ['просит тебя', 'look'], rank: 6, node: (
     <div className="rsd-task">
-      <p className="rsd-tt">{x.t}</p>
-      {x.why && <small>Зачем: {x.why}</small>}
+      <PlainBody x={x} by={agentOf(cardOf(tkFromFace(x.from) ?? 'khadija')).name} />
       <div className="kt-acts">
-        <button type="button" className="p" onClick={() => set(x.id, { st: 'done', by: 'ты сделал' })}>Сделал</button>
+        <button type="button" className="p" onClick={() => void rsTasksPatch(ownDone(x)).catch(() => alert('Не сохранилось.')).then(reload)}>Сделал</button>
         <button type="button" onClick={() => set(x.id, { later: new Date(Date.now() + 86400000).toISOString() })}>Позже</button>
         <button type="button" onClick={() => set(x.id, { st: 'no', by: 'ты: не нужно' })}>Не нужно</button>
       </div>

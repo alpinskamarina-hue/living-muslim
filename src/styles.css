@@ -12949,8 +12949,11 @@ body:has(.bk-app .la-nav) .ai-nudge.over { bottom: calc(92px + env(safe-area-ins
 .need-box p { margin: 0; font-size: 14px; line-height: 1.42; overflow-wrap: anywhere; }
 .need-box .need-no { margin: 7px 0 10px; font-size: 13px; color: color-mix(in srgb, #8a6a1c 70%, var(--ink)); }
 .need-b { display: flex; gap: 8px; margin-top: auto; }
-.need-b button { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1.5px solid var(--green-2); border-radius: 13px; background: none; color: var(--green-2); font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer; }
-.need-b button.p { background: #0f5132; border-color: #0f5132; color: #fff; }
+.need-b button, .need-b a { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1.5px solid var(--green-2); border-radius: 13px; background: none; color: var(--green-2); font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer; }
+.need-b a { display: grid; place-items: center; text-align: center; text-decoration: none; }
+.need-b button.p, .need-b a.p { background: #0f5132; border-color: #0f5132; color: #fff; }
+.need-ok { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.42; } .need-ok li::before { content: '✓ '; color: var(--green-2); font-weight: 800; }
+.need-orig { padding: 10px 11px; border-radius: 12px; background: color-mix(in srgb, var(--line) 45%, transparent); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; } .need-orig b, .need-orig small { display: block; } .need-orig small { margin-top: 5px; }
 .need-more { align-self: flex-start; min-height: 40px; padding: 6px 2px; border: 0; background: none; color: var(--green-2); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .need-box .need-msg { margin-top: 8px; font-weight: 700; color: color-mix(in srgb, #c0503a 80%, var(--ink)); }
 .need-body { display: grid; gap: 9px; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--line); min-width: 0; }

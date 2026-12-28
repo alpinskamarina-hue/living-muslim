@@ -2,6 +2,7 @@
 // Ильгиз). No new store: the tasks between the team live in Рашид's list (src/rashid.ts, rashid_kv 'tasks'). Here only
 // how to read one task: its column (Ждёт / В работе / Сделано), the line «где сейчас», its path step by step, stuck.
 import { FB_FROM } from './fbTaskRules.js';
+import { humOf } from './plainRules.js';
 import { RS_GEN, RS_TO, rsAnswerable, rsFrom, type RashidState, type RsTask, type RsTo } from './rashid';
 
 export type TkCol = 'wait' | 'work' | 'check' | 'done';
@@ -15,6 +16,8 @@ export const STUCK_DAYS = 3;
 
 /** All tasks (the list lives in Рашид's table, but the board works whether he is hired or not, 09.12.2026). Newest first. */
 export const tkAll = (s: RashidState | null): RsTask[] => [...(s?.tasks?.list || [])].sort((a, b) => (b.sent || b.at).localeCompare(a.sent || a.at));
+/** «Сделал» on his own card: the task, and the tasks it asked to close (28.12.2026). */
+export const ownDone = (x: RsTask, by = 'ты сделал'): Record<string, Partial<RsTask>> => ({ ...Object.fromEntries((humOf(x)?.closes ?? []).map((id) => [id, { st: 'done' as const, by: 'ты закрыл' }])), [x.id]: { st: 'done', by } });
 /** A task put off by «Позже» is hidden until then. */
 export const tkLater = (x: RsTask) => !!(x.later && Date.parse(x.later) > Date.now());
 
