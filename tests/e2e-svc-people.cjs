@@ -84,6 +84,8 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet,.rwd-sheet{display:none!important}';
     ok(rows.length === 6 && rows.every((r, i) => r.trim().startsWith(String(i + 1))), 'inside: with places');
     ok(/Популярно на неделе/.test(rows[0]) && !/круге/.test(rows[0]) && /В твоём круге: 3/.test(rows[4]), 'labels; nothing about the circle for «Никах»'); await wide(a, 'top'); await shot(a, '2-top');
     await a.locator('.svs-row', { hasText: 'Никах' }).locator('.svs-rt').click();
+    ok(/Платный · пока бесплатно/.test(rows[0]) && rows.slice(1).every((r) => !/Платный/.test(r)), '«Никах» says it is paid, free for now');
+    ok(/Платный сервис\. Пока бесплатно/.test(await a.locator('.svs-top').innerText()), 'and on its page');
     let f = (await a.locator('.sp-facts').innerText()).replace(/\s+/g, ' '); ok(/№ 1/.test(f) && /Популярно/.test(f) && /будь первым/.test(f) && !/круге/.test(f), f); await shot(a, '3-nikah');
     ok(/Чаще всего открывают/i.test(await a.locator('.pro-back').innerText()), 'back goes to the shelf'); await a.locator('.pro-back').click();
     await a.locator('.svs-row', { hasText: 'Арабский' }).locator('.svs-rt').click(); f = (await a.locator('.sp-facts').innerText()).replace(/\s+/g, ' '); ok(/В твоём круге 3/.test(f) && /№ 5/.test(f), f); await wide(a, 'page'); await shot(a, '4-page');
