@@ -1,13 +1,15 @@
 // Юсуф и Марьям напоминают о забытых шагах (07.12.2026, макет /mnt/project-files/assistant-nudges утверждён Ильгизом).
 // Only the person's own assistant speaks to the person. What it may bring up, in this order:
+//   nick    a nick, so friends find you in a circle (first since 24.12.2026, from day 2; src/nickPick.ts);
 //   acct    save the account (sign in), so the path is not lost with the phone;
 //   city    the city, when prayer times are only a guess;
-//   nick    a nick, so friends find you in a circle;
 //   news    a weekly letter (GDPR: asked once, gently; any answer ends it);
 //   install the app on the phone (only after 3 days of use).
 // Plus tasks from the queue (supabase/nudges.sql): an answer from «Обращения» (first, it is awaited) and a campaign
 // the owner approved in the Штаб.
-// Rules: not before day 3; one at a time; not more than once in 3 days and 2 a week, together with the «всё ли
+// When several are missing, the one brought up longest ago goes first: before 24.12 «acct» came back every 3 days and a
+// guest never heard about the rest.
+// Rules: not before day 3 (the nick: day 2); one at a time; not more than once in 3 days and 2 a week, together with the «всё ли
 // получается?» questions (src/feedback.ts); never in worship, reading or a chat; «Не сейчас» = this step not for 3 days,
 // «Мне не нужно» = this step never again, ✕ = quiet until tomorrow. An answer from «Обращения» ignores the 3-day rules.
 import { accessToken, authMe } from './auth';
@@ -22,11 +24,12 @@ const LS = 'lm.nudge';
 const DAY = 864e5;
 
 export type Step = 'acct' | 'city' | 'nick' | 'news' | 'install';
-export const STEPS: Step[] = ['acct', 'city', 'nick', 'news', 'install'];
+export const STEPS: Step[] = ['nick', 'acct', 'city', 'news', 'install'];
 
 interface NState {
   asked: number[];                     // when a step bubble was shown (rules and campaigns)
   later: Partial<Record<Step, number>>; // «Не сейчас» time per step
+  seen?: Partial<Record<Step, number>>; // when the step was last brought up
   no: Step[];                          // «Мне не нужно»
   quiet?: string;                      // ✕: the day it was closed
   rows?: Partial<Record<Step, number>>; // server row of the last bubble per step, to report «done» when the step gets done
@@ -81,14 +84,15 @@ export async function nickNow(): Promise<string | null | undefined> {
 }
 
 /** Newsletter tick of the signed-in person, cached for a day. */
-export async function newsOn(load: () => Promise<{ news: boolean } | null>): Promise<boolean | undefined> {
+export async function newsOn(load: () => Promise<{ news: boolean; remind?: boolean } | null>): Promise<boolean | undefined> {
   if (!authMe()) return undefined;
   const s = get();
   if (s.news && s.news[0] === dayStr()) return s.news[1];
   const r = await load().catch(() => null);
   if (!r) return undefined;
-  put({ ...get(), news: [dayStr(), r.news] });
-  return r.news;
+  const on = r.news || Boolean(r.remind);
+  put({ ...get(), news: [dayStr(), on] });
+  return on;
 }
 
 /** Once a day the steps go to the server (numbers for Аналитика and the audience of campaigns); also reports
@@ -118,14 +122,14 @@ const QUIET = new Set(['umrah', 'azkar', 'quran', 'khutba', 'circle', 'chat', 'd
 export const quietSec = (sec: string) => QUIET.has(sec) || document.body.classList.contains('um-on');
 
 /** May a step bubble come now? `asks` = all the assistant's questions (steps + «всё ли получается»). */
-export function mayNudge(sec: string, asks: number[], urgent = false): boolean {
+export function mayNudge(sec: string, asks: number[], urgent = false, day = 3): boolean {
   const s = get();
   if (quietSec(sec)) return false;
   // Not over an open sheet (consent, sign-in, a form): the person is busy with it.
   if (document.querySelector('[aria-modal="true"]')) return false;
   if (urgent) return true;
   if (s.quiet === dayStr()) return false;
-  if (daysSinceFirst() < 3) return false;
+  if (daysSinceFirst() < day) return false;
   const now = Date.now();
   const all = [...asks, ...s.asked];
   if (all.some((t) => now - t < 3 * DAY)) return false;
@@ -133,11 +137,17 @@ export function mayNudge(sec: string, asks: number[], urgent = false): boolean {
   return true;
 }
 
-/** The first rule step that is missing and may be brought up now. */
+/** The nick may be brought up from the second day, everything else from the third (days since the first opening). */
+export const stepDay = (k: Step) => (k === 'nick' ? 1 : 3);
+/** «Не сейчас» about the nick was said less than `days` ago. */
+export const nickRest = (days: number) => Date.now() - (get().later.nick ?? 0) < days * DAY;
+
+/** The missing step to bring up now: never brought up first (in the order of STEPS), then the one asked longest ago. */
 export function ruleStep(st: Partial<Record<Step, boolean>>): Step | null {
   const s = get();
-  for (const k of STEPS) {
-    if (st[k] !== false) continue;
+  const at = (k: Step) => Math.max(s.seen?.[k] ?? 0, s.later[k] ?? 0);
+  for (const k of [...STEPS].sort((a, b) => at(a) - at(b))) {
+    if (st[k] !== false || daysSinceFirst() < stepDay(k)) continue;
     if (s.no.includes(k)) continue;
     if (k === 'news' && (s.rows?.news || s.later.news)) continue; // asked once: any answer ends it
     const l = s.later[k];
@@ -161,7 +171,7 @@ export async function nextTask(): Promise<Task | null> {
 /** A bubble about a step was shown. `id` = the server row of a campaign task, or null for a rule (logged here). */
 export async function stepShown(k: Step, id: number | null) {
   const s = get();
-  put({ ...s, asked: [...s.asked, Date.now()].slice(-12) });
+  put({ ...s, asked: [...s.asked, Date.now()].slice(-12), seen: { ...(s.seen ?? {}), [k]: Date.now() } });
   let row = id;
   if (row) void rpc('lm_nudge_mark', { p_id: row, p_status: 'shown', p_vid: vid() }).catch(() => {});
   else row = await rpc<number | null>('lm_nudge_log', { p_vid: vid(), p_step: k }, Boolean(authMe())).catch(() => null);
@@ -196,6 +206,30 @@ export const nudgeCampStop = (id: number) => rpc<number | null>('lm_nudge_camp',
 export const nudgeAnswer = (ids: number[], brief: string, go: string) => rpc<number>('lm_nudge_answer', { p_fb: ids, p_brief: brief, p_go: go });
 export interface NudgeStats { phones: number; steps: Partial<Record<Step, { of: number; done: number }>>; live: { step: Step; ends: string; shown: number; done: number; target: number }[] }
 export const nudgeStats = (days: number) => rpc<NudgeStats | null>('lm_nudge_stats', { p_days: days });
+
+/** «Ник для Круга»: how many phones were offered a nick and took one, by place (owner only; supabase/usage.sql, section 'nick'). */
+export const NICK_PLACES: [string, string][] = [['onb', 'в знакомстве'], ['circle', 'при входе в Круг'], ['nudge', 'после напоминания'], ['line', 'перед постом, кругом, личкой'], ['call', 'когда хотел позвонить'], ['room', 'перед разговором в круге'], ['join', 'при вступлении в круг'], ['ai', 'у помощника']];
+export const nickPlaces = (days: number) => sectionActs('nick', days);
+/** Phones per action of one section of the counter (owner only). */
+export async function sectionActs(sec: string, days: number): Promise<Record<string, number> | null> {
+  const r = await rpc<{ acts: { k: string; u: number }[] | null } | null>('lm_admin_section', { p_sec: sec, p_days: days }).catch(() => null);
+  return r ? Object.fromEntries((r.acts ?? []).map((a) => [a.k, a.u])) : null;
+}
+
+/** How many people can be written to now: phones and Telegram (owner only; supabase/tg-remind.sql). */
+export const reachNow = () => rpc<{ push: number; tg: number; tg_stop: number } | null>('lm_admin_reach', {});
+
+/** The Friday letter and how many people get letters (owner only; supabase/mail-letters.sql, api/_letters.js). */
+export interface LetterText { ayah: string; src: string; deed: string; deedSub: string; app: string; appSub: string }
+export interface Letter { go: string; ru: LetterText; en: LetterText }
+export interface Letters { list: { day: string; d: Letter; st: 'wait' | 'ok' | 'skip'; sent: number }[]; week: number; month: number; stopped: number }
+export const letters = (day?: string, act?: 'ok' | 'skip' | 'wait' | 'save', d?: Letter) => rpc<Letters | null>('lm_admin_letters', day ? { p_day: day, p_act: act, p_d: d ?? null } : {});
+/** The three letters to the owner's own address. */
+export async function lettersTest(d?: Letter, lang = 'ru'): Promise<number> {
+  const t = await accessToken();
+  const r = await fetch('/api/push-tick?mail=test', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ d, lang }) });
+  return r.ok ? Number((await r.json()).sent) || 0 : 0;
+}
 
 export const STEP_NAME: Record<Step, string> = { acct: 'Сохранить аккаунт (вход)', city: 'Выбрать город', nick: 'Придумать ник', news: 'Письма раз в неделю', install: 'Установить на телефон' };
 /** Screens an answer from «Обращения» may open (keys of SCREENS in src/aiActions.ts). */

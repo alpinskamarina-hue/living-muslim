@@ -4,10 +4,13 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
-import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic, type PostRx } from '../posts';
+import { postAdd, postHit, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic } from '../posts';
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
+import { SocRow } from './SocRow';
+import { openPost, openShare, useShareAll, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { TeamFace } from './TeamFace';
+import { Rows, useNear } from '../near';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 
 /** Which 3 reactions fit the post: news of people in trouble (a dua or «Помощь») = sad, «Умма» without a dua = neutral, mosques/umrah/culture/science = good, «Умма за день», the team, an amir in a circle. */
@@ -30,8 +33,9 @@ function when(iso: string) {
 
 function Photo({ id }: { id: number }) {
   const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => { let on = true; postPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id]);
-  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span className="ps-img ps-img0" />;
+  const [ref, near] = useNear<HTMLSpanElement>();
+  useEffect(() => { if (!near) return; let on = true; postPhoto(id).then((s) => { if (on) setSrc(s); }); return () => { on = false; }; }, [id, near]);
+  return src ? <img className="ps-img" src={src} alt="" loading="lazy" /> : <span ref={ref} className="ps-img ps-img0" />;
 }
 
 const go = (u: string) => { if (u.startsWith('/')) location.href = u; else window.open(u, '_blank', 'noopener'); };
@@ -89,9 +93,22 @@ function NewsParts({ p, head }: { p: Post; head?: boolean }) {
   );
 }
 
-export function PostCard({ p, boss, react, onChange, share, guest }: {
-  p: Post; boss: boolean; react: boolean; onChange: (p?: Post) => void; share?: boolean; guest?: boolean;
+/** A post of the team, a news item, or a post of a circle that everyone may see; the rest stays in its circle. */
+export const canShare = (p: Post) => !p.code || p.vis === 'public';
+/** What goes out by «Поделиться». */
+export function postShareItem(p: Post): ShareItem {
+  const n = p.byk === 'khabar' ? p.card?.news : null, en = LANG === 'en';
+  const h = (n && ((en && n.t_en) || n.t)) || postText(p).split('\n')[0].replace(/\s+/g, ' ').trim();
+  return { k: 'p', id: p.id, from: n ? 'Living Muslim News' : p.code ? _t("Пост · {0}", p.by || _t("Участник")) : 'Living Muslim', h, pic: p.photo ? () => postPhoto(p.id) : undefined,
+    url: p.nid ? `${location.origin}${en ? '/en' : ''}/news/${p.nid}` : `${location.origin}/app/?post=p${p.id}` };
+}
+
+/** talk = the comments of this post are already on the screen (SocialHost.tsx): 💬 goes to the field. */
+export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
+  p: Post; boss: boolean; react: boolean; onChange: (p?: Post) => void; share?: boolean; guest?: boolean; talk?: () => void;
 }) {
+  const soc = useSocReady() && p.cmn !== undefined && !guest;
+  useSocChanges('p', (id, x) => { if (id === p.id && !talk && !guest) onChange((x as Post) ?? undefined); });
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const team = p.role === 'team';
@@ -103,7 +120,7 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
   const nl = kat || digest ? text.indexOf('\n') : -1;
   const shown = kh && !digest ? (text.indexOf('\n') > 0 ? text.slice(text.indexOf('\n') + 1) : text) : text;
   const linkL = p.link ? (LANG === 'en' && (p.link as { l_en?: string }).l_en) || p.link.l : '';
-  const doReact = async (e: PostRx) => { if (!cloudMe()) await ensureMe(signupName()); const r = await postReact(p.id, e); if (r) onChange(r); };
+  const doReact = async (e: string) => { if (!cloudMe()) await ensureMe(signupName()); const r = await postReact(p.id, e); if (r) onChange(r); };
   const act = async (a: 'pin' | 'unpin' | 'del' | 'edit') => {
     setMenu(false);
     if (a === 'del' && !confirm(_t("Удалить пост? Его не будет и в чате."))) return;
@@ -112,11 +129,8 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
   };
   const [reported, setReported] = useState(false);
   const report = async () => { setMenu(false); if (!confirm(_t("Пожаловаться на пост? Команда посмотрит. После 3 жалоб пост скрывается."))) return; await postReport(p.id); setReported(true); };
-  const doShare = () => {
-    const text = `${postText(p).slice(0, 400)}\n\nLiving Muslim`;
-    if (navigator.share) navigator.share({ text, url: location.origin + '/app/' }).catch(() => {});
-    else navigator.clipboard?.writeText(text).catch(() => {});
-  };
+  const all = useShareAll();
+  const doShare = share && (!p.code || all) && !p.later && !p.hidden ? () => openShare(postShareItem(p)) : undefined;
   return (
     <article className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
       <header className="ps-by">
@@ -159,9 +173,10 @@ export function PostCard({ p, boss, react, onChange, share, guest }: {
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
-      <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
-        {share && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
-      </RxRow>
+      {soc ? <SocRow s={p} kind={rxKind(p)} cmn={p.cmn ?? 0} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
+        : <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
+          {doShare && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
+        </RxRow>}
     </article>
   );
 }
@@ -209,8 +224,8 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
   return (
     <>
       <div className="dim" onClick={onClose} />
-      <div className="sheet ps-sheet" role="dialog" aria-label={_t("Новый пост")}>
-        <div className="sheet-head"><h3>{_t("Новый пост")}</h3><button type="button" className="link-btn" onClick={onClose}><Ic e="✕" /></button></div>
+      <div className="sheet ps-sheet" role="dialog" aria-label={team ? _t("Пост от Living Muslim") : _t("Новый пост")}>
+        <div className="sheet-head"><h3>{team ? _t("Пост от Living Muslim") : _t("Новый пост")}</h3><button type="button" className="link-btn" onClick={onClose}><Ic e="✕" /></button></div>
         <textarea className="ps-ta" rows={5} maxLength={2000} value={body} autoFocus onChange={(e) => setBody(e.target.value)}
           placeholder={team ? _t("Например: Ассаляму алейкум! Начинаем «10 дней Зуль-хиджи»…") : _t("Например: Сбор в субботу после Фаджра, потом завтрак")} />
         {photo && <div className="ps-prev"><img src={photo.url} alt="" /><button type="button" className="link-btn" onClick={() => setPhoto(null)}>{_t("Убрать фото")}</button></div>}
@@ -268,14 +283,16 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
   useEffect(() => { if (team && d && !d.can && list) postHit(list.filter((p) => !p.later && !p.hidden).slice(0, 10).map((p) => p.id), 'v'); }, [list, d, team]);
   return (
     <div className="ps-feed">
-      {d?.can && place !== 'news' && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {_t("Новый пост")}</button>}
+      {/* in «Всё» only «Чем поделишься?» stands: the owner writes for Living Muslim from its own filter (26.12.2026, Ильгиз) */}
+      {d?.can && (!team || place === 'team') && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {team ? _t("Пост от Living Muslim") : _t("Новый пост")}</button>}
       {!d && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
       {list && !list.length && !extra?.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
       {d && list && (() => {
         // posts of people (src/userPosts.ts) go between the team's by time; pinned posts of the team stay on top
-        const card = (p: Post) => ({ key: `t${p.id}`, at: p.pinned ? '9' : p.at, node: <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={team} /> });
+        const card = (p: Post) => ({ key: `t${p.id}`, at: p.pinned ? '9' : p.at, node: <PostCard key={p.id} p={p} boss={d.can} react onChange={(x) => (x ? patch(x) : load())} share={canShare(p)} /> });
         const rows = extra?.length ? [...list.map(card), ...extra].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)) : list.map(card);
-        return rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);
+        // a circle's own feed is drawn whole: a link from the chat scrolls to its post
+        return team ? <Rows key={place ?? 'all'} rows={rows} /> : rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);
       })()}
       {compose && <PostComposer code={code} team={team} open={open} onClose={() => setCompose(false)} onDone={() => { setCompose(false); load(); }} />}
     </div>

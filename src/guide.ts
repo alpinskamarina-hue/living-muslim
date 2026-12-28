@@ -2,16 +2,19 @@ import type { AppState } from './types';
 import { _t } from './i18n';
 
 // Where a guide button leads. App.tsx knows how to open each of these.
-export type GoTo =
-  | { tab: 'today' | 'circle' | 'progress' | 'profile' }
-  | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' }
-  | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'adhan' | 'refs' | 'admin' }
+/** `in`: the tab inside, [app, tab] (src/askedTab.ts, the names are in src/voiceSections.ts). */
+export type GoTo = { in?: [string, string] } & (
+  | { tab: 'today' | 'practice' | 'services' | 'circle' | 'progress' | 'profile' }
+  | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' | 'basket' | 'dua' | 'sunnah' | 'games' | 'meaning' | 'prayer' | 'test-umrah' | 'test-salah'; /** a part of it: 'ar' of the languages, 'zakat', the number of a surah */ ref?: string }
+  | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'privacy' | 'adhan' | 'refs' | 'days' | 'admin' | 'settings' | 'look' | 'lang' | 'guide' | 'help' | 'support' | 'founders' }
   | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' }
   | { add: true }
   | { ramadan: true }
   | { safar: true }
+  | { path: true }
   | { assistant: true }
-  | { muhasaba: true };
+  | { nick: true }
+  | { muhasaba: true });
 
 export interface GuideItem { id: string; ic: string; title: string; why: string; how: string[]; tip?: string; go?: GoTo; open?: string }
 
@@ -55,7 +58,7 @@ export const GUIDE: { h: string; items: GuideItem[] }[] = [
     h: _t("Настройки"),
     items: [
       { id: 'remind', ic: '🔔', title: _t("Напоминания и установка"), why: _t("Установи приложение на телефон, тогда придут напоминания о намазах."), how: [_t("Профиль → Напоминания: установка на экран «Домой» и выбор намазов."), _t("На iPhone: Поделиться → «На экран Домой», потом открыть с иконки.")], go: { profile: 'remind' }, open: _t("Настроить") },
-      { id: 'account', ic: '👤', title: _t("Аккаунт и другой телефон"), why: _t("Вход по почте сохраняет твои круги и профиль, чтобы открыть их на новом телефоне."), how: [_t("Профиль → Аккаунт: введи почту, придёт код."), _t("Профиль → Данные: резервная копия и перенос.")], go: { profile: 'account' }, open: _t("Открыть аккаунт") },
+      { id: 'account', ic: '👤', title: _t("Аккаунт и другой телефон"), why: _t("Вход по почте сохраняет твои круги и профиль, чтобы открыть их на новом телефоне."), how: [_t("Профиль → Аккаунт: введи почту, придёт код."), _t("Профиль → Аккаунт и вход: копия данных и перенос.")], go: { profile: 'account' }, open: _t("Открыть аккаунт") },
       { id: 'words', ic: '💬', title: _t("Фразы и напоминания из сунны"), why: _t("После отметки появляется короткая фраза, иногда аят или хадис. Можно сделать тише."), how: [_t("Профиль → Фразы: брат или сестра, обычно, спокойно или только фразы.")], go: { profile: 'words' }, open: _t("Настроить фразы") },
     ],
   },
@@ -65,7 +68,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: _t("Кто видит мои данные?"), a: _t("Привычки, заметки и мухасаба остаются у тебя. Круг видит только итог дня: сколько намазов и привычек отмечено. Мы не продаём данные и не показываем рекламу.") },
   { q: _t("Пропустил день. Всё сломалось?"), a: _t("Нет. Отметь, что можешь сегодня, хотя бы минимум. Правило одно: не пропускать дважды подряд.") },
   { q: _t("Неправильное время намазов"), a: _t("Профиль → Намазы: проверь город, метод расчёта и мазхаб для Асра.") },
-  { q: _t("Как открыть всё на новом телефоне?"), a: _t("Войди по почте в Профиль → Аккаунт на обоих телефонах. Привычки можно перенести через Профиль → Данные.") },
+  { q: _t("Как открыть всё на новом телефоне?"), a: _t("Войди по почте в Профиль → Аккаунт и вход на обоих телефонах. Там же копия привычек.") },
   { q: _t("Что бесплатно?"), a: _t("Всё, что касается поклонения, бесплатно навсегда: намазы, Коран, тасбих, Рамадан, садака, сафар. Сейчас пока открыто всё приложение.") },
 ];
 

@@ -35,7 +35,7 @@ export function SvcOwnAi({ sec, state, update, today, times }: {
   }, [sec]);
   return (
     <Suspense fallback={null}>
-      {!open && <AssistantFab s={state.settings} onOpen={(x) => { setQ(x ?? ''); setOpen(true); }} />}
+      {!open && <AssistantFab state={state} onOpen={(x) => { setQ(x ?? ''); setOpen(true); }} />}
       {open && (
         <Assistant
           state={state}

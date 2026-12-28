@@ -1,5 +1,6 @@
 // AdminKutubi: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminKutubi.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
@@ -243,13 +244,13 @@ function Hire({ onDone }: { onDone: () => void }) {
 }
 
 export function AdminKutubi({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<KutubiState | null>(null);
+  const [s, setS] = useState<KutubiState | null>(() => hqPeek<KutubiState>('kutubi'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'books' | 'src' | 'find' | 'ask'>('books');
-  const reload = () => { kutubiLoad(60).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('kutubi', () => kutubiLoad(60), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Кутуби нужна своя таблица: запусти supabase/kutubi.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const w = s.n.wait;

@@ -98,6 +98,7 @@ export function openSec(sec: string) {
   if (NEVER.has(sec)) return;
   // The assistant may say one line the first time a section is opened (aiNudge.ts).
   try { window.dispatchEvent(new CustomEvent('lm:sec', { detail: sec })); } catch { /* */ }
+  (window as { __lmSec?: string }).__lmSec = sec; // public/hit.js: where the person is now, for «Сейчас в приложении»
   track(sec, 'open');
   if (last && last !== sec) track(sec, `via:${last}`.slice(0, 48));
   ph('section_open', { section: sec, from: last || undefined });
@@ -127,6 +128,8 @@ export function fromFriend(sec: string, signedIn: boolean) {
 }
 /** Call when the person is signed in: counts «friend_signin» once for the service that brought them. */
 export function friendSignedIn() {
+  // «Экран встречи»: this device was met by Юсуф and Марьям and now has an account
+  try { if (ls()?.getItem('lm.meet.seen')) trackOnce('meet', 'acct'); } catch { /* */ }
   try {
     const v = JSON.parse(ls()?.getItem(FF) || 'null') as { s: string; done: boolean } | null;
     if (!v || v.done || !OK.test(v.s)) return;

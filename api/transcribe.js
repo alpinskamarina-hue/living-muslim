@@ -2,10 +2,12 @@
 // person is in that circle and hands over the audio (supabase/chat-transcribe.sql), Vercel AI Gateway turns it into
 // text, and the text is saved once into the message, so the whole circle sees it and nobody pays for it twice.
 // Mode "sum": { uid, token, code, items: [{ name, text }] } → a short demo-day summary (startup circle).
+// GET ?clip=hi-f-ru → a fixed phrase of Юсуф or Марьям for new people (api/_meet.js).
 // Mode "study": { uid, token, code, title, text } → 3 main points and review cards of a lesson (study circle notes).
 import { toText } from './_stt.js';
 import { aiClient } from './_aicost.js';
 import { HAIKU, SONNET, logUsage } from './_route.js';
+import { clip } from './_meet.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -47,6 +49,7 @@ export default async function handler(req, res) {
     wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
     try { await toText(wav, 'audio/wav'); return res.status(200).json({ ok: true }); } catch (e) { return res.status(200).json({ ok: false, error: String(e?.message || e).slice(0, 300) }); }
   }
+  if (req.method === 'GET' && req.query?.clip) return clip(req, res); // the voice of the meeting screen (public/meet-new.js)
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const secret = process.env.PUSH_SECRET;
   if (!secret) return res.status(503).json({ error: 'nokey' });

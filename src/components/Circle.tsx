@@ -15,12 +15,18 @@ import { KhatmSection } from './Khatm';
 import type { IftarApi } from '../iftar';
 import { IftarSection } from './Iftar';
 import { CloudSetup, CloudInvite } from './CloudCircle';
+import { LeaveCircle } from './CircleLeave';
+import { useGone, useLeft } from '../circleLeave';
 import { AsksBox } from './Person';
-import { InviteByNick, InviteInbox } from './Nick';
+import { takeNickGo } from '../nickPick';
+import { CircleMade, InvitePeople, WhoWeAwait } from './CircleInvite';
+import { nickMissing, openNick } from '../nickPick';
+import { track } from '../usage';
+import { howText, useCirclePeople, whenText } from '../circleInvite';
 import { nicksReady, meRpc, serverHas, leaveCircle, cloudMe } from '../cloud';
 import { shareInvite } from './CloudCircle';
 import { TgBar } from './Together';
-import { isCloud, currentCircle, myCircles, switchCircle, kindOf, pendingInvite, isDm, renameCircle, rootOf, suffixOf, circleTitle, SUFFIX_MAX } from '../cloud';
+import { isCloud, currentCircle, myCircles, switchCircle, kindOf, pendingInvite, isDm, soft, renameCircle, rootOf, suffixOf, circleTitle, SUFFIX_MAX } from '../cloud';
 import { useEffect, useState } from 'react';
 import type { Anchor, AppState } from '../types';
 import { FamilySection } from './Family';
@@ -32,9 +38,14 @@ import { NikahInCircle } from './Nikah';
 import { ShuraCard, BizHabitsOffer, AdviceBox, bizLine } from './BizCircle';
 import { useChat, duaReplies, duaEventId } from '../chat';
 import { CircleChat, DuaReplies, type Draft } from './CircleChat';
+import { RoomBtn, RoomOwnerBox, roomSub } from './Room';
+import { useRoomLook } from '../room';
 import { CircleList } from './CircleList';
 import { OpenOwnerBox, OpenChatNote } from './OpenCircles';
 import { DmHead, DmNote } from './Dm';
+import { ChatBgLayer, ChatBgPick } from './ChatBg';
+import { useChatBg } from '../chatBg';
+import { typingLine, useTypers } from '../typing';
 import { useDmReady, dmOf } from '../dm';
 import { useOpenReady, openMe } from '../openCircles';
 import { usePostsReady, usePosts, postSeen } from '../posts';
@@ -110,6 +121,10 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     window.addEventListener('popstate', f);
     return () => window.removeEventListener('popstate', f);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Вид» stands in the circle's data: the panel closes first, then the gallery opens over the chat
+  const [bgOn, setBgOn] = useState(false);
+  const bgNext = useRef(false);
+  useEffect(() => { if (!panel && bgNext.current) { bgNext.current = false; setBgOn(true); } }, [panel]);
   const [openM, setOpenM] = useState('');
   const [sheet, setSheet] = useState<'' | 'dua' | 'poll'>('');
   const [duaText, setDuaText] = useState('');
@@ -120,6 +135,17 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     if (sec) setTimeout(() => { const el = document.getElementById(sec); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.classList.add('cx-flash'); setTimeout(() => el?.classList.remove('cx-flash'), 1600); }, 120);
   };
   const [inviting, setInviting] = useState(false);
+  // «Ник взят» → «Найти друга по нику» / «Создать свой круг» (components/NickTake.tsx)
+  const [findIn, setFindIn] = useState('');
+  useEffect(() => {
+    const f = () => {
+      const w = takeNickGo();
+      const c = [currentCircle(), ...myCircles()].find((x) => x && !isDm(x.code));
+      if (w === 'find' && c) setFindIn(c.code); else if (w) setAdding(true);
+    };
+    f(); window.addEventListener('lm:nickgo', f);
+    return () => window.removeEventListener('lm:nickgo', f);
+  }, []);
   const [nicks, setNicks] = useState(false);
   useEffect(() => { nicksReady().then(setNicks); }, []);
   const chatCode = isCloud ? currentCircle()?.code : undefined;
@@ -127,6 +153,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const personOn = usePersonReady();
   const openOn = useOpenReady();
   const dmOn = useDmReady();
+  const chatBg = useChatBg(chatCode);
   const asks = useAsks(personOn && isCloud);
   const [listOn, setListOn] = useState(() => {
     if (!isCloud || !myCircles().length) return false;
@@ -141,7 +168,16 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     return () => window.removeEventListener('lm-open-asks', f);
   }, []);
   const depth = useRef(0);
+  const wide = useWide();
+  const split0 = wide === 'desk'; // the list stays on the screen next to the chat
   const pushNav = () => { try { history.pushState({ lm: 'circle' }, ''); depth.current++; } catch { /* */ } };
+  // A chat opened from the list in the same page (soft.opened): the phone's «Back» returns to the list, as inside one circle.
+  useEffect(() => {
+    if (!soft.opened) return;
+    soft.opened = false;
+    if (listOn || split0) return;
+    if (history.state?.lm === 'circle') depth.current = 1; else pushNav();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const goBack = (fallback: () => void) => { if (depth.current > 0) history.back(); else fallback(); };
   const [view, setView] = useState<'circle' | 'chat'>(() => {
     try { const c = sessionStorage.getItem('lm.chat'); if (c && c === chatCode) { sessionStorage.removeItem('lm.chat'); return 'chat'; } } catch { /* */ }
@@ -151,7 +187,6 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   // «open» marks messages as read, so it must stay off while the list of circles is on screen:
   // otherwise the current circle's new messages were read silently and its number never showed.
   const listShown = listOn && isCloud && myCircles().length > 0;
-  const wide = useWide();
   // the list's own page needs the whole width (Лента, «Найти круг»…): then no chat on the right (07.12.2026, Ильгиз)
   // A chat that opens straight away (a link, a push) shows with the list of chats next to it.
   const [listWide, setListWide] = useState(() => {
@@ -193,6 +228,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     const title = currentCircle()?.title || _t("Бизнес");
     update((s) => syncPlans(s, chatCode, title, bizApi.data!.events, today, isSt) ?? s);
   }, [bizEvKey, chatCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ty = typingLine(useTypers(chatCode, ''));
   const chat = useChat(joined ? chatCode : undefined, !listShown && (!bizOn || bizTab === 'chat') && (view === 'chat' || (cxOn && !panel)));
   // Posts: a «Чат · Посты» switch once the circle has posts or I may write them. Only in circles of the kind «Своё»:
   // the ready-made kinds (brothers, sisters, business, study…) have their own tools and stay without posts (22.11, Nasim).
@@ -244,6 +280,21 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     setGone((g) => g.filter((x) => x !== id));
     loadRemoved();
   };
+  // «Круг создан» right after «Создать круг» (CloudSetup leaves the code), until it is closed.
+  const [made, setMade] = useState(() => { try { return sessionStorage.getItem('lm.made') || ''; } catch { return ''; } });
+  const closeMade = () => { setMade(''); try { sessionStorage.removeItem('lm.made'); } catch { /* */ } };
+  const people = useCirclePeople(joined && !listShown ? chatCode : undefined);
+  const left = useLeft(joined && !listShown && !isDm(chatCode) ? chatCode : undefined);
+  useGone(); // a circle its owner deleted closes here too
+  const inKey = circle.members.map((m) => m.id).join();
+  useEffect(() => { if (inKey) people.reload(); }, [inKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Came by a link: the nick is offered once inside, not before (27.12.2026).
+  useEffect(() => {
+    if (!joined) return;
+    try { if (!sessionStorage.getItem('lm.nickAfter')) return; sessionStorage.removeItem('lm.nickAfter'); } catch { return; }
+    const t = setTimeout(() => { void nickMissing().then((x) => { if (x) { track('nick', 'ask_join'); openNick('join'); } }); }, 2500);
+    return () => clearTimeout(t);
+  }, [joined]);
   const invite = () => { if (!nicks) { if (isCloud && currentCircle()) shareInvite(currentCircle()!.code); return; } setInviting(true); window.scrollTo(0, 0); };
   const famKindOwner = isCloud && currentCircle()?.kind === 'family' && isOwner && !famOf(state).on;
   useEffect(() => { if (famKindOwner) update((s) => patchF(s, () => ({ on: true }))); }, [famKindOwner]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -263,6 +314,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     setTimeout(() => { const el = document.getElementById('oc-own'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); else openPanel('oc-own'); }, 600);
   }, [openOn, status, chatCode, listShown]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const roomCode = isCloud ? currentCircle()?.code : undefined;
+  const talk = useRoomLook(roomCode && joined && !isDm(roomCode) ? roomCode : undefined);
   if (status === 'loading')
     return <div className="page"><h1 className="page-h">{_t("Круг")}</h1><p className="page-sub">{_t("Подключаюсь…")}</p></div>;
 
@@ -360,7 +413,9 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const umraName = (id: string) => names[id]?.name || umrah.names[id] || khatm.names[id] || _t("Участник");
   if (umra) return <UmrahHub state={state} update={update} today={today} api={umrah} nameOf={umraName} start={umra} circle={circle} joined={joined} backLabel={_t("Круг")} onExit={() => { setUmra(false); window.scrollTo(0, 0); }} />;
   if (adding) return <CloudSetup onCancel={() => setAdding(false)} />;
-  if (inviting && cur) return <InviteByNick code={cur.code} onBack={() => { setInviting(false); window.scrollTo(0, 0); }} />;
+  if (findIn) return <InvitePeople code={findIn} onBack={() => { setFindIn(''); window.scrollTo(0, 0); }} />;
+  if (inviting && cur) return <InvitePeople code={cur.code} onBack={() => { setInviting(false); closeMade(); people.reload(); window.scrollTo(0, 0); }} />;
+  if (made && cur?.code === made && joined) return <CircleMade circle={cur} nicks={nicks} onFind={() => { setInviting(true); window.scrollTo(0, 0); }} onOpen={() => { closeMade(); window.scrollTo(0, 0); }} />;
   const split = wide === 'desk' && isCloud && myCircles().length > 0 && !kicked;
   const listEl = (
     <CircleList state={state} me={me} unread={chatUnread ?? {}} members={members} names={names} today={today} onNew={() => setAdding(true)} onWide={setListWide}
@@ -397,6 +452,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
                   <span>
                     <b>{isMe ? _t("{0} (ты)", p?.name || _t("Ты")) : p?.name || _t("Участник")}</b>
                     <small>{fresh ? _t("Намазы {0}/5 · {1}привычки {2}/{3}{4}", m.prayers, biz && m.biz?.t ? _t("дела {0}/{1} · ", m.biz.d, m.biz.t) : '', m.done, m.total, m.fast ? _t(" · постится ✓") : '') : _t("Сегодня ещё не отмечался")}</small>
+                    {(() => { const w = people.data?.in.find((x) => x.uid === m.id); const h = w && howText(w.how, isMe ? sexOf(state) || '' : ({ m: 'm', f: 'f' } as const)[toOf(m.id) as 'm' | 'f'] ?? ''); return h ? <small>{h}, {whenText(w!.at)}</small> : null; })()}
                     {(m.goals ?? []).map((g) => <small key={g.t} className="m-goal"><Ic e="goal" cls="lead" />{g.t} · {g.p}%</small>)}
                   </span>
                   {Object.keys(got).length > 0 && <em className="ch-got">{Object.entries(got).map(([e, n]) => `${e} ${n}`).join('  ')}</em>}
@@ -420,9 +476,13 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </div>
       </>
     );
+  const leaveBlock = isCloud && !kicked && joined && cur && !isDm(cur.code) ? (
+    <LeaveCircle key={cur.code} code={cur.code} title={cur.title || _t("Круг")} isOwner={isOwner}
+      others={sorted.filter((m) => m.id !== me).map((m) => ({ id: m.id, name: names[m.id]?.name || _t("Участник"), color: names[m.id]?.color, avatarUrl: names[m.id]?.avatarUrl }))}
+      old={<button type="button" className="link-btn" onClick={async () => { if (confirm(_t("Покинуть этот круг? Твой итог исчезнет у друзей."))) { await leaveCircle(); location.reload(); } }}>{_t("Покинуть круг")}</button>} />
+  ) : null;
   const body = (
     <>
-      {isCloud && nicks && <InviteInbox />}
       {kicked ? (
         <div className="warn kicked">
           <b>{_t("Владелец убрал тебя из круга «{0}».", cur?.title || _t("Круг"))}</b>
@@ -440,10 +500,16 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         </div>
       ) : alone && isCloud ? (
         <div className="ch-empty">
-          <i><Ic e="🤝" /></i>
-          <b>{_t("Позови первого человека")}</b>
-          <p>{_tj("{0} Вместе держаться легче, а дуа друг за друга приходят каждый день.", kind === 'family' ? _t("Жена, муж, родители, взрослые дети.") : biz ? _t("Партнёр, брат с похожим делом, друг-предприниматель.") : kind === 'sisters' ? _t("Подруга, сестра, соседка по мечети.") : kind === 'masjid' ? _t("Братья и сёстры с урока или из мечети.") : _t("Брат, друг, однокурсник."))}</p>
-          <button type="button" className="pri-btn big-btn" onClick={invite}>{_t("Пригласить в круг")}</button>
+          {people.data?.wait.length ? <>
+            <b>{_t("Приглашения отправлены")}</b>
+            <p>{_t("Когда кто-то вступит, здесь откроется чат.")}</p>
+            <WhoWeAwait people={people.data} inN={members.length} reload={people.reload} onInvite={invite} />
+          </> : <>
+            <i><Ic e="🤝" /></i>
+            <b>{_t("Позови первого человека")}</b>
+            <p>{_tj("{0} Вместе держаться легче, а дуа друг за друга приходят каждый день.", kind === 'family' ? _t("Жена, муж, родители, взрослые дети.") : biz ? _t("Партнёр, брат с похожим делом, друг-предприниматель.") : kind === 'sisters' ? _t("Подруга, сестра, соседка по мечети.") : kind === 'masjid' ? _t("Братья и сёстры с урока или из мечети.") : _t("Брат, друг, однокурсник."))}</p>
+            <button type="button" className="pri-btn big-btn" onClick={invite}>{_t("Пригласить в круг")}</button>
+          </>}
           {openOn && cur && !isDm(cur.code) && <OpenOwnerBox code={cur.code} kind={kind} />}
           {postCircle && posts.d?.can && (
             <div className="ps-solo">
@@ -553,7 +619,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
           ))}
         </div>
       )}
-      {isCloud && !kicked && <CloudInvite isOwner={isOwner} />}
+      {isCloud && !kicked && <CloudInvite isOwner={isOwner} leave={false} />}
+      {!panel && leaveBlock}
       {!isCloud && isOwner && (
         <div className="invite">
           <b>{_t("Как пригласить")}</b>
@@ -599,6 +666,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
     };
     const others = sorted.filter((m) => m.id !== me).map((m) => (names[m.id]?.name || _t("Участник")).split(' ')[0]);
     const dmChat = dmOn && isDm(cur?.code);
+    const bgHere = !(postCircle && ptab === 'posts') && !(bizOn && bizTab !== 'chat'); // under the messages only, not under posts or the work tabs
     const backBtn = backToList ? <button type="button" className="wa-back" aria-label={_t("Назад к кругам")} onClick={backToList}><Ic e="←" cls="lead" />{(() => { const n = Object.entries(chatUnread ?? {}).filter(([c]) => c !== cur?.code).reduce((a, [, v]) => a + v, 0); return n ? <em>{n > 99 ? '99+' : n}</em> : null; })()}</button> : null;
     if (panel) {
       return inSplit(
@@ -626,9 +694,12 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
               <button type="button" onClick={invite}><span><Ic e="invite" /></span>{_t("Позвать")}</button>
               <button type="button" onClick={() => { goBack(() => setPanel(false)); setTimeout(() => { setDuaText(''); setSheet('dua'); }, 80); }}><span><Ic e="dua" /></span>{_t("Дуа")}</button>
               <button type="button" onClick={() => goBack(() => setPanel(false))}><span><Ic e="chat" /></span>{_t("Чат")}</button>
+              {cur && <button type="button" onClick={() => { bgNext.current = true; setPtab('chat'); setBizTab('chat'); goBack(() => setPanel(false)); }}><span><Ic e="wall" /></span>{_t("Вид")}</button>}
             </div>
           </div>
+          {cur && !isDm(cur.code) && people.data && <div className="wa-isec"><WhoWeAwait people={people.data} inN={members.length} reload={people.reload} onInvite={invite} /></div>}
           {openOn && cur && !isDm(cur.code) && <OpenOwnerBox code={cur.code} kind={kind} />}
+          {cur && !isDm(cur.code) && <RoomOwnerBox look={talk} code={cur.code} />}
           {cur && <TrSettings code={cur.code} />}
           {chips.length > 0 && chips[0].k !== 'n' && (
             <div className="wa-isec">
@@ -644,6 +715,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             </div>
             {membersBlock}
           </div>
+          {leaveBlock && <div className="wa-isec">{leaveBlock}</div>}
           <div className="wa-isec">
             <h3 className="ch-h">{_t("Вместе")}</h3>
             {body}
@@ -652,18 +724,20 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
       );
     }
     return inSplit(
-      <div className="page cx wa">
+      <div className="page cx wa" data-bg={(bgHere && chatBg.id) || undefined}>
+        {bgHere && <ChatBgLayer code={cur?.code} />}
+        {bgOn && cur && !dmChat && <ChatBgPick code={cur.code} onClose={() => setBgOn(false)} />}
         {dmChat ? <DmHead d={dmOf(cur?.code)} code={cur?.code} title={cur?.title || _t("Чат")} onBack={backToList ?? undefined} back={backBtn} /> : (
         <header className="wa-head">
           {backBtn}
           <button type="button" className="wa-who" onClick={() => openPanel()}>
             <span className="wa-hav"><Ic e={kindOf(kind)?.ic ?? '👥'} /></span>
-            <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small>{others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
+            <span className="wa-ht"><b>{cur?.title || _t("Круг")}</b><small className={ty ? 'wa-hty' : undefined}>{ty ? ty : talk?.room ? roomSub(talk.room) : others.length ? `${_t("Ты")}, ${others.join(', ')}` : _t("Ты")}</small></span>
           </button>
+          {cur && <RoomBtn look={talk} code={cur.code} title={cur.title || _t("Круг")} />}
           <button type="button" className="wa-hbtn" aria-label={_t("Данные круга")} onClick={() => openPanel()}>⋮</button>
         </header>
         )}
-        {isCloud && nicks && <InviteInbox />}
         {asks.list.length > 0 && <button type="button" className="wa-asks" onClick={() => { setListOn(true); window.scrollTo(0, 0); }}><IcT t={_tj("📩 {0} хочет написать тебе ›", asks.list.length === 1 ? asks.list[0].from.name : _t("{0} человека", asks.list.length))} /></button>}
         {isCloud && !dmChat && <TgBar members={members} names={names} me={me} reacts={reacts} today={today} state={state} nudge={circle.nudge} khatm={khatm} />}
         {uCall && (
@@ -701,7 +775,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
             : bizTab === 'cal' ? <BizCalendar {...bizCommon} />
               : <BizPlanPane {...bizCommon} />
         ) : (
-        <CircleChat notice={dmChat ? <DmNote msgs={chat.msgs} me={me} /> : openOn ? <OpenChatNote code={chatCode} /> : undefined} onPost={postCircle ? goPost : undefined} chat={chat} me={me} names={names} members={members} reacts={reacts} today={today} isOwner={isOwner} state={state} update={update} actions={acts}
+        <CircleChat room={talk?.room} notice={dmChat ? <DmNote key={chatCode} msgs={chat.msgs} me={me} code={chatCode} /> : openOn ? <OpenChatNote code={chatCode} /> : undefined} onPost={postCircle ? goPost : undefined} chat={chat} me={me} names={Object.keys(left).length ? { ...left, ...names } : names} members={members} reacts={reacts} today={today} isOwner={isOwner} state={state} update={update} actions={acts}
           draft={draft} onDraftUsed={() => setDraft(null)} onAmin={(asker) => { say('dua_sent'); circle.react(`a:${asker}`, '🤲', today); }} title={cur?.title || _t("Круг")} placeholder={_t("Сообщение")} other={isDm(cur?.code) ? cur?.title : undefined} onUmrah={openTrip}
           biz={bizOn && !isSt ? {
             make: (k, m) => {

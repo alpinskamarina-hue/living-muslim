@@ -2,15 +2,22 @@ import { useEffect, useState } from 'react';
 import { meRpc, cloudMe, myCircles, currentCircle, kindOf, isDm, type CircleRef } from '../cloud';
 import type { Member } from '../circle';
 import { FounderMark } from './FounderBadge';
-import { readsReady, readStateOf, type Msg } from '../chat';
+import { FirstMark } from './Rewards';
+import { readsReady, readStateOf, type ChatCopy, type ListRes, type Msg } from '../chat';
+import { snapGet, snapPut } from '../snap';
 import { Ticks, shortOf } from './CircleChat';
 import { _t, _tj, LOC } from '../i18n';
+import { askedTab } from '../askedTab';
 import { plural } from '../dates';
 import { Ic, IcT } from './LIcon';
 import { openPerson, usePersonReady, useAsks } from '../person';
+import { NickHits, useNickHits } from './NickHits';
 import { AsksBox } from './Person';
 import { SeekBoard } from './SeekBoard';
-import { InviteInbox } from './Nick';
+import { InviteInbox, useInvites } from './Nick';
+import { GonePage, GoneRow } from './CircleLeave';
+import { useGone } from '../circleLeave';
+import { isJoin, joinText } from '../circleInvite';
 import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
@@ -20,10 +27,16 @@ import { FindCircle, CommonCircle, CommonRow, NewsRow } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
 import { DmRow, NewDm } from './Dm';
 import { CircleFeed, useFeedPosts } from './CircleFeed';
+import { useBlog } from '../blogFeed';
+import { BlogRow } from './CircleBlog';
+import { isMissed } from './Calls';
+import { CallDetail, CallsTab, type HistOpen } from './CallHistory';
+import { useHistReady, useMissed } from '../callHist';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
+import { typingLine, useTypers, useTypingHere } from '../typing';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
-interface Row { last: Msg | null; who: Record<string, string>; rd: [number, number] | null }
+interface Row { last: Msg | null; who: Record<string, string>; rd: [number, number] | null; miss: number }
 
 const KIND_BG: Record<string, string> = { family: '#fdeee0', brothers: '#e8f3ec', sisters: '#fbe8f0', biz: '#e7eefb', friends: '#eef0f3', masjid: '#efe7fb', study: '#e6f4f6', work: '#e7eefb', other: '#f6f0dc' };
 
@@ -36,35 +49,64 @@ function timeOf(iso: string) {
   return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 }
 
-/** Last message of each of my circles and the names of who wrote it; refreshed every 30 s while the list is open. */
-function useLastMessages(circles: CircleRef[]) {
-  const [rows, setRows] = useState<Record<string, Row>>({});
+/** A row as it is kept on this phone. top: the newest message I know of, at: when the chat was last read in full, wat: when its names were. */
+interface RowCopy extends Row { top: number; at: number; wat: number }
+const FULL_MS = 2 * 60000;
+
+/** Last message of each of my circles and the names of who wrote it. Only while «Чаты» is on the screen (`on`): the rows of last
+ *  time at once, then every 30 s what is new; the whole chat again every 2 minutes, for deleted messages. */
+function useLastMessages(circles: CircleRef[], on: boolean) {
+  const [rows, setRows] = useState<Record<string, RowCopy>>(() => snapGet<Record<string, RowCopy>>('rows') ?? {});
   const codes = circles.map((c) => c.code).join(',');
   useEffect(() => {
+    if (!on) return;
     let alive = true, t: number | undefined;
-    const who: Record<string, Record<string, string>> = {};
-    const load = async (first: boolean) => {
-      const out: Record<string, Row> = {};
-      const rd = (await readsReady()) ? await meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: null }).catch(() => null) : null;
+    const mine = cloudMe()?.uid ?? null;
+    const membersOf = (s: { members: { uid: string; name: string }[] } | null) => Object.fromEntries((s?.members ?? []).map((m) => [m.uid, m.name]));
+    const load = async () => {
+      const had = snapGet<Record<string, RowCopy>>('rows') ?? {};
+      const out: Record<string, RowCopy> = {};
+      const rdP = readsReady().then((ok) => (ok ? meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: null }).catch(() => null) : null));
       await Promise.all(circles.map(async (c) => {
-        if (first || !who[c.code]) {
-          const s = await meRpc<{ members: { uid: string; name: string }[] } | null>('lm_state', { p_code: c.code }).catch(() => null);
-          who[c.code] = Object.fromEntries((s?.members ?? []).map((m) => [m.uid, m.name]));
+        const old = had[c.code];
+        const now = Date.now();
+        const full = !old || now - old.at > FULL_MS;
+        const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: c.code, p_after: full ? 0 : old.top, p_before: 0 }).catch(() => null);
+        if (!r) { if (old) out[c.code] = old; return; } // no connection: what was there stays
+        if (full) snapPut(`chat.${c.code}`, { msgs: r.msgs, voice: r.voice !== false, owner: r.owner || '', more: r.msgs.length >= 60 } satisfies ChatCopy);
+        const msgs = r.msgs.filter((m) => !m.deleted);
+        let miss = 0; while (isMissed(msgs[msgs.length - 1 - miss], mine)) miss++;
+        if (!full && miss === msgs.length) miss += old.miss;
+        const last = msgs[msgs.length - 1] ?? (full ? null : old.last);
+        let who = old?.who ?? {}, wat = old?.wat ?? 0;
+        if (last && last.uid !== mine && (!who[last.uid] || now - wat > 86400000)) {
+          const s = snapGet<{ members: { uid: string; name: string }[] }>(`state.${c.code}`);
+          who = membersOf(s);
+          // once a day, and for a person I don't know yet: the names from the server
+          if (!who[last.uid] || now - wat > 86400000) { const f = await meRpc<{ members: { uid: string; name: string }[] } | null>('lm_state', { p_code: c.code }).catch(() => null); if (f) { who = membersOf(f); wat = now; } }
         }
-        const r = await meRpc<{ msgs: Msg[] } | null>('lm_chat_list', { p_code: c.code }).catch(() => null);
-        const msgs = (r?.msgs ?? []).filter((m) => !m.deleted);
-        out[c.code] = { last: msgs[msgs.length - 1] ?? null, who: who[c.code], rd: rd ? rd[c.code] ?? [0, 0] : null };
+        out[c.code] = { miss, last, who, wat, rd: old?.rd ?? null, top: r.msgs.reduce((a, m) => Math.max(a, m.id), full ? 0 : old.top), at: full ? now : old.at };
       }));
-      if (alive) setRows(out);
+      const rd = await rdP;
+      if (rd) for (const [k, x] of Object.entries(out)) x.rd = rd[k] ?? [0, 0];
+      if (!alive) return;
+      setRows(out);
+      snapPut('rows', out);
     };
-    const tick = async (first = false) => {
-      if (document.visibilityState === 'visible') await load(first);
-      if (alive) t = window.setTimeout(() => tick(), 30000);
+    const tick = async () => {
+      if (document.visibilityState === 'visible') await load();
+      if (alive) t = window.setTimeout(tick, 30000);
     };
-    tick(true);
+    void tick();
     return () => { alive = false; clearTimeout(t); };
-  }, [codes]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [codes, on]); // eslint-disable-line react-hooks/exhaustive-deps
   return rows;
+}
+
+/** The second line of a circle in the list: who types there now, else the last message. */
+function LastLine({ code, children }: { code: string; children: React.ReactNode }) {
+  const ty = typingLine(useTypers(code));
+  return ty ? <span className="wa-ty">{ty}</span> : <span>{children}</span>;
 }
 
 /** Back button closes an overlay opened from the list. */
@@ -72,13 +114,14 @@ function useBack(open: boolean, close: () => void, key: string) {
   useEffect(() => {
     if (!open) return;
     history.pushState({ [key]: 1 }, ''); window.scrollTo(0, 0);
-    const f = (e: Event) => { e.stopImmediatePropagation(); close(); };
+    // news or the blog opened over this overlay closes first (its own listener is behind this one)
+    const f = (e: Event) => { if (document.querySelector('.lm-newsov, .cb-read')) return; e.stopImmediatePropagation(); close(); };
     window.addEventListener('popstate', f, true);
     return () => window.removeEventListener('popstate', f, true);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-type Tab = 'feed' | 'chats';
+type Tab = 'feed' | 'chats' | 'calls';
 type Filt = 'all' | 'unread' | 'circles' | 'dm';
 
 /** «Круг» (06.12, Ильгиз): two tabs. «Лента»: stories, «Кто что ищет», news of Хабар and posts of Living Muslim.
@@ -91,8 +134,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   /** No circle yet (07.12.2026, Ильгиз): the main circle Living Muslim and Living Muslim News are pinned in «Чаты», the Лента opens first. */
   newcomer?: boolean;
 }) {
+  useGone(); // draws the list again when a circle was deleted or came back
   const all = myCircles();
-  const rows = useLastMessages(all);
   // «Личные»: chats of two (supabase/dm.sql)
   const dmOn = useDmReady();
   const dms = useDms(dmOn);
@@ -102,18 +145,29 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const [q, setQ] = useState('');
   const personOn = usePersonReady();
   const asks = useAsks(personOn);
+  const invites = useInvites();
   const openOn = useOpenReady();
   const postsOn = usePostsReady();
   const feed = useFeedPosts(postsOn);
+  const blog = useBlog();
+  const feedNew = feed.fresh + blog.fresh;
 
   // the tab: remembered for the session; links ?news=1 / old «Личные» / «Найти круг» still land in the right place
-  const [tab, setTabRaw] = useState<Tab>(() => {
+  const histOn = useHistReady() && !newcomer;
+  const [missN, missSeen] = useMissed(histOn);
+  const [detail, setDetail] = useState<HistOpen | null>(null);
+  useBack(Boolean(detail), () => setDetail(null), 'lmCallOne');
+  const [tabRaw, setTabRaw] = useState<Tab>(() => {
+    const asked = askedTab<Tab>('circle'); if (asked) return asked;
     try {
       if (sessionStorage.getItem('lm.newsGo')) return 'feed';
       if (sessionStorage.getItem('lm.asksGo')) return 'chats';
-      const t = sessionStorage.getItem('lm.circleTab'); return t === 'chats' ? 'chats' : 'feed';
+      const t = sessionStorage.getItem('lm.circleTab'); return t === 'chats' || t === 'calls' ? t : 'feed';
     } catch { return 'feed'; }
   });
+  const tab: Tab = tabRaw === 'calls' && !histOn ? 'chats' : tabRaw;
+  const rows = useLastMessages(all, tab === 'chats');
+  useTypingHere(tab === 'chats' && Boolean(me));
   const setTab = (t: Tab) => { setTabRaw(t); try { sessionStorage.setItem('lm.circleTab', t); } catch { /* */ } window.scrollTo(0, 0); };
   const [newsOnly] = useState(() => { try { const g = sessionStorage.getItem('lm.newsGo'); sessionStorage.removeItem('lm.newsGo'); return Boolean(g); } catch { return false; } });
   const [f, setF] = useState<Filt>('all');
@@ -132,6 +186,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const wideNow = tab === 'feed' || seekers || common || finding;
   useEffect(() => { onWide?.(wideNow); }, [wideNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useBack(finding, () => setFinding(false), 'lmFind');
+  const [trash, setTrash] = useState(false);
+  useBack(trash, () => setTrash(false), 'lmTrash');
   const [writing, setWriting] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -146,22 +202,25 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   useEffect(() => { if (openOn) openPending().then(setPend); }, [openOn]);
 
   // ---------- «Чаты»: circles and personal chats in one list ----------
-  const s = q.trim().toLowerCase();
+  const s = q.trim().toLowerCase().replace(/^@/, '');
   type Item = { code: string; dm: boolean; last: number };
   const dmShown = dmOn ? dms.list.filter((d) => !d.blocked && byCode.has(d.code)) : [];
+  const by = useNickHits(q, [me ?? '', ...dmShown.map((d) => d.uid)]);
   const items: Item[] = [
     ...circles.filter((c) => !s || c.title.toLowerCase().includes(s)).map((c) => ({ code: c.code, dm: false, last: rows[c.code]?.last?.id ?? 0 })),
     ...dmShown.filter((d) => (s ? `${d.name} ${d.nick ?? ''}`.toLowerCase().includes(s) : !d.hidden || (unread[d.code] ?? 0) > 0)).map((d) => ({ code: d.code, dm: true, last: rows[d.code]?.last?.id ?? 0 })),
   ].filter((x) => f === 'all' || (f === 'unread' ? (unread[x.code] ?? 0) > 0 : f === 'dm' ? x.dm : !x.dm))
     .sort((a, b) => b.last - a.last);
   const unreadN = [...circles.map((c) => c.code), ...dmShown.map((d) => d.code)].filter((c) => (unread[c] ?? 0) > 0).length;
-  const chatsBadge = unreadN + asks.list.length;
+  const chatsBadge = unreadN + asks.list.length + invites.length;
 
   const ringOf = (m: Member) => (m.day !== today ? 0 : Math.min(1, (m.prayers / 5) * 0.6 + (m.total ? (m.done / m.total) * 0.4 : 0)));
   const people = [...members].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : ringOf(b) - ringOf(a)));
 
+  if (detail) return <CallDetail x={detail} chat={byCode.get(detail.code)} me={me} onOpen={onOpen} />;
   if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
+  if (trash) return <GonePage onBack={() => history.back()} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
   if (finding) return (
     <div className="page wa-list cf-find">
@@ -186,7 +245,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
             <span className="wa-ring" style={{ background: `conic-gradient(var(--wa-acc) ${fr * 360}deg, var(--line) 0)` }}>
               {p?.avatarUrl ? <img src={p.avatarUrl} alt="" /> : <i style={{ background: p?.color || '#1f7a4d' }}>{(p?.name || '?').slice(0, 1).toUpperCase()}</i>}
             </span>
-            <small>{m.id === me ? _t("Ты") : (p?.name || _t("Участник")).split(' ')[0]}<FounderMark uid={m.id} size={12} /></small>
+            <small>{m.id === me ? _t("Ты") : (p?.name || _t("Участник")).split(' ')[0]}<FounderMark uid={m.id} size={12} /><FirstMark uid={m.id} /></small>
           </button>
         );
       })}
@@ -199,24 +258,27 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
       <div className="cf-head">
       <div className="wa-lt"><h1>{_t("Круг")}</h1></div>
       <div className="oc-seg cf-seg" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>{_t("Лента")}{tab !== 'feed' && feed.fresh > 0 && <em className="dm-segn">{feed.fresh}</em>}</button>
+        <button type="button" role="tab" aria-selected={tab === 'feed'} onClick={() => setTab('feed')}>{_t("Лента")}{tab !== 'feed' && feedNew > 0 && <em className="dm-segn">{feedNew}</em>}</button>
         <button type="button" role="tab" aria-selected={tab === 'chats'} onClick={() => setTab('chats')}>{_t("Чаты")}{chatsBadge > 0 && <em className="dm-segn">{chatsBadge}</em>}</button>
+        {histOn && <button type="button" role="tab" aria-selected={tab === 'calls'} onClick={() => setTab('calls')}>{_t("Звонки")}{tab !== 'calls' && missN > 0 && <em className="dm-segn miss" aria-label={_t("Пропущенные")}>{missN}</em>}</button>}
       </div>
       </div>
 
+      {tab !== 'calls' && <InviteInbox />}
       {tab === 'feed' ? (
-        <CircleFeed api={feed} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
+        <CircleFeed api={feed} blog={blog} postsOn={postsOn} newsOnly={newsOnly} strip={storyStrip} personOn={personOn} openOn={openOn}
           me={me ? names[me] : undefined} sister={(sex || savedGender()) === 'f'}
           onReply={(code) => { const c = byCode.get(code); if (c) onOpen(c); }}
           onSeekers={() => setSeekers(true)}
           onTogether={() => { try { sessionStorage.setItem('lm.commonTab', 'together'); } catch { /* */ } setCommon(true); }} />
+      ) : tab === 'calls' ? (
+        <CallsTab dms={dmShown} circles={byCode} onDetail={setDetail} onOpen={onOpen} onSeen={missSeen} />
       ) : <>
         {pend.filter((p) => circles.some((c) => c.code === p.code)).map((p) => (
           <button key={p.code} type="button" className="wa-asks oc-pend" onClick={() => { try { sessionStorage.setItem('lm.ocOwn', p.code); } catch { /* */ } onOpen(circles.find((c) => c.code === p.code)!); }}>
             <IcT t={_tj("📩 {0} {1} в «{2}» ›", p.n, plural(p.n, _t("просится"), _t("просятся"), _t("просятся")), p.title)} />
           </button>
         ))}
-        <InviteInbox />
         {personOn && <AsksBox list={asks.list} reload={asks.reload} />}
         <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Поиск по кругам и людям")} />
         <div className="wa-filt cf-filt">
@@ -225,10 +287,11 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           {dmOn && <button type="button" aria-pressed={f === 'circles'} onClick={() => setF('circles')}>{_t("Круги")}</button>}
           {dmOn && <button type="button" aria-pressed={f === 'dm'} onClick={() => setF('dm')}>{_t("Личные")}</button>}
         </div>
-        {newcomer && (
+        {newcomer && !s && (
           <div className="wa-rows cf-pinned">
             {openOn && <CommonRow onOpen={() => setCommon(true)} />}
             <NewsRow />
+            <BlogRow api={blog} />
           </div>
         )}
         <div className="wa-rows">
@@ -242,13 +305,13 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
             const c = byCode.get(it.code)!;
             const m = r?.last;
             const who = m ? (m.uid === me ? _t("Ты") : (r.who[m.uid] || '').split(' ')[0]) : '';
-            const text = !m ? _t("Сообщений пока нет") : `${m.ref?.t === 'dua' ? '🤲 ' : ''}${who ? `${who}: ` : ''}${shortOf(m, 60)}`;
+            const text = !m ? _t("Сообщений пока нет") : isJoin(m) ? joinText(m, m.uid === me, (r.who[m.uid] || _t("Участник")).split(' ')[0], sex, c.kind) : `${m.ref?.t === 'dua' ? '🤲 ' : ''}${who ? `${who}: ` : ''}${shortOf(m, 60)}`;
             return (
               <button key={c.code} type="button" className="wa-row" onClick={() => onOpen(c)}>
                 <span className="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }}><Ic e={kindOf(c.kind)?.ic ?? '👥'} /></span>
                 <span className="wa-rt">
                   <span className="wa-l1"><b>{c.title}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-                  <span className="wa-l2"><span>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+                  <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
                 </span>
               </button>
             );
@@ -259,9 +322,11 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
               <button type="button" className="pri-btn" onClick={onNew}>{_t("Создать свой круг")}</button>
               {openOn && <button type="button" className="ghost-btn" onClick={() => setFinding(true)}>{_t("Найти круг")}</button>}
             </div>
-          ) : <p className="wa-none">{s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
+          ) : by.hits.length ? null : <p className="wa-none">{by.busy ? `${_t("Ищу")}…` : s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
         </div>
+        <NickHits hits={by.hits} />
         {openOn && !(newcomer && !items.length) && <button type="button" className="cf-findrow" onClick={() => setFinding(true)}>＋ {_t("Найти круг")}</button>}
+        {!s && f === 'all' && <GoneRow onOpen={() => setTrash(true)} />}
         {menu && (
           <div className="cf-menu-bg" onClick={() => setMenu(false)}>
             <div className="cf-menu" role="menu" onClick={(e) => e.stopPropagation()}>

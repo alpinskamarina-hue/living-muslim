@@ -3,6 +3,7 @@ import { isCloud } from '../cloud';
 import { dayKey } from '../dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Mark } from '../types';
+import { askedTab } from '../askedTab';
 import { _t, _tj, LANG } from '../i18n';
 import { surahTr } from '../quranTr';
 import { track } from '../usage';
@@ -96,7 +97,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
   const [data, setData] = useState<Surah[] | null>(null);
   const [err, setErr] = useState(false);
   const okStart = startSurah && startSurah >= 1 && startSurah <= 114 ? startSurah : 0;
-  const [view, setView] = useState<'list' | 'read' | 'reciters' | 'downloads'>(okStart ? 'read' : 'list');
+  const [view, setView] = useState<'list' | 'read' | 'reciters' | 'downloads'>(() => (okStart ? 'read' : askedTab<'reciters'>('quran') ?? 'list'));
   const [surah, setSurah] = useState(okStart || q.surah);
   // The ayah from a shared link: lit up until another is picked.
   const [lit, setLit] = useState(okStart && startAyah ? startAyah : 0);

@@ -30,11 +30,13 @@ export const STORE = {
   'arabic:m': 2.99, 'arabic:y': 23.99, 'english:m': 2.99, 'english:y': 23.99, 'food:m': 2.99, 'food:y': 23.99,
   'books:m': 1.99, 'books:y': 15.99, 'workout:m': 1.99, 'workout:y': 15.99,
   'mentor:m': 9.99, 'allm:m': 16.99,
+  // «Детские игры», every game (27.12.2026, supabase/kids-games-pay.sql)
+  'games:m': 2.99, 'games:y': 23.99,
   // the wallet of paid courses (13.12.2026): top up €5, a course costs €1 from it (supabase/muallim.sql)
   'wallet:5': 5,
 };
-const STORE_NAME = { all: 'Всё включено', family: 'Family · Всё включено', nikah: 'Никах', arabic: 'Арабский', english: 'Английский', food: 'Питание', books: 'Книги с ИИ', workout: 'Тренировки', mentor: 'Наставник', allm: 'Всё включено + Наставник', wallet: 'Кошелёк курсов' };
-const STORE_NAME_EN = { all: 'All inclusive', family: 'Family · All inclusive', nikah: 'Nikah', arabic: 'Arabic', english: 'English', food: 'Food', books: 'Books with AI', workout: 'Workouts', mentor: 'Mentor', allm: 'All inclusive + Mentor', wallet: 'Courses wallet' };
+const STORE_NAME = { all: 'Всё включено', family: 'Family · Всё включено', nikah: 'Никах', arabic: 'Арабский', english: 'Английский', food: 'Питание', books: 'Книги с ИИ', workout: 'Тренировки', games: 'Детские игры', mentor: 'Наставник', allm: 'Всё включено + Наставник', wallet: 'Кошелёк курсов' };
+const STORE_NAME_EN = { all: 'All inclusive', family: 'Family · All inclusive', nikah: 'Nikah', arabic: 'Arabic', english: 'English', food: 'Food', books: 'Books with AI', workout: 'Workouts', games: 'Kids’ games', mentor: 'Mentor', allm: 'All inclusive + Mentor', wallet: 'Courses wallet' };
 const STORE_TERM = { m: ['месяц', '1 month'], y: ['год', '1 year'], q: ['3 месяца', '3 months'], 5: ['пополнить €5', 'top up €5'] };
 /** 'arabic:m' → «Арабский · месяц». */
 const storeName = (plan, en = false) => { const [s, t] = String(plan || '').split(':'); return `${(en ? STORE_NAME_EN : STORE_NAME)[s] || s} · ${(STORE_TERM[t] || ['', ''])[en ? 1 : 0]}`; };
@@ -226,7 +228,7 @@ async function receipt(p) {
 <p>${sq ? (p.plan === 'gift' ? (en ? 'The months of Pro go to people who asked for it; nobody learns who you are.' : 'Месяцы Pro уходят тем, кто попросил; кто ты, никто не узнает.') : (en ? 'The «Supporter» mark is in your profile now.' : 'Значок «Сторонник» уже в профиле.')) : ms ? '' : p.kind === 'svc' ? (en ? 'Nothing renews by itself.' : 'Ничего не продлится само.') : en ? 'Nothing renews by itself. Three days before the end the assistant will remind you, and you decide.' : 'Ничего не продлится само. За 3 дня до конца помощник напомнит, а решишь ты.'}</p>
 ${ms ? `<p>${en ? `Every month: on ${esc(next)} we will send a letter and a notification with a link to pay. Nothing is charged by itself.` : `Каждый месяц: ${esc(next)} пришлём письмо и уведомление со ссылкой на оплату. Само ничего не спишется.`}${stopUrl ? ` <a href="${stopUrl}" style="color:#6b5b47">${en ? 'Stop' : 'Остановить'}</a>` : ''}</p>` : ''}
 <p style="font-style:italic">${en ? 'BarakAllahu feek.' : 'БаракаЛлаху фика.'}</p>
-<p style="color:#6b5b47;font-size:12px">Living Muslim · living-muslim.app</p></div>`;
+<p style="color:#6b5b47;font-size:12px">Living Muslim · <a href="https://living-muslim.app/app/?src=mail-receipt" style="color:#6b5b47">living-muslim.app</a></p></div>`;
   await brevo({ sender: { email: sender, name: 'Living Muslim' }, to: [{ email: p.email }], subject: en ? `Living Muslim receipt ${p.no}` : `Чек Living Muslim ${p.no}`, htmlContent: html }, 'crypto');
 }
 export async function notifyOwner(p, site = 'https://living-muslim.app') {

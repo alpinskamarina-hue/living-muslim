@@ -1,11 +1,14 @@
 // Entry: the English dictionary is a separate download, fetched only for English, and set before any
 // module that translates strings at load time is evaluated.
 import { isEn, setEN } from './i18n';
+import { guardDom } from './domGuard';
 import { startErrorLog } from './errlog';
 import { staleReload } from './stale';
 
 // Errors in people's browsers go to «Хаким» (the owner's technical director).
 startErrorLog();
+// Before React draws anything: a translated page must not break the app.
+guardDom();
 
 // Mini-apps with a landing (13.12.2026) open at /<svc>/app: those paths load the service page too, not the main app.
 // After a new release, a lazily loaded part of an old page may be gone from the server: reload to the new one
@@ -50,8 +53,9 @@ if (umrahGo) location.replace(`/app/?umrah${isEn ? '&lang=en' : ''}`);
 const movedIn = !moving && !umrahGo && /iphone|ipad|ipod/i.test(navigator.userAgent) && (navigator as any).standalone === true && (() => { try { return !localStorage.getItem('lm.mvDone'); } catch { return false; } })()
   ? import('./iosMove').then((m) => Promise.race([m.moveIn(), new Promise((r) => setTimeout(r, 6000))])).catch(() => {})
   : Promise.resolve();
-if (!moving && !umrahGo) movedIn.then(() => isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
+if (!moving && !umrahGo) movedIn.then(() => (/[?&]via=tg/.test(location.search) ? import('./tgGate').then((m) => (m.tgGateNeeded() ? m.tgGate() : undefined)) : undefined)).then(() => isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())
   .then(() => (/^\/hq(\/|$)/.test(location.pathname) ? import('./hqBoot')
+    : /^\/sira\/?$/.test(location.pathname) ? import('./siraBoot')
     : /^\/(en\/)?halal(\/|$)/.test(location.pathname) || /[?&]halal=/.test(location.search) ? import('./halalBoot')
-    : /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40}|\/country\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla(\/[a-z0-9-]{2,40})?|dua(\/[a-z0-9-]{2,60})?|namaz|how-to-pray|mosques|zakat|azkar|khutba|courses|new|(food|umrah|books|arabic|english|workout)(\/app)?|ramadan(-2027(\/[a-z0-9-]{2,40})?)?|ask|nikah(\/(app|tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12}))?|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
+    : /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40}|\/country\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla(\/[a-z0-9-]{2,40})?|dua(\/[a-z0-9-]{2,60})?|namaz|how-to-pray|mosques|zakat|azkar|khutba|courses|new|(food|umrah|books|arabic|english|workout)(\/app)?|ramadan(-2027(\/[a-z0-9-]{2,40})?)?|ask|nikah(\/(app|tools|my|questions|test|(wali|a|m|p)\/[a-z0-9]{6,12}))?|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})\/?$/.test(location.pathname) ? import('./svcBoot') : import('./boot')))
   .catch(() => { staleReload(); });

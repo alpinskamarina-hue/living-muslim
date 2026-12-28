@@ -1,0 +1,16 @@
+# Living Muslim: rules for every change
+
+## Марьям and Юсуф learn with every release
+
+They are the first people ask «где это?», «как изменить?». They know only what is written for them, and it goes out in the same deployment as the feature. So every change that people can see includes, in the same pull request:
+
+1. **`api/_whatsnew.js`**: one line on top of `NEWS`: what it is and the exact taps, with the Russian names of the buttons in «». `who: 'sisters'` for what only sisters see, `who: 'closed'` for what only invited people see.
+2. **The place where the screen is described**, corrected so it stays true: `api/_svcguide.js` (a section in depth) and, if the way to it changed, `api/_appguide.js`. Remove what is no longer so.
+3. **A new section or tab**: a line in `api/_sections.js` and in `src/voiceSections.ts`, so they can open it (`tests/unit-live.mjs` compares them). Something closed: also in `CLOSED` in `api/_appguide.js`; when it opens to everyone, take it out of there.
+4. **A question a person would ask about it** in `tests/unit-assistants-know.mjs`.
+
+Not for them: the rooms of the team (Штаб); never write secrets, keys or anything about the team into these files.
+
+`npm run build` runs `scripts/check-guide.mjs`: it stops when words on the screens changed but their knowledge did not, and when they name a button that is not in the app. If there is truly nothing for them to know (a typo, an error text, a repair), put a line `Guide: nothing new` into the commit message.
+
+The owner's Хаким learns separately: see «Хаким» in `README.md`.

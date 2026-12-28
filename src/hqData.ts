@@ -19,10 +19,29 @@ export interface Stats {
   from: string; days: number; ccs: string[] | null; super: boolean; mine: string[] | null;
   visitors: number; visitors_prev: number; app: number; new_visitors: number; returning: number; active7: number;
   accounts: number | null; accounts_prev: number | null; accounts_total: number | null; mails: number | null; guests_total: number | null; news_total: number | null;
-  series: { d: string; v: number; s: number | null }[];
-  countries: KN[]; cities: KN[]; refs: KN[]; devices: KN[]; langs: KN[]; sections: KN[]; services: KN[];
+  series: { d: string; v: number; l?: number; s: number | null }[];
+  // supabase/visits-live.sql (25.12.2026): living people, what was set aside, countries by the phone's clock.
+  live?: number; live_prev?: number; accounts_ok?: number | null;
+  bots?: { n: number; why: KN[]; places: KN[] };
+  tz?: { n: number; vpn: number; rows: { k: string; n: number; i: number }[] };
+  countries: (KN & { l?: number })[]; cities: KN[]; refs: KN[]; devices: KN[]; langs: KN[]; sections: KN[]; services: KN[];
 }
 export const hqStats = (days: number, cc: string | null) => rpc<Stats>('lm_hq_stats', { p_days: days, p_cc: cc });
+
+/** «Сейчас в приложении» (supabase/online.sql). hours: the most people at one moment in each hour, null for several countries. */
+export interface Online { n: number; site: number; last: string | null; secs: KN[]; countries: KN[]; hours: { h: string; n: number }[] | null }
+export const hqOnline = (cc: string | null) => rpc<Online>('lm_hq_online', { p_cc: cc });
+
+/** «Источники и сервисы» (supabase/funnel.sql): c came, o opened a service, a has an account, t started the free days, y paid. */
+export interface Way { c: number; o: number; a: number; t: number; y: number }
+export interface Funnel {
+  from: string; all: Way; paid: number; groups: Record<string, number>;
+  src: (Way & { kind: string; key: string; name: string | null; posts: number | null })[];
+  svc: (Way & { id: string })[];
+  cross: (Way & { id: string; kind: string })[];
+  mail?: { key: string; c: number }[];
+}
+export const hqFunnel = (days: number) => rpc<Funnel>('lm_admin_funnel', { p_days: days });
 
 export type Provider = 'google' | 'email' | 'guest';
 export interface Person { key: string; email: string | null; nick: string | null; name: string; city: string; gender: string; provider: Provider; created: string; seen: string; news: boolean; banned: string | null }

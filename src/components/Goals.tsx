@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { AppState, Goal, GoalNote, GoalStepItem, Habit } from '../types';
+import { askedTab } from '../askedTab';
 import { ANCHOR_LABEL } from '../types';
 import { activeLimit, isCounted, slotsUsed, streak, uid } from '../store';
 import { addDays, dayKey, daysBetween, fromKey } from '../dates';
@@ -63,7 +64,7 @@ export function isReviewDay(state: AppState, today: string) {
 
 export function Goals({ avatar, state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
   const [wizard, setWizard] = useState(false);
-  const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>('goals');
+  const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>(() => { const t = askedTab('goals'); return t === 'plans' || t === 'stats' ? t : 'goals'; });
   const goals = state.goals ?? [];
   const active = goals.filter((g) => g.status === 'active');
   const later = goals.filter((g) => g.status === 'later');

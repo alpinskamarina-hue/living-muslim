@@ -2,8 +2,11 @@
 // sign-in and daily limit in Supabase, adds the owner's instructions and knowledge, and asks Claude.
 // The Claude API key (ANTHROPIC_API_KEY) lives only here, in Vercel settings, never in the browser.
 // Nothing of the conversation is stored on the server.
-import { tasksPatch } from './_tasks_db.js';
-import { APP_GUIDE, SUGGEST } from './_appguide.js';
+import { tasksPatch, tasksWrite } from './_tasks_db.js';
+import { fbTaskNew, fbTaskOf } from '../src/fbTaskRules.js';
+import { sectionIds, sectionMap } from './_sections.js';
+import { APP_GUIDE, CLOSED, SUGGEST } from './_appguide.js';
+import { whatsNew } from './_whatsnew.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
@@ -17,6 +20,7 @@ import { aiClient } from './_aicost.js';
 import { handsOwner } from './_hands.js';
 import { talk, TALK_TURNS_DAY } from './_talk.js';
 import { nkSelfie } from './_nkselfie.js';
+import { nkAge } from './_nkage.js';
 import { foodplan } from './_foodplan.js';
 import { coach } from './_coach.js';
 import { modelsOwner, setOidc, TASKS } from './_models.js';
@@ -30,14 +34,17 @@ import { kutubiOwner } from './_kutubi.js';
 import { muallimOwner } from './_muallim.js';
 import { rashidOwner } from './_rashid.js';
 import { agentAsk } from './_agent_ask.js';
+import { deskOp } from './_desk.js';
 import { taskRun } from './_task_run.js';
 import { taskShip } from './_task_pr.js';
 import { siteShip } from './_ship.js';
 import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
-import { upostAuto } from './_upostAuto.js';
+import { upostAuto, socAuto } from './_upostAuto.js';
+import { linkCard } from './_linkCard.js';
 import { take as rlTake } from './_rl.js';
+import { meet } from './_meet.js';
 import { secOwner } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -133,7 +140,7 @@ const ASK_TEAM = {
 };
 const FB_ACT = {
   name: 'fb_act',
-  description: 'Owner only. Act on one item of «Обращения» (what people passed to the team) when the owner clearly asks: status plan («в план»), later («позже»), done («починили» / «сделано»: the person\'s assistant tells them), closed («закрой»), and/or a reply the person\'s assistant will pass on. Take the id from ask_team (who="fb", ask for ids) first.',
+  description: 'Owner only. Act on one item of «Обращения» (what people passed to the team) when the owner clearly asks: status plan («сделать» / «в план» / «взяли в работу»: the person\'s assistant tells them it is in work; an idea also becomes a task for Claude, who sends a test link), later («позже»), done («починили» / «сделано»: the person\'s assistant tells them), closed («закрой»), and/or a reply the person\'s assistant will pass on. Take the id from ask_team (who="fb", ask for ids) first.',
   input_schema: { type: 'object', properties: {
     id: { type: 'integer' },
     status: { type: 'string', enum: ['plan', 'later', 'done', 'closed'] },
@@ -177,6 +184,12 @@ const TEAM_ACT = {
 };
 /** A Сафир item that waits for the owner: the weekly plan, a ready video, a Telegram post with its text. */
 const safirWaits = (x) => x.status === 'plan' || x.status === 'ready' || (x.status === 'script' && x.kind === 'tg');
+/** open_screen of the owner (обращения №13 и №14, 27.12.2026): the parts inside the sections too, «Никах → Знакомства». */
+const OPEN_ANY = {
+  ...TOOLS.find((t) => t.name === 'open_screen'),
+  description: `Open a section of the app or a part inside it (the chat closes). Use only when they ask to open, show or go somewhere, also when they only say the name («круги», «цели»), as the last action. Take the most exact place; the name of a whole section opens the section itself. The places, «id = name (other words, what is inside)»:\n${sectionMap(true)}\nnick = the window to take a nick.`,
+  input_schema: { type: 'object', properties: { screen: { type: 'string', enum: [...sectionIds(true), 'nick'] }, surah: { type: 'integer', description: 'Only with quran: the number of the surah they named, 1-114.' } }, required: ['screen'] },
+};
 const SERVER_TOOLS = new Set(['ask_hakim', 'ask_team', 'fb_act', 'katiba_post', 'katiba_act', 'katiba_stats', 'kh_today', 'team_act']);
 
 /** A tool of the owner's assistant that runs on the server with his sign-in. Returns the text for tool_result. */
@@ -204,8 +217,20 @@ async function serverTool(c, token, said = true) {
       const st = ['plan', 'later', 'done', 'closed'].includes(c.input?.status) ? c.input.status : null;
       const reply = str(c.input?.reply, 1000) || null;
       if (!id || (!st && !reply)) return 'error: нужен номер обращения и статус или ответ';
+      // «в план» / «сделать» for an idea = a task for Claude, the same as the button «Сделать» (24.12.2026)
+      let task = '';
+      if (st === 'plan') {
+        try {
+          const x = ((await rpc('lm_fb_admin', { p_days: 180 }, token))?.body?.items || []).find((y) => y.id === id);
+          if (x?.kind === 'idea') {
+            const list = (await rpc('lm_rashid_state', { p_days: 1 }, token))?.body?.tasks?.list || [];
+            if (!fbTaskOf(list, id)) await tasksWrite(list, [fbTaskNew(x), ...list], { by: 'Ильгиз', token });
+            task = ' Задача у Claude: он возьмёт её в ближайший разбор и пришлёт тестовую ссылку.';
+          }
+        } catch { return 'error: задача для Claude не создалась, пусть владелец нажмёт «Сделать» в Штабе → «Обращения»'; }
+      }
       const r = await rpc('lm_fb_set', { p_id: id, p_status: st, p_reply: reply }, token).catch(() => null);
-      return r?.body ? `Готово: обращение №${id}${st ? `, статус ${st}` : ''}${reply ? ', ответ передадим человеку' : ''}.` : 'error: не получилось (нет такого обращения?)';
+      return r?.body ? `Готово: обращение №${id}${st ? `, статус ${st}` : ''}${reply ? ', ответ передадим человеку' : ''}.${task}` : 'error: не получилось (нет такого обращения?)';
     }
     if (c.name === 'katiba_post') {
       const r = await katibaAsk(token, client, str(c.input?.topic, 600), str(c.input?.when, 10));
@@ -309,7 +334,7 @@ function systemPrompt(cfg, b) {
     b.isOwner ? 'This person is the owner of Living Muslim. Questions about the project itself (traffic, sign-ups, Google Analytics, errors, whether services work, code, deployments, complaints, «что пишут люди» / «Обращения» (problems and wishes people passed to the team), halal checks, guides, open circles, teachers, founders, sadaqa, nikah, blog comments) are answered by Хаким, the technical director. When he asks about the project or says «спроси у Хакима», call the ask_hakim tool with his question in clear words, then tell him the answer in your own voice, starting with «Хаким говорит:» and keeping his numbers. You can also reach the whole team of «Штаб» (Хаким, «Обращения» and every assistant added later): for «спроси у команды / у всех», «что пишут люди», «что у нас за ночь», or any question that is not only technical, call ask_team (who all, or one assistant by name: hakim, fb, amin, khazin, katiba, khabar, bashir, safir, kutubi, rashid, muhtasib) and retell each answer under its name («Хаким говорит:», «Сафир говорит:», «В Обращениях:»). You are the head of the team: you can ask any of the 11, so never say you cannot reach one. When he asks you to pass something on («передай Хакиму…», «скажи человеку, что починили», «поставь идею в план»), do it: a question or task for Hakim goes through ask_team who=hakim (he answers or prepares «Отчёт для Claude»); anything technical (an error, a broken page, a key, SQL, «нужен код») always goes to Хаким, never straight to Claude: Хаким is the technical director and the only one who passes work to Claude; an action on an обращение goes through fb_act, only when he clearly asks, then confirm what you did. Hakim also lives in Профиль → Для владельца → Хаким. You stay his personal assistant for his own habits, prayers and the app.\nYour name for him is «Хадиджа» (a sister: «я собрала», «я передала»): his own assistant and the secretary of the whole team of «Штаб». Every assistant reports to you, you send him two digests a day (08:00 and 20:00 Amsterdam) and the urgent things at once. For «что нового», «что ждёт меня», «итог дня», «что за ночь» call kh_today and answer short: what waits first (with what it is), then what the team did. You never approve anything by yourself: only when he clearly says so in his own words («утверди», «опубликуй», «не надо») call team_act (posts of Катиба, news of Хабар, videos and the plan of Сафир, books of Кутуби, cases of Мухтасиб except block and delete, task drafts of Рашид) and confirm what you did and that it can be undone in «Штаб»; letters to people, money, the replies of Башир, blocking and deleting only by his button in «Штаб».\n«Марьям Катиба» is a different member of the team: the voice of the main circle «Общий круг Living Muslim» for everybody. When he asks for a post of the main circle, call katiba_post (Катиба writes it), show him the draft and ask «Опубликовать?»; publish only when he says so (katiba_act). For «как зашли посты» call katiba_stats and answer with the numbers.' : '',
     b.tone === 'soft' ? 'Tone the person chose: especially gentle and encouraging.' : b.tone === 'warm' ? 'Tone the person chose: warm and friendly.' : b.tone === 'direct' ? 'Tone the person chose: direct and to the point, without extra words.' : '',
   ].filter(Boolean).join('\n');
-  const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n</app_guide>\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
+  const parts = [{ type: 'text', text: BASE }, { type: 'text', text: `<app_guide>\n${APP_GUIDE}\n\n${CLOSED}\n</app_guide>\n\n${whatsNew()}\n\n<suggest>\n${SUGGEST}\n</suggest>\n\n${TOOLS_PROMPT}` }];
   const owner = [
     cfg?.instructions?.trim() && `<owner_instructions>\n${cfg.instructions.trim()}\n</owner_instructions>`,
     cfg?.knowledge?.trim() && `<owner_knowledge>\nFacts and texts the app's owner gave you. Prefer them over your own memory when they apply.\n${cfg.knowledge.trim()}\n</owner_knowledge>`,
@@ -334,6 +359,12 @@ function openSection(b) {
   return `<open_section key="${key}">\nThe person is in this section of the app right now (or opened you from it). What it has:\n${g}\n${SVC_RULE} Give advice and suggestions that fit this section and their data in it.${advise}\n</open_section>`;
 }
 
+/** The voice meeting (api/_meet.js): the answer is read aloud, so it must sound like talk, not like a page. */
+const VOICE = `<voice_talk>
+The app: this is a live conversation by voice. The person spoke (speech recognition, small mistakes are possible: understand the meaning), and your answer will be READ ALOUD. You have already said salam aloud when they opened the app: answer their greeting warmly in a few words, do not start every answer with one.
+Speak like a close person in a talk: 1 to 3 short sentences, about 40 words at most, unless they ask to tell more. No lists, no markdown, no bold, no emoji, no links, no [[ask:…]] and no [[open:…]]. Say numbers and times the way people say them. When it helps the talk, end with one short question. You are a woman: speak of yourself in feminine forms in Russian.
+</voice_talk>`;
+
 /** The person's data changes every minute (the clock, marks), so it goes with the current question, not into the
  *  system prompt: the system prompt and the earlier conversation then stay the same and are read from the cache. */
 function withPersonData(msgs, b, isToolTurn) {
@@ -343,6 +374,7 @@ function withPersonData(msgs, b, isToolTurn) {
   for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].role === 'user' && !isToolTurn(msgs[i])) { qi = i; break; }
   return msgs.map((m, i) => {
     const content = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content.map((x) => ({ ...x }));
+    if (i === qi && b.voice === true) content.unshift({ type: 'text', text: VOICE });
     if (i === qi && sec) content.unshift({ type: 'text', text: sec });
     if (i === qi && data) content.unshift({ type: 'text', text: `<person_data>\nThe person's own data from the app right now, built on their phone. Use it to answer questions about their habits, goals, prayers, plans and circles: be specific, name their goals and numbers. Do not recite all of it unasked. Circle members' names and totals are visible to the person anyway; still mention others only when asked.\n${data}\n</person_data>` });
     // The end of the conversation so far: the next tool round or question reads everything up to here from the cache.
@@ -402,6 +434,18 @@ export default async function handler(req, res) {
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
     return res.status(200).json({ r: await upostAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
   }
+  // The same for a comment under a post that everyone sees (supabase/post-social.sql).
+  if (b.op === 'soc_auto') {
+    const id = Number(b.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
+    return res.status(200).json({ r: await socAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
+  }
+  // The title and picture of a link in a new post (api/_linkCard.js): only for a person of the app, known by uid and token.
+  if (b.op === 'link_card') {
+    const me = await rpc('lm_profile', { p_uid: str(b.uid, 40), p_token: str(b.tok, 200) }).catch(() => null);
+    if (!me) return res.status(403).json({ error: 'auth' });
+    try { return res.status(200).json(await linkCard(str(b.u, 500))); } catch (e) { return res.status(200).json({ error: String(e?.message || e).slice(0, 60) }); }
+  }
   const token = str((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), 4000);
   const user = await who(token).catch(() => undefined);
   if (user === undefined) return res.status(502).json({ error: 'auth' });
@@ -409,7 +453,7 @@ export default async function handler(req, res) {
 
   // Пауза помощников (Штаб → Команда, api/_pause.js): «run now» and model work of a paused assistant are refused;
   // the buttons on what it already made (publish, send, approve) still work.
-  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit'], kutubi: ['find', 'task', 'sort'], muallim: ['order', 'ideas', 'yt_batch', 'redo', 'redo_lesson', 'retry', 'allow'], rashid: ['run', 'chat'], muhtasib: ['run'] };
+  const PAUSE_ACTS = { hakim: null, hq: null, katiba: ['morning', 'new', 'rewrite'], amin: ['check', 'redraft'], khazin: ['check', 'digest'], khabar: ['run', 'digest', 'check', 'rewrite', 'translate'], bashir: ['run', 'fix'], safir: ['plan', 'replan', 'preview', 'run', 'fix', 'redo', 'shoot', 'igfit', 'fit', 'own_help', 'cm_draft', 'fd_run', 'fd_draft', 'grp_find', 'grp_add', 'grp_write', 'grp_letter', 'grp_fix', 'grp_ru', 'grp_check', 'grp_vote', 'grp_rule'], kutubi: ['find', 'task', 'sort'], muallim: ['order', 'ideas', 'yt_batch', 'redo', 'redo_lesson', 'retry', 'allow'], rashid: ['run', 'chat'], muhtasib: ['run'] };
   if (b.op in PAUSE_ACTS && (PAUSE_ACTS[b.op] === null || PAUSE_ACTS[b.op].includes(b.act))) {
     const agent = b.op === 'hq' ? 'khadija' : b.op;
     const p = await pausedNow(agent);
@@ -456,6 +500,8 @@ export default async function handler(req, res) {
   if (b.op === 'kutubi') return kutubiOwner(res, b, token, AI.kutubi, process.env.PUSH_SECRET);
   // «Штаб» → Муаллим (учитель): заказ курса, проверка уроков, «Опубликовать», правила (api/_muallim.js).
   if (b.op === 'muallim') return muallimOwner(res, b, token, AI.muallim, process.env.PUSH_SECRET);
+  // «Штаб» → Команда → человек: a push for a new message or an answer (api/_desk.js).
+  if (b.op === 'desk') return deskOp(res, b, token, process.env.PUSH_SECRET);
   // «Спросить» in the room of one assistant (Хадиджа, Катиба, Амин, Хазин, Хабар, Башир, Мухтасиб): api/_agent_ask.js.
   if (b.op === 'agent') return agentAsk(res, b, token, AI);
   // A task on the team's list: the one it is for answers it by itself, with a fresh check (api/_task_run.js, 08.12.2026).
@@ -475,6 +521,7 @@ export default async function handler(req, res) {
   if (b.op === 'upost') return upostOwner(res, b, token, AI.upost);
 
   // «Наставник» (api/_mentor.js): its own daily limit of 50 questions (the same counter as the assistant).
+  if (b.op === 'meet') return meet(res, b, token, user);
   if (b.op === 'mentor') {
     const t = await rpc('lm_ai_take', { p_limit: MENTOR_LIMIT }, token).catch(() => ({ status: 0 }));
     if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });
@@ -501,6 +548,13 @@ export default async function handler(req, res) {
   if (b.op === 'nkselfie') {
     if (!(await rlTake('nk_selfie', user.id, 5))) return res.status(429).json({ error: 'limit', limit: 5 });
     return nkSelfie(res, b, AI.mentor, process.env.PUSH_SECRET, (fn, args) => rpc(fn, args));
+  }
+  // Никах «Только 18+» (api/_nkage.js): a live selfie, 8 a day; after that a person of the team checks. Nothing is stored.
+  if (b.op === 'nkage') {
+    const owner = b.try ? (await rpc('lm_is_admin', {}, token)).body === true : false;
+    const limited = !(await rlTake(b.try ? 'nk_age_try' : 'nk_age', user.id, b.try ? 40 : 8));
+    if (b.try && limited) return res.status(429).json({ error: 'limit' });
+    return nkAge(res, b, AI.mentor, process.env.PUSH_SECRET, (fn, args) => rpc(fn, args).then((r) => r.body), { owner, limited });
   }
   // «Книги» → retelling of one chapter: counts as one question of the daily limit.
   if (b.op === 'book') {
@@ -532,7 +586,7 @@ export default async function handler(req, res) {
   const system = systemPrompt(cfg, b);
   const sent = withPersonData(msgs, b, isToolTurn);
   // Only the owner can ask Хаким through his assistant; the server asks Hakim itself and continues the answer.
-  const tools = b.isOwner ? [...TOOLS, ASK_HAKIM, ASK_TEAM, FB_ACT, KATIBA_POST, KATIBA_ACT, KATIBA_STATS, KH_TODAY, TEAM_ACT] : TOOLS;
+  const tools = b.isOwner ? [...TOOLS.filter((t) => t.name !== 'open_screen'), OPEN_ANY, ASK_HAKIM, ASK_TEAM, FB_ACT, KATIBA_POST, KATIBA_ACT, KATIBA_STATS, KH_TODAY, TEAM_ACT] : TOOLS;
   const call = (model) => client.beta.messages.create(model === SONNET ? {
     model,
     max_tokens: 4000,

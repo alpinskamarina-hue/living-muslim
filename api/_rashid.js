@@ -19,13 +19,16 @@ import { notify } from './_hakim.js';
 import { googleToken } from './_ga.js';
 import { GSC_SCOPES, googleIndexed, indexNow, parseArticle, rawFile, resubmitSitemap } from './_blog.js';
 import { costOf } from './_aicost.js';
-import { bingNumbers, bingOn, bingLine } from './_bing.js';
+import { bingNumbers, bingOn, bingLine, bingSubmit, bingQuota } from './_bing.js';
 import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
 import { kzSpend } from './_kzspend.js';
 import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
+import { techWork } from './_task_check.js';
 import { linkOn, links } from './_link_task.js';
+import { aiRefs, refQuestions } from './_ai_refs.js';
+import { bingBatch, openCount, BING_ORDER } from '../src/bingOpen.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -433,7 +436,7 @@ task_check: по каждой отправленной задаче выше —
   const toKhabar = linkOn(await links(secret).catch(() => ({})), 'rashid_khabar');
   const steps = (json.steps || []).slice(0, 5).map((x, i) => (x.to === 'khabar' && toKhabar
     ? { id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'ok', at: iso, sent: iso, from: 'rashid:auto' }
-    : { id: `w${a.monday}-${i}`, to: x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
+    : { id: `w${a.monday}-${i}`, to: x.to === 'owner' && techWork(x.t) ? 'hakim' : x.to, t: clip(x.t, 1500), why: clip(x.why, 800), st: 'new', at: iso, from: `week:${a.monday}` }));
   // His check of the tasks sent before: done ones by the data, a reminder once for those waiting over 7 days.
   const chk = Object.fromEntries((json.task_check || []).filter((x) => open.some((y) => y.id === x.id)).map((x) => [x.id, x]));
   let remind = 0;
@@ -458,7 +461,7 @@ task_check: по каждой отправленной задаче выше —
 async function geoFinish(client, cfg, g) {
   const res = g.res || [];
   const engines = Object.keys(ENGINES);
-  const by_engine = Object.fromEntries(engines.map((e) => [e, { named: res.filter((r) => r.by?.[e]?.named).length, cited: res.filter((r) => r.by?.[e]?.cited).length, asked: res.filter((r) => r.by?.[e] && !r.by[e].error).length }]));
+  const by_engine = Object.fromEntries(engines.map((e) => [e, { named: res.filter((r) => r.by?.[e]?.named).length, cited: res.filter((r) => r.by?.[e]?.cited).length, asked: res.filter((r) => r.by?.[e] && !r.by[e].error && String(r.by[e].said || '').trim()).length }]));
   const named = res.filter((r) => engines.some((e) => r.by?.[e]?.named)).length;
   const brands = {};
   for (const r of res) for (const e of engines) for (const b of r.by?.[e]?.brands || []) brands[b] = (brands[b] || 0) + 1;
@@ -469,12 +472,13 @@ async function geoFinish(client, cfg, g) {
       task: 'rashid.geo', system: system(cfg), effort: 'high', max: 12000, schema: GEOSUM, model: OPUS,
       user: `Итог недельной проверки ИИ-поиска. Вопросов ${res.length}, нас назвали хотя бы один раз в ${named}.
 По движкам: ${JSON.stringify(by_engine)}. Кого называют вместо нас (сколько раз): ${JSON.stringify(top)}.
-Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
-summary: 2–3 предложения, честно. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
+Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, ...(r.ref ? { ref: r.ref.p } : {}), by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
+${g.refs ? `Настоящие переходы из ИИ-помощников за 7 дней по Google Analytics (${g.refs.from}…${g.refs.to}): всего ${g.refs.total}, по источникам ${JSON.stringify(g.refs.by)}, по страницам входа ${JSON.stringify(g.refs.pages.slice(0, 30))}. Вопросы с пометкой ref в ответах построены из этих страниц. Сверь: где ИИ реально присылает людей, а наша проверка нас не находит (люди спрашивают другими словами или из другой страны), и наоборот. Поле noindex у страницы: 'google' = закрыта только для Google и Яндекса, а для Bing (и значит ChatGPT) открыта по плану с 26.12, по 40 городов в день, это нормально и не проблема; 'all' = закрыта для всех, откроется для Bing позже по тому же плану. НЕ предлагай открывать или закрывать страницы (правило Ильгиза).
+` : ''}summary: 2–3 предложения, честно${g.refs ? ', одним предложением про реальные переходы из ИИ' : ''}. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
     });
     ai = { summary: clip(json.summary, 600), actions: (json.actions || []).slice(0, 5).map((x) => ({ to: x.to, t: clip(x.t, 1500) })) };
   }
-  return { at: new Date().toISOString(), total: res.length, named, by_engine, brands: top, res, ...ai };
+  return { at: new Date().toISOString(), total: res.length, named, by_engine, brands: top, res, ...(g.refs ? { refs: g.refs } : {}), ...ai };
 }
 
 // ---------- the cron ----------
@@ -583,6 +587,36 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
     } catch (e) { stPatch.sitemap_err = err(e); out.push(`sitemap error: ${err(e)}`); }
   }
 
+  // 1b) 26.12.2026 (src/bingOpen.js): the generated cities that open for Bing today → IndexNow (Bing), once a day at 07:22
+  if (is('sitemap', a.hh === 7 && a.mm === 22) && st.bing_open !== a.day) {
+    const batch = bingBatch(a.day);
+    if (batch.length) {
+      const urls = batch.flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => [`${SITE}/${k}/${c}`, `${SITE}/en/${k}/${c}`]));
+      const ok = await indexNow(urls).catch(() => false);
+      stPatch.bing_open = a.day;
+      stPatch.bing_cities = { day: a.day, open: openCount(a.day), of: BING_ORDER.length, sent: ok ? urls.length : 0 };
+      out.push(`bing cities ${openCount(a.day)}/${BING_ORDER.length}, indexnow ${ok ? urls.length : 'fail'}`);
+    }
+  }
+
+  // 1c) 26.12.2026: Bing «URL Submission», once a day at 07:24 — the most useful addresses Bing has not been asked about yet:
+  // home and the blog first, then the services, the cities open for Bing (src/bingOpen.js), the main cities, the rest.
+  if (bingOn() && is('sitemap', a.hh === 7 && a.mm === 24) && st.bing_sub_day !== a.day) {
+    try {
+      const quota = Math.min(100, await bingQuota());
+      const done = new Set(st.bing_sub || []);
+      const site = (await sitemapUrls()).map((x) => x.url);
+      const open = BING_ORDER.slice(0, openCount(a.day)).flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => [`${SITE}/${k}/${c}`, `${SITE}/en/${k}/${c}`]));
+      const rank = (u) => (u === SITE || u === `${SITE}/` || u === `${SITE}/en/` ? 0 : { blog: 1, pages: 2, cities: 4, quran: 5, news: 6 }[secOf(u)] ?? 7);
+      const list = [...new Set([...site.filter((u) => rank(u) <= 2), ...open, ...site.filter((u) => rank(u) > 2)])].filter((u) => !done.has(u))
+        .sort((x, y) => (rank(x) <= 2 ? rank(x) : 3) - (rank(y) <= 2 ? rank(y) : 3)).slice(0, quota);
+      const n = await bingSubmit(list);
+      stPatch.bing_sub = [...done, ...list].slice(-3000);
+      stPatch.bing_sub_day = a.day;
+      out.push(`bing submit ${n} (quota ${quota})`);
+    } catch (e) { stPatch.bing_sub_err = err(e); stPatch.bing_sub_day = a.day; out.push(`bing submit error: ${err(e)}`); }
+  }
+
   // 2) Search Console: is each new address in Google? (8 per round, every 10 minutes in the daytime)
   if (oidc && is('inspect', day && a.mm % 10 === 5 && !(a.hh === 7 && a.mm < 25))) {
     const due = (data.due || []).filter((u) => !u.checked || hours(u.checked) > 20).slice(0, force ? 12 : 8);
@@ -676,24 +710,54 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   }
 
   // 7) AI search: Sunday from 10:00 a new round; one question every 5 minutes until the list is done
-  const qs = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
+  const base = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
   let g = st.geo && st.geo.on ? st.geo : null;
-  if (!g && (force === 'geo' || (!force && a.dow === 6 && a.hh >= 10 && a.hh < 18 && st.geo_week !== a.monday))) {
+  // 26.12.2026: a round that ended with questions lost to the day's budget runs again the next day (redo).
+  const redo = Boolean(st.geo?.redo && String(st.geo.done || '').slice(0, 10) !== a.day && a.hh >= 10 && a.hh < 18);
+  if (!g && (force === 'geo' || (!force && ((a.dow === 6 && a.hh >= 10 && a.hh < 18 && st.geo_week !== a.monday) || redo)))) {
     g = { on: true, week: a.monday, i: 0, res: [], at: new Date().toISOString() };
+    // 26.12.2026: real visits from AI assistants in Google Analytics for the last 7 days, and their pages as extra
+    // questions of this round (the topics people really asked ChatGPT about). See api/_ai_refs.js.
+    if (oidc) {
+      try {
+        g.refs = await aiRefs(oidc, addDays(a.day, -7), addDays(a.day, -1));
+        const blog = await rpc('lm_blog_cron', { p_secret: secret }).catch(() => null);
+        const title = (lang, slug) => (blog?.list || []).find((x) => x.lang === lang && x.slug === slug)?.title || '';
+        g.extra = refQuestions(g.refs.pages, base, 8, title);
+        out.push(`ai refs ${g.refs.total}, +${g.extra.length} questions`);
+      } catch (e) { g.refs_err = err(e); out.push(`ai refs error: ${err(e)}`); }
+    }
     stPatch.geo_week = a.monday;
+    // 21.12.2026: the round was only saved on a minute with mm % 5 === 2. Started on any other minute, it was lost
+    // while geo_week was already marked, so the weekly check never ran after 07.12. Save it the moment it starts.
+    stPatch.geo = g;
   }
-  if (g && !over && (force === 'geo' || (!force && a.mm % 5 === 2))) {
+  const qs = [...base, ...(g?.extra || []).map((x) => x.q)];
+  // 26.12.2026: on 26.12 the day's budget ran out mid-round and 24 of 39 questions were saved as «ошибка» at all 4 engines.
+  // Now a question every engine refused for the budget is not saved: the round waits for the next day (g.pause).
+  if (g && g.pause && g.pause !== a.day) delete g.pause;
+  if (g && !over && !(g.pause && force !== 'geo') && (force === 'geo' || (!force && a.mm % 5 === 2))) {
     if (g.i < qs.length && !tregOver) {
-      g.res = [...(g.res || []), await askEngines(qs[g.i], ai, cfg)];
-      g.i += 1;
-      out.push(`geo ${g.i}/${qs.length}`);
+      const ref = (g.extra || []).find((x) => x.q === qs[g.i]);
+      const r = await askEngines(qs[g.i], ai, cfg);
+      const by = Object.values(r.by || {});
+      if (by.length && by.every((x) => /^budget/.test(String(x?.error || '')))) {
+        g.pause = a.day;
+        out.push(`geo paused at ${g.i}/${qs.length}: day budget`);
+      } else {
+        g.res = [...(g.res || []), { ...r, ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];
+        g.i += 1;
+        out.push(`geo ${g.i}/${qs.length}`);
+      }
     }
     if (g.i >= qs.length || tregOver) {
       try {
         const v = await geoFinish(ai, cfg, g);
         await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `geo:${a.day}`, v }], p_st: {} });
-        await notify(secret, 'Рашид', `ИИ-поиск: нас называют в ${v.named} из ${v.total} вопросов. ${v.summary}`.slice(0, 400), { agent: 'rashid', kind: 'info', url: '/app/?go=rashid&tab=geo' }).catch(() => 0);
-        g = { on: false, week: g.week, done: new Date().toISOString() };
+        const refLine = v.refs ? ` Переходов из ИИ за неделю (Google Analytics): ${v.refs.total}${v.refs.total ? ` (${Object.entries(v.refs.by).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}.` : '';
+        await notify(secret, 'Рашид', `ИИ-поиск: нас называют в ${v.named} из ${v.total} вопросов.${refLine} ${v.summary}`.slice(0, 500), { agent: 'rashid', kind: 'info', url: '/app/?go=rashid&tab=geo' }).catch(() => 0);
+        const lost = (g.res || []).filter((r) => { const b = Object.values(r.by || {}); return b.length && b.every((x) => /^budget/.test(String(x?.error || ''))); }).length;
+        g = { on: false, week: g.week, done: new Date().toISOString(), ...(lost ? { redo: true } : {}) };
         out.push('geo done');
       } catch (e) { out.push(`geo finish error: ${err(e)}`); }
     }
@@ -734,7 +798,7 @@ export async function rashidOwner(res, b, token, client, secret, oidc) {
       const ctx = {
         day: view?.days?.[0]?.v ? { day: view.days[0].k, summary: view.days[0].v.summary, week: view.days[0].v.gsc?.week, prev: view.days[0].v.gsc?.prev, near: view.days[0].v.gsc?.near, queries: view.days[0].v.gsc?.queries?.slice(0, 25), advice: view.days[0].v.advice, stuck: view.days[0].v.stuck } : null,
         week: view?.weeks?.[0]?.v ? { head: view.weeks[0].v.head, best: view.weeks[0].v.best, worst: view.weeks[0].v.worst } : null,
-        geo: view?.geo?.[0]?.v ? { named: view.geo[0].v.named, total: view.geo[0].v.total, summary: view.geo[0].v.summary, brands: view.geo[0].v.brands } : null,
+        geo: view?.geo?.[0]?.v ? { named: view.geo[0].v.named, total: view.geo[0].v.total, summary: view.geo[0].v.summary, brands: view.geo[0].v.brands, ai_visits_ga: view.geo[0].v.refs || null } : null,
         yandex: view?.st?.yandex ? (({ at, searchable, excluded, sqi, problems, sitemaps, sent, quota, errors }) => ({ at, searchable, excluded, sqi, problems, sitemaps, sent: sent?.length || 0, quota, errors }))(view.st.yandex) : null,
         bing: view?.days?.[0]?.v?.bing ? (({ until, week, prev, index, crawl7, near, issues, queries, pages }) => ({ until, week, prev, index, crawl7, near, issues: issues.slice(0, 10), queries: queries.slice(0, 25), pages: pages.slice(0, 10) }))(view.days[0].v.bing) : null,
         serp: view?.serp?.[0]?.v?.rows || null,

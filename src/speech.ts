@@ -99,7 +99,9 @@ export function listen(lang: string, onText: (t: string) => void, onEnd: (t: str
   const C = RecCtor();
   if (!C) return null;
   let said = '', cur = '', err: string | undefined, stopped = false, lastHeard = Date.now(), r: Rec | null = null;
-  const finish = () => { if (r) { r.onend = null; r.onresult = null; r.onerror = null; } onEnd(cur.trim(), err); };
+  let over = false;
+  dispatchEvent(new CustomEvent('lm:mic-use', { detail: () => !over })); // src/ears.ts lets the microphone go
+  const finish = () => { over = true; if (r) { r.onend = null; r.onresult = null; r.onerror = null; } onEnd(cur.trim(), err); };
   const session = () => {
     const x = new C();
     r = x;

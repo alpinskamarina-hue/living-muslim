@@ -22,7 +22,7 @@ export function DeskRail({ state, times, now, place, nextUp, onStart, onAsk }: {
         <h3 className="dk-h">{_t("Время намаза")}<small>{place}</small></h3>
         {rows.map((a) => {
           const isNext = a !== 'sunrise' && a === ws.next;
-          const isNow = a !== 'sunrise' && a === ws.current;
+          const isNow = a !== 'sunrise' && a === ws.current && !(a === 'fajr' && now >= times.sunrise); // Fajr ends at sunrise
           return (
             <div key={a} className={`dk-pr${isNext ? ' next' : ''}${isNow ? ' cur' : ''}`}>
               <span>{name(a)}</span><b>{hhmm(times[a])}</b>

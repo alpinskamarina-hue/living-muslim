@@ -1,4 +1,5 @@
 -- Living Muslim: a person's profile others can open, «Сейчас ищу» (umrah, nikah, job, business, study),
+-- 27.12.2026: after this file run dm-free.sql again (the newest rules of who may write to whom live there).
 -- «Кто что ищет» across my circles, and asks to get in touch (accepting opens a private chat of two).
 -- Run once in Supabase SQL Editor after nicks.sql, chat.sql and nikah.sql. Safe to run again.
 

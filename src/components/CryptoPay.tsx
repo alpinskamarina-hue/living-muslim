@@ -15,7 +15,7 @@ const COLORS: Record<string, [string, string]> = {
 };
 const fmtD = (d: string | Date) => new Date(d).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayPlan; order?: CryptoOrder; onClose: () => void; onPaid?: () => void }) {
+export function CryptoPay({ plan, order: given, onClose, onPaid, onDemo }: { plan?: PayPlan; order?: CryptoOrder; onClose: () => void; onPaid?: () => void; onDemo?: () => void }) {
   // Pro opens on «Как оплатить?»; founders and sadaqa already chose crypto next to the card, so they start at the coin.
   const order = useMemo<CryptoOrder>(() => given ?? { kind: 'pro', plan: plan ?? 'year' }, [given, plan]);
   const kind = order.kind;
@@ -59,7 +59,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
       setPay(merged);
       const st = stepOf(merged.status);
       if (st === 'done') {
-        if (!p.demo) { await payRefresh(); onPaid?.(); }
+        if (!p.demo) { await payRefresh(); onPaid?.(); } else onDemo?.();
         if (monthly) {
           if (p.demo) setNextDue(new Date(Date.now() + 30 * 86400000).toISOString());
           else mySubs().then((l) => { const x = l?.find((y) => y.id === (subId || p.sub)); if (x?.next_due) setNextDue(x.next_due); });
@@ -160,6 +160,12 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
               <span className="cp-cn"><b>{coinLabel(lastCoin)}</b><small>{_t("как в прошлый раз")}</small></span>
             </button>
           )}
+          {order.kind === 'svc' && order.cardSoon && (
+            <div className="cp-coin cp-soon">
+              <span className="cp-lg" style={{ background: 'var(--ink-2)' }}>▭</span>
+              <span className="cp-cn"><b>{_t("Картой")} · {_t("скоро")}</b><small>Visa, Mastercard, Apple Pay</small></span>
+            </div>
+          )}
           {err && <p className="pro-note">{err}</p>}
           {monthly && !nextOf && <p className="cp-note">{_tj("Раз в месяц пришлём письмо на {0} и уведомление на телефон. Монету запомним, в следующий раз она будет выбрана сразу.", authMe()?.email || _t("почту из входа"))}</p>}
           <p className="cp-note">{_t("Сумма в монете считается по курсу сейчас и держится 20 минут.")}</p>
@@ -201,7 +207,7 @@ export function CryptoPay({ plan, order: given, onClose, onPaid }: { plan?: PayP
 
         {stage === 'done' && pay && <div className="cp-done">
           <span className="cp-ok"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4"><path d="M5 12l5 5L20 7" /></svg></span>
-          <p className="cp-big">{order.kind === 'svc' ? _tj("{0} открыт", order.title) : kind === 'founder' ? _t("Добро пожаловать в Круг основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок отправлен") : _t("Спасибо за поддержку")) : order.kind === 'pro' && order.plan === 'family' ? _t("Family открыт") : _t("Pro открыт")}</p>
+          <p className="cp-big">{order.kind === 'svc' ? order.done ?? _tj("{0} открыт", order.title) : kind === 'founder' ? _t("Добро пожаловать в Круг основателей") : kind === 'sadaqa' ? (order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Подарок отправлен") : _t("Спасибо за поддержку")) : order.kind === 'pro' && order.plan === 'family' ? _t("Family открыт") : _t("Pro открыт")}</p>
           {(kind === 'pro' || kind === 'svc') && (pay.svc_until || pay.until) && <p className="cp-sp">{_t("до")} <b>{fmtD((pay.svc_until || pay.until) as string)}</b></p>}
           {monthly && <div className="cp-card l cp-next">{nextDue ? _tj("Следующий платёж {0}: пришлём письмо и уведомление со ссылкой.", fmtD(nextDue)) : _t("Через месяц пришлём письмо и уведомление со ссылкой.")}<br /><small>{_t("Остановить можно в любой момент: Профиль → Поддержать → «Мои ежемесячные».")}</small></div>}
           <p className="cp-sp i">{kind === 'sadaqa' && order.kind === 'sadaqa' && order.skind === 'gift' ? _t("Pro откроется тем, кто просит. Джазак Аллаху хайран! Пусть Аллах примет.") : _t("БаракаЛлаху фика. Пусть это станет поддержкой в твоём пути.")}</p>

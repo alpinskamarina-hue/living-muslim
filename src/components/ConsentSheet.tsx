@@ -49,7 +49,7 @@ function ConsentSheet({ why, onClose }: { why: CWhy; onClose: (ok: boolean) => v
         <label className="cs-chk">
           <input type="checkbox" checked={faith} onChange={(e) => setFaith(e.target.checked)} />
           <span>{_t("Согласен(на), чтобы Living Muslim хранил данные о моей религиозной практике (намазы, круги, анкеты) для работы приложения")} <em>{_t("обязательно")}</em>
-            <small>{_t("Ст. 9 GDPR. Отозвать можно в Профиль → Данные.")}</small></span>
+            <small>{_t("Ст. 9 GDPR. Отозвать можно в Профиль → Аккаунт и вход → Мои согласия.")}</small></span>
         </label>
         <button type="button" className="pri-btn big-btn" disabled={!terms || !faith} onClick={ok}>{_t("Согласен, продолжить")}</button>
         <button type="button" className="link-btn em-later" onClick={() => onClose(false)}>{why === 'existing' ? _t("Позже") : _t("Не сейчас, оставить всё на телефоне")}</button>

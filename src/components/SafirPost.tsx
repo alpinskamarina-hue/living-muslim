@@ -1,20 +1,26 @@
 // «Сафир · соцсети» v2 (09.12.2026, mockup /mnt/project-files/safir-social approved by Ильгиз): one post with a tab per
-// network (Telegram, Instagram, Facebook, YouTube). Every tab has its own look, its own text (edited right in the preview,
+// network (Telegram, Instagram, Facebook, Threads, YouTube). Every tab has its own look, its own text (edited right in the preview,
 // paragraphs moved up and down), its own checks, its own «Переписать под стандарты», its own time and its own switch.
 // «Все» shows the whole post across the networks. The week of posts is one line per post (PostRow) with a chip per network.
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { prayerTimes } from '../prayer';
 import type { Settings } from '../types';
+import { TH_MAX, thLen, thTag } from '../safirThreads.js';
 import { TeamFace } from './TeamFace';
 import { AiWork, ProgBar, ProgSteps } from './Prog';
 import { SceneBlock, SceneCheck, sceneEst } from './SafirScenes';
 import { NeedStrip, PicSheet } from './SafirPics';
+import { TimePick } from './SafirTime';
 import { sceneOn } from '../safirScenes';
 import {
-  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
-  sfTgEdited, sfTgHtml, sfYt, sfFromIdea, sfPics, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat,
+  SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SOUND_GROUP, type SfFx, SF_SUB_STYLES, SF_VIDEO, safirAct, sfSound, sfVol, type SfFont, type SfLine, type SfSubs, type SfSubStyle, safirEdit, safirOp, sfBad, sfChecks, sfEst, sfFbText, sfThText, sfConn, sfFitDur, sfHasDraft, sfLate, sfSent, sfIgCaption, sfIsIg, sfLink, sfNetsOf,
+  sfTgEdited, sfTgHtml, sfYt, sfFromIdea, sfPics, SF_DEF_VIDEO, SF_SHOOT_TYPICAL, SF_SRC, type SafirState, type SfItem, type SfPlat, sfOwnTg,
 } from '../safir';
+import { OwnView, byOf } from './SafirOwn';
+
+/** true: a person of the team is in the room of Сафир, not the owner (she does not connect networks). */
+export const SfMember = createContext(false);
 
 export const TZ = 'Europe/Amsterdam';
 export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('ru-RU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
@@ -36,17 +42,18 @@ const ERR: Record<string, string> = {
   budget: 'Не хватает месячного лимита. Подними лимит в «Комнате» или выбери модель дешевле.', state: 'Уже изменилось. Обнови страницу.',
   paused: 'Сафир на паузе. Включи в Штабе → Команда.', nosecret: 'На тестовой ссылке Сафир не работает с базой: проверь на сайте после «выложи».',
   noapp: 'Сначала впиши ключи (ID и маркер).', igid: 'ID профиля Instagram — только цифры (Meta Business → Профили Instagram).', igtoken: 'Meta не приняла ключ. Проверь, что системному пользователю выданы профиль Instagram и приложение.',
+  thsecret: 'Это не секрет Threads. Он из 32 знаков: Meta → Настройки приложения → Основное → «Секрет приложения Threads». Ключ Meta (EAA…) сюда не подходит.',
   fbtoken: 'Meta не приняла маркер для Facebook.', fbpage: 'Маркер не видит страницу: назначь страницу системному пользователю Safir.',
   nochat: 'Впиши канал, например @livingmuslim.', model: 'Не получилось, попробуй ещё раз через минуту.', owner: 'Только для владельца.', net: 'Нет связи.',
 };
 export const errText = (r: { error?: string; text?: string; detail?: string }) => r.text || ERR[r.error || ''] || `Не получилось: ${r.detail || r.error}`;
-export const kindLabel = (x: SfItem, short = false) => (x.kind === 'reel' ? (short ? '▶' : '▶ Ролик') : sfIsIg(x) ? (short ? 'IG' : 'IG карусель') : (short ? 'Пост' : 'Пост'));
+export const kindLabel = (x: SfItem, short = false) => (x.script?.only ? 'Сторис' : x.kind === 'reel' ? (short ? '▶' : '▶ Ролик') : sfIsIg(x) ? (short ? 'IG' : 'IG карусель') : (short ? 'Пост' : 'Пост'));
 export const kindCls = (x: SfItem) => (x.kind === 'reel' ? 'k-reel' : sfIsIg(x) ? 'k-ig' : 'k-tg');
-const ICON: Record<SfPlat, string> = { tg: '✈', ig: '◎', fb: 'f', yt: '▶' };
-const NAME: Record<SfPlat, string> = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', yt: 'YouTube' };
-const connOk = (s: SafirState, p: SfPlat) => (p === 'tg' ? Boolean(s.st?.tg?.ok || s.cfg.tg_chat) : p === 'yt' ? s.conn.yt.ok : p === 'ig' ? s.conn.ig.ok : Boolean(s.conn.fb?.ok));
-const account = (s: SafirState, p: SfPlat) => (p === 'tg' ? s.cfg.tg_chat || '' : p === 'ig' ? (s.conn.ig.name ? `@${s.conn.ig.name}` : '') : p === 'fb' ? s.conn.fb?.name || '' : s.conn.yt.name || '');
-const nStat = (st?: { likes?: number; comments?: number; shares?: number; views?: number }) => (st ? [st.views ? `${st.views} просм.` : '', `♡ ${st.likes ?? 0}`, st.comments ? `💬 ${st.comments}` : '', st.shares ? `↗ ${st.shares}` : ''].filter(Boolean).join(' · ') : '');
+export const PLAT_ICON: Record<SfPlat, string> = { tg: '✈', ig: '◎', fb: 'f', th: '@', yt: '▶' };
+const ICON = PLAT_ICON;
+const NAME: Record<SfPlat, string> = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', th: 'Threads', yt: 'YouTube' };
+const account = (s: SafirState, p: SfPlat) => (p === 'tg' ? s.cfg.tg_chat || '' : p === 'ig' ? (s.conn.ig.name ? `@${s.conn.ig.name}` : '') : p === 'fb' ? s.conn.fb?.name || '' : p === 'th' ? (s.conn.th?.name ? `@${s.conn.th.name}` : '') : s.conn.yt.name || '');
+export const nStat = (st?: { likes?: number; comments?: number; shares?: number; views?: number }) => (st ? [st.views ? `${st.views} просм.` : '', `♡\u00a0${st.likes ?? 0}`, st.comments ? `💬 ${st.comments}` : '', st.shares ? `↗ ${st.shares}` : ''].filter(Boolean).join(' · ') : '');
 
 /** The state of one network of an item: off, out, error, warnings, ready. */
 export function netState(x: SfItem, p: SfPlat): { cls: string; mark: string } {
@@ -57,8 +64,16 @@ export function netState(x: SfItem, p: SfPlat): { cls: string; mark: string } {
   const n = sfBad(x, p);
   return n ? { cls: 'w', mark: `⚠${n}` } : { cls: 'ok', mark: '✓' };
 }
+/** The stories of an own post: one chip for both networks. */
+function StoryChip({ x }: { x: SfItem }) {
+  const l = x.script?.story || [];
+  if (!l.length) return null;
+  const bad = l.some((p) => x.pub?.err?.[`${p}s`] && !x.pub?.[`${p}s`]?.id);
+  const out = l.every((p) => x.pub?.[`${p}s`]?.id);
+  return <span className={`sfp-ch st ${bad ? 'err' : out ? 'out' : 'ok'}`}>{x.script.only ? `сторис ${l.map((p) => ICON[p]).join(' ')}` : '+ сторис'}{bad ? ' !' : out ? ' ✓' : ''}</span>;
+}
 export function NetChips({ x }: { x: SfItem }) {
-  return <span className="sfp-chips">{sfNetsOf(x).map((p) => { const t = netState(x, p); return <span key={p} className={`sfp-ch ${t.cls}`} title={NAME[p]}><i className={`p-${p}`}>{ICON[p]}</i>{t.mark}</span>; })}</span>;
+  return <span className="sfp-chips">{!x.script?.only && sfNetsOf(x).map((p) => { const t = netState(x, p); return <span key={p} className={`sfp-ch ${t.cls}`} title={NAME[p]}><i className={`p-${p}`}>{ICON[p]}</i>{t.mark}</span>; })}<StoryChip x={x} /></span>;
 }
 
 // ===== editing: the text of a network right in its preview =====
@@ -96,12 +111,15 @@ function Editor({ x, p, onDone, also, extra }: { x: SfItem; p: SfPlat; onDone: (
     if (p === 'tg') return x.kind === 'reel' ? sc.caption || '' : sc.text || '';
     if (p === 'ig') return sc.caption || sfIgCaption(x).body.replace(/\n*👉 Ссылка в профиле\s*$/, '');
     if (p === 'fb') return sfFbText(x).body;
+    if (p === 'th') return sc.net?.th?.text || sfThText(x).text;
     return sfYt(x).desc;
   };
   const [text, setText] = useState(start);
   const [title, setTitle] = useState(p === 'yt' ? sfYt(x).title : x.kind === 'reel' ? sc.title || '' : '');
   const [tags, setTags] = useState(() => (p === 'fb' ? sc.net?.fb?.tags || (sc.tags || []).slice(0, 3) : sc.tags || []).map((t) => `#${String(t).replace(/^#/, '')}`).join(' '));
   const [busy, setBusy] = useState(false);
+  const [topic, setTopic] = useState(() => sfThText(x).tag);
+  const thN = p === 'th' ? thLen(text.trim()) : 0;
   const tagList = () => tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '')).filter(Boolean);
   const save = async (then = false) => {
     setBusy(true);
@@ -109,6 +127,7 @@ function Editor({ x, p, onDone, also, extra }: { x: SfItem; p: SfPlat; onDone: (
     if (p === 'tg') patch = x.kind === 'reel' ? { caption: text.trim(), title: title.trim() } : { text: text.trim() };
     else if (p === 'ig') patch = { caption: text.trim(), tags: tagList().slice(0, 30), ...(x.kind === 'reel' ? { title: title.trim() } : {}) };
     else if (p === 'fb') patch = { net: { ...(sc.net || {}), fb: { text: text.trim(), tags: tagList().slice(0, 3) } } };
+    else if (p === 'th') patch = { net: { ...(sc.net || {}), th: { text: text.trim(), tag: thTag(topic) } } };
     else patch = { net: { ...(sc.net || {}), yt: { title: title.trim(), desc: text.trim() } } };
     const r = await safirEdit(x.id, patch).catch(() => null);
     setBusy(false);
@@ -118,14 +137,16 @@ function Editor({ x, p, onDone, also, extra }: { x: SfItem; p: SfPlat; onDone: (
   };
   const hint = p === 'tg' ? (x.kind === 'reel' ? 'Подпись под видео (общая с Instagram).' : 'Пустая строка — новый абзац. Первая короткая строка — жирный заголовок. Строку с 👉 оставь: это ссылка, слова можно поменять.')
     : p === 'ig' ? `Первая строка видна до «ещё» (до 125 знаков). Ссылки Сафир заменит на «👉 Ссылка в профиле».${reelCap ? ' Подпись общая с Telegram.' : ''}`
-      : p === 'fb' ? 'Первые 1–2 строки видны до «Ещё». Ссылка на приложение работает — оставь её. Хэштегов 1–3.' : 'Заголовок до 60 знаков (Сафир добавит #Shorts), ниже описание.';
+      : p === 'fb' ? 'Первые 1–2 строки видны до «Ещё». Ссылка на приложение работает — оставь её. Хэштегов 1–3.' : p === 'th' ? 'До 500 знаков вместе со ссылкой, эмодзи считается за 4. Пиши просто, как в разговоре. Вместо хэштегов одна тема.' : 'Заголовок до 60 знаков (Сафир добавит #Shorts), ниже описание.';
   return (
     <div className="sfp-edit">
       <p className="tiny">{hint}</p>
-      {(p === 'yt' || (x.kind === 'reel' && p !== 'fb')) && <input value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} placeholder="Заголовок" />}
+      {(p === 'yt' || (x.kind === 'reel' && p !== 'fb' && p !== 'th')) && <input value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} placeholder="Заголовок" />}
       <textarea ref={area} value={text} rows={Math.min(22, Math.max(7, text.split('\n').length + 2))} maxLength={p === 'tg' ? 4000 : 2200} onChange={(e) => setText(e.target.value)} />
       <ParaTools text={text} set={setText} area={area} />
       {(p === 'ig' || p === 'fb') && <label className="sfp-tags">Хэштеги{p === 'fb' ? ' (1–3)' : ''}<input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="#ислам #коран" /></label>}
+      {p === 'th' && <p className={`tiny sfp-thn${thN > TH_MAX ? ' hk-warn' : ''}`}>{thN} из {TH_MAX}{thN > TH_MAX ? ': лишнее обрежется' : ''}</p>}
+      {p === 'th' && <label className="sfp-tags">Тема<input value={topic} maxLength={50} onChange={(e) => setTopic(e.target.value)} placeholder="Ислам" /></label>}
       {p === 'tg' && x.kind === 'tg' && text.trim() && <div className="sf-post sf-tgp"><small>Так будет в Telegram</small><p dangerouslySetInnerHTML={{ __html: sfTgHtml(x, text, sc.parts) }} /></div>}
       {extra}
       <div className="kt-acts">{also ? <><button type="button" disabled={busy || !text.trim()} onClick={() => save()}>{busy ? '…' : 'Сохранить'}</button><button type="button" className="p" disabled={busy || !text.trim()} onClick={() => save(true)}>{busy ? '…' : also.label}</button></>
@@ -141,6 +162,7 @@ function Media({ x, ratio }: { x: SfItem; ratio: '4:5' | '9:16' | 'wide' }) {
   const [i, setI] = useState(0);
   const sc = x.script || {};
   if (x.kind === 'reel') {
+    if (x.media?.gone) return x.media.cover ? <img className={`sfp-media r${ratio === '4:5' ? '45' : '916'}`} src={x.media.cover} alt="" /> : <div className="sfp-media none">видео уже в соцсетях</div>;
     if (x.media?.video) return <video className={`sfp-media r${ratio === '9:16' ? '916' : ratio === '4:5' ? '45' : 'w'}`} src={x.media.video} controls playsInline preload="metadata" poster={x.media.cover} />;
     const fr = (sc.frames || []).filter((f) => f.img);
     return fr.length ? <div className="sfp-frames">{fr.map((f, k) => <figure key={k}><img src={f.img} alt={f.d} loading="lazy" /><figcaption>{f.t}</figcaption></figure>)}</div> : <div className="sfp-media none">ролик ещё не снят</div>;
@@ -157,6 +179,11 @@ function Media({ x, ratio }: { x: SfItem; ratio: '4:5' | '9:16' | 'wide' }) {
 }
 function TgLook({ x }: { x: SfItem }) {
   const sc = x.script || {};
+  if (sc.own) {
+    const im = sfPics(x);
+    const t = sfOwnTg(x);
+    return <div className="sf-post sf-tgp">{x.kind === 'reel' ? <Media x={x} ratio="9:16" /> : im.length > 1 ? <div className="sfpic-tgalbum">{im.slice(0, 4).map((u, k) => <img key={k} src={u} alt="" />)}{im.length > 4 && <span>+{im.length - 4}</span>}</div> : im[0] && <img src={im[0]} alt="" />}{t && <p dangerouslySetInnerHTML={{ __html: t }} />}</div>;
+  }
   if (x.kind === 'reel') {
     return <div className="sf-post sf-tgp"><Media x={x} ratio="9:16" /><p dangerouslySetInnerHTML={{ __html: [sc.title ? `<b>${esc(sc.title)}</b>` : '', esc(sc.caption || ''), `👉 <a href="${esc(sfLink(x))}" target="_blank" rel="noopener">Открыть в приложении</a>`, (sc.tags || []).slice(0, 6).map((t) => `#${esc(t)}`).join(' ')].filter(Boolean).join('\n\n') }} /></div>;
   }
@@ -194,9 +221,29 @@ function FbLook({ x, s }: { x: SfItem; s: SafirState }) {
     </div>
   );
 }
+function ThLook({ x, s }: { x: SfItem; s: SafirState }) {
+  const t = sfThText(x);
+  const link = (z: string) => esc(z).replace(/(https:\/\/living-muslim\.app\S*)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  return (
+    <div className="sfp-thr">
+      <i>LM</i>
+      <div>
+        <div className="hd"><b>{s.conn.th?.name || 'livingmuslimapp'}</b>{t.tag && <span> › {t.tag}</span>}<small>{hm(x.script?.times?.th || x.at)}</small></div>
+        <p dangerouslySetInnerHTML={{ __html: link(t.text) }} />
+        <Media x={x} ratio={x.kind === 'reel' ? '9:16' : '4:5'} />
+        <div className="rx"><span>♡</span><span>💬</span><span>⟲</span><span>➤</span></div>
+      </div>
+    </div>
+  );
+}
 function YtLook({ x }: { x: SfItem }) {
   const y = sfYt(x);
   return <div className="sfp-yt"><Media x={x} ratio="9:16" /><b>{y.title} #Shorts</b><p>{y.desc}</p></div>;
+}
+
+/** How a post looks in one network. */
+export function NetLook({ x, p, s }: { x: SfItem; p: SfPlat; s: SafirState }) {
+  return p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : p === 'th' ? <ThLook x={x} s={s} /> : <YtLook x={x} />;
 }
 
 // ===== one network tab =====
@@ -206,6 +253,7 @@ export function sfNetText(x: SfItem, p: SfPlat): string {
   const sc = x.script || {};
   if (p === 'ig') { const c = sfIgCaption(x); return `${c.body}${c.tags ? `\n\n${c.tags}` : ''}`; }
   if (p === 'fb') { const f = sfFbText(x); return `${f.body}${f.tags ? `\n\n${f.tags}` : ''}`; }
+  if (p === 'th') return sfThText(x).text;
   if (p === 'yt') { const y = sfYt(x); return `${y.title} #Shorts\n\n${y.desc}`.trim(); }
   if (x.kind === 'reel') return [sc.title || '', sc.caption || '', `👉 ${sfLink(x)}`, (sc.tags || []).slice(0, 6).map((t) => `#${t}`).join(' ')].filter(Boolean).join('\n\n');
   return String(sc.text || '');
@@ -252,8 +300,9 @@ function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirSta
   const [busy, setBusy] = useState('');
   const [say, setSay] = useState('');
   const [open, setOpen] = useState(false);
+  const member = useContext(SfMember);
   const on = x.plats.includes(p);
-  const ok = connOk(s, p);
+  const ok = sfConn(s, p);
   const pub = x.pub?.[p];
   const checks = sfChecks(x, p);
   const bad = checks.filter(([v]) => !v);
@@ -273,25 +322,25 @@ function NetTab({ x, p, s, reload, onEdit }: { x: SfItem; p: SfPlat; s: SafirSta
   };
   const fromTg = async () => {
     setBusy('copy');
-    const patch = p === 'ig' ? { caption: '' } : { net: { ...(x.script?.net || {}), fb: {} } };
+    const patch = p === 'ig' ? { caption: '' } : { net: { ...(x.script?.net || {}), [p]: {} } };
     await safirEdit(x.id, patch).catch(() => alert('Не сохранилось.'));
     setBusy(''); reload();
   };
-  const ownText = p === 'ig' ? Boolean(x.script?.caption) && x.kind === 'tg' && !sfIsIg(x) : p === 'fb' ? Boolean(x.script?.net?.fb?.text) : false;
+  const ownText = p === 'ig' ? Boolean(x.script?.caption) && x.kind === 'tg' && !sfIsIg(x) : p === 'fb' || p === 'th' ? Boolean(x.script?.net?.[p]?.text) : false;
   return (
     <div className="sfp-net">
       {done ? (
         <div className="sfp-sw done">{pub?.id ? <>✓ Вышло {hm(pub.at)} в {NAME[p]}{pub.url && <a href={pub.url} target="_blank" rel="noopener">открыть</a>}<small>{nStat(pub.stats)}{p === 'tg' ? 'Telegram не даёт ботам число просмотров' : ''}</small></> : <>Не выходило в {NAME[p]}</>}</div>
       ) : (
         <button type="button" className="sfp-sw" disabled={!ok && !on} onClick={toggle}>
-          <span>Выкладывать в {NAME[p]}{account(s, p) ? ` · ${account(s, p)}` : ''}{!ok && <small>не подключён — Комната → Площадки</small>}</span>
+          <span>Выкладывать в {NAME[p]}{account(s, p) ? ` · ${account(s, p)}` : ''}{!ok && <small>{member ? 'не подключён, это делает Ильгиз' : 'не подключён — Комната → Площадки'}</small>}</span>
           <i className={on ? 'on' : ''} />
         </button>
       )}
       {x.pub?.err?.[p] && <p className="tiny hk-warn">{x.pub.err[p]!.m}{x.pub.err[p]!.n >= 3 ? ' (3 попытки, сдался)' : ''}</p>}
       {on && !done && x.at && <p className="sfp-time"><span>{sfSent(x) ? `Выйдет ${when(x.script?.times?.[p] || x.at)}` : sfLate(x) ? <b className="hk-warn">⚠ Время {when(x.at)} прошло: {sfLate(x)}</b> : `Выйдет ${when(x.script?.times?.[p] || x.at)}, если нажмёшь «Запланировать»`}{x.script?.times?.[p] ? ' · своё время' : ''}</span></p>}
       <div className="sfp-look" onDoubleClick={() => editable && onEdit(p)}>
-        {p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : <YtLook x={x} />}
+        {p === 'tg' ? <TgLook x={x} /> : p === 'ig' ? <IgLook x={x} /> : p === 'fb' ? <FbLook x={x} s={s} /> : p === 'th' ? <ThLook x={x} s={s} /> : <YtLook x={x} />}
       </div>
       {sfHasDraft(x) && (
         <button type="button" className={`sfp-chk${bad.length ? ' bad' : ''}`} onClick={() => setOpen(!open)}>
@@ -362,7 +411,7 @@ function AllTab({ x, s, reload, go }: { x: SfItem; s: SafirState; reload: () => 
   const nets = sfNetsOf(x);
   const editable = !['out', 'shoot', 'skip'].includes(x.status) && sfHasDraft(x);
   const preview = (p: SfPlat) => {
-    const t = p === 'tg' ? (x.kind === 'reel' ? x.script?.caption : x.script?.text) : p === 'ig' ? sfIgCaption(x).body : p === 'fb' ? sfFbText(x).body : sfYt(x).title;
+    const t = p === 'tg' ? (x.kind === 'reel' ? x.script?.caption : x.script?.text) : p === 'ig' ? sfIgCaption(x).body : p === 'fb' ? sfFbText(x).body : p === 'th' ? sfThText(x).text : sfYt(x).title;
     return String(t || '').replace(/\s+/g, ' ').slice(0, 90);
   };
   const run = async (k: string, body: Record<string, unknown>, ok: string) => {
@@ -629,7 +678,7 @@ function WhenPicker({ v, set, best }: { v: string; set: (v: string) => void; bes
         <label className="sfw-q sfw-date">📅 Другая дата<input type="date" min={today} value={day} onChange={(e) => { const d = e.target.value; if (d) { set(`${d}T${tm}`); setWk(Math.max(0, Math.floor(ymdDiff(today, d) / 7))); } }} /></label>
       </div>
       <div className="sfw-row">
-        <input className="sfw-time" type="time" step={300} value={tm} aria-label="Время" onChange={(e) => { if (e.target.value) set(`${day}T${e.target.value}`); }} />
+        <TimePick value={tm} on label="Время" onChange={(t) => set(`${day}T${t}`)} />
         {quickTimes(day, best).map((z) => <button key={z.l} type="button" className="sfw-q" aria-pressed={tm === z.t} onClick={() => set(`${day}T${z.t}`)}>{z.l} {z.t}{z.star && <small title="больше всего просмотров у прошлых постов"> ★</small>}</button>)}
       </div>
       {past && <p className="tiny hk-warn">Это время уже прошло: выбери позже.</p>}
@@ -723,7 +772,11 @@ function FullEditor({ x, s, reload, start, onClose }: { x: SfItem; s: SafirState
   );
 }
 
-export function PostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
+/** An own post («Пишу сам») has its own simple view: no scripts, no models. */
+export function PostView(p: { x: SfItem; s: SafirState; reload: () => void }) {
+  return p.x.script?.own ? <OwnView {...p} /> : <SafirPostView {...p} />;
+}
+function SafirPostView({ x, s, reload }: { x: SfItem; s: SafirState; reload: () => void }) {
   const nets = sfNetsOf(x);
   const first = nets.find((p) => x.plats.includes(p)) || nets[0];
   const [tab, setTab] = useState<SfPlat | 'all'>(first);
@@ -831,7 +884,7 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
     <div className={`sfp-item sf-${x.status}${open ? ' on' : ''}`}>
       <button type="button" className="sfp-row" aria-expanded={open} onClick={onToggle}>
         <span className="tm">{dayOf(x.at).replace(/,? \d+$/, '')}<b>{hm(x.at)}</b></span>
-        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}{sfFromIdea(s, x.id) ? <span className="sf-k sf-mine">💡 твоя идея</span> : null}{x.script?.wr ? <span className="sf-k sf-mine">✦ от Сценариста</span> : null}</small><NetChips x={x} /></span>
+        <span className="t">{x.topic}<small><span className={`sf-k ${kindCls(x)}`}>{kindLabel(x)}</span>{x.kind === 'reel' ? ` ${x.dur} с${x.media?.video || x.script?.own ? '' : x.status === 'shoot' ? ' · снимается' : ` · не снят · ${usd(x.est)}`}` : ''}{x.status === 'out' ? ` · ${nStatAll(x)}` : ''}<span className={`sf-by${x.script?.own ? ' me' : ''}`}>{byOf(x)}</span>{x.src === 'khabar' && x.link.startsWith('/news/') ? <span className="sf-k sf-news">📰 Новость Хабара</span> : null}{sfFromIdea(s, x.id) ? <span className="sf-k sf-mine">💡 твоя идея</span> : null}{x.script?.wr ? <span className="sf-k sf-mine">✦ от Сценариста</span> : null}</small><NetChips x={x} /></span>
         <span className={`go${['Снимать', 'Утвердить'].includes(main) ? ' p' : ''}`}>{open ? '▴' : main}</span>
       </button>
       {x.status === 'shoot' && !open && <div className="sf-row-bar"><SfShoot x={x} brief /></div>}
@@ -841,7 +894,7 @@ export function PostRow({ x, s, reload, open, onToggle }: { x: SfItem; s: SafirS
 }
 const nStatAll = (x: SfItem) => {
   const a = Object.values(x.pub || {}).reduce((t: { l: number; v: number }, z) => { const st = (z as { stats?: { likes?: number; views?: number } })?.stats; return st ? { l: t.l + (st.likes || 0), v: t.v + (st.views || 0) } : t; }, { l: 0, v: 0 });
-  return a.l || a.v ? `${a.v ? `${a.v} просм. · ` : ''}♡ ${a.l}` : 'вышло';
+  return a.l || a.v ? `${a.v ? `${a.v} просм. · ` : ''}♡\u00a0${a.l}` : 'вышло';
 };
 
 /** For «Решить» of Штаб: the same line, opened by tapping. */

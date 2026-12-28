@@ -63,6 +63,8 @@ export interface ShareSpec {
   head?: string;
   /** No «Отправить картинкой» (the page has no picture of its own). */
   noPic?: boolean;
+  /** The page behind the link does not show who sent it: only the count is promised. */
+  noName?: boolean;
   /** A link of its own instead of the service's address (an invite to a circle). */
   url?: string;
   /** Worship (azkar, Quran, umrah, fasting, zakat…): ask about the intention first (Nasim's rule, 05.12.2026). */
@@ -157,7 +159,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
         {isCloud && (
           <div className="rf-row">
             <label className="rf-chk"><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setRefOn(e.target.checked); track(spec.sec, e.target.checked ? 'ref_on' : 'ref_off'); }} />
-              <span><b>{_t("Подписать моим именем")}</b><small>{nm ? _tj("Друг увидит «{0} советует», а ты, сколько людей пришло", nm.split(' ')[0]) : _t("Друг увидит, кто советует, а ты, сколько людей пришло")}</small></span></label>
+              <span><b>{spec.noName ? _t("Посчитать, сколько людей пришло") : _t("Подписать моим именем")}</b><small>{spec.noName ? _t("Ты увидишь только число в «Твои ссылки»") : nm ? _tj("Друг увидит «{0} советует», а ты, сколько людей пришло", nm.split(' ')[0]) : _t("Друг увидит, кто советует, а ты, сколько людей пришло")}</small></span></label>
             {on && !nm && (
               <div className="rf-name"><input value={nmIn} maxLength={40} placeholder={_t("Твоё имя")} onChange={(e) => setNmIn(e.target.value)} />
                 <button type="button" className="link-btn" disabled={nmIn.trim().length < 2} onClick={() => setNm(nmIn.trim())}>{_t("Готово")}</button></div>

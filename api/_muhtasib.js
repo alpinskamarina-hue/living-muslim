@@ -17,6 +17,7 @@ import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import { SONNET } from './_route.js';
 import { costOf } from './_aicost.js';
+import { nkRound } from './_nkdesk.js';
 import { badLinks, contacts, doubtful, flags, imageBlock, nkRules } from './_muhtasibBase.js';
 
 const OPUS = 'claude-opus-5-5';
@@ -290,6 +291,11 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   const items = [];
   const stPatch = { last: new Date().toISOString() };
   const urgentList = [];
+  // Никах with a person of the team (supabase/nikah-desk2.sql): who decides, questions, reminders, pairs. null = not in the base yet.
+  let nk = null;
+  try { nk = await nkRound({ rpc, secret, client: ai, track, notify }); if (nk) out.push(...nk.out); } catch (e) { out.push(`nkdesk error: ${err(e)}`); }
+  /** Whose case it is: «Ко мне» or «С Кариной» (then it comes to the owner only when nobody decided in 24 hours, src/muhtasib.ts). */
+  const forWho = (k) => (nk?.who[k] === 'me' ? { who: 'me' } : nk?.desk ? { who: 'desk' } : {});
 
   // 1) complaints + doubtful new posts (the first round only remembers where the posts are: old posts are not judged)
   const seed = st.cp === undefined || st.cp === null;
@@ -316,7 +322,7 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
         if (isFalse && auto.falsep !== false) { status = 'auto'; act = 'close'; }
         else if (c.isNew && label === 'spam' && hide) status = 'auto';            // obvious advertising: hidden, nothing to decide
         const note = clip(x.note, 400) + (urgent && sure[c.k]?.why ? ` · Opus: ${clip(sure[c.k].why, 160)}` : '');
-        items.push({ src: c.src, ref: c.ref, who: c.who, by: c.by, label: isFalse ? 'false' : label, sev: urgent ? 'urgent' : status === 'auto' ? 'auto' : 'wait', status, note, propose: isFalse ? 'false' : x.propose === 'none' ? '' : x.propose, ctx: c.ctx, act });
+        items.push({ src: c.src, ref: c.ref, who: c.who, by: c.by, label: isFalse ? 'false' : label, sev: urgent ? 'urgent' : status === 'auto' ? 'auto' : 'wait', status, note, propose: isFalse ? 'false' : x.propose === 'none' ? '' : x.propose, ctx: c.src === 'nikah_rep' && !urgent ? { ...c.ctx, ...forWho('doubt') } : c.ctx, act });
         if (urgent) urgentList.push({ c, label, note: x.note });
       }
       out.push(`cases ${cases.length}`);
@@ -339,6 +345,8 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   //    what); a fake, a child, a disputed fiqh question, doubt or the third fix in a row → the owner, through «Решить».
   //    Profiles shown before 10.12 are read once (rechk): fine → stay; a problem → hidden for a fix; doubt → the owner.
   const nkMode = cfg.nk_mode || (auto.nikah === false ? 'ask' : 'report');
+  const askOk = nk ? nk.who.clean !== 'self' : nkMode === 'ask';
+  const askFix = nk ? nk.who.contact !== 'self' : nkMode === 'ask';
   const rules = nkRules(cfg);
   for (const p of data.nikah || []) {
     if (!ai) continue; // the text is read by the model: without it the profile waits (Хадиджа tells the owner, see nkWatch)
@@ -378,16 +386,16 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
       urgentList.push({ c: { src: 'nikah' }, label: 'child', note: 'Анкета никаха: похоже, человеку меньше 18' });
     } else if (fake) {
       items.push({ ...base, label: 'fake', sev: 'wait', status: 'wait', note: `Похоже на фейк${p.dup ? ': это фото уже есть на другой анкете' : ': пол в анкете не совпадает с профилем'}. Анкету не показываю, сам не отказываю.`, propose: 'fake', fix: fixRu, act: p.rechk ? 'hold_q' : '' });
-    } else if (needFix && (p.fixes >= 2 || nkMode === 'ask')) {
+    } else if (needFix && (p.fixes >= 2 || askFix)) {
       const label = cs.length ? 'contact' : badPic ? 'photo' : 'other';
-      items.push({ ...base, label, sev: 'wait', status: 'wait', note: p.fixes >= 2 ? `Уже ${p.fixes} правки подряд не помогли. ${note}` : note, propose: 'fix', fix: fixRu, act: p.rechk ? 'hold_q' : '' });
+      items.push({ ...base, ctx: { ...ctx, ...forWho(p.fixes >= 2 ? 'doubt' : 'contact') }, label, sev: 'wait', status: 'wait', note: p.fixes >= 2 ? `Уже ${p.fixes} правки подряд не помогли. ${note}` : note, propose: 'fix', fix: fixRu, act: p.rechk ? 'hold_q' : '' });
     } else if (needFix) {
       const label = cs.length ? 'contact' : badPic ? 'photo' : 'other';
       items.push({ ...base, label, sev: 'auto', status: 'auto', note: `Вернул на правку: ${clip(fixRu, 200)}`, fix: fixRu, act: 'hold' });
     } else if (v.verdict === 'owner') {
-      items.push({ ...base, label: 'other', sev: 'wait', status: 'wait', note: note || 'Не уверен, решай ты.', propose: 'ok', act: p.rechk ? 'rechecked' : '' });
-    } else if (nkMode === 'ask' && !p.rechk) {
-      items.push({ ...base, label: 'ok', sev: 'wait', status: 'wait', note: `Всё по правилам, советую одобрить. ${note}`.trim(), propose: 'ok', act: '' });
+      items.push({ ...base, ctx: { ...ctx, ...forWho('doubt') }, label: 'other', sev: 'wait', status: 'wait', note: note || 'Не уверен, решай ты.', propose: 'ok', act: p.rechk ? 'rechecked' : '' });
+    } else if (askOk && !p.rechk) {
+      items.push({ ...base, ctx: { ...ctx, ...forWho('clean') }, label: 'ok', sev: 'wait', status: 'wait', note: `Всё по правилам, советую одобрить. ${note}`.trim(), propose: 'ok', act: '' });
     } else {
       items.push({ ...base, label: 'ok', sev: 'auto', status: 'auto', did: p.rechk ? 'passed' : '', note: p.rechk ? 'Перечитал по новым правилам: всё в порядке' : 'Всё по правилам, одобрил', act: p.rechk ? 'rechecked' : 'approve' });
     }
@@ -445,7 +453,8 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
     await notify(secret, 'Мухтасиб · срочно', `${what[0].toUpperCase()}${what.slice(1)}: ${clip(u.note, 160)}${did}`, { agent: 'muhtasib', kind: 'safety', night: u.label === 'danger' || u.label === 'child', url: '/app/?go=muhtasib' }).catch(() => 0);
   }
   // the rest: one line for Хадиджа's digest
-  const waitNew = (saved?.items || []).filter((x) => x.status === 'wait' && x.sev !== 'urgent');
+  let desk = items.filter((x) => x.ctx?.who === 'desk').length; // those are on the desk of the team, not his
+  const waitNew = (saved?.items || []).filter((x) => x.status === 'wait' && x.sev !== 'urgent' && !((x.src === 'nikah' || x.src === 'nikah_rep') && !['fake', 'child'].includes(x.label) && desk-- > 0));
   if (waitNew.length) {
     const by = {};
     for (const x of waitNew) { const k = { chat: 'жалобы', dm: 'жалобы', story: 'жалобы', cpost: 'жалобы', upost: 'жалобы', dua: 'жалобы', post: 'посты', nikah_rep: 'жалобы', guide_rep: 'жалобы', nikah: 'анкеты никаха', guide: 'гиды', teach: 'учителя', halal: 'халяль', seek: 'запросы «Ищут»' }[x.src] || 'другое'; by[k] = (by[k] || 0) + 1; }
@@ -475,6 +484,7 @@ const PUSH = {
   nikah_fix: ['Никах', 'Анкету нужно чуть поправить. Открой, чтобы узнать что.'],
   nikah_ok: ['Никах', 'Твоя анкета одобрена, теперь её видят.'],
   nikah_slow: ['Никах', 'Проверка анкеты займёт чуть дольше обычного.'],
+  nikah_help: ['Никах', 'Есть подсказка по твоей анкете. Открой, чтобы прочитать.'],
   nikah_fake: ['Никах', 'Решение по твоей анкете. Открой, чтобы прочитать.'],
   ask_doc: ['Living Muslim', 'Для проверки нужен ещё один документ.'],
   thanks: ['Living Muslim', 'Мы разобрали твою жалобу. Спасибо!'],

@@ -84,7 +84,7 @@ async function openNikah(pg) {
     await shot(S, '4-notice-ok');
     await S.locator('.mhn-sheet button', { hasText: 'Позже' }).click(); await wait(500);
     await openNikah(S);
-    check(await S.locator('.nkm').count() === 0 && await S.locator('.nkm-okl').count() === 1, '«✓ Одобрена Мухтасибом», no check box');
+    check(await S.locator('.nkm').count() === 0 && await S.locator('.la-nav').count() === 1, 'approved: no check box in Никах');
 
     // an owner case for «Решить» + the room
     await L.q(`insert into mh_items(src, ref, who, label, sev, status, note, propose, ctx) values ('nikah', 'e2e:1', $1, 'fake', 'wait', 'wait',
@@ -93,10 +93,11 @@ async function openNikah(pg) {
     const O = await L.phone(br, 'O'); await agreed(O);
     await signup(O, 'Ильгиз', 'owner@test.dev');
     await O.goto(BASE + '/app/?go=muhtasib_nk'); await wait(3500);
+    await O.locator('.mh-nk-tabs button', { hasText: 'Проверки' }).click(); await wait(500);
     check(await O.locator('.mh-nk-kv').count() === 1, 'Штаб → Мухтасиб → «Анкеты»: the counts');
     check(await O.locator('.mh-nkrow').count() >= 3, 'the list of decisions');
     await shot(O, '5-room-list');
-    await O.locator('.mh-nk-tabs button', { hasText: 'Правила анкет' }).click(); await wait(500);
+    await O.locator('.mh-nk-tabs button', { hasText: /^Правила/ }).click(); await wait(500);
     check(await O.locator('.mh-nkr').count() === 3, 'three lists of rules');
     await shot(O, '6-rules');
     await O.locator('.mh-nkr.y li > button').first().click();

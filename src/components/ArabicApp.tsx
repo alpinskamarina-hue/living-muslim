@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Card, LangState, Mark } from '../types';
+import { askedTab } from '../askedTab';
 import { uid } from '../store';
 import { addDays, plural } from '../dates';
 import { _t, _tj, isEn } from '../i18n';
@@ -14,6 +15,7 @@ import { ArCourse, LetterCard, QuranWord } from './ArCourse';
 import { RecList } from './Course';
 import { INTERVAL, LESSON_REVIEW, Review, SESSION_MAX, langOf } from './Languages';
 import { PaySheet } from './Services';
+import { FreeNow } from './FreeNow';
 import { ShareBtn } from './SvcShare';
 import { arabicSpec } from './SvcSpecs';
 import { dirOf } from '../mentor';
@@ -69,7 +71,7 @@ export function ArabicApp({ state, update, today, habitName, onExit, onFinish, o
   const due = deck.filter((x) => x.due <= today);
   const mins = ls.mins?.ar ?? 10;
   const needsStart = ls.lvl?.ar === undefined && !c;
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('arabic') ?? 'today');
   const [view, setView] = useState<View>('home');
   const [inLesson, setInLesson] = useState(false);
   const [reviewed, setReviewed] = useState(0);
@@ -202,6 +204,7 @@ export function ArabicApp({ state, update, today, habitName, onExit, onFinish, o
         <>
           {top(_t("Арабский"), finished ? _t("A1 пройден · повторяем") : _tj("День {0} из {1} · A1", course.day + 1, COURSE_DAYS), undefined,
             streak ? <span className="la-sk">🔥 {streak} {plural(streak, _t("день"), _t("дня"), _t("дней"))}</span> : undefined)}
+          <FreeNow />
           {acc === 'trial' && left !== undefined && left <= 1 && (
             <div className="la-ban">{_tj("Бесплатные дни заканчиваются {0}. Твои слова и дни останутся с тобой.", left === 1 ? _t("завтра") : _t("сегодня"))} <button type="button" onClick={() => setPay(true)}>{_t("Тарифы")}</button></div>
           )}

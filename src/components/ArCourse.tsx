@@ -50,6 +50,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
   const [slow, setSlow] = useState(false);
   const [finish, setFinish] = useState(false);
   const chips = useRef<HTMLDivElement>(null);
+  const opened = useRef(Date.now());
   const L = AR1[day];
   const unlocked = (i: number) => dayOpen(c, i);
   const learnedSet = new Set(c.learned);
@@ -65,7 +66,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
     if (!unlocked(i)) return;
     if (gate && i - (c.from ?? 0) >= AR_FREE_DAYS && !gate()) return;
     stopClip();
-    setDay(i);
+    setDay(i); opened.current = Date.now();
     setTab(i < LETTERS.length ? 'letters' : 'lesson');
     setC((x) => ({ ...x, day: i }));
   };
@@ -88,7 +89,7 @@ export function ArCourse({ state, update, habitName, onExit, onFinish, page, gat
       const deck = langs.decks.ar ?? [];
       const have = new Set(deck.map((d) => d.front));
       const add = L.p.filter(([ar]) => !have.has(ar)).map(([ar, ru, en]) => ({ id: uid(), front: ar, back: isEn ? en : ru, box: 0, due: today, day }));
-      return { ...s, courseAr: { ...course, done, day: next }, langs: markLessonDay({ ...langs, current: langs.current || 'ar', decks: { ...langs.decks, ar: [...deck, ...add] } }, 'ar', today) };
+      return { ...s, courseAr: { ...course, done, day: next }, langs: markLessonDay({ ...langs, current: langs.current || 'ar', decks: { ...langs.decks, ar: [...deck, ...add] } }, 'ar', today, opened.current) };
     });
     setFinish(true);
   };

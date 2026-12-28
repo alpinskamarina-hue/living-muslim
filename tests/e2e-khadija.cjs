@@ -76,7 +76,7 @@ process.env.TG_BOT_TOKEN = 'x'; process.env.TG_CHAT_ID = '1';
   const r = await K.khadijaDigest(SECRET, 'am');
   check(r.startsWith('digest am'), `сводка собрана: ${r}`);
   const tg = got.at(-1) || '';
-  check(tg.startsWith('Хадиджа · утро') && /Ждут тебя \d/.test(tg), `пуш сводки: «${tg.split('\n').slice(0, 2).join(' / ')}»`);
+  check(tg.startsWith('Хадиджа · утро') && /Нужно от тебя: \d/.test(tg), `пуш сводки: «${tg.split('\n').slice(0, 2).join(' / ')}»`);
   const d = (await L.q('select * from kh_digests order by id desc limit 1'))[0];
   check(d.text.includes('Хаким: Всё работает') && d.text.includes('Башир:') && d.text.includes('Хазин:'), 'в тексте: утро Хакима, Башир, Хазин');
   check(d.text.includes('Срочного было: 2') || d.text.includes('Срочного было: 3'), 'в тексте: сколько было срочного');
@@ -114,11 +114,11 @@ process.env.TG_BOT_TOKEN = 'x'; process.env.TG_CHAT_ID = '1';
     for (const t of ['Пропустить', 'Не сейчас', 'Позже']) { const b = O.locator('button', { hasText: t }); if (await b.count()) await b.first().click().catch(() => {}); }
     await O.goto(BASE + '/app/?go=hq'); await wait(4000);
     { const b = O.locator('.cs-dim ~ * button, button', { hasText: 'Позже' }); if (await b.count()) { await b.last().click().catch(() => {}); await wait(600); } }
-    const head = O.locator('.kh-hello');
+    const head = O.locator('.need-head').first();
     check(await head.count() === 1, '«Решить» открывается словами Хадиджи');
     const ht = await head.innerText().catch(() => '');
-    check(/Ильгиз, (доброе утро|добрый день|добрый вечер)/.test(ht) && ht.includes('Сводки в 08:00 и 20:00'), `шапка: «${ht.replace(/\n/g, ' ').slice(0, 120)}»`);
-    check(await O.locator('.kh-fold', { hasText: 'Новое от команды после сводки · 1' }).count() === 1, 'письмо Амина после сводки видно в «Новое от команды»');
+    check(/Нужно от тебя: \d+|Хадиджа/.test(ht), `шапка: «${ht.replace(/\n/g, ' ').slice(0, 120)}»`);
+    { const f = O.locator('.need-fold', { hasText: 'Сделали сегодня' }); await f.click(); check(await f.locator('.need-done', { hasText: 'Амин:' }).count() === 1, 'письмо Амина после сводки видно в «Сделали сегодня»'); }
     await O.screenshot({ path: OUT + '1-inbox.png' });
     check(await O.locator('.kh-push', { hasText: 'Пуши команды не приходят на этот телефон' }).count() === 1, 'без подписки на этом телефоне видна полоса «Включить пуши здесь»');
     const seen = (await L.q("select count(*)::int n from kh_items where sent is not null and seen is null"))[0].n;

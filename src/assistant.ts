@@ -27,7 +27,10 @@ export interface AiMsg {
   atts?: AiAttach[];
   /** One attachment (chats saved before several were allowed). */
   att?: AiAttach;
+  /** News from the team about the person's own message («Обращения»): its id and kind, «read» sent, the reaction. */
+  fb?: { id: number; kind: string; read?: boolean; react?: FbReact; text?: string };
 }
+export type FbReact = 'jazak' | 'like' | 'miss';
 
 const LS = 'lm.ai.chat';
 const KEEP = 60;
@@ -40,6 +43,21 @@ export const attsOf = (m: AiMsg): AiAttach[] => m.atts ?? (m.att ? [m.att] : [])
 const light = (m: AiMsg): AiMsg => (m.atts?.some((a) => a.data || a.text) ? { ...m, atts: m.atts.map((a) => ({ ...a, data: undefined, text: undefined })) } : m);
 export function saveChat(m: AiMsg[]) {
   try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
+}
+
+const chatSubs = new Set<(m: AiMsg[]) => void>();
+/** While the chat is on the screen it keeps its own copy: new lines from outside (the live talk) go through it. */
+export function onChat(f: (m: AiMsg[]) => void) { chatSubs.add(f); return () => { chatSubs.delete(f); }; }
+export function pushChat(...m: AiMsg[]) { if (chatSubs.size) chatSubs.forEach((f) => f(m)); else saveChat([...loadChat(), ...m]); }
+
+const TOLD = 'lm.ai.told';
+/** Was this answer from «Обращения» (a task of src/steps.ts) already told on this phone? Remembers it for the next time. */
+export function answerTold(id: number): boolean {
+  let told: number[] = [];
+  try { const x = JSON.parse(localStorage.getItem(TOLD) || '[]'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  if (told.includes(id)) return true;
+  try { localStorage.setItem(TOLD, JSON.stringify([...told, id].slice(-80))); } catch { /* */ }
+  return false;
 }
 
 // ───── Reminders in the chat: when a reminder the assistant set comes due, it appears as her message ─────
@@ -148,7 +166,7 @@ function forModel(history: AiMsg[]) {
   return out;
 }
 
-export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', advise = false): Promise<AskResult> {
+export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', advise = false, voice = false): Promise<AskResult> {
   const memory = s.aiMemory === false ? '' : getMemory().text;
   const t = await accessToken();
   if (!t) return { error: 'signin' };
@@ -158,7 +176,7 @@ export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', adv
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({
         messages: forModel(history),
-        lang: LANG, name: isOwner() ? 'Хадиджа' : s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined,
+        lang: LANG, name: isOwner() ? 'Хадиджа' : s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined, voice: voice || undefined,
       }),
     });
     const j = await r.json().catch(() => ({}));

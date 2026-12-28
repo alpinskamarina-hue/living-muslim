@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Ic } from './LIcon';
 import { _t, _tj } from '../i18n';
+import { payMode } from '../svcStore';
 
 // "Подари пропуск на умру": someone buys a €10 umrah pass in the app for a person who asked
 // "не могу оплатить". This is a pass in the app (guide, counter, dua at the Kaaba, group radar),
 // not money for the trip. The trip fund is a separate thing for later. No payments yet.
+// 26.12.2026: the pass is free for everyone now, so nothing to give: the cards are hidden until payments are on.
 
 const PRICE = 10;
 const LS = 'lm.giftNudge';
@@ -61,6 +63,7 @@ export function GiftPass({ compact }: { compact?: boolean }) {
 /** Small entry card that opens the gift in place. */
 export function GiftPassCard({ title, sub }: { title?: string; sub?: string }) {
   const [open, setOpen] = useState(false);
+  if (!payMode()) return null;
   return (
     <div className={`gp-card${open ? ' open' : ''}`}>
       <button type="button" className="gp-entry" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -79,7 +82,7 @@ export function GiftNudge({ today }: { today: string }) {
   const ramadan = hijriMonth(d) === 9;
   const friday = d.getDay() === 5;
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(LS) === today; } catch { return false; } });
-  if (hidden || !(ramadan || friday)) return null;
+  if (hidden || !payMode() || !(ramadan || friday)) return null;
   const close = () => { try { localStorage.setItem(LS, today); } catch { /* fine */ } setHidden(true); };
   return (
     <div className="gp-nudge">

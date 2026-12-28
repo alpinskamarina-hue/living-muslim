@@ -1,7 +1,7 @@
 /* Brand service icons (06.12.2026, approved by Ильгиз): a rounded tile in the group colour, a pale mihrab arch,
    the drawing in brass with cream fills, the 8-point star as an accent. Same set by day and by night.
    Generated from /mnt/project-files/services-simplify/icons (the approved mockup). */
-const GRP: Record<string, [string, string]> = { pray: ['#1f7a52', '#0f4a32'], study: ['#256a78', '#123f4a'], home: ['#b0643a', '#7a3d1f'], good: ['#8a3b5c', '#561d38'] };
+const GRP: Record<string, [string, string]> = { pray: ['#1f7a52', '#0f4a32'], study: ['#256a78', '#123f4a'], home: ['#b0643a', '#7a3d1f'], good: ['#8a3b5c', '#561d38'], night: ['#2f4690', '#141f49'], kids: ['#6a4a9c', '#2f1d5c'] };
 const I: Record<string, [string, string]> = {
  "prayer": [
   "pray",
@@ -83,6 +83,10 @@ const I: Record<string, [string, string]> = {
   "good",
   "<path d=\"M22 20a12 12 0 1 0 20 0\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"26\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"21\" cy=\"33\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"25\" cy=\"39\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"32\" cy=\"42\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"39\" cy=\"39\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"43\" cy=\"33\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"44\" cy=\"26\" r=\"3\" fill=\"#f6ecd6\"/><path d=\"M32 42v8\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"51\" r=\"2.4\" fill=\"#e8c170\"/><polygon points=\"36.00,15.00 34.12,15.88 34.83,17.83 32.88,17.12 32.00,19.00 31.12,17.12 29.17,17.83 29.88,15.88 28.00,15.00 29.88,14.12 29.17,12.17 31.12,12.88 32.00,11.00 32.88,12.88 34.83,12.17 34.12,14.12\" fill=\"#e8c170\"/>"
  ],
+ "dua": [
+  "pray",
+  "<path d=\"M30 51V37c0-3-1.5-5-4-7.5l-5.5-6c-1.5-1.7-4-.2-3.2 2l3.2 7.5-4.5-5c-1.6-1.7-4.2 0-3.2 2.2C15 35.5 17 40 20.5 43v8z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M34 51V37c0-3 1.5-5 4-7.5l5.5-6c1.5-1.7 4-.2 3.2 2l-3.2 7.5 4.5-5c1.6-1.7 4.2 0 3.2 2.2C49 35.5 47 40 43.5 43v8z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 12l1.8 3.7 3.9-1.3-1.3 3.9 3.7 1.8-3.7 1.8 1.3 3.9-3.9-1.3L32 28l-1.8-3.5-3.9 1.3 1.3-3.9-3.7-1.8 3.7-1.8-1.3-3.9 3.9 1.3z\" fill=\"#f6ecd6\"/>"
+ ],
  "tasbih": [
   "pray",
   "<circle cx=\"35.47748477211964\" cy=\"17.473743589576493\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"41.24187599415961\" cy=\"20.85736755039467\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"44.56306971574867\" cy=\"26.657952825401985\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"44.56306971574867\" cy=\"33.342047174598015\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"41.24187599415961\" cy=\"39.14263244960533\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"35.47748477211964\" cy=\"42.52625641042351\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"28.793779970405158\" cy=\"42.598418675445934\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"22.957676755982273\" cy=\"39.34004230989864\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"19.51201694958762\" cy=\"33.612517035615625\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"19.367700830743193\" cy=\"26.929980830940337\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"22.56288004539818\" cy=\"21.059039930608336\" r=\"2.8\" fill=\"#f6ecd6\"/><circle cx=\"28.25287177421255\" cy=\"17.55174590315947\" r=\"2.8\" fill=\"#f6ecd6\"/><path d=\"M32 43v6\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M29 49h6l-3 5z\" fill=\"#e8c170\"/>"
@@ -102,6 +106,14 @@ const I: Record<string, [string, string]> = {
  "courses": [
   "study",
   "<rect x=\"12\" y=\"17\" width=\"40\" height=\"27\" rx=\"5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M28 24.5v12l10-6z\" fill=\"#f6ecd6\"/><path d=\"M22 51h20M32 44v7\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ ],
+ "games": [
+  "kids",
+  "<path d=\"M28 17a4 4 0 0 1 8 0M25 22h14l3 6H22zM24 28v18h16V28M21 46h22v5H21z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 31c3 3.4 4.2 5.4 4.2 7.4a4.2 4.2 0 0 1-8.4 0c0-2 1.2-4 4.2-7.4z\" fill=\"#f6ecd6\"/><path d=\"M47 15l1.3 3.2 3.2 1.3-3.2 1.3L47 24l-1.3-3.2-3.2-1.3 3.2-1.3z\" fill=\"#f6ecd6\"/>"
+ ],
+ "sira": [
+  "night",
+  "<path d=\"M13 49l12-19 7 10 5-7 14 16z\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M25.5 24.5c1.5-6 6-9.5 12-9.5\" fill=\"none\" stroke=\"#f6ecd6\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-dasharray=\"0.1 4.9\"/><circle cx=\"25\" cy=\"30\" r=\"3\" fill=\"#f6ecd6\"/><polygon points=\"46.00,11.50 47.52,13.34 49.89,13.11 49.66,15.48 51.50,17.00 49.66,18.52 49.89,20.89 47.52,20.66 46.00,22.50 44.48,20.66 42.11,20.89 42.34,18.52 40.50,17.00 42.34,15.48 42.11,13.11 44.48,13.34\" fill=\"#e8c170\"/>"
  ],
  "quit": [
   "good",

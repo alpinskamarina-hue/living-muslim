@@ -7,7 +7,7 @@
 // (back in Профиль → Помощник). When the team fixes something, the person's assistant tells them in the chat.
 import { accessToken, authMe } from './auth';
 import { browser, recentErrors } from './errlog';
-import { type AiMsg, getUnread, loadChat, saveChat, setUnread } from './assistant';
+import { type AiMsg, type FbReact, getUnread, loadChat, saveChat, setUnread } from './assistant';
 import { secInfo } from './sections';
 import { _t, LANG } from './i18n';
 import { stepAsks } from './steps';
@@ -153,6 +153,13 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, signed = true):
   return (await r.json()) as T;
 }
 
+/** A function that returns nothing (204, no body). */
+async function rpcVoid(fn: string, args: Record<string, unknown>): Promise<void> {
+  const t = await accessToken();
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(String(r.status));
+}
+
 export interface FbSend {
   kind: 'bug' | 'question' | 'idea' | 'praise' | 'mood';
   sec?: string; title?: string; body?: string; anon?: boolean; notify?: boolean; shot?: string; mood?: Mood | ''; trig?: string;
@@ -195,15 +202,67 @@ async function shrink(src: string): Promise<string> {
 // ───── «Спасибо, починили»: news about the person's own messages, told by their assistant ─────
 interface News { id: number; kind: string; sec: string; title: string; status: string; reply: string }
 let lastNews = 0;
+// What this phone has told and the server still offers: `id:status:reply`. 27.12.2026 bug: lm_fb_seen failed on the live
+// database, so «delivered» was never kept and the same news came into the chat at every opening of the app.
+const TOLD = 'lm.fb.told';
+const newsKey = (x: News) => `${x.id}:${x.status}:${x.reply}`;
+/** The news not told on this phone yet. A key is forgotten once the server stops offering it, so a message that is
+ *  fixed a second time is told again. */
+function notTold(list: News[]): News[] {
+  let told: string[] | null = null;
+  try { const x = JSON.parse(localStorage.getItem(TOLD) || 'null'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  if (!told) {
+    // First run with this code: what is in the chat was told; of several copies one stays (with the reaction, or the last).
+    const chat = loadChat();
+    const keep = new Map<number, AiMsg>();
+    for (const m of chat) if (m.fb && !keep.get(m.fb.id)?.fb?.react) keep.set(m.fb.id, m);
+    const one = chat.filter((m) => !m.fb || keep.get(m.fb.id) === m);
+    const extra = chat.length - one.length;
+    if (extra) { saveChat(one); const u = getUnread(); if (u) setUnread(Math.max(1, u - extra)); }
+    told = list.filter((x) => keep.has(x.id)).map(newsKey);
+  }
+  const fresh = list.filter((x) => !told!.includes(newsKey(x)));
+  try { localStorage.setItem(TOLD, JSON.stringify(list.map(newsKey))); } catch { /* private mode */ }
+  return fresh;
+}
+// ───── «Заявка принята, уже чиним» (27.12.2026, supabase/feedback-work.sql): the team took the message to work ─────
+interface Work { id: number; kind: string; title: string; at: string }
+const WORK = 'lm.fb.work';
+/** Told once, like the news above: this phone remembers it even if the server does not keep the mark. */
+async function deliverFbWork(she: boolean, name: string): Promise<number> {
+  let list: Work[] = [];
+  try { list = await rpc<Work[]>('lm_fb_work', {}); } catch { return 0; } // the SQL may not be run yet
+  if (!Array.isArray(list)) return 0;
+  let told: string[] = [];
+  try { const x = JSON.parse(localStorage.getItem(WORK) || '[]'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  const key = (x: Work) => `${x.id}:${x.at}`;
+  const fresh = list.filter((x) => !told.includes(key(x)));
+  try { localStorage.setItem(WORK, JSON.stringify(list.map(key))); } catch { /* private mode */ }
+  if (!list.length) return 0;
+  const C = (x: string) => (name ? `${name}, ${x}` : x.charAt(0).toUpperCase() + x.slice(1));
+  const out: AiMsg[] = fresh.map((x) => {
+    const what = x.title ? ` «${x.title}»` : '';
+    const t = x.kind === 'idea' ? `💡 ${C(_t("твою идею взяли в работу:"))}${what}. ${_t("Как только она появится в приложении, я сразу тебе напишу.")}`
+      : x.kind === 'question' ? `💬 ${C(_t("твой вопрос принят, команда уже разбирается:"))}${what}. ${_t("Как только будет ответ, я сразу тебе напишу.")}`
+        : `🛠 ${C(_t("твоя заявка принята, команда уже чинит:"))}${what}. ${she ? _t("Как только починим, я сразу тебе напишу. Спасибо, что сказала!") : _t("Как только починим, я сразу тебе напишу. Спасибо, что сказал!")}`;
+    return { role: 'assistant', content: t, at: Date.now() };
+  });
+  if (out.length) { saveChat([...loadChat(), ...out]); setUnread(getUnread() + out.length); }
+  try { await rpcVoid('lm_fb_work_told', { p_ids: list.map((x) => x.id) }); } catch { /* offered again, not told twice */ }
+  return out.length;
+}
+
 /** Phone side: asks at most every 10 minutes; puts the news into the chat as the assistant's messages. */
 export async function deliverFbNews(she: boolean, name: string): Promise<number> {
   if (!authMe() || Date.now() - lastNews < 10 * 60000) return 0;
   lastNews = Date.now();
+  await deliverFbWork(she, name);
   let list: News[] = [];
   try { list = await rpc<News[]>('lm_fb_news', {}); } catch { return 0; }
-  if (!Array.isArray(list) || !list.length) return 0;
+  if (!Array.isArray(list)) return 0;
+  const msgs0 = notTold(list);
+  if (!list.length) return 0;
   const C = (x: string) => (name ? `${name}, ${x}` : x.charAt(0).toUpperCase() + x.slice(1));
-  const msgs0 = list;
   const out: AiMsg[] = msgs0.map((x) => {
     const what = x.title ? `«${x.title}»` : '';
     const extra = x.reply ? `\n\n${x.reply}` : '';
@@ -211,13 +270,18 @@ export async function deliverFbNews(she: boolean, name: string): Promise<number>
     if (x.reply && x.status !== 'done') t = `💬 ${C(_t("ответ команды на твоё сообщение"))} ${what}:\n\n${x.reply}`;
     else if (x.kind === 'idea') t = `🌿 ${C(_t("твоя идея уже в приложении!"))} ${what}${extra}\n\n${she ? _t("Джазакаллаху хайран, что подсказала!") : _t("Джазакаллаху хайран, что подсказал!")}`;
     else t = `🌿 ${C(she ? _t("хорошая новость. Ты писала:") : _t("хорошая новость. Ты писал:"))} ${what}. ${she ? _t("Мы это починили, джазакаллаху хайран, что сказала!") : _t("Мы это починили, джазакаллаху хайран, что сказал!")}${extra}`;
-    return { role: 'assistant', content: t, at: Date.now() };
+    return { role: 'assistant', content: t, at: Date.now(), fb: { id: x.id, kind: x.kind } };
   });
-  saveChat([...loadChat(), ...out]);
-  setUnread(getUnread() + out.length);
-  try { await rpc('lm_fb_seen', { p_ids: list.map((x) => x.id) }); } catch { /* told again next time */ }
+  if (out.length) { saveChat([...loadChat(), ...out]); setUnread(getUnread() + out.length); }
+  try { await rpcVoid('lm_fb_seen', { p_ids: list.map((x) => x.id) }); } catch { /* offered again next time; notTold keeps it from being told twice */ }
   return out.length;
 }
+
+/** The person opened the chat with the news, and their reaction under it (supabase/feedback-seen.sql, 24.12.2026). */
+export const fbRead = (ids: number[]) => rpcVoid('lm_fb_read', { p_ids: ids });
+export const fbReact = (id: number, r: FbReact, text = '') => rpc<boolean>('lm_fb_react', { p_id: id, p_react: r, p_text: text });
+/** The words of a reaction; for a bug the third one says that it is still broken. */
+export const fbReactName = (r: FbReact, kind: string) => (r === 'jazak' ? _t("Джазакаллаху хайран") : r === 'like' ? _t("Нравится") : kind === 'bug' ? _t("Всё ещё не работает") : _t("Не совсем то"));
 
 // ───── Owner: «Для владельца» → «Обращения» ─────
 export interface FbItem {
@@ -228,4 +292,7 @@ export interface FbItem {
 export interface FbAdmin { items: FbItem[]; moods: Record<string, number>; counts: { new: number; bug: number; question: number; idea: number } }
 export const fbAdmin = (days = 30) => rpc<FbAdmin | null>('lm_fb_admin', { p_days: days });
 export const fbSet = (id: number, status: FbItem['status'] | null, reply?: string) => rpc<boolean>('lm_fb_set', { p_id: id, p_status: status, p_reply: reply ?? null });
+/** Told, read, the reaction, and told that it is in work, by message id; {} while feedback-seen.sql is not run. */
+export interface FbMark { work?: string | null; told: string | null; seen: string | null; react: FbReact | ''; text: string }
+export const fbMarks = (days = 30) => rpc<Record<string, FbMark> | null>('lm_fb_marks', { p_days: days }).then((x) => x ?? {}).catch(() => ({} as Record<string, FbMark>));
 export const fbShot = (id: number) => rpc<string | null>('lm_fb_shot', { p_id: id });

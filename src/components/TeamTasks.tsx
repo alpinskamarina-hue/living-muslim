@@ -317,7 +317,7 @@ function AskTop({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: 
   return (
     <div className="tk-ready tka-top">
       <b>Ждут твоего решения · {xs.length}</b>
-      <small>ответ кнопкой, Claude возьмёт в ближайший разбор (07:37, 13:07 или 18:07)</small>
+      <small>ответ кнопкой, Claude возьмёт в ближайшую проверку (каждый час, 8:07–20:07)</small>
       {xs.map((x) => (
         <div key={x.id} className="tka-row">
           <button type="button" className="link-btn" onClick={() => open(x.id)}>{isTo(x.to) && x.to !== 'owner' && x.to !== 'blog' ? <TeamFace id={x.to} size={20} /> : null}{x.t.length > 80 ? `${x.t.slice(0, 78)}…` : x.t}</button>
@@ -329,6 +329,38 @@ function AskTop({ xs, reload, open }: { xs: RsTask[]; reload: () => void; open: 
 }
 
 /** A task opened: its whole path, the answer and the buttons that were there before. */
+const NOTE_BY: Record<string, string> = { owner: 'ты', rashid: 'Рашид', hakim: 'Хаким', safir: 'Сафир', katiba: 'Катиба', khabar: 'Хабар', bashir: 'Башир', amin: 'Амин', claude: 'Claude' };
+/** «Добавить замечание» (21.12.2026, issue #368): the owner or an assistant adds a note to an open task; Claude reads it in the review. */
+function TaskNotes({ x, open, reload }: { x: RsTask; open: boolean; reload: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const [t, setT] = useState('');
+  const [busy, setBusy] = useState(false);
+  const notes = x.notes || [];
+  if (!notes.length && !open) return null;
+  const save = async () => {
+    if (!t.trim()) return;
+    setBusy(true);
+    try { await rsTasksPatch({ [x.id]: { notes: [...notes, { t: t.trim().slice(0, 1000), by: 'owner', at: new Date().toISOString() }].slice(-20) } }); setT(''); setAdding(false); } catch { alert('Не сохранилось.'); }
+    setBusy(false); reload();
+  };
+  return (
+    <>
+      <div className="hq-sec"><span>Замечания</span>{notes.length > 0 && <i>{notes.length}</i>}</div>
+      {notes.map((n, i) => <p key={i} className="tk-why tk-note"><b>{NOTE_BY[n.by] || n.by}</b> · {tkWhen(n.at)}<br />{n.t}</p>)}
+      {open && !adding && <button type="button" className="link-btn" onClick={() => setAdding(true)}>+ Добавить замечание</button>}
+      {adding && (
+        <div className="tk-new">
+          <textarea rows={3} maxLength={1000} value={t} onChange={(e) => setT(e.target.value)} placeholder="Что учесть, словами. Claude увидит на ближайшем разборе" autoFocus />
+          <div className="kt-acts tk-acts">
+            <button type="button" className="p" disabled={busy || !t.trim()} onClick={() => void save()}>{busy ? 'Сохраняю…' : 'Сохранить'}</button>
+            <button type="button" className="link-btn" onClick={() => setAdding(false)}>Отмена</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const set = async (p: Partial<RsTask>, parent?: Partial<RsTask>) => { setBusy(true); try { await rsTasksPatch({ [x.id]: p, ...(parent && x.parent ? { [x.parent]: parent } : {}) }); } catch { alert('Не сохранилось.'); } setBusy(false); reload(); back(); };
@@ -360,6 +392,7 @@ function TaskOpen({ x, back, reload }: { x: RsTask; back: () => void; reload: ()
           <p key={i} className={s.k}><b>{s.t}</b>{s.sub && <span> · {s.sub}</span>}<small>{s.at ? tkWhen(s.at) : s.k === 'next' ? 'дальше' : ''}</small></p>
         ))}
       </div>
+      <TaskNotes x={x} open={open} reload={reload} />
       <TaskHistory x={x} />
       {x.pr && x.pr.st !== 'closed' && <><div className="hq-sec"><span>{tkLive(x) ? 'На сайте' : 'Работа Claude'}</span></div><PrBlock x={x} reload={reload} full /></>}
       {x.ans && <><div className="hq-sec"><span>Ответ</span></div><TaskAnswer x={x} /></>}
@@ -597,13 +630,13 @@ export function TeamBoard({ d, reload, openRoom }: { d: TkData; reload: () => vo
       {add && <NewTask to={who && isTo(who) && who !== 'owner' ? who : null} onDone={() => { setAdd(false); reload(); }} />}
       {who && who !== 'khadija' && <button type="button" className="link-btn" onClick={() => openRoom(who)}>Открыть комнату: {NAME[who]} ›</button>}
       {view === 'kb' && xs.length > 0 && <Kanban card={mcard} start={stuck.length ? 'stuck' : wait.length ? 'wait' : work.length ? 'work' : 'done'} cols={[
-        { k: 'stuck', name: 'Просрочено', tone: 'bad', n: stuck.length, xs: stuck, empty: 'Ничего не просрочено', foot: stuck.length ? <p className="tk-kb-empty">+1 день Хадиджа спросит хозяина · +2 дня карточка тебе</p> : null },
+        { k: 'stuck', name: 'Просрочено', tone: 'bad', n: stuck.length, xs: stuck, empty: 'Ничего не просрочено', foot: stuck.length ? <p className="tk-kb-empty">Хадиджа один раз продлит на 2 дня, потом снимет сама</p> : null },
         { k: 'wait', name: 'Ждёт', tone: 'me', n: wait.length, xs: wait, empty: 'Новых задач нет' },
         { k: 'work', name: 'В работе', n: work.length, xs: work, empty: 'Ничего не в работе' },
         { k: 'check', name: 'Проверяю', n: check.length, xs: check, empty: 'Нечего проверять' },
         { k: 'done', name: 'Готово ✓', tone: 'ok', n: today.length, xs: today, empty: 'Сегодня пока ничего', foot: <DoneFoot older={older} card={mcard} label="Раньше, за 30 дней" /> },
       ]} />}
-      {view === 'list' && stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Просрочено</span><i>+1 день Хадиджа · +2 дня тебе</i></div>{stuck.map(card)}</>}
+      {view === 'list' && stuck.length > 0 && <><div className="hq-sec tk-bad"><span>Просрочено</span><i>Хадиджа продлит один раз, потом снимет</i></div>{stuck.map(card)}</>}
       {view === 'list' && wait.length > 0 && <><div className="hq-sec"><span>Ждёт</span><i>{wait.length}</i></div>{wait.map(card)}</>}
       {view === 'list' && work.length > 0 && <><div className="hq-sec"><span>В работе</span><i>{work.length}</i></div>{work.map(card)}</>}
       {view === 'list' && check.length > 0 && <><div className="hq-sec"><span>Проверяю</span><i>{check.length}</i></div>{check.map(card)}</>}

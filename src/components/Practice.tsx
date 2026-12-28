@@ -8,6 +8,8 @@ import { history as halalHistory, mineHalal } from '../halal';
 import { say, type Trigger } from '../words';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Mentor } from './Mentor';
+import { useSira } from '../siraTile';
+import { useGames } from '../kidsGames';
 import { Services, PrayerTimes, buildTiles, ik, noteUse, type SvcMode } from './Services';
 import { SvcIcon } from './SvcIcon';
 import { access, startTrial } from '../svcStore';
@@ -40,6 +42,8 @@ const Videos = lazyNamed(() => import('./Videos').then((m) => m.Videos));
 const SelfTest = lazyNamed(() => import('./SelfTest').then((m) => m.SelfTest));
 const UmrahTest = lazyNamed(() => import('./UmrahTest').then((m) => m.UmrahTest));
 const SalahTest = lazyNamed(() => import('./SalahTest').then((m) => m.SalahTest));
+const KidsGames = lazyNamed(() => import('./KidsGames').then((m) => m.KidsGames));
+const DuaApp = lazyNamed(() => import('./DuaPage').then((m) => m.DuaApp));
 import { lastRun, repeatIn } from '../selftest';
 import { UMRAH_TEST, uTotal } from '../umrahTest';
 import { RUNGS, SALAH_REPEAT, SALAH_TEST, rungOf } from '../salahTest';
@@ -78,6 +82,7 @@ interface Props {
   times?: DayTimes;
   onQibla?: (t?: 'qibla' | 'mosques') => void;
   onAsk?: (q?: string) => void;
+  onDays?: () => void;
   umPinned?: boolean;
   umBadge?: number;
   onUmrah?: () => void;
@@ -85,13 +90,15 @@ interface Props {
   onTab?: (t: 'practice' | 'services') => void;
 }
 
-type Mode = 'home' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor';
+type Mode = 'home' | 'games' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor' | 'dua';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
 
-export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah, onTab }: Props) {
+export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah, onTab, onDays }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
+  useSira();
+  useGames();
   const [sref, setSref] = useState<string | undefined>(start?.ref);
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
   const active = state.habits.filter((h) => h.status === 'active');
@@ -147,7 +154,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   const svcMode = (m: SvcMode, r?: string) => { setSref(r); setUStart(undefined); if (m === 'videos') { setVref(r); setVcat(undefined); } setMode(m as Mode); };
   if (mode === 'prayer' && times) return <PrayerTimes state={state} times={times} back={backT} onBack={() => setMode('home')} />;
   if (mode === 'svc') return <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah} openId={svcOpen}
-    onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={() => setMode('home')} />;
+    onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onDays={onDays} onGrowth={() => setMode('home')} />;
   if (mode === 'mentor') return <Mentor state={state} update={update} today={today} times={(times ?? null) as unknown as Record<string, Date> | null} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'focus') return <Focus habitName={habit?.action} onExit={() => setMode('home')} onFinish={markHabit} />;
   if (mode === 'meaning') return <Meaning state={state} update={update} habit={habit} onAsk={onAsk} onExit={() => setMode('home')} onFinish={markHabit} />;
@@ -183,13 +190,15 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'test-salah') return <SalahTest state={state} update={update} today={today} onExit={() => setMode('home')} onOpen={(m) => setMode(m)} />;
   if (mode === 'tests') return <SelfTest state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'azkar') return <Azkar state={state} update={update} today={today} onExit={() => setMode('home')} />;
+  if (mode === 'dua') return <DuaApp back={backT} onExit={() => setMode('home')} onAzkar={() => setMode('azkar')} />;
+  if (mode === 'games') return <KidsGames back={backT} onExit={() => setMode('home')} />;
   if (mode === 'nap') return <MamaNap state={state} update={update} today={today} onExit={() => setMode('home')} onOpen={(m) => setMode(m)} />;
   if (mode === 'sunnah') return <SunnahPage state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'tasbih') return <Tasbih onExit={() => setMode('home')} onFinish={() => markHabit('done')} habitName={habit?.action} />;
 
   if (view === 'services') return (
     <Services state={state} update={update} today={today} times={times} avatar={avatar} umPinned={umPinned} umBadge={umBadge} onUmrah={onUmrah}
-      onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onGrowth={onTab ? () => onTab('practice') : undefined} />
+      onMode={svcMode} onSafar={onSafar} onHalal={onHalal} onKhutba={onKhutba} onRamadan={onRamadan} onQibla={onQibla} onAsk={onAsk} onQuit={onQuit} onDays={onDays} onGrowth={onTab ? () => onTab('practice') : undefined} />
   );
 
   // ---- home: «Сейчас», favourites, groups ----

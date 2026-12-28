@@ -1,5 +1,6 @@
 // AdminRashid: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminRashid.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { WeekQuestions } from './AuthorVoice';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -252,11 +253,13 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
   const g = s.geo[0]?.v;
   const prev = s.geo[1]?.v;
   const go = s.st.geo?.on ? s.st.geo : null;
-  const total = (s.cfg.qs?.length || DEFAULT_QS.length);
+  const total = (s.cfg.qs?.length || DEFAULT_QS.length) + (go?.extra?.length || 0);
+  const refs = g?.refs;
+  const refQs = (g?.res || []).filter((r) => r.ref);
   const examples = (g?.res || []).filter((r) => Object.values(r.by).some((x) => x.brands?.length || x.named));
   return (
     <div className="rsd-geo">
-      {go && <p className="bs-warn">Идёт проверка: {go.i ?? 0} из {total} вопросов. Один вопрос каждые 5 минут, итог придёт через Хадиджу.</p>}
+      {go && <p className="bs-warn">Идёт проверка: {go.i ?? 0} из {total} вопросов. Один вопрос каждые 5 минут, итог придёт через Хадиджу.{go.pause ? ' Сегодня дневной бюджет Рашида кончился, вопросы продолжатся завтра.' : ''}</p>}
       {!g && !go && <p className="hq-empty">Ещё не проверял. Проверка идёт по воскресеньям с 10:00: {total} вопросов, которые задают наши люди, четырём ИИ-поисковикам.</p>}
       {g && <>
         <div className="rsd-hero one"><div><b>{g.named} из {g.total}</b><span>вопросов, где нас называют</span><small>{prev ? `неделю назад ${prev.named}` : `проверка ${dm(g.at)}`}</small></div></div>
@@ -264,12 +267,30 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
           {(Object.keys(ENGINES) as (keyof typeof ENGINES)[]).map((e) => {
             const x = g.by_engine[e];
             if (!x) return null;
-            return <div key={e}><span className={`rsd-e e-${e}`}>{ENGINES[e]}</span><i style={{ width: `${Math.max(4, (x.named / Math.max(1, x.asked)) * 100)}%` }} /><b>{x.named} из {x.asked}{x.cited ? ` · ссылок ${x.cited}` : ''}</b></div>;
+            // 21.12.2026: an empty answer is «no data», not «0» (on 07.12 ChatGPT gave 30 empty answers and it showed «0 из 30»).
+            const got = (g.res || []).filter((r) => r.by?.[e] && !r.by[e].error && String(r.by[e].said || '').trim()).length;
+            if (!got) return <div key={e}><span className={`rsd-e e-${e}`}>{ENGINES[e]}</span><i style={{ width: '4%' }} /><b>данных нет</b></div>;
+            return <div key={e}><span className={`rsd-e e-${e}`}>{ENGINES[e]}</span><i style={{ width: `${Math.max(4, (x.named / Math.max(1, got)) * 100)}%` }} /><b>{x.named} из {got}{x.cited ? ` · ссылок ${x.cited}` : ''}</b></div>;
           })}
         </div>
         {g.brands.length > 0 && <>
           <div className="hq-sec"><span>Кого называют вместо нас</span></div>
           <div className="kh-chips rsd-cc">{g.brands.map(([b, n]) => <span key={b}>{b} · {n}</span>)}</div>
+        </>}
+        {refs && <>
+          <div className="hq-sec"><span>Переходы из ИИ · Google Analytics</span><i>{refs.total}</i></div>
+          <p className="tiny">{dm(refs.from)}–{dm(refs.to)}: люди нажали ссылку на нас прямо в ответе ИИ. {refs.total ? Object.entries(refs.by).map(([k, n]) => `${k} ${n}`).join(', ') + '.' : 'Таких переходов не было.'}</p>
+          {refs.pages.length > 0 && <div className="rsd-refs">{refs.pages.slice(0, 12).map((x) => {
+            const r = refQs.find((y) => y.ref?.p === x.p);
+            const named = r ? Object.values(r.by).some((e) => e.named) : null;
+            return (
+              <div key={`${x.p}|${x.src}`} className="rsd-ref">
+                <b>{x.p}</b><span>{x.src} · {x.n}</span>
+                {x.noindex === 'google' ? <small>закрыта для Google, открыта для Bing и ChatGPT</small> : x.noindex && <small>закрыта от поиска (noindex)</small>}
+                {r && <small>Спросил «{r.q}»: {named ? 'нас называют ✓' : 'нас не назвали'}</small>}
+              </div>
+            );
+          })}</div>}
         </>}
         {g.summary && <div className="rsd-say"><TeamFace id="rashid" size={22} /><p>{g.summary}</p></div>}
         {(g.actions || []).length > 0 && <>
@@ -291,7 +312,7 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
         </>}
       </>}
       <div className="kh-run"><button type="button" className="ghost-btn" disabled={!!busy || !!go} onClick={() => run('geo')}>{busy === 'geo' ? 'Спрашиваю…' : go ? 'Проверка идёт' : '↻ Проверить сейчас'}</button></div>
-      <p className="tiny">Вся проверка ({total} вопросов × 4 поисковика) стоит около $2. Вопросы меняются в «Настройках».</p>
+      <p className="tiny">Вся проверка ({total} вопросов × 4 поисковика) стоит около $2. Вопросы меняются в «Настройках». Каждое воскресенье Рашид сначала смотрит в Google Analytics, куда ИИ-помощники прислали людей за неделю, и добавляет до 8 вопросов по этим страницам.</p>
     </div>
   );
 }
@@ -538,16 +559,16 @@ const RUN_SAY: Record<string, (r: string) => string> = {
 };
 
 export function AdminRashid({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<RashidState | null>(null);
+  const [s, setS] = useState<RashidState | null>(() => hqPeek<RashidState>('rashid'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<View>(() => { try { const t = sessionStorage.getItem('lm.rsTab'); sessionStorage.removeItem('lm.rsTab'); if (t && ['today', 'ask', 'vq', 'q', 'geo', 'art', 'news', 'skills', 'rep', 'set'].includes(t)) return t as View; } catch { /* */ } return 'today'; });
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [newsN, setNewsN] = useState(0);
-  const reload = () => { rashidLoad(8).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('rashid', () => rashidLoad(8), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Рашиду нужна своя таблица: запусти supabase/rashid.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const set = async (p: RsCfg) => { try { await rashidCfgSet(p); reload(); } catch { alert('Не сохранилось.'); } };

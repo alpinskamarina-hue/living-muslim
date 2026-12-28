@@ -1,7 +1,9 @@
 // Email sign-in (Supabase Auth). The landing page signs people in with a one-time code; a click on the
 // link in the same email lands here with the session in the address hash. Both end up in localStorage 'lm.auth'.
 
-import { friendSignedIn, phOnce } from './usage';
+import { picClear } from './picCache';
+import { snapClear } from './snap';
+import { friendSignedIn, phOnce, trackOnce } from './usage';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -13,6 +15,9 @@ function load(): AuthSession | null {
   try { const x = JSON.parse(localStorage.getItem(LS) || 'null'); return x?.access_token && x?.user?.email ? x : null; } catch { return null; }
 }
 
+// «Источники и сервисы» (23.12.2026): this phone has an account. Once per device, only the fact, never who.
+if (load()) trackOnce('acct', 'has');
+
 function save(x: AuthSession | null) {
   const was = load()?.user?.id ?? '';
   try { if (x) localStorage.setItem(LS, JSON.stringify(x)); else localStorage.removeItem(LS); } catch { /* private mode */ }
@@ -22,7 +27,7 @@ function save(x: AuthSession | null) {
   // Signed in after coming by a friend's service link: the owner's «Сервисы» counts it (once).
   // PostHog funnel step «signed_in» (once per device, only how: code or Google; never the email).
   if (x?.user && x.user.id !== was) phOnce('signed_in', { via: x.user.via === 'google' ? 'google' : 'code' });
-  if (x?.user) { friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
+  if (x?.user) { trackOnce('acct', 'has'); friendSignedIn(); void import('./refLink').then((m) => m.refStarted(true)); }
 }
 
 function decodeJwt(t: string): any {
@@ -104,33 +109,69 @@ export let authError = '';
     if (!b) return;
     if (!load()) { if (Date.now() - (b.at || 0) > 30 * 60_000) localStorage.removeItem('lm.halalBack'); return; }
     localStorage.removeItem('lm.halalBack');
-    if (Date.now() - (b.at || 0) < 30 * 60_000 && (/^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40}|\/country\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla(\/[a-z0-9-]{2,40})?|dua(\/[a-z0-9-]{2,60})?|namaz|how-to-pray|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan(-2027(\/[a-z0-9-]{2,40})?)?|arabic|workout|ask|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})$/.test(b.u)) && !/^\/(en\/)?(halal|prayer|qibla|dua|namaz|how-to-pray|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(location.pathname)) location.replace(b.u);
+    if (Date.now() - (b.at || 0) < 30 * 60_000 && (b.u === '/sira' || /^\/(en\/)?halal(\/\d{8,14})?(\?go=(\d{8,14}|photo))?$/.test(b.u) || /^\/(en\/)?(prayer(\/[a-z0-9-]{2,40}|\/country\/[a-z0-9-]{2,40})?|m\/[a-z0-9-]{3,30}|qibla(\/[a-z0-9-]{2,40})?|dua(\/[a-z0-9-]{2,60})?|namaz|how-to-pray|zakat|azkar|khutba|courses|new|food|umrah|books|ramadan(-2027(\/[a-z0-9-]{2,40})?)?|arabic|workout|ask|basket(\/[A-Za-z0-9]{4,12})?|test\/(umrah|salah|hard)|quran(\/\d{1,3}(\/\d{1,3})?)?|course\/[\w-]{1,64})$/.test(b.u)) && !/^\/(en\/)?(sira|halal|prayer|qibla|dua|namaz|how-to-pray|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(location.pathname)) location.replace(b.u);
   } catch { /* */ }
 })();
 
 export function authMe(): AuthSession['user'] | null { return load()?.user ?? null; }
 
-/** A valid access token, refreshed if it is about to expire. Null when signed out or the refresh failed. */
-export async function accessToken(): Promise<string | null> {
+/** fetch that gives up: right after a laptop wakes up a request can hang without an answer. */
+export const fetchT = (url: string, init: RequestInit, ms = 15_000): Promise<Response> => {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...init, signal: c.signal }).finally(() => clearTimeout(t));
+};
+
+let refreshing: Promise<string | null> | null = null;
+/** One refresh at a time in this tab, and (navigator.locks) one tab at a time: a refresh token may be used only once. */
+function refresh(old: string): Promise<string | null> {
+  if (refreshing) return refreshing;
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  refreshing = Promise.resolve(locks ? locks.request('lm.auth', () => refreshNow(old)) : refreshNow(old)).catch(() => null).finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function refreshNow(old: string): Promise<string | null> {
   const s = load();
   if (!s) return null;
-  if (s.expires_at - Date.now() > 60_000) return s.access_token;
+  // another tab has refreshed while this one was waiting
+  if (s.access_token !== old && s.expires_at - Date.now() > 60_000) return s.access_token;
   try {
-    const r = await fetch(`${SB}/auth/v1/token?grant_type=refresh_token`, {
+    const r = await fetchT(`${SB}/auth/v1/token?grant_type=refresh_token`, {
       method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
-    if (!r.ok) { if (r.status === 400 || r.status === 401) save(null); return null; }
+    const now = load();
+    if (!r.ok) {
+      if (now && now.refresh_token !== s.refresh_token) return now.expires_at - Date.now() > 60_000 ? now.access_token : null;
+      if (r.status === 400 || r.status === 401) save(null);
+      return null;
+    }
     const j = await r.json();
+    if (!load()) return null; // signed out meanwhile
     const n = fromTokens(j.access_token, j.refresh_token, j.expires_in);
     if (n) save(n);
     return n?.access_token ?? null;
   } catch { return null; }
 }
 
+/** A valid access token, refreshed if it is about to expire. Null when signed out or the refresh failed: after a failure
+ *  without an answer authMe() still gives the person, so «no network» and «signed out» can be told apart. */
+export async function accessToken(): Promise<string | null> {
+  const s = load();
+  if (!s) return null;
+  return s.expires_at - Date.now() > 60_000 ? s.access_token : refresh(s.access_token);
+}
+
+/** The server refused this token (401) though the clock of this device says it is good: get a new one. */
+export async function renewToken(bad: string): Promise<string | null> {
+  const s = load();
+  if (!s) return null;
+  return s.access_token !== bad ? accessToken() : refresh(bad);
+}
+
 export async function signOut() {
   const s = load();
   save(null);
   try { indexedDB.deleteDatabase('lm-hq'); } catch { /* the copy of «Штаб» (src/hqCache.ts) */ }
+  await Promise.all([picClear(), snapClear()]); // photos (src/picCache.ts) and the copies of «Круг» (src/snap.ts) on this device
   if (!s) return;
   try { await fetch(`${SB}/auth/v1/logout`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${s.access_token}` } }); } catch { /* signed out locally anyway */ }
 }
@@ -175,10 +216,10 @@ export async function mailSet(p: { news?: boolean; why?: string }): Promise<bool
   if (!t) return false;
   try { const r = await post('/rest/v1/rpc/lm_mail_set', { p_news: p.news ?? null, p_why: p.why ?? null }, t); return r.ok; } catch { return false; }
 }
-export async function mailMe(): Promise<{ news: boolean } | null> {
+export async function mailMe(): Promise<{ news: boolean; remind: boolean } | null> {
   const t = await accessToken();
   if (!t) return null;
-  try { const r = await post('/rest/v1/rpc/lm_mail_me', {}, t); return r.ok && r.body ? { news: Boolean(r.body.news) } : null; } catch { return null; }
+  try { const r = await post('/rest/v1/rpc/lm_mail_me', {}, t); return r.ok && r.body ? { news: Boolean(r.body.news), remind: Boolean(r.body.remind) } : null; } catch { return null; }
 }
 /** Consent from the payment sheet, before the person has signed in: kept by the address they typed. */
 export async function mailConsentByEmail(email: string, why: string): Promise<void> {

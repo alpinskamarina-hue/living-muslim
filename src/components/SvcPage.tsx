@@ -98,7 +98,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (s === 'basket') return !k ? { s } : /^[a-z0-9]{4,12}$/i.test(k) ? { s, k: k.toUpperCase() } : null;
   // /arabic and /english are the mini-apps' landings since 13.12.2026; the mini-apps themselves open at /<svc>/app.
   if (s === 'arabic' || s === 'english' || s === 'umrah' || s === 'food' || s === 'books' || s === 'workout') return !k || k === 'app' ? { s } : null;
-  if (s === 'nikah') return !k || k === 'app' ? { s } : /^(tools|my|questions|test|(wali|a)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
+  if (s === 'nikah') return !k || k === 'app' ? { s } : /^(tools|my|questions|test|(wali|a|m|p)\/[a-z0-9]{6,12})$/.test(k) ? { s, k } : null;
   return k ? null : { s };
 }
 

@@ -16,16 +16,19 @@ export const HANDS: Record<HandAgent, Hand[]> = {
     { name: 'safir_post_skip', risk: 'auto', ru: 'Снять из плана (в «Пропущено»)' },
     { name: 'safir_post_add', risk: 'auto', ru: 'Добавить пост в план' },
     { name: 'safir_out_fix', risk: 'wait', ru: 'Правка вышедшего поста (Telegram, YouTube, Instagram, Facebook)' },
+    { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче' },
   ],
   rashid: [
     { name: 'page_check', risk: 'read', ru: 'Проверить страницу (ответ, noindex, sitemap)' },
     { name: 'page_ping', risk: 'auto', ru: 'Сообщить поисковикам (IndexNow: Bing, Яндекс)' },
     { name: 'task_close', risk: 'auto', ru: 'Закрыть задачу, когда проверил' },
     { name: 'task_later', risk: 'auto', ru: 'Перепроверить через N дней' },
+    { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче' },
   ],
   hakim: [
     { name: 'page_check', risk: 'read', ru: 'Проверить сервис или страницу вживую' },
     { name: 'task_find', risk: 'read', ru: 'Найти похожие задачи (дубли)' },
+    { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче' },
   ],
   katiba: [
     { name: 'katiba_edit', risk: 'auto', ru: 'Переписать черновик, поставить время' },

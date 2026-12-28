@@ -21,6 +21,10 @@ import { SONNET, HAIKU, logUsage } from './_route.js';
 import { cardOf, picsOf, picIn, picClean, shotGuess, smallJpeg, keepOwn, ourUrl, SVC_IDS, PICS_MAX, SHOTS_MAX } from './_safir_pics.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
+import { teamNote, whoCan } from './_who_can.js';
+import { thText, thCut, thTag } from '../src/safirThreads.js';
+import { isOwn, outKeys, ownLink, ownText, ownTitle, withNet } from '../src/safirOwn.js';
+import { TG_MAX, fitVideo, keepFile, locked, ownAct, ownPhoto, ownTidy, storyPic, tgNumbers } from './_safir_own.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -163,6 +167,7 @@ async function igJpegUrl(url) {
 /** The caption of Instagram (the account is in Russian only): no links (they are not clickable there) → «Ссылка в профиле»,
  *  the hashtags at the end (at most 30), at most 2200 characters. */
 export function igCaption(d) {
+  if (isOwn(d)) return clip(ownText(d, 'ig', ''), 2200);
   const s = d.script || {};
   const noLinks = (t) => String(t || '').split('\n')
     .map((l) => (/(https?:\/\/|living-muslim\.app)/i.test(l) ? (/👉/.test(l) ? '👉 Ссылка в профиле' : l.replace(/(https?:\/\/)?\S*living-muslim\.app\S*/gi, '').trim()) : l))
@@ -271,8 +276,7 @@ export async function safirNewsPost(secret, n) {
   const row = Array.isArray(full) ? full[0] : null;
   const body = clip(String(row?.body || '').split('\n').slice(1).join('\n'), 360);
   const mean = clip(row?.mean, 150);
-  const plats = ['tg'];
-  if (data.tok?.fb?.token && cfg.fb_auto !== false) plats.push('fb');
+  const plats = ['tg', ...autoNets(data.tok, cfg)];
   const idea = clip(`Новость Хабара: ${clip(n.t, 160)}.${body ? ` ${body}` : ''}${mean ? ` Почему важно: ${mean}` : ''} Пост ведёт на новость на сайте; факты только из новости, ничего не додумывать.`, 600);
   const r = await srv(secret, { add: [{ week: mondayOf(amsterdam(at).day), at: at.toISOString(), kind: 'tg', plats, topic: clip(n.t, 160), idea, src: 'khabar', link, model: '', dur: 0, est: 0, status: 'todo', script: {} }] });
   const id = r?.ids?.[0];
@@ -292,8 +296,8 @@ export async function safirPlan(secret, client, { force = false, wish = '' } = {
   const reels = Math.max(0, Math.min(7, Number(cfg.reels ?? 2)));
   const tgs = Math.max(0, Math.min(14, Number(cfg.tgs ?? 7)));
   const igOn = Boolean(data.tok?.ig?.token);
-  // Facebook gets every item of the plan once the page is connected (he switches it off per post)
-  const fbOn = Boolean(data.tok?.fb?.token) && cfg.fb_auto !== false;
+  // Facebook and Threads get every item of the plan once they are connected (he switches them off per post)
+  const auto = autoNets(data.tok, cfg);
   const igs = igOn ? Math.max(0, Math.min(7, Number(cfg.igs ?? 2))) : 0;
   const plats = Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'];
   const model = VIDEO[cfg.model] ? cfg.model : DEF_VIDEO;
@@ -320,7 +324,7 @@ ${wish ? `\nИльгиз's wish for the new plan (follow it): «${clip(wish, 600
     const hh = Math.max(7, Math.min(21, Number(x.hh) || (ig ? 12 : kind === 'tg' ? 8 : 19)));
     const dur = fitDur(model, cfg.dur || 8);
     return {
-      week, at: amsAt(day, hh, kind === 'tg' ? 30 : 0).toISOString(), kind, plats: [...new Set([...(ig ? ['ig'] : kind === 'tg' ? ['tg'] : plats), ...(fbOn ? ['fb'] : [])])], script: ig ? { fmt: 'ig' } : {},
+      week, at: amsAt(day, hh, kind === 'tg' ? 30 : 0).toISOString(), kind, plats: [...new Set([...(ig ? ['ig'] : kind === 'tg' ? ['tg'] : plats), ...auto])], script: ig ? { fmt: 'ig' } : {},
       topic: clip(x.topic, 160), idea: clip(x.idea, 600), src: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'].includes(x.src) ? x.src : 'svc',
       idea_of: ideas[Number(x.from_idea) - 1]?.id || null,
       link: LINK_SET.has(x.link) ? x.link : '/', model: kind === 'reel' ? model : '', dur: kind === 'reel' ? dur : 0, est: kind === 'reel' ? +(estOf(model, dur) + 4 * IMG_COST).toFixed(2) : 0,
@@ -359,8 +363,10 @@ const ONE_TOOL = {
     required: ['topic', 'idea', 'src', 'link'],
   },
 };
+/** The networks that take a format: a post, an Instagram carousel, a reel (the same in SafirNewPost.tsx). */
+export const NETS_OF = { tg: ['tg', 'ig', 'fb', 'th'], ig: ['ig', 'fb', 'th'], reel: ['ig', 'yt', 'fb', 'th', 'tg'] };
 /** A new item at `at` ({kind: tg|ig|reel}), from his idea or Сафир's own; written at once (the draft is there in ~30 s). */
-export async function safirAddOne(secret, client, oidc, { at, kind = 'tg', wish = '', instead = null }) {
+export async function safirAddOne(secret, client, oidc, { at, kind = 'tg', wish = '', instead = null, plats: want = null }) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) return { error: 'nosecret' };
   const cfg = data.cfg || {};
@@ -372,6 +378,9 @@ export async function safirAddOne(secret, client, oidc, { at, kind = 'tg', wish 
   const model = VIDEO[cfg.model] ? cfg.model : DEF_VIDEO;
   const dur = fitDur(model, cfg.dur || 8);
   const day = amsterdam(new Date(t)).day;
+  // «Куда публикуем?» (26.12.2026): the networks he chose, those that are connected and take this format
+  const chosen = Array.isArray(want) ? NETS_OF[ig ? 'ig' : k].filter((p) => want.includes(p) && (p === 'tg' || (p === 'yt' ? data.tok?.yt?.refresh : data.tok?.[p]?.token))) : null;
+  if (chosen && !chosen.length) return { error: 'plats' };
   const near = (data.items || []).filter((x) => x.at && Math.abs(Date.parse(x.at) - t) < 4 * DAY && x.status !== 'skip').map((x) => `- ${x.topic}`);
   const past = (data.past || []).map((p) => `- ${p.topic}`);
   const input = `One ${k === 'reel' ? `reel (${dur} s, a calm scene a video model can film under the rules)` : ig ? 'Instagram carousel post' : 'post of the Telegram channel'} for ${day} (${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(`${day}T12:00:00Z`).getUTCDay()]}).
@@ -384,11 +393,10 @@ ${wish ? `\nИльгиз's idea for it (follow it, keep his meaning, follow the 
   logUsage('safir-one', SONNET, r.usage);
   const o = r.content.find((x) => x.type === 'tool_use')?.input || {};
   if (!clip(o.topic, 160)) return { error: 'model' };
-  const fbOn = Boolean(data.tok?.fb?.token) && cfg.fb_auto !== false;
-  const plats = instead?.plats?.length ? instead.plats
-    : [...new Set([...(ig ? ['ig'] : k === 'tg' ? ['tg'] : (Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'])), ...(fbOn ? ['fb'] : [])])];
+  const plats = chosen || (instead?.plats?.length ? instead.plats
+    : [...new Set([...(ig ? ['ig'] : k === 'tg' ? ['tg'] : (Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'])), ...autoNets(data.tok, cfg)])]);
   const item = {
-    week: mondayOf(day), at: new Date(t).toISOString(), kind: k, plats, script: ig ? { fmt: 'ig' } : {},
+    week: mondayOf(day), at: new Date(t).toISOString(), kind: k, plats, script: { ...(ig ? { fmt: 'ig' } : {}), ...(chosen ? { to: true } : {}) },
     topic: clip(o.topic, 160), idea: clip(o.idea, 600), src: ['khabar', 'blog', 'svc', 'ayah', 'hadith', 'day'].includes(o.src) ? o.src : 'svc',
     link: LINK_SET.has(o.link) ? o.link : '/', model: k === 'reel' ? model : '', dur: k === 'reel' ? dur : 0, est: k === 'reel' ? +(estOf(model, dur) + 4 * IMG_COST).toFixed(2) : 0, status: 'todo',
   };
@@ -398,9 +406,9 @@ ${wish ? `\nИльгиз's idea for it (follow it, keep his meaning, follow the 
   if (instead) await srv(secret, { upd: [{ id: instead.id, patch: { status: 'skip' } }] });
   // the draft now (the cron would take minutes); if it fails, the cron writes it later (status todo)
   try { await writeOne(secret, client, cfg, { ...item, id }, oidc); } catch (e) { console.error('safir one', e?.message); }
-  if (item.plats.includes('fb')) {
+  if (item.plats.some((p) => FIT_NETS.includes(p) || p === 'ig')) {
     const d2 = (await rpc('lm_safir_data', { p_secret: secret }))?.items?.find((x) => x.id === id);
-    if (d2 && hasDraft(d2)) await netFit(secret, client, cfg, d2, 'fb').catch(() => {});
+    if (d2 && hasDraft(d2)) await netFits(secret, client, cfg, d2);
   }
   return { ok: true, id, topic: item.topic };
 }
@@ -487,7 +495,8 @@ const IGPOST_TOOL = {
 /** A post that goes only to Instagram (a carousel): kept as kind tg with script.fmt 'ig'. */
 // only by its own mark: a channel post sent to Instagram alone (Telegram switched off) stays a channel post
 export const isIgPost = (d) => d.kind === 'tg' && d.script?.fmt === 'ig';
-const linkOf = (d) => `${SITE}${d.link && d.link !== '/' ? d.link : ''}?src=s${d.id}`;
+const pathOf = (d) => (isOwn(d) ? ownLink(d) : d.link);
+const linkOf = (d) => `${SITE}${pathOf(d) && pathOf(d) !== '/' ? pathOf(d) : ''}?src=s${d.id}`;
 
 // ---------- how a Telegram post looks (Ильгиз 08.12: by paragraphs, beautiful) ----------
 // Bold headline · an empty line · the ayah: Arabic alone, the translation in a quote with the sura · short paragraphs with
@@ -541,7 +550,15 @@ export const tgFromText = (d, text, hint) => tgPost(d, tgParse(text, hint));
 /** The words of a post without its link line: to see whether he changed the text by hand. */
 const bare = (t) => String(t || '').replace(/👉[^\n]*/g, '').replace(/\s+/g, ' ').trim();
 /** Telegram HTML of any post: from its parts while the text is as Сафир wrote it, from the text once Ильгиз edited it. */
+/** An own post in the channel: his words as they are, the link as a word link. */
+function ownHtml(d) {
+  const t = ownText(d, 'tg', linkFull(d));
+  const tail = `👉 ${linkFull(d)}`;
+  const body = t.endsWith(tail) ? t.slice(0, -tail.length).trim() : t;
+  return [esc(body), body !== t ? `👉 <a href="${esc(linkFull(d))}">${esc(ctaOf({ ...d, link: ownLink(d) }, ''))}</a>` : ''].filter(Boolean).join('\n\n');
+}
 function tgHtmlOf(d) {
+  if (isOwn(d)) return ownHtml(d);
   const s = d.script || {};
   if (s.parts?.paras?.length) {
     const r = tgPost(d, s.parts);
@@ -553,6 +570,7 @@ function tgHtmlOf(d) {
 }
 /** The caption of a reel in the channel: bold title, the caption by paragraphs, the word link, the tags. */
 function reelHtml(d) {
+  if (isOwn(d)) return ownHtml(d);
   const s = d.script || {};
   const paras = String(s.caption || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
   const tags = (s.tags || []).slice(0, 6).map((t) => `#${esc(t)}`).join(' ');
@@ -643,12 +661,37 @@ const YTFIT_TOOL = {
     required: ['title', 'desc'],
   },
 };
+// Threads (26.12.2026): 500 characters, a talk rather than an advert, one topic, a live link.
+const THFIT_TOOL = {
+  name: 'save_threads',
+  description: 'Save the Threads post text',
+  input_schema: {
+    type: 'object',
+    properties: {
+      text: { type: 'string', description: 'Russian, at most 430 characters INCLUDING the link (an emoji counts as 4). A living, simple voice, as one person talks to another. The first line is the hook: a thought or a question that makes people answer. 1–3 short paragraphs with an empty line between them; at most 2 emoji. An ayah: only its Russian meaning in «…» with (сура Name, n:m). The last line is «👉 » and the full link https://living-muslim.app/… No hashtags.' },
+      tag: { type: 'string', description: 'One topic of the post in Russian without #, 1–3 words, for example: Ислам, Коран, Намаз' },
+    },
+    required: ['text', 'tag'],
+  },
+};
+const FIT_FOR = { fb: 'a post of the Facebook page Living Muslim', th: 'a post of the Threads profile Living Muslim', yt: 'a YouTube Short' };
+/** The networks whose own text is written right after the draft. */
+export const FIT_NETS = ['fb', 'th'];
+/** The own texts of an item for the networks it goes to, one after another (each keeps the texts of the others). */
+async function netFits(secret, client, cfg, d) {
+  let cur = d;
+  // a channel post that goes to Instagram too: its own caption with a hook and hashtags
+  if (d.plats.includes('ig') && d.kind === 'tg' && !isIgPost(d) && !d.script?.caption) cur = { ...cur, script: await igFit(secret, client, cfg, cur).catch(() => cur.script) };
+  for (const p of FIT_NETS) if (d.plats.includes(p)) cur = { ...cur, script: await netFit(secret, client, cfg, cur, p).catch(() => cur.script) };
+}
+/** The networks every new item gets by itself once they are connected (he may switch this off in «Комната»). */
+export const autoNets = (tok, cfg) => FIT_NETS.filter((p) => tok?.[p]?.token && cfg?.[`${p}_auto`] !== false);
 async function netFit(secret, client, cfg, d, net) {
   const s = d.script || {};
-  const now = net === 'fb' ? fbText(d) : `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}`;
-  const base = `Rewrite this text for ${net === 'fb' ? 'a post of the Facebook page Living Muslim' : 'a YouTube Short'}, to that network's standards, so it is at its best. Keep the meaning, the ayah (its Russian meaning) and the warmth.
+  const now = net === 'fb' ? fbText(d) : net === 'th' ? (d.kind === 'tg' && !isIgPost(d) ? String(s.text || '') : String(s.caption || s.title || d.topic)) : `${s.net?.yt?.title || s.title || d.topic}\n\n${s.net?.yt?.desc || s.caption || ''}`;
+  const base = `Rewrite this text for ${FIT_FOR[net]}, to that network's standards, so it is at its best. Keep the meaning, the ayah (its Russian meaning) and the warmth.
 Topic: ${d.topic}\nIdea: ${d.idea}\nThe link: ${linkFull(d)}\nThe text now:\n${clip(now, 3000)}`;
-  const tool = net === 'fb' ? FBFIT_TOOL : YTFIT_TOOL;
+  const tool = { fb: FBFIT_TOOL, th: THFIT_TOOL, yt: YTFIT_TOOL }[net];
   const r = await askTool(client, { task: 'safir.fix', model: SONNET, max_tokens: 1500, system: VOICE(cfg), tools: [tool], messages: [{ role: 'user', content: base }] }, tool.name);
   logUsage(`safir-${net}fit`, SONNET, r.usage);
   const x = r.content.find((z) => z.type === 'tool_use')?.input;
@@ -657,6 +700,9 @@ Topic: ${d.topic}\nIdea: ${d.idea}\nThe link: ${linkFull(d)}\nThe text now:\n${c
   if (net === 'fb') {
     if (!x.text) throw new Error('model: no text');
     nets.fb = { text: clip(x.text, 4000), tags: (x.tags || []).map((t) => String(t).replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 3) };
+  } else if (net === 'th') {
+    if (!x.text) throw new Error('model: no text');
+    nets.th = { text: thCut(x.text), tag: thTag(x.tag) };
   } else nets.yt = { title: clip(x.title, 90), desc: clip(x.desc, 1500) };
   const script = { ...s, net: nets };
   await upd(secret, d.id, { script: { net: nets }, err: '' });
@@ -1129,17 +1175,17 @@ const fullCaption = (d, en = true) => {
   const tags = (s.tags || []).map((t) => `#${t}`).join(' ');
   return [s.caption, en && s.caption_en ? `\n${s.caption_en}` : '', `\n${linkOf(d)}`, tags ? `\n${tags}` : ''].filter(Boolean).join('\n').trim();
 };
-async function fileOf(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+async function fileOf(url, ms = 60000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`file ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
 
 // Telegram: the bot of Living Muslim (TG_BOT_TOKEN), an admin of the channel with «Публикация сообщений».
-async function tg(method, body, form = false) {
+async function tg(method, body, form = false, ms = 60000) {
   const t = process.env.TG_BOT_TOKEN;
   if (!t) throw new Error('telegram: no bot token');
-  const r = await fetch(`https://api.telegram.org/bot${t}/${method}`, { method: 'POST', ...(form ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), signal: AbortSignal.timeout(60000) });
+  const r = await fetch(`https://api.telegram.org/bot${t}/${method}`, { method: 'POST', ...(form ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), signal: AbortSignal.timeout(ms) });
   const j = await r.json().catch(() => ({}));
   if (!j.ok) throw new Error(`telegram: ${j.description || r.status}`);
   return j.result;
@@ -1151,21 +1197,52 @@ export async function tgCheck(chat) {
   const ok = m.status === 'creator' || (m.status === 'administrator' && m.can_post_messages !== false);
   return { ok, bot: me.username, title: c.title || '', status: m.status, err: ok ? '' : 'бот не админ канала или нет права «Публикация сообщений»' };
 }
+/** An own reel: its size and cover are told to Telegram, a file over 48 MB is made smaller, a long text goes right after it. */
+async function pubTgOwn(chat, d, url) {
+  const m = d.media;
+  const mov = /\.mov($|\?)/i.test(m.video);
+  let raw;
+  if (m.small) raw = await fileOf(m.small, 120000);
+  else {
+    const src = await fileOf(m.video, 120000);
+    raw = await fitVideo(src, { mov }).catch((e) => { if (src.length > 50 * 1048576) throw new Error(`telegram: видео ${Math.round(src.length / 1048576)} МБ, ужать не вышло (${String(e?.message || e).slice(0, 80)})`); return src; });
+    m.fit = raw; // the same file may be needed for the story
+  }
+  const html = withNet(reelHtml(d), 'tg', true);
+  const short = htmlLen(html) <= 1024;
+  const f = new FormData();
+  f.set('chat_id', chat);
+  if (html && short) { f.set('caption', html); f.set('parse_mode', 'HTML'); }
+  f.set('supports_streaming', 'true');
+  for (const [k, v] of [['width', m.w], ['height', m.h], ['duration', m.len]]) if (Number(v) > 0) f.set(k, String(Math.round(v)));
+  if (m.cover) {
+    try {
+      const sharp = (await import('sharp')).default;
+      f.set('thumbnail', new Blob([await sharp(await fileOf(m.cover)).resize({ width: 320, height: 320, fit: 'inside' }).jpeg({ quality: 80 }).toBuffer()], { type: 'image/jpeg' }), 'cover.jpg');
+    } catch (e) { console.error('safir tg cover', e?.message); }
+  }
+  f.set('video', new Blob([raw], { type: 'video/mp4' }), `living-muslim-${d.id}.mp4`);
+  const r = await tg('sendVideo', f, true, 180000);
+  // the video is out: a problem with the second message must not send it once more
+  if (html && !short) await tg('sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true } }).catch((e) => console.error('safir tg text', e?.message));
+  return { id: r.message_id, url: url(r) };
+}
 export async function pubTg(cfg, d) {
   const chat = cfg.tg_chat;
   if (!chat) throw new Error('telegram: канал не указан');
   const url = (m) => (m?.message_id && String(chat).startsWith('@') ? `https://t.me/${String(chat).slice(1)}/${m.message_id}` : '');
+  if (isOwn(d) && d.kind === 'reel') return pubTgOwn(chat, d, url);
   if (d.kind === 'reel') {
     const f = new FormData();
     f.set('chat_id', chat);
-    const cap = reelHtml(d);
+    const cap = withNet(reelHtml(d), 'tg', true);
     if (htmlLen(cap) <= 1024) { f.set('caption', cap); f.set('parse_mode', 'HTML'); } else f.set('caption', clip(fullCaption(d, false), 1024));
     f.set('supports_streaming', 'true');
     f.set('video', new Blob([await fileOf(d.media.video)], { type: 'video/mp4' }), `living-muslim-${d.id}.mp4`);
     const m = await tg('sendVideo', f, true);
     return { id: m.message_id, url: url(m) };
   }
-  const html = tgHtmlOf(d);
+  const html = withNet(tgHtmlOf(d), 'tg', true);
   // several pictures (📷 Своя картинка, 15.12.2026): one album, the text under the first picture (or after it, if long)
   const pics = picsOf(d);
   if (pics.length > 1) {
@@ -1182,7 +1259,7 @@ export async function pubTg(cfg, d) {
     f.set('media', JSON.stringify(media));
     const ms = await tg('sendMediaGroup', f, true);
     const first = Array.isArray(ms) ? ms[0] : ms;
-    if (!short) await tg('sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
+    if (!short && html) await tg('sendMessage', { chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
     return { id: first?.message_id, url: url(first) };
   }
   if (d.media?.img && htmlLen(html) <= 1024) {
@@ -1219,19 +1296,21 @@ async function ytAccess(secret, cfg, tok) {
 }
 async function pubYt(secret, cfg, tok, d) {
   const access = await ytAccess(secret, cfg, tok);
-  const bytes = await fileOf(d.media.video);
+  const own = isOwn(d);
+  const bytes = await fileOf(d.media.video, own ? 120000 : 60000);
+  const type = /\.mov($|\?)/i.test(d.media.video) ? 'video/quicktime' : 'video/mp4';
   const s = d.script || {};
   const meta = {
-    snippet: { title: clip(`${s.net?.yt?.title || s.title || d.topic} #Shorts`, 100), description: clip(s.net?.yt?.desc ? `${s.net.yt.desc}${(s.tags || []).length ? `\n\n${s.tags.map((t) => `#${t}`).join(' ')}` : ''}` : fullCaption(d), 4900), tags: (s.tags || []).slice(0, 15), categoryId: '22', defaultLanguage: 'ru' },
-    status: { privacyStatus: cfg.yt_private ? 'private' : 'public', selfDeclaredMadeForKids: false, containsSyntheticMedia: true },
+    snippet: { title: clip(`${own ? ownTitle(d) : s.net?.yt?.title || s.title || d.topic} #Shorts`, 100), description: clip(own ? ownText(d, 'yt', withNet(linkFull(d), 'yt')).replace(/[<>]/g, '') : s.net?.yt?.desc ? `${s.net.yt.desc}${(s.tags || []).length ? `\n\n${s.tags.map((t) => `#${t}`).join(' ')}` : ''}` : withNet(fullCaption(d), 'yt'), 4900), tags: (s.tags || []).slice(0, 15), categoryId: '22', defaultLanguage: 'ru' },
+    status: { privacyStatus: cfg.yt_private ? 'private' : 'public', selfDeclaredMadeForKids: false, containsSyntheticMedia: !own },
   };
   const init = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
-    method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(bytes.length) },
+    method: 'POST', headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, 'X-Upload-Content-Length': String(bytes.length) },
     body: JSON.stringify(meta), signal: AbortSignal.timeout(20000),
   });
   const loc = init.headers.get('location');
   if (!init.ok || !loc) throw new Error(`youtube: ${init.status} ${(await init.text().catch(() => '')).slice(0, 160)}`);
-  const r = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(bytes.length) }, body: bytes, signal: AbortSignal.timeout(120000) });
+  const r = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': type, 'Content-Length': String(bytes.length) }, body: bytes, signal: AbortSignal.timeout(own ? 200000 : 120000) });
   const j = await r.json().catch(() => ({}));
   if (!j.id) throw new Error(`youtube upload: ${r.status} ${JSON.stringify(j.error || '').slice(0, 160)}`);
   return { id: j.id, url: `https://youtube.com/shorts/${j.id}`, privacy: j.status?.privacyStatus || '' };
@@ -1268,12 +1347,18 @@ export async function ytUploadVideo(secret, bytes, { title, desc = '', lang = 'r
 const IG = 'https://graph.instagram.com/v23.0';
 const FB = 'https://graph.facebook.com/v23.0';
 const IG_REDIRECT = `${HOME}/safir/ig`;
+/** Meta repeats a wrong key in the text of its error («Invalid client_secret: …»): no key may reach the log or the screen. */
+export function hushKeys(msg, params = {}) {
+  let t = String(msg || '');
+  for (const k of ['client_secret', 'access_token', 'code', 'refresh_token']) { const v = String(params[k] || ''); if (v.length > 5) t = t.split(v).join('***'); }
+  return t.replace(/\b(EAA|THAA|IGAA)[A-Za-z0-9_-]{8,}/g, '***').replace(/(client_secret\W{1,3})[^\s*]{6,}/gi, '$1***');
+}
 async function igCall(path, params, method = 'GET', base = IG) {
   const u = new URL(path.startsWith('http') ? path : `${base}${path}`);
   if (method === 'GET') u.search = new URLSearchParams(params).toString();
   const r = await fetch(u, method === 'GET' ? { signal: AbortSignal.timeout(20000) } : { method, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params), signal: AbortSignal.timeout(30000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(`instagram: ${j.error?.message || r.status}`);
+  if (!r.ok || j.error) throw new Error(`instagram: ${hushKeys(j.error?.message || j.error_message || r.status, params)}`);
   return j;
 }
 /** One step: create the container, or publish it when ready. Returns {done, …} or {wait}. */
@@ -1285,13 +1370,13 @@ async function pubIg(cfg, tok, d) {
   const cont = d.pub?.ig?.container;
   if (!cont) {
     if (d.kind === 'reel') {
-      const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: igCaption(d), share_to_feed: 'true', access_token: t.token }, 'POST', base);
+      const c = await igCall(`/${user}/media`, { media_type: 'REELS', video_url: d.media.video, caption: igCaption(d), share_to_feed: 'true', ...(isOwn(d) && d.media.cover ? { cover_url: d.media.cover } : {}), access_token: t.token }, 'POST', base);
       return { wait: true, container: c.id };
     }
     // a post: a carousel of its slides, or one picture (a channel post sent to Instagram too)
     const imgs = picsOf(d);
     if (!imgs.length) throw new Error('instagram: у поста нет картинки');
-    for (const [k, u] of imgs.entries()) imgs[k] = await igJpegUrl(u); // Instagram: JPEG 4:5, 1080×1350
+    for (const [k, u] of imgs.entries()) imgs[k] = await netPic(d, u); // Instagram: JPEG 4:5, 1080×1350
     const caption = igCaption(d);
     if (imgs.length === 1) {
       const c = await igCall(`/${user}/media`, { image_url: imgs[0], caption, access_token: t.token }, 'POST', base);
@@ -1310,11 +1395,65 @@ async function pubIg(cfg, tok, d) {
   return { done: true, id: p.id, url: m.permalink || '' };
 }
 
+/** A picture for a feed: Сафир's own is cut to 4:5; a photo of a person keeps its shape (api/_safir_own.js ownPhoto). */
+const ownCache = new Map();
+async function netPic(d, u) {
+  if (!isOwn(d)) return igJpegUrl(u);
+  if (!ownCache.has(u)) ownCache.set(u, await keepFile(`${d.id}-feed.jpg`, await ownPhoto(await fileOf(u)), 'image/jpeg'));
+  return ownCache.get(u);
+}
+// Stories (26.12.2026): the same video or the first photo for 24 hours, after the post. No links and no stickers: the
+// networks do not give them to an API. Instagram: a container STORIES; Facebook: its own upload (never a file of a post).
+async function pubIgStory(tok, d) {
+  const t = tok.ig || {};
+  if (!t.token) throw new Error('instagram: не подключён');
+  const user = t.user || 'me';
+  const base = t.fb ? FB : IG;
+  const cont = d.pub?.igs?.container;
+  if (!cont) {
+    let src;
+    if (d.kind === 'reel') {
+      let v = d.media.small || d.media.video;
+      if (!d.media.small && Number(d.media.size) > 98 * 1048576) { v = await keepFile(`${d.id}-small.mp4`, d.media.fit || await fitVideo(await fileOf(d.media.video, 120000), { max: TG_MAX }), 'video/mp4'); d.media.small = v; }
+      src = { video_url: v };
+    } else src = { image_url: await storyUrl(d) };
+    const c = await igCall(`/${user}/media`, { media_type: 'STORIES', ...src, access_token: t.token }, 'POST', base);
+    return { wait: true, container: c.id };
+  }
+  const s = await igCall(`/${cont}`, { fields: 'status_code,status', access_token: t.token }, 'GET', base);
+  if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error(`instagram: ${s.status || s.status_code}`);
+  if (s.status_code !== 'FINISHED') return { wait: true, container: cont };
+  const p = await igCall(`/${user}/media_publish`, { creation_id: cont, access_token: t.token }, 'POST', base);
+  const m = await igCall(`/${p.id}`, { fields: 'permalink', access_token: t.token }, 'GET', base).catch(() => ({}));
+  return { done: true, id: p.id, url: m.permalink || '' };
+}
+async function storyUrl(d) {
+  const u = picsOf(d)[0];
+  if (!u) throw new Error('сторис: нет фото');
+  return keepFile(`${d.id}-story.jpg`, await storyPic(await fileOf(u)), 'image/jpeg');
+}
+async function pubFbStory(tok, d) {
+  const t = tok.fb || {};
+  if (!t.token || !t.page) throw new Error('facebook: не подключён');
+  if (d.kind === 'reel') {
+    const st = await fbCall(`/${t.page}/video_stories`, { upload_phase: 'start', access_token: t.token });
+    const up = await fetch(st.upload_url || `https://rupload.facebook.com/video-upload/v23.0/${st.video_id}`, { method: 'POST', headers: { Authorization: `OAuth ${t.token}`, file_url: d.media.video }, signal: AbortSignal.timeout(120000) });
+    const uj = await up.json().catch(() => ({}));
+    if (!up.ok || uj.success === false) throw new Error(`facebook upload: ${uj.debug_info?.message || uj.error?.message || up.status}`);
+    const r = await fbCall(`/${t.page}/video_stories`, { upload_phase: 'finish', video_id: st.video_id, access_token: t.token });
+    return { id: String(r.post_id || st.video_id), url: '' };
+  }
+  const ph = await fbCall(`/${t.page}/photos`, { url: await storyUrl(d), published: 'false', access_token: t.token });
+  const r = await fbCall(`/${t.page}/photo_stories`, { photo_id: ph.id, access_token: t.token });
+  return { id: String(r.post_id || ph.id), url: '' };
+}
+
 // Facebook (09.12): the page «Living Muslim». A Page token (from the System User token of the portfolio, tok.fb.token).
 // Links work there, so the post keeps its live link. Its own text: script.net.fb.text, else made from the channel post.
-export const NET_NAME = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', yt: 'YouTube' };
+export const NET_NAME = { tg: 'Telegram', ig: 'Instagram', fb: 'Facebook', th: 'Threads', yt: 'YouTube', igs: 'сторис Instagram', fbs: 'сторис Facebook' };
 /** The text of a Facebook post: his own one, else the channel post / the caption with the full link, 1–3 hashtags. */
 export function fbText(d) {
+  if (isOwn(d)) return clip(ownText(d, 'fb', withNet(linkFull(d), 'fb')), 5000);
   const s = d.script || {};
   const own = s.net?.fb?.text;
   const tags = (s.net?.fb?.tags || s.tags || []).slice(0, 3).map((t) => `#${String(t).replace(/^#/, '').replace(/\s+/g, '')}`).filter((t) => t.length > 1).join(' ');
@@ -1323,7 +1462,7 @@ export function fbText(d) {
   else if (d.kind === 'tg' && !isIgPost(d)) body = String(s.text || '').replace(/(^|\s)((?:https?:\/\/)?living-muslim\.app\S*)/g, (m, a, u) => `${a}${/^https?:/.test(u) ? u : `https://${u}`}`);
   else body = [d.kind === 'reel' && s.title ? s.title : '', s.caption || '', `👉 ${linkFull(d)}`].filter(Boolean).join('\n\n');
   if (!/living-muslim\.app/.test(body)) body += `\n\n👉 ${linkFull(d)}`;
-  return clip(`${body}${tags && !/#\S/.test(own || '') ? `\n\n${tags}` : ''}`, 5000);
+  return clip(withNet(`${body}${tags && !/#\S/.test(own || '') ? `\n\n${tags}` : ''}`, 'fb'), 5000);
 }
 async function fbCall(path, params, method = 'POST') { return igCall(path, params, method, FB).catch((e) => { throw new Error(String(e?.message || e).replace(/^instagram:/, 'facebook:')); }); }
 async function pubFb(tok, d) {
@@ -1335,14 +1474,14 @@ async function pubFb(tok, d) {
   if (d.kind === 'reel') {
     // Reels: start → upload by the public link → finish (published)
     const st = await fbCall(`/${page}/video_reels`, { upload_phase: 'start', access_token: t.token });
-    const up = await fetch(`https://rupload.facebook.com/video-upload/v23.0/${st.video_id}`, { method: 'POST', headers: { Authorization: `OAuth ${t.token}`, file_url: d.media.video }, signal: AbortSignal.timeout(60000) });
+    const up = await fetch(`https://rupload.facebook.com/video-upload/v23.0/${st.video_id}`, { method: 'POST', headers: { Authorization: `OAuth ${t.token}`, file_url: d.media.video }, signal: AbortSignal.timeout(120000) });
     const uj = await up.json().catch(() => ({}));
     if (!up.ok || uj.success === false) throw new Error(`facebook upload: ${uj.debug_info?.message || uj.error?.message || up.status}`);
     await fbCall(`/${page}/video_reels`, { upload_phase: 'finish', video_id: st.video_id, video_state: 'PUBLISHED', description: message, access_token: t.token });
     return { id: st.video_id, url: `https://www.facebook.com/reel/${st.video_id}` };
   }
   const imgs = picsOf(d);
-  for (const [k, u] of imgs.entries()) imgs[k] = await igJpegUrl(u); // 4:5 suits the Facebook feed too
+  for (const [k, u] of imgs.entries()) imgs[k] = await netPic(d, u); // 4:5 suits the Facebook feed too
   if (imgs.length === 1) {
     const r = await fbCall(`/${page}/photos`, { url: imgs[0], message, access_token: t.token });
     return { id: r.post_id || r.id, url: postUrl(r.post_id || r.id) };
@@ -1353,7 +1492,7 @@ async function pubFb(tok, d) {
     const r = await fbCall(`/${page}/feed`, { message, ...Object.fromEntries(ids.map((id, k) => [`attached_media[${k}]`, JSON.stringify({ media_fbid: id })])), access_token: t.token });
     return { id: r.id, url: postUrl(r.id) };
   }
-  const r = await fbCall(`/${page}/feed`, { message, link: linkFull(d), access_token: t.token });
+  const r = await fbCall(`/${page}/feed`, { message, ...(isOwn(d) && !ownLink(d) ? {} : { link: withNet(linkFull(d), 'fb') }), access_token: t.token });
   return { id: r.id, url: postUrl(r.id) };
 }
 /** System User token → the Page and its own token (app.id = the page id, optional when the token sees one page). */
@@ -1378,47 +1517,159 @@ async function fbWhy(token) {
   const need = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'].filter((x) => !granted.includes(x));
   return ` · маркер: ${me.name || me.err || '?'} (${me.id || '-'}) · нет прав: ${need.join(', ') || 'всё есть'} · страниц видно: ${acc.err ? acc.err : (acc.data || []).map((x) => `${x.name} ${x.id}`).join(', ') || 0}`;
 }
-/** When a network of the item goes out: its own time, else the item's. */
-const timeOf = (d, p) => Date.parse(d.script?.times?.[p] || d.at);
-/** Likes, comments, views of what went out (once an hour, the last 7 days). Telegram gives no numbers to bots. */
-async function statsTick(secret, data) {
-  const tok = data.tok || {};
-  const out = (data.items || []).filter((x) => x.status === 'out' && Date.parse(x.at) > Date.now() - 7 * DAY).slice(0, 20);
-  let n = 0;
-  for (const d of out) {
-    const pub = d.pub || {};
-    const patch = {};
-    if (pub.fb?.id && tok.fb?.token) {
-      const j = await fbCall(`/${pub.fb.id}`, { fields: d.kind === 'reel' ? 'likes.summary(true),comments.summary(true)' : 'reactions.summary(true),comments.summary(true),shares', access_token: tok.fb.token }, 'GET').catch(() => null);
-      if (j) patch.fb = { ...pub.fb, stats: { likes: j.reactions?.summary?.total_count ?? j.likes?.summary?.total_count ?? 0, comments: j.comments?.summary?.total_count ?? 0, shares: j.shares?.count ?? 0, at: new Date().toISOString() } };
+// Threads (26.12.2026, mockup /mnt/project-files/safir-threads): the profile @livingmuslimapp. A System User token does not
+// work there: its own login (OAuth) with the Threads App ID and secret of the same Meta app, a token of 60 days that is
+// renewed by itself (tok.th = {token, exp, user, name}). A post is a container first, then «publish», as in Instagram.
+const TH = 'https://graph.threads.com/v1.0';
+const TH_REDIRECT = `${HOME}/safir/th`;
+async function thCall(path, params, method = 'GET') { return igCall(path, params, method, TH).catch((e) => { throw new Error(String(e?.message || e).replace(/^instagram:/, 'threads:')); }); }
+/** One step a minute: the pictures of a carousel → the post → «publish». Returns {done, id, url} or {wait, container?, kids?}. */
+export async function pubTh(tok, d) {
+  const t = tok.th || {};
+  if (!t.token) throw new Error('threads: не подключён');
+  const user = t.user || 'me';
+  const was = d.pub?.th || {};
+  const make = (p) => thCall(`/${user}/threads`, { ...p, access_token: t.token }, 'POST').then((c) => String(c.id));
+  const state = async (id) => {
+    const s = await thCall(`/${id}`, { fields: 'status,error_message', access_token: t.token });
+    if (s.status === 'ERROR' || s.status === 'EXPIRED') throw new Error(`threads: ${s.error_message || s.status}`);
+    return s.status;
+  };
+  const out = async (id) => ({ done: true, id: String(id), url: (await thCall(`/${id}`, { fields: 'permalink', access_token: t.token }).catch(() => ({}))).permalink || '' });
+  const tx = thText(d, linkFull(d), isIgPost(d));
+  const post = { text: tx.text, ...(tx.tag ? { topic_tag: tx.tag } : {}) };
+  if (!was.container) {
+    // Meta asks to mark a realistic video made by a model
+    if (d.kind === 'reel') return { wait: true, container: await make({ media_type: 'VIDEO', video_url: d.media.video, ...(isOwn(d) ? {} : { is_made_with_ai: 'true' }), ...post }) };
+    if (was.kids?.length) {
+      for (const k of was.kids) if ((await state(k)) !== 'FINISHED') return { wait: true, kids: was.kids };
+      return { wait: true, container: await make({ media_type: 'CAROUSEL', children: was.kids.join(','), ...post }) };
     }
-    if (pub.ig?.id && tok.ig?.token) {
-      const j = await igCall(`/${pub.ig.id}`, { fields: 'like_count,comments_count', access_token: tok.ig.token }, 'GET', tok.ig.fb ? FB : IG).catch(() => null);
-      if (j) patch.ig = { ...pub.ig, stats: { likes: j.like_count ?? 0, comments: j.comments_count ?? 0, at: new Date().toISOString() } };
-    }
-    if (pub.yt?.id && tok.yt?.refresh) {
-      const access = await ytAccess(secret, data.cfg || {}, tok).catch(() => '');
-      const j = access ? await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${pub.yt.id}`, { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000) }).then((r) => r.json()).catch(() => null) : null;
-      const st = j?.items?.[0]?.statistics;
-      if (st) patch.yt = { ...pub.yt, stats: { views: Number(st.viewCount || 0), likes: Number(st.likeCount || 0), comments: Number(st.commentCount || 0), at: new Date().toISOString() } };
-    }
-    if (Object.keys(patch).length) { await upd(secret, d.id, { pub: patch }).catch(() => {}); n++; }
+    const imgs = [];
+    for (const u of picsOf(d).slice(0, 20)) imgs.push(await netPic(d, u)); // 4:5 JPEG, as in Instagram
+    if (!imgs.length) return { wait: true, container: await make({ media_type: 'TEXT', ...post }) };
+    if (imgs.length === 1) return { wait: true, container: await make({ media_type: 'IMAGE', image_url: imgs[0], ...post }) };
+    const kids = [];
+    for (const u of imgs) kids.push(await make({ media_type: 'IMAGE', image_url: u, is_carousel_item: 'true' }));
+    return { wait: true, kids };
   }
-  return n ? `stats ${n}` : '';
+  const st = await state(was.container);
+  // it went out, but the answer was lost last time: the newest post of the profile is this one
+  if (st === 'PUBLISHED') {
+    const last = await thCall(`/${user}/threads`, { fields: 'id,permalink', limit: '1', access_token: t.token }).catch(() => ({}));
+    return { done: true, id: String(last.data?.[0]?.id || was.container), url: last.data?.[0]?.permalink || '' };
+  }
+  if (st !== 'FINISHED') return { wait: true, container: was.container };
+  // the container stays after an error here: the next try first asks whether the post is out, so it never goes out twice
+  const p = await thCall(`/${user}/threads_publish`, { creation_id: was.container, access_token: t.token }, 'POST').catch((e) => { throw Object.assign(e, { keep: true }); });
+  return out(p.id);
+}
+/** When a network of the item goes out: its own time, else the item's. */
+const timeOf = (d, p) => Date.parse(d.script?.times?.[p.slice(0, 2)] || d.at);
+/** The numbers of one post in the networks. need = the rights the Meta key lacks ({ig, fb}). Every call is allowed to fail alone. */
+async function statsOf(secret, data, d, { tgn = {}, access = '', need = {} } = {}) {
+  const tok = data.tok || {};
+  const pub = d.pub || {};
+  const at = new Date().toISOString();
+  const patch = {};
+  const put1 = (p, st) => { patch[p] = { ...pub[p], stats: { ...(pub[p].stats || {}), ...st, at } }; };
+  const jobs = [];
+  if (pub.fb?.id && tok.fb?.token) jobs.push((async () => {
+    const reel = d.kind === 'reel';
+    const j = await fbCall(`/${pub.fb.id}`, { fields: reel ? 'likes.summary(true),comments.summary(true)' : 'reactions.summary(true),comments.summary(true),shares', access_token: tok.fb.token }, 'GET').catch(() => null);
+    if (!j) return;
+    // views need the right read_insights
+    const v = await fbCall(`/${pub.fb.id}/${reel ? 'video_insights' : 'insights'}`, { metric: reel ? 'fb_reels_total_plays' : 'post_media_view', ...(reel ? {} : { period: 'lifetime' }), access_token: tok.fb.token }, 'GET').then((x) => x.data?.[0]?.values?.[0]?.value).catch((e) => { if (/permission|\(#(10|200)\)|read_insights/i.test(String(e?.message))) need.fb = true; return undefined; });
+    put1('fb', { likes: j.reactions?.summary?.total_count ?? j.likes?.summary?.total_count ?? 0, comments: j.comments?.summary?.total_count ?? 0, shares: j.shares?.count ?? 0, ...(Number.isFinite(Number(v)) && v !== undefined && v !== null ? { views: Number(v) } : {}) });
+  })());
+  const igIns = (id, metric) => igCall(`/${id}/insights`, { metric, access_token: tok.ig.token }, 'GET', tok.ig.fb ? FB : IG).then((x) => Object.fromEntries((x.data || []).map((m) => [m.name, Number(m.values?.[0]?.value ?? m.total_value?.value) || 0])))
+    .catch((e) => { if (/permission|\(#(10|200)\)|instagram_manage_insights/i.test(String(e?.message))) need.ig = true; return {}; });
+  if (pub.ig?.id && tok.ig?.token) jobs.push((async () => {
+    const j = await igCall(`/${pub.ig.id}`, { fields: 'like_count,comments_count', access_token: tok.ig.token }, 'GET', tok.ig.fb ? FB : IG).catch(() => null);
+    if (!j) return;
+    const v = await igIns(pub.ig.id, 'views,shares');
+    put1('ig', { likes: j.like_count ?? 0, comments: j.comments_count ?? 0, ...('views' in v ? { views: v.views, shares: v.shares || 0 } : {}) });
+  })());
+  // Instagram keeps the numbers of a story for 24 hours
+  if (pub.igs?.id && tok.ig?.token && Date.parse(pub.igs.at || d.at) > Date.now() - 25 * 3600e3) jobs.push((async () => { const v = await igIns(pub.igs.id, 'views'); if ('views' in v) put1('igs', { views: v.views }); })());
+  if (pub.th?.id && tok.th?.token) jobs.push((async () => {
+    const j = await thCall(`/${pub.th.id}/insights`, { metric: 'views,likes,replies,reposts,quotes', access_token: tok.th.token }).catch(() => null);
+    const v = Object.fromEntries((j?.data || []).map((m) => [m.name, Number(m.values?.[0]?.value || 0)]));
+    if (j) put1('th', { views: v.views || 0, likes: v.likes || 0, comments: v.replies || 0, shares: (v.reposts || 0) + (v.quotes || 0) });
+  })());
+  if (pub.yt?.id && access) jobs.push((async () => {
+    const j = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${pub.yt.id}`, { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000) }).then((r) => r.json()).catch(() => null);
+    const st = j?.items?.[0]?.statistics;
+    if (st) put1('yt', { views: Number(st.viewCount || 0), likes: Number(st.likeCount || 0), comments: Number(st.commentCount || 0) });
+  })());
+  if (pub.tg?.id && tgn[pub.tg.id]) put1('tg', tgn[pub.tg.id]);
+  await Promise.all(jobs);
+  return patch;
+}
+/** Followers of every connected network now; a network that does not answer is left out. */
+async function followersOf(cfg, tok, access) {
+  const out = {};
+  const set = (p) => (n) => { if (Number.isFinite(Number(n)) && n !== undefined && n !== null) out[p] = Number(n); };
+  const no = () => {};
+  await Promise.all([
+    cfg.tg_chat ? tg('getChatMemberCount', { chat_id: cfg.tg_chat }).then(set('tg')).catch(no) : null,
+    tok.ig?.token ? igCall(`/${tok.ig.user || 'me'}`, { fields: 'followers_count', access_token: tok.ig.token }, 'GET', tok.ig.fb ? FB : IG).then((x) => set('ig')(x.followers_count)).catch(no) : null,
+    tok.fb?.token && tok.fb.page ? fbCall(`/${tok.fb.page}`, { fields: 'followers_count', access_token: tok.fb.token }, 'GET').then((x) => set('fb')(x.followers_count)).catch(no) : null,
+    tok.th?.token ? thCall(`/${tok.th.user || 'me'}/threads_insights`, { metric: 'followers_count', access_token: tok.th.token }).then((x) => set('th')(x.data?.[0]?.total_value?.value)).catch(no) : null,
+    access ? fetch('https://www.googleapis.com/youtube/v3/channels?part=statistics&mine=true', { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(15000) }).then((r) => r.json()).then((x) => set('yt')(x.items?.[0]?.statistics?.subscriberCount)).catch(no) : null,
+  ]);
+  return out;
+}
+/**
+ * «Статистика» (26.12.2026): once an hour the numbers of the posts of the last 7 days, once a night of the last 40 days
+ * (supabase/safir-stats.sql), and the followers of the day: st.an = { at, f: { «2026-12-26»: { tg, ig … } }, need }.
+ * Telegram gives a bot no views: they come from the public page of the channel.
+ */
+export async function statsTick(secret, data, { all = false } = {}) {
+  const tok = data.tok || {};
+  const cfg = data.cfg || {};
+  const more = all ? await rpc('lm_safir_out', { p_secret: secret }).catch(() => null) : null;
+  const was = (x) => outKeys(x).some((p) => x.pub?.[p]?.id);
+  const list = (Array.isArray(more) ? more : (data.items || []).filter((x) => x.status === 'out' && Date.parse(x.at) > Date.now() - 7 * DAY)).filter(was).slice(0, all ? 150 : 40);
+  const access = tok.yt?.refresh ? await ytAccess(secret, cfg, tok).catch(() => '') : '';
+  const tgn = await tgNumbers(cfg.tg_chat, list.map((d) => d.pub?.tg?.id).filter(Boolean), all ? 12 : 4).catch((e) => { console.error('safir tg page', e?.message); return {}; });
+  const need = {};
+  let n = 0;
+  for (let k = 0; k < list.length; k += 5) {
+    const got = await Promise.all(list.slice(k, k + 5).map(async (d) => ({ id: d.id, patch: { pub: await statsOf(secret, data, d, { tgn, access, need }).catch(() => ({})) } })));
+    const full = got.filter((x) => Object.keys(x.patch.pub).length);
+    if (full.length) { await srv(secret, { upd: full }).catch(() => {}); n += full.length; }
+  }
+  const f = await followersOf(cfg, tok, access);
+  const an = data.st?.an || {};
+  const day = amsterdam().day;
+  const days = Object.fromEntries(Object.entries({ ...(an.f || {}), [day]: { ...(an.f?.[day] || {}), ...f } }).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-100));
+  const metaSeen = list.some((d) => d.pub?.ig?.id || d.pub?.fb?.id);
+  await srv(secret, { st: { an: { at: new Date().toISOString(), f: days, need: metaSeen ? need : an.need || {} } } });
+  return `stats ${n}`;
 }
 
-async function publishDue(secret, data) {
+export async function publishDue(secret, data) {
   const cfg = data.cfg || {};
   const tok = data.tok || {};
   const now = Date.now();
   const out = [];
-  for (const d of (data.items || []).filter((x) => x.status === 'sched' && x.plats.some((p) => timeOf(x, p) <= now)).slice(0, 3)) {
+  for (const d of (data.items || []).filter((x) => x.status === 'sched' && outKeys(x).some((p) => timeOf(x, p) <= now)).slice(0, 3)) {
+    const keys = outKeys(d);
+    // an own video is big: its upload can last longer than a minute, and the next run must not send it a second time
+    const big = isOwn(d) && d.kind === 'reel';
+    if (big) {
+      if (locked(d, now)) { out.push(`${d.id} is going out`); continue; }
+      const tries = (Number(d.pub?.tries) || 0) + (d.pub?.lock ? 1 : 0);
+      if (tries >= 3) { await upd(secret, d.id, { status: keys.some((p) => d.pub?.[p]?.id) ? 'out' : 'fail', err: 'видео не успело загрузиться за 3 попытки', pub: { lock: null, tries: 0 } }); await notify(secret, 'Сафир', `«${d.topic}»: видео не успело загрузиться за 3 попытки. Сохрани его меньше размером и попробуй ещё раз.`, { url: '/app/?go=safir', agent: 'safir', kind: 'error' }).catch(() => {}); continue; }
+      await upd(secret, d.id, { pub: { lock: new Date().toISOString(), tries } });
+    }
     if (d.kind === 'reel' && !d.media?.video) { await upd(secret, d.id, { status: 'fail', err: 'нет видео' }); continue; }
     if (d.kind === 'reel' && d.media?.mix === 'todo') { out.push(`${d.id} waits for the mix`); continue; }
     const pub = { ...(d.pub || {}) };
     const err = { ...(pub.err || {}) };
     let waiting = false;
-    for (const p of d.plats) {
+    for (const p of keys) {
       if (pub[p]?.id) continue;
       if ((err[p]?.n || 0) >= 3) continue;
       // a network with its own later time waits for it (the item stays «sched»)
@@ -1431,17 +1682,30 @@ async function publishDue(secret, data) {
           const r = await pubIg(cfg, tok, d);
           if (r.wait) { pub.ig = { container: r.container }; waiting = true; } else pub.ig = { id: r.id, url: r.url, at: new Date().toISOString(), container: pub.ig?.container };
         }
+        else if (p === 'igs') {
+          const r = await pubIgStory(tok, d);
+          if (r.wait) { pub.igs = { container: r.container }; waiting = true; } else pub.igs = { id: r.id, url: r.url, at: new Date().toISOString() };
+        }
+        else if (p === 'fbs') pub.fbs = { ...(await pubFbStory(tok, d)), at: new Date().toISOString() };
+        else if (p === 'th') {
+          const r = await pubTh(tok, d);
+          if (r.wait) { pub.th = { container: r.container, kids: r.kids }; waiting = true; } else pub.th = { id: r.id, url: r.url, at: new Date().toISOString() };
+        }
         delete err[p];
       } catch (e) {
         err[p] = { n: (err[p]?.n || 0) + 1, m: String(e?.message || e).slice(0, 200), at: new Date().toISOString() };
-        if (p === 'ig') delete pub.ig;
+        if (p === 'ig') { if (isOwn(d)) pub.ig = {}; else delete pub.ig; }
+        if (p === 'igs') pub.igs = {};
+        if (p === 'th' && !e?.keep) pub.th = {}; // the base merges pub key by key: an empty one makes a new container
       }
+      if (big) await upd(secret, d.id, { pub: { [p]: pub[p] || {}, err } }).catch(() => {});
     }
     pub.err = err;
-    const done = d.plats.every((p) => pub[p]?.id);
-    const dead = d.plats.every((p) => pub[p]?.id || (err[p]?.n || 0) >= 3);
-    const status = done ? 'out' : (!waiting && dead ? (d.plats.some((p) => pub[p]?.id) ? 'out' : 'fail') : 'sched');
-    await upd(secret, d.id, { status, pub, err: Object.values(err).map((e) => e.m).join(' · ').slice(0, 400) });
+    if (big) { pub.lock = null; pub.tries = 0; }
+    const done = keys.every((p) => pub[p]?.id);
+    const dead = keys.every((p) => pub[p]?.id || (err[p]?.n || 0) >= 3);
+    const status = done ? 'out' : (!waiting && dead ? (keys.some((p) => pub[p]?.id) ? 'out' : 'fail') : 'sched');
+    await upd(secret, d.id, { status, pub, ...(big && d.media.small ? { media: { small: d.media.small } } : {}), err: Object.values(err).map((e) => e.m).join(' · ').slice(0, 400) });
     out.push(`${d.id} ${status}`);
     if (status !== 'sched' && Object.keys(err).length) {
       await notify(secret, 'Сафир', `«${d.topic}»: не вышло в ${Object.keys(err).map((p) => NET_NAME[p] || p).join(', ')}. ${Object.values(err)[0].m}`, { url: '/app/?go=safir', agent: 'safir', kind: 'error' }).catch(() => {});
@@ -1454,8 +1718,8 @@ async function publishDue(secret, data) {
 // Only after the owner's «Применить». The new words go into the item first (script.text / caption / net.yt), then the
 // network itself: Telegram edits the message by the bot; Facebook edits the page post; YouTube needs the right to edit
 // (the channel was connected with upload + read only, so it may answer 403) and Instagram's API does not change a
-// caption at all — those come back as { manual } with the text to paste by hand and the link.
-export const OUT_NETS = ['tg', 'yt', 'ig', 'fb'];
+// caption at all, Threads neither — those come back as { manual } with the text to paste by hand and the link.
+export const OUT_NETS = ['tg', 'yt', 'ig', 'fb', 'th'];
 export async function safirOutEdit(secret, id, net, { text = '', title = '' } = {}) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   if (!data) throw new Error('nosecret');
@@ -1468,11 +1732,14 @@ export async function safirOutEdit(secret, id, net, { text = '', title = '' } = 
   if (net === 'tg') { if (d.kind === 'reel') s.caption = t; else { s.text = t; s.parts = null; s.html = null; } } // the item's script is merged key by key: null clears
   else if (net === 'yt') s.net = { ...(s.net || {}), yt: { title: clip(title || s.net?.yt?.title || s.title || d.topic, 90), desc: t || s.net?.yt?.desc || '' } };
   else if (net === 'fb') s.net = { ...(s.net || {}), fb: { ...(s.net?.fb || {}), text: t } };
+  else if (net === 'th') s.net = { ...(s.net || {}), th: { ...(s.net?.th || {}), text: thCut(t) } };
   else if (net === 'ig') s.caption = t;
+  if (isOwn(d)) { Object.assign(s, { text: d.script.text, caption: '', parts: undefined, html: undefined }); if (net === 'tg' || net === 'ig') s.net = { ...(s.net || {}), [net]: { ...(s.net?.[net] || {}), text: t } }; }
   const nd = { ...d, script: s };
-  const before = net === 'yt' ? { title: d.script?.net?.yt?.title || d.script?.title || d.topic, text: d.script?.net?.yt?.desc || '' } : { text: net === 'tg' && d.kind !== 'reel' ? (d.script?.text || '') : net === 'fb' ? fbText(d) : (d.script?.caption || '') };
+  const before = net === 'yt' ? { title: d.script?.net?.yt?.title || d.script?.title || d.topic, text: d.script?.net?.yt?.desc || '' } : { text: net === 'tg' && d.kind !== 'reel' ? (d.script?.text || '') : net === 'fb' ? fbText(d) : net === 'th' ? thText(d, linkFull(d), isIgPost(d)).text : (d.script?.caption || '') };
   const link = pub[net]?.url || '';
   if (net === 'ig') { await upd(secret, d.id, { script: s }); return { manual: 'Instagram не даёт менять подпись через API: открой пост, «Изменить» и вставь новый текст.', link, before }; }
+  if (net === 'th') { await upd(secret, d.id, { script: s }); return { manual: 'Threads не даёт менять вышедший пост через API: открой его и исправь сам (это можно только в первые минуты) или удали и выложи заново.', link, before }; }
   try {
     if (net === 'tg') {
       const chat = data.cfg?.tg_chat;
@@ -1524,12 +1791,12 @@ export async function safirOutRemove(secret, id) {
 // A reel that went out lately but is missing on a network that is connected now (YouTube was off, Meta was blocked …):
 // Сафир notices it, tells the owner once «догружу в HH:MM, если не скажешь не надо», and then puts only that network
 // back into the queue (publishDue skips the networks where it is already out). script.miss = { yt: { seen, due, off?, done? } }.
-export const MISS_NETS = ['yt', 'ig', 'fb'];
+export const MISS_NETS = ['yt', 'ig', 'fb', 'th'];
 export function netOn(p, cfg, tok) {
   const plats = Array.isArray(cfg.plats) && cfg.plats.length ? cfg.plats : ['ig', 'yt', 'tg'];
   if (p === 'yt') return plats.includes('yt') && Boolean(tok.yt?.refresh);
   if (p === 'ig') return plats.includes('ig') && Boolean(tok.ig?.token);
-  if (p === 'fb') return Boolean(tok.fb?.token) && cfg.fb_auto !== false;
+  if (p === 'fb' || p === 'th') return autoNets(tok, cfg).includes(p);
   return false;
 }
 /** The networks this item is missing, now that they work. Only reels that went out at least once, in the last 7 days. */
@@ -1539,9 +1806,10 @@ export function missedOf(d, cfg, tok, now = Date.now()) {
   if (!(at > now - 7 * 86400000) || at > now) return [];
   const pub = d.pub || {};
   if (!['tg', ...MISS_NETS].some((p) => pub[p]?.id)) return [];
-  // Instagram and Facebook only when they were meant for this post and failed (the owner may switch them off per post);
+  // Instagram, Facebook and Threads only when they were meant for this post and failed (the owner may switch them off per post);
+  // when he chose the networks himself (script.to, or his own post), nothing else is ever added;
   // YouTube also when it was off for everyone (until the API audit, 09.12) and is on again.
-  return MISS_NETS.filter((p) => netOn(p, cfg, tok) && !pub[p]?.id && (p === 'yt' || (d.plats || []).includes(p)) && !d.script?.miss?.[p]?.done && !d.script?.miss?.[p]?.off);
+  return MISS_NETS.filter((p) => netOn(p, cfg, tok) && !pub[p]?.id && ((p === 'yt' && !isOwn(d) && !d.script?.to) || (d.plats || []).includes(p)) && !d.script?.miss?.[p]?.done && !d.script?.miss?.[p]?.off);
 }
 /** When to upload: in 3 hours, but never at night in Amsterdam (then 09:00). */
 export function missDue(now = new Date()) {
@@ -1595,17 +1863,26 @@ export async function missAct(secret, d, p, what) {
 
 // ---------- connecting YouTube and Instagram ----------
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
-export async function safirAuth(secret, p) {
+/** The secret of a Meta app: 32 signs 0-9 a-f. */
+const TH_SECRET = /^[0-9a-f]{32}$/i;
+export async function safirAuth(secret, p, member = false) {
   const data = await rpc('lm_safir_data', { p_secret: secret });
   const app = data?.cfg?.apps?.[p];
   if (p === 'fb') return app?.secret ? fbConnect(secret, app) : { error: 'noapp' };
   if (!app?.id || !app?.secret) return { error: 'noapp' };
   if (p === 'ig' && /^EAA/.test(app.secret)) return igSysConnect(secret, app);
-  const state = `${p}.${rand()}`;
+  if (p === 'th' && !TH_SECRET.test(app.secret)) return { error: 'thsecret' }; // the Meta key pasted here by mistake: say so before Threads does
+  // a person of the team comes back to «Штаб», not to the owner's screen in the app
+  const state = `${p}.${member ? 'hq.' : ''}${rand()}`;
   await srv(secret, { oauth: state });
   if (p === 'yt') {
     const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: YT_REDIRECT, response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly', state }).toString();
+    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: YT_REDIRECT, response_type: 'code', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.force-ssl', state }).toString();
+    return { url: u.toString() };
+  }
+  if (p === 'th') {
+    const u = new URL('https://threads.com/oauth/authorize');
+    u.search = new URLSearchParams({ client_id: app.id, redirect_uri: TH_REDIRECT, response_type: 'code', scope: 'threads_basic,threads_content_publish,threads_manage_insights,threads_read_replies,threads_manage_replies', state }).toString();
     return { url: u.toString() };
   }
   const u = new URL('https://www.instagram.com/oauth/authorize');
@@ -1623,9 +1900,9 @@ async function igSysConnect(secret, app) {
     return { error: 'igtoken', m: String(e?.message || e).replace(/^instagram: /, '').slice(0, 200) };
   }
 }
-/** Google / Instagram send the owner back here (vercel.json /safir/yt|ig → api/push-tick.js?safir=yt|ig). */
+/** Google / Instagram / Threads send the owner back here (vercel.json /safir/yt|ig|th → api/push-tick.js?safir=yt|ig|th). */
 export async function safirCallback(secret, p, q) {
-  const back = (r) => `${HOME}/app/?go=safir&safir=${p}-${r}`;
+  const back = (r) => (/^[a-z]+\.hq\./.test(String(q.state || '')) ? `${HOME}/hq?v=safir&safir=${p}-${r}` : `${HOME}/app/?go=safir&safir=${p}-${r}`);
   if (!secret) return back('nosecret');
   if (q.error) return back(q.error === 'access_denied' ? 'denied' : 'error');
   const data = await rpc('lm_safir_data', { p_secret: secret });
@@ -1640,6 +1917,14 @@ export async function safirCallback(secret, p, q) {
       const c = ch.items?.[0];
       await srv(secret, { oauth: '', tok: { yt: { refresh: j.refresh_token, access: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, channel: c?.id || '', title: c?.snippet?.title || '' } } });
       return back(c ? 'ok' : 'nochannel');
+    }
+    if (p === 'th') {
+      const j = await thCall('https://graph.threads.com/oauth/access_token', { client_id: app.id, client_secret: app.secret, grant_type: 'authorization_code', redirect_uri: TH_REDIRECT, code: String(q.code).replace(/#_$/, '') }, 'POST');
+      const long = await thCall('https://graph.threads.com/access_token', { grant_type: 'th_exchange_token', client_secret: app.secret, access_token: j.access_token });
+      // the id comes from the profile as a string: in the answer above it is a number too long for JavaScript
+      const me = await thCall('/me', { fields: 'id,username', access_token: long.access_token });
+      await srv(secret, { oauth: '', tok: { th: { token: long.access_token, exp: new Date(Date.now() + (Number(long.expires_in) || 5184000) * 1000).toISOString(), user: String(me.id || ''), name: me.username || '', cm: true } } });
+      return back('ok');
     }
     const r = await fetch('https://api.instagram.com/oauth/access_token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: app.id, client_secret: app.secret, grant_type: 'authorization_code', redirect_uri: IG_REDIRECT, code: String(q.code).replace(/#_$/, '') }), signal: AbortSignal.timeout(15000) });
     const j = await r.json().catch(() => ({}));
@@ -1660,6 +1945,14 @@ async function igRefresh(secret, tok) {
   const j = await igCall('https://graph.instagram.com/refresh_access_token', { grant_type: 'ig_refresh_token', access_token: t.token });
   await srv(secret, { tok: { ig: { ...t, token: j.access_token, exp: new Date(Date.now() + (Number(j.expires_in) || 5184000) * 1000).toISOString() } } });
   return 'ig renewed';
+}
+/** The Threads token lives 60 days too (renewed only while the profile is public). */
+export async function thRefresh(secret, tok) {
+  const t = tok.th;
+  if (!t?.token || Date.parse(t.exp || 0) - Date.now() > 10 * DAY) return '';
+  const j = await thCall('https://graph.threads.com/refresh_access_token', { grant_type: 'th_refresh_token', access_token: t.token });
+  await srv(secret, { tok: { th: { ...t, token: j.access_token, exp: new Date(Date.now() + (Number(j.expires_in) || 5184000) * 1000).toISOString() } } });
+  return 'th renewed';
 }
 
 // ---------- the time came, the post did not go ----------
@@ -1687,7 +1980,7 @@ async function lateTick(secret, items) {
 
 // ---------- the minute cron (api/push-tick.js) ----------
 /** The text (and pictures) are written already. */
-export const hasDraft = (d) => Boolean(d.kind === 'reel' ? d.script?.video_prompt : isIgPost(d) ? d.script?.slides?.length : d.script?.text);
+export const hasDraft = (d) => isOwn(d) || Boolean(d.kind === 'reel' ? d.script?.video_prompt : isIgPost(d) ? d.script?.slides?.length : d.script?.text);
 
 export async function safirCron(secret, client, oidc, { force = false, paused = false } = {}) {
   const data = await rpc('lm_safir_data', { p_secret: secret }).catch(() => null);
@@ -1701,6 +1994,11 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   if ((data.items || []).some((x) => x.media?.asm === 'todo')) log.push(await asmDue(secret, data.items, cfg).catch((e) => `asm ${String(e?.message || e).slice(0, 60)}`));
   if ((data.items || []).some((x) => x.media?.mix === 'todo')) log.push(await remixDue(secret, data.items, cfg).catch((e) => `mix ${String(e?.message || e).slice(0, 60)}`));
   if ((data.items || []).some((x) => x.status === 'sched' && Date.parse(x.at) <= Date.now())) log.push(await publishDue(secret, data));
+  // the numbers cost nothing, so they come on a pause too
+  if (a.mm === 41) log.push(await statsTick(secret, data, { all: a.hh === 4 }).catch((e) => `stats ${String(e?.message || e).slice(0, 60)}`));
+  // «Комментарии» (26.12.2026): reading is free, so on a pause too; the drafts and the answers wait (api/_safir_comments.js)
+  if (a.mm % 5 === 3) log.push(await import('./_safir_comments.js').then((m) => m.cmTick(secret, client, data, a, { paused: Boolean(cfg.off || paused) })).catch((e) => `cm ${String(e?.message || e).slice(0, 60)}`));
+  if (a.hh === 3 && a.mm === 51) log.push(await ownTidy(data.items || [], (id, patch) => upd(secret, id, patch)).catch((e) => `own ${String(e?.message || e).slice(0, 60)}`));
   if ((cfg.off || paused) && !force) return log.filter(Boolean).join(' | ') || 'paused';
   if (a.mm % 5 === 4) log.push(await lateTick(secret, data.items || []).catch((e) => `late ${String(e?.message || e).slice(0, 60)}`));
   // scripts of the approved items: 2 at a time, every 5 minutes
@@ -1721,8 +2019,8 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
       try {
         const sc = await writeOne(secret, client, cfg, d, oidc);
         log.push(`${d.id} script`);
-        // its own Facebook text right away (≈ $0.005), so the Facebook tab is ready when he opens the post
-        if (d.plats.includes('fb')) await netFit(secret, client, cfg, { ...d, script: { ...d.script, ...sc } }, 'fb').catch(() => {});
+        // its own Facebook and Threads texts right away (≈ $0.005 each), so the tabs are ready when he opens the post
+        await netFits(secret, client, cfg, { ...d, script: { ...d.script, ...sc } });
       } catch (e) { await upd(secret, d.id, { err: String(e?.message || e).slice(0, 300) }).catch(() => {}); log.push(`${d.id} ${String(e?.message || e).slice(0, 60)}`); }
     }
     if (todo.some((x) => x.status === 'todo') && !items.some((x) => x.status === 'todo' && !hasDraft(x) && !todo.includes(x)) && a.hh >= 8 && a.hh < 22) {
@@ -1734,9 +2032,13 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
   const hh = Number.isInteger(cfg.plan_hh) ? cfg.plan_hh : 18;
   if (a.dow === dow && a.hh === hh && a.mm % 10 === 7) log.push(await safirPlan(secret, client).catch((e) => `plan ${String(e?.message || e).slice(0, 80)}`));
   if (a.mm % 15 === 8 && a.hh >= 8 && a.hh < 22) log.push(await missedTick(secret, data).catch((e) => `miss ${String(e?.message || e).slice(0, 60)}`));
-  if (a.mm === 41) log.push(await statsTick(secret, data).catch((e) => `stats ${String(e?.message || e).slice(0, 60)}`));
   if ((a.hh === 5 || a.hh === 6) && a.mm % 10 === 3) log.push(await robotTick(secret, data.st || {}).then((x) => (typeof x === 'string' ? x : x.done ? `robot ${x.done}` : '')).catch((e) => `robot ${String(e?.message || e).slice(0, 60)}`));
+  // «Ветки» (27.12.2026): threads of other people where we can help, twice a day (api/_safir_find.js)
+  if (a.mm % 10 === 8) log.push(await import('./_safir_find.js').then((m) => m.fdCron(secret, client, data, a)).catch((e) => `fd ${String(e?.message || e).slice(0, 60)}`));
+  // «Группы» (22.12.2026): the search at night, the posts and letters in the morning (api/_safir_groups.js)
+  if (a.mm % 10 === 5 || a.mm % 10 === 6) log.push(await import('./_safir_groups.js').then((m) => m.grpCron(secret, client, data, a)).catch((e) => `grp ${String(e?.message || e).slice(0, 60)}`));
   if (a.hh === 3 && a.mm === 33) log.push(await igRefresh(secret, data.tok || {}).catch((e) => `ig ${String(e?.message || e).slice(0, 60)}`));
+  if (a.hh === 3 && a.mm === 34) log.push(await thRefresh(secret, data.tok || {}).catch((e) => `th ${String(e?.message || e).slice(0, 60)}`));
   return log.filter(Boolean).join(' | ') || 'idle';
 }
 
@@ -1963,17 +2265,53 @@ async function revive(secret, token, id) {
   await srv(secret, { upd: [{ id, patch: { status: to, pub: { err: {} }, media: { job: null } } }] });
 }
 
+// What a person of the team (not the owner) did here goes to the journal (26.12.2026, Карина ведёт соцсети сама).
+const NOTE = {
+  plan: 'план составлен', replan: 'план составлен заново', clear: 'план убран', shoot: 'съёмка ролика', add: 'новый пост', own_save: 'свой пост', own_del: 'свой пост убран', own_help: 'помощь со своим постом', newtopic: 'другая тема поста', dup: 'копия поста',
+  redo: 'пост переписан заново', fix: 'пост поправлен', auth: 'подключение соцсети', tg: 'проверка канала Telegram', pic_up: 'своя картинка', album: 'экраны к посту', miss: 'пропущенная площадка',
+  unerr: 'пост снова к публикации', scenes: 'сцены ролика', scene: 'сцены ролика', av: 'звук и титры ролика', brand_remix: 'бренд роликов', run: 'черновики сейчас',
+  wr_script: 'Сценарист: текст', wr_send: 'Сценарист: пост в план', grp_find: 'поиск групп', grp_add: 'новая группа', grp_write: 'пост для группы', grp_tpl: 'готовый пост для групп', grp_letter: 'письмо админу группы',
+  cm_send: 'ответ на комментарий', cm_hide: 'комментарий скрыт', cm_show: 'комментарий показан', cm_del: 'комментарий удалён', cm_skip: 'комментарий без ответа',
+  fd_run: 'поиск веток в Threads',
+};
 export async function safirOwner(res, b, token, client, secret, oidc) {
-  const owner = await rpc('lm_is_admin', {}, token).catch(() => false);
-  if (!owner) return res.status(403).json({ error: 'owner' });
+  const who = await whoCan('safir', token);
+  if (!who) return res.status(403).json({ error: 'owner' });
   if (!secret) return res.status(400).json({ error: 'nosecret' });
+  // the networks are connected by the owner only (26.12.2026); supabase/safir-places.sql keeps the keys the same way
+  if (who === 'member' && ['auth', 'tg'].includes(b.act)) return res.status(403).json({ error: 'owner', text: 'Соцсети подключает только Ильгиз. Тебе ничего вводить не нужно.' });
+  if (who === 'member' && NOTE[b.act]) await teamNote('safir', NOTE[b.act], [b.id ? `#${Number(b.id)}` : '', b.act === 'auth' ? String(b.p || '') : ''].filter(Boolean).join(' '), token);
   try {
     // A failed item is not handed to the server (lm_safir_data), so «Снять ещё раз», «Переписать», «Звук» on it
     // answered «state» (09.12.2026: the reel with «Invalid resolution» could not be shot again). The owner's own view
     // (lm_safir_state) sees it: it comes back to «script» (no video) or «ready» (has one) first.
     if (b.id && ['shoot', 'fix', 'redo', 'av', 'subsfit', 'igfit', 'fit', 'scene', 'scenes'].includes(b.act)) await revive(secret, token, Number(b.id));
     // «Сценарист» (14.12.2026): ideas, script, fix, send are in api/_safir_writer.js (Opus)
-    if (String(b.act || '').startsWith('wr_')) return (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
+    if (String(b.act || '').startsWith('wr_')) return await (await import('./_safir_writer.js')).wrOwner(res, b, secret, client, oidc);
+    // «Группы» (22.12.2026): groups in Facebook and Telegram, posts Ильгиз publishes by hand (api/_safir_groups.js)
+    if (String(b.act || '').startsWith('grp_')) return await (await import('./_safir_groups.js')).grpOwner(res, b, secret, client);
+    // «Пишу сам» (26.12.2026): own posts, reels and stories (api/_safir_own.js)
+    if (String(b.act || '').startsWith('own_')) {
+      return res.status(200).json(await ownAct(b, {
+        client, author: who === 'owner' ? 'Ильгиз' : clip(b.by, 30) || 'Команда',
+        srv: (x) => srv(secret, x),
+        items: async () => (await rpc('lm_safir_data', { p_secret: secret }))?.items || null,
+        row: async (id) => ((await rpc('lm_safir_state', { p_days: 60 }, token))?.items || []).find((x) => x.id === id),
+        edit: (id, p) => rpc('lm_safir_edit', { p_id: id, p_patch: p }, token),
+        mondayOf: (t) => mondayOf(amsterdam(new Date(t)).day),
+      }));
+    }
+    // «Комментарии» (26.12.2026): api/_safir_comments.js
+    if (String(b.act || '').startsWith('cm_')) return await (await import('./_safir_comments.js')).cmOwner(res, b, { secret, client, a: amsterdam(), author: who === 'owner' ? 'Ильгиз' : clip(b.by, 30) || 'Команда' });
+    // «Ветки» (27.12.2026): api/_safir_find.js
+    if (String(b.act || '').startsWith('fd_')) return await (await import('./_safir_find.js')).fdOwner(res, b, { secret, client });
+    // «Статистика» → «Обновить»
+    if (b.act === 'stats') { const data = await rpc('lm_safir_data', { p_secret: secret }); return res.status(200).json(data ? { r: await statsTick(secret, data) } : { error: 'nosecret' }); }
+    // what a model does with a post of Сафир is not for an own post
+    if (b.id && ['fix', 'redo', 'newtopic', 'av', 'scene', 'scenes', 'subsfit', 'igfit', 'fit', 'album', 'shoot'].includes(b.act)) {
+      const data = await rpc('lm_safir_data', { p_secret: secret });
+      if ((data?.items || []).some((x) => x.id === Number(b.id) && isOwn(x))) return res.status(400).json({ error: 'state' });
+    }
     // «📷 Своя картинка» and «📱 Экраны» (15.12.2026)
     if (['pic_up', 'shots', 'album', 'noneed', 'robot'].includes(b.act)) return res.status(200).json(await picsAct(secret, client, b));
     if (b.act === 'plan') return res.status(200).json({ r: await safirPlan(secret, client, { force: true }) });
@@ -2019,7 +2357,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const r = await safirShoot(secret, b.id, oidc);
       return res.status(r.error ? 400 : 200).json(r);
     }
-    if (b.act === 'auth') { const r = await safirAuth(secret, ['ig', 'fb'].includes(b.p) ? b.p : 'yt'); return res.status(r.error ? 400 : 200).json(r); }
+    if (b.act === 'auth') { const r = await safirAuth(secret, ['ig', 'fb', 'th'].includes(b.p) ? b.p : 'yt', who === 'member'); return res.status(r.error ? 400 : 200).json(r); }
     if (b.act === 'tg') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
       const chat = String(b.chat || data?.cfg?.tg_chat || '').trim();
@@ -2038,7 +2376,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       let script = d.script;
       for (const n of nets) {
         if (n === 'ig') script = await igFit(secret, client, cfg, d);
-        else if (n === 'fb' || (n === 'yt' && d.kind === 'reel')) script = await netFit(secret, client, cfg, d, n);
+        else if (FIT_NETS.includes(n) || (n === 'yt' && d.kind === 'reel')) script = await netFit(secret, client, cfg, d, n);
         else if (n === 'tg' && d.kind === 'tg' && !isIgPost(d) && ['plan', 'todo', 'script'].includes(d.status)) script = await writeOne(secret, client, cfg, d, oidc, 'Приведи к стандартам Telegram: жирный заголовок, короткие абзацы, весь пост до 1000 знаков (чтобы влез под картинку), «Что сделать сегодня» с одним шагом. Картинку не меняй.');
         else continue;
         d = { ...d, script: { ...d.script, ...script } };
@@ -2046,7 +2384,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       return res.status(200).json({ ok: true, script });
     }
     // «+ пост» on a day of the week / «Другая тема» instead of a post (14.12.2026)
-    if (b.act === 'add') return res.status(200).json(await safirAddOne(secret, client, oidc, { at: String(b.at || ''), kind: ['tg', 'ig', 'reel'].includes(b.kind) ? b.kind : 'tg', wish: String(b.wish || '').slice(0, 600) }));
+    if (b.act === 'add') return res.status(200).json(await safirAddOne(secret, client, oidc, { at: String(b.at || ''), kind: ['tg', 'ig', 'reel'].includes(b.kind) ? b.kind : 'tg', wish: String(b.wish || '').slice(0, 600), plats: Array.isArray(b.plats) ? b.plats : null }));
     if (b.act === 'newtopic') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
       const d = (data?.items || []).find((x) => x.id === Number(b.id));
@@ -2066,7 +2404,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const { times, ...script } = d.script || {};
       const r = await srv(secret, { add: [{ week: d.week, at, kind: d.kind, plats: d.plats, topic: d.topic, idea: d.idea, src: d.src, link: d.link, model: d.model, dur: d.dur, est: 0, status: 'script', script }] });
       const nid = r?.ids?.[0];
-      if (nid) await upd(secret, nid, { status: d.kind === 'reel' && d.media?.video ? 'ready' : 'script', media: { img: d.media?.img || '', video: d.media?.video || '', cover: d.media?.cover || '', raw: d.media?.raw || '', mix: d.media?.mix === 'todo' ? 'todo' : d.media?.mix || '' } });
+      if (nid) await upd(secret, nid, { status: d.kind === 'reel' && d.media?.video ? 'ready' : 'script', media: { ...(isOwn(d) ? { len: d.media.len, w: d.media.w, h: d.media.h, size: d.media.size } : {}), img: d.media?.img || '', video: d.media?.video || '', cover: d.media?.cover || '', raw: d.media?.raw || '', mix: d.media?.mix === 'todo' ? 'todo' : d.media?.mix || '' } });
       return res.status(200).json({ ok: true, id: nid });
     }
     // «Звук» and «Титры» of a reel: saved, then mixed again from the raw video by the cron within a minute
@@ -2075,7 +2413,7 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
     // Room → «Бренд» changed: the reels not yet out are mixed again with the new logo and end card (free, one a minute)
     if (b.act === 'brand_remix') {
       const data = await rpc('lm_safir_data', { p_secret: secret });
-      const todo = (data?.items || []).filter((x) => x.kind === 'reel' && ['ready', 'sched'].includes(x.status) && (x.media?.raw || x.media?.video));
+      const todo = (data?.items || []).filter((x) => x.kind === 'reel' && ['ready', 'sched'].includes(x.status) && !isOwn(x) && (x.media?.raw || x.media?.video));
       if (todo.length) await srv(secret, { upd: todo.slice(0, 30).map((x) => ({ id: x.id, patch: { media: { raw: x.media.raw || x.media.video, mix: 'todo' } } })) });
       return res.status(200).json({ ok: true, n: todo.length });
     }
@@ -2127,16 +2465,18 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
       const ask = b.act === 'redo' ? 'Напиши заново, другой подход к той же теме, новые кадры.' : String(b.ask || '').slice(0, 600);
       if (b.act === 'redo') d.script = d.script?.fmt ? { fmt: d.script.fmt } : {};
       const s = await writeOne(secret, client, data.cfg || {}, d, oidc, ask);
-      // a new post from scratch gets a new Facebook text too
-      if (b.act === 'redo' && d.plats.includes('fb')) await netFit(secret, client, data.cfg || {}, { ...d, script: { ...d.script, ...s } }, 'fb').catch(() => {});
+      // a new post from scratch gets new Facebook and Threads texts too
+      if (b.act === 'redo') await netFits(secret, client, data.cfg || {}, { ...d, script: { ...d.script, ...s } });
       return res.status(200).json({ ok: true, script: s });
     }
   } catch (e) {
     console.error('safir', e?.status, e?.message);
+    // «Доли бюджета»: the day's or the month's money is over, say it in words (26.12.2026: «Группы» showed «Нет связи»)
+    if (e?.budget) return res.status(402).json({ error: 'spent', text: `${/месячн/.test(e.message) ? 'Месячный бюджет Сафира кончился. Снова с 1-го числа' : 'Бюджет Сафира на сегодня кончился. Снова завтра'} или когда ты разрешишь ещё у Хазина.` });
     return res.status(502).json({ error: 'model', detail: String(e?.message || e).slice(0, 200) });
   }
   return res.status(400).json({ error: 'act' });
 }
 
 // «Сценарист» (14.12.2026, api/_safir_writer.js) uses the same helpers: one place for the rules, the drawing and the base
-export const _wr = { screenPic, screenOf, keepOwn, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFit, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };
+export const _wr = { igCall, fbCall, thCall, tg, ytAccess, IG, FB, screenPic, screenOf, keepOwn, fxClean, rpc, srv, upd, draw, postParts, tgPost, avSound, avSubs, netFits, LINKS, LINK_SET, clip, mondayOf, IMG_COST, VOICE };

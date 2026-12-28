@@ -1,8 +1,9 @@
 // Blog: blog/ru/*.md and blog/en/*.md become static pages at /blog/<slug>/ and /en/blog/<slug>/.
 // Also writes sitemap.xml, robots.txt, llms.txt, RSS feeds and the «Из блога» block on the landing.
 // Runs after scripts/landing.mjs (needs dist/index.html). No server functions. How to write: blog/README.md.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync, statSync } from 'node:fs';
 import { marked } from 'marked';
+import sharp from 'sharp';
 import YAML from 'yaml';
 import { CITIES, COUNTRIES } from '../src/cities.js';
 import { DUAS } from '../src/duas.js';
@@ -164,7 +165,44 @@ const slugify = (s) => strip(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').r
 const ymd = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? '').slice(0, 10));
 const human = (d, l) => { const [y, m, dd] = ymd(d).split('-').map(Number); return l === 'ru' ? `${dd} ${T.ru.months[m - 1]} ${y}` : `${T.en.months[m - 1]} ${dd}, ${y}`; };
 const jsonld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const coverCss = (p) => p.image ? `background:url('${esc(p.image)}') center/cover` : `background:${COVERS[p.cover] || COVERS.c1}`;
+
+// ---------- photos in several sizes ----------
+// Authors put one big picture (1200–1600 px) into blog/img. The build adds lighter copies next to it
+// (cover.webp → cover-480.webp, cover-800.webp), and every place takes the size it needs: a phone does not download
+// the big one for a small square in the list. Link previews (og:image) and search engines keep the original.
+const SIZES = [480, 800];
+const PICS = new Map(); // '/blog/img/…' → { w, h, by: { 480: url, 800: url } }
+async function makePics() {
+  if (!existsSync('blog/img')) return;
+  cpSync('blog/img', `${OUT}/blog/img`, { recursive: true });
+  const files = readdirSync('blog/img', { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.(webp|png|jpe?g)$/i.test(f));
+  await Promise.all(files.map(async (f) => {
+    const src = `blog/img/${f}`;
+    const { data, info } = await sharp(src).rotate().raw().toBuffer({ resolveWithObject: true }); // turned as the camera held it
+    const by = {};
+    for (const n of SIZES) {
+      if (info.width <= n) continue;
+      const small = f.replace(/\.\w+$/, `-${n}.webp`);
+      const buf = await sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } }).resize({ width: n }).webp({ quality: 76 }).toBuffer();
+      if (buf.length >= statSync(src).size) continue; // the original is already lighter
+      writeFileSync(`${OUT}/blog/img/${small}`, buf);
+      by[n] = `/blog/img/${small}`;
+    }
+    PICS.set(`/blog/img/${f}`, { w: info.width, h: info.height, by });
+  }));
+  console.log(`blog: ${files.length} photos, ${[...PICS.values()].reduce((n, p) => n + Object.keys(p.by).length, 0)} lighter copies`);
+}
+await makePics();
+/** The picture about n px wide (480 or 800), or the original when there is no such copy. */
+const picAt = (u, n) => PICS.get(u)?.by[n] || u;
+/** width/height keep the place on the page while the photo loads; srcset lets the browser take the right size. */
+const picAttrs = (u) => {
+  const p = PICS.get(u);
+  if (!p) return '';
+  const set = Object.entries(p.by).map(([n, s]) => `${esc(s)} ${n}w`);
+  return ` width="${p.w}" height="${p.h}"${set.length ? ` srcset="${[...set, `${esc(u)} ${p.w}w`].join(', ')}" sizes="(max-width:760px) 92vw, 720px"` : ''}`;
+};
+const coverCss = (p, n = 800) => p.image ? `background:url('${esc(picAt(p.image, n))}') center/cover` : `background:${COVERS[p.cover] || COVERS.c1}`;
 
 // ---------- read posts ----------
 function load(lang) {
@@ -237,7 +275,7 @@ ${d.ar ? `<p class="ar" data-k="ar" dir="rtl" lang="ar">${esc(d.ar)}</p>` : ''}$
   };
   // ![alt](src "Подпись") → figure with a caption under the photo.
   r.image = function ({ href, title, text }) {
-    const img = `<img src="${esc(href)}" alt="${esc(text)}" loading="lazy" decoding="async">`;
+    const img = `<img src="${esc(href)}" alt="${esc(text)}"${picAttrs(href)} loading="lazy" decoding="async">`;
     return title ? `<figure class="fig">${img}<figcaption>${esc(title)}</figcaption></figure>` : img;
   };
   r.table = ((orig) => function (t) { return `<div class="tbl">${orig.call(this, t)}</div>`; })(r.table);
@@ -254,7 +292,23 @@ ${d.ar ? `<p class="ar" data-k="ar" dir="rtl" lang="ar">${esc(d.ar)}</p>` : ''}$
 // ---------- shared chunks ----------
 const LOGO = `<svg viewBox="0 0 160 100" width="40" height="25" aria-hidden="true"><path d="M6 72 H44 A18 18 0 0 1 80 72 H90 L97 16 L104 72 H120 L126 62 L132 72 H144" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="40.5" r="7" fill="#d9ad55"/><circle cx="152" cy="72" r="8" fill="#d9ad55"/></svg>`;
 const FAVICON = readFileSync('landing/index.html', 'utf8').match(/<link rel="icon"[^>]*>/)?.[0] || '';
-const CSS = readFileSync('blog/_style.css', 'utf8').replace(/\s*\n\s*/g, '\n');
+const CSS_SRC = readFileSync('blog/_style.css', 'utf8').replace(/\s*\n\s*/g, '\n');
+// The app opens articles over «Круг» in a frame (src/components/CircleBlog.tsx). There the page hides its own header
+// and footer and takes the app's day/night theme (localStorage lm.theme), not the phone's.
+const VARS_DAY = CSS_SRC.match(/^:root\{([^}]*)\}/)?.[1], VARS_NIGHT = CSS_SRC.match(/prefers-color-scheme:dark\)\{:root\{([^}]*)\}/)?.[1];
+if (!VARS_DAY || !VARS_NIGHT) throw new Error('blog/_style.css: не найдены цвета дня и ночи (:root)');
+const CSS = `${CSS_SRC}
+html.inapp{${VARS_DAY};color-scheme:light}html.inapp.night{${VARS_NIGHT};color-scheme:dark}
+.inapp .top,.inapp footer,.inapp .crumbs,.inapp .lnav,.inapp #lm-consent{display:none}`;
+const INAPP_HEAD = `<script>try{if(window.top!==window){var H=document.documentElement;H.classList.add('inapp');if(localStorage.getItem('lm.theme')==='dark')H.classList.add('night')}}catch(e){}</script>`;
+// Links inside the frame: other articles replace this one (no history steps, so the app's «Back» always closes the
+// article), chapters scroll, everything else of the site opens in the app's own window.
+const INAPP_JS = `<script>
+if(document.documentElement.classList.contains('inapp'))document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.target==='_blank'||e.defaultPrevented)return;
+var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;e.preventDefault();
+if(u.pathname===location.pathname&&u.hash){var t=document.getElementById(decodeURIComponent(u.hash.slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});return}
+if(/^\\/(en\\/)?blog\\//.test(u.pathname))location.replace(u.href);else window.top.location.href=u.href;});
+</script>`;
 
 function head({ lang, title, desc, canon, alt, og, type = 'website', extra = '' }) {
   const alts = alt ? Object.entries(alt).map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${h}">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${SITE}${alt.ru || alt.en}">` : '';
@@ -278,6 +332,7 @@ ${alts}
 <meta property="og:image" content="${SITE}${og || '/blog/og.png'}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="application/rss+xml" title="Living Muslim ${T[lang].blog}" href="${SITE}${BASE[lang]}feed.xml">
+${INAPP_HEAD}
 ${FAVICON}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -317,10 +372,12 @@ function footer(lang) {
 <span>© ${new Date().getFullYear()} Living Muslim</span>
 <a href="${BASE[lang]}">${t.blog}</a><a href="/guide/">${t.guide}</a><a href="/privacy">${t.privacy}</a><a href="/terms">${t.terms}</a><a href="/contacts">${t.contacts}</a><a href="/app/">${t.app}</a>
 </div></footer>
+${INAPP_JS}
 </body></html>`;
 }
 
-const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } };
+const ORG = { '@type': 'Organization', name: 'Living Muslim', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' },
+  sameAs: ['https://www.youtube.com/@livingmuslimapp', 'https://t.me/living_muslim', 'https://www.instagram.com/livingmuslimapp/', 'https://www.facebook.com/profile.php?id=61597538844398', 'https://www.producthunt.com/products/living-muslim'] };
 const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + u })) });
 const personLd = (a) => a ? (a.key ? { '@type': 'Person', name: a.name, url: SITE + a.url, image: a.photo ? SITE + a.photo : undefined, jobTitle: a.role || undefined, description: a.bio ? strip(a.bio) : undefined, sameAs: a.sameAs.length ? a.sameAs : undefined, worksFor: ORG } : { '@type': 'Person', name: a.name }) : ORG;
 // «Читайте также»: `related:` slugs first, then the same tag, then the newest.
@@ -339,7 +396,7 @@ function card(p, big = false) {
 <div class="cover" style="${coverCss(p)}">${p.tag ? `<span class="pill">${esc(p.tag)}</span>` : ''}</div>
 <div class="t"><h2>${esc(p.title)}</h2><div class="meta">${human(p.date, p.lang)} · ${minutes(p)} ${t.min}</div><p>${esc(p.description)}</p></div></a>`;
   return `<a class="it" href="${url(p)}" data-tag="${esc(p.tag || '')}" data-s="${esc((p.title + ' ' + p.description).toLowerCase())}">
-<div class="th" style="${coverCss(p)}"></div><div>${k}<h3>${esc(p.title)}</h3><div class="meta">${human(p.date, p.lang)} · ${minutes(p)} ${t.min}</div></div></a>`;
+<div class="th" style="${coverCss(p, 480)}"></div><div>${k}<h3>${esc(p.title)}</h3><div class="meta">${human(p.date, p.lang)} · ${minutes(p)} ${t.min}</div></div></a>`;
 }
 
 // ---------- index pages ----------
@@ -381,7 +438,8 @@ if(tg)tg.addEventListener('click',function(e){var b=e.target.closest('button');i
 // Plain links only: no third-party scripts or counters. "Share…" uses the phone's own share sheet where there is one.
 const ICO = { wa: ['#25d366', 'W'], tg: ['#2aabee', 'T'], vk: ['#0077ff', 'VK'], vb: ['#7360f2', 'V'], fb: ['#1877f2', 'f'], x: ['#111', 'X'], em: ['#4f6357', '@'] };
 function shareBlock(p, lang) {
-  const u = SITE + url(p), e = encodeURIComponent, eu = e(u), et = e(p.title), both = e(`${p.title} ${u}`);
+  // ?r=s: a friend who opens it is counted as «Поделились друзья» (public/hit.js).
+  const u = `${SITE}${url(p)}?r=s`, e = encodeURIComponent, eu = e(u), et = e(p.title), both = e(`${p.title} ${u}`);
   const nets = lang === 'ru'
     ? [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['vk', 'ВКонтакте', `https://vk.com/share.php?url=${eu}&title=${et}`], ['vb', 'Viber', `viber://forward?text=${both}`]]
     : [['wa', 'WhatsApp', `https://wa.me/?text=${both}`], ['tg', 'Telegram', `https://t.me/share/url?url=${eu}&text=${et}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${eu}`], ['x', 'X', `https://x.com/intent/post?text=${et}&url=${eu}`], ['em', 'Email', `mailto:?subject=${et}&body=${eu}`]];
@@ -429,13 +487,13 @@ return '<div class="cm'+(c.parent?' reply':'')+'"><div class="av" style="backgro
 function draw(arr){var mw=(mine[slug+L]||[]).filter(function(x){return !arr.some(function(c){return c.id===x.id})&&Date.now()-new Date(x.at)<7*864e5});mine[slug+L]=mw;ls('lm.blogMine',mine);
 var all=arr.concat(mw.map(function(x){return Object.assign({wait:true},x)}));S.querySelector('.cm-n').textContent=arr.length?'('+arr.length+')':'';
 list.innerHTML=all.filter(function(c){return !c.parent}).map(function(c){return one(c,all.filter(function(k){return k.parent===c.id}).map(function(k){return one(k)}).join(''))}).join('')}
-function load(){return tok().then(function(t){return rpc('lm_blog_comments',{p_slug:slug,p_lang:L},t)}).then(function(a){S.hidden=false;draw(a)})}
+var first=true;function load(){return tok().then(function(t){return rpc('lm_blog_comments',{p_slug:slug,p_lang:L},t)}).then(function(a){S.hidden=false;draw(a);if(first&&location.hash==='#comments')S.scrollIntoView();first=false})}
 load().catch(function(){});
 list.onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
 if(b.dataset.reply){parent=+b.dataset.reply;to.hidden=false;to.innerHTML=T.to+' '+e(b.dataset.name)+' · <a href="#" class="cm-x">'+T.cancel+'</a>';ta.focus();return}
 if(b.dataset.like)tok().then(function(t){if(!t){go();return}rpc('lm_blog_comment_like',{p_id:+b.dataset.like},t).then(function(r){b.className=r.liked?'on':'';b.textContent='🤲 '+(r.likes||'')})})};
 to.onclick=function(ev){if(ev.target.classList.contains('cm-x')){ev.preventDefault();parent=null;to.hidden=true}};
-function go(){ls('lm.blogDraft',{u:page,b:ta.value});ls('lm.blogBack',{u:page,at:Date.now()});location.href='/?home&login'+(ru?'':'&lang=en')+'#join'}
+function go(){ls('lm.blogDraft',{u:page,b:ta.value});ls('lm.blogBack',{u:page,at:Date.now()});(document.documentElement.classList.contains('inapp')?window.top:window).location.href='/?home&login'+(ru?'':'&lang=en')+'#join'}
 btn.onclick=function(){var b=ta.value.trim();if(b.length<2){ta.focus();return}ls('lm.blogName',nm.value.trim());
 tok().then(function(t){if(!t){go();return}btn.disabled=true;return rpc('lm_blog_comment_add',{p_slug:slug,p_lang:L,p_name:nm.value.trim(),p_body:b,p_parent:parent},t).then(function(r){btn.disabled=false;
 if(r.error){msg.hidden=false;msg.textContent=r.error==='slow'?T.slow:T.err;if(r.error==='auth')go();return}
@@ -488,7 +546,7 @@ ${PREVIEW && (p.draft || p.date > TODAY) ? `<div class="draftbar">${t.draft}</di
 <p class="eyebrow">${p.tag ? esc(p.tag) + ' · ' : ''}${minutes(p)} ${t.min}</p>
 <h1>${esc(p.title)}</h1>
 ${by}
-${p.image ? `<figure class="hero"><img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}" fetchpriority="high">${p.image_caption ? `<figcaption>${esc(p.image_caption)}</figcaption>` : ''}</figure>` : ''}
+${p.image ? `<figure class="hero"><img class="hero-img" src="${esc(p.image)}" alt="${esc(p.image_alt || p.title)}"${picAttrs(p.image)} fetchpriority="high">${p.image_caption ? `<figcaption>${esc(p.image_caption)}</figcaption>` : ''}</figure>` : ''}
 ${p.answer ? `<div class="ans"><b>${t.short}</b>${marked.parseInline(String(p.answer))}</div>` : ''}
 ${opinionHtml(voice, p, a, t)}
 ${tocItems.length > 2 ? `<nav class="toc" aria-label="${t.toc}"><div class="h">${t.toc}</div>${tocItems.map((x, i) => `<a href="#${x.id}">${i + 1}. ${esc(x.text)}</a>`).join('')}</nav>` : ''}
@@ -546,8 +604,10 @@ for (const lang of LANGS) {
 <rss version="2.0"><channel><title>Living Muslim · ${t.blog}</title><link>${SITE}${BASE[lang]}</link><description>${esc(t.desc)}</description><language>${lang}</language>
 ${posts[lang].slice(0, 50).map((p) => `<item><title>${esc(p.title)}</title><link>${SITE}${url(p)}</link><guid>${SITE}${url(p)}</guid><pubDate>${new Date(p.date + 'T08:00:00Z').toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`).join('\n')}
 </channel></rss>`);
+  // The same articles for «Блог» in the app's «Круг» (src/blogFeed.ts). On test links future drafts stay out.
+  w(`${OUT}${BASE[lang]}list.json`, JSON.stringify(posts[lang].filter((p) => p.date <= TODAY)
+    .map((p) => ({ u: url(p), t: p.title, s: p.description, d: p.date, tag: p.tag || '', img: p.image ? picAt(p.image, 800) : '', cover: p.image ? '' : COVERS[p.cover] || COVERS.c1, min: minutes(p) }))));
 }
-if (existsSync('blog/img')) cpSync('blog/img', `${OUT}/blog/img`, { recursive: true });
 cpSync('blog/og.png', `${OUT}/blog/og.png`);
 
 // sitemap
@@ -573,6 +633,15 @@ ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${ACTIVE_AUTHORS.map((k) => LANGS.map((l) => urlTag(`${BASE[l]}author/${k}/`, newest || TODAY, { ru: `${BASE.ru}author/${k}/`, en: `${BASE.en}author/${k}/` })).join('\n')).join('\n')}
 ${all.map((p) => { const q = pairOf(p); return urlTag(url(p), p.updated, q ? { [p.lang]: url(p), [q.lang]: url(q) } : null); }).join('\n')}
+</urlset>
+`);
+
+// Temporary (22.12.2026): the generated city pages that became noindex on 17.12, so Google re-reads them sooner and drops
+// them from the index. Sent by hand in Search Console, not listed in robots.txt. Delete once the index is down to ~1 600.
+const EXTRA = CITIES.filter((c) => c.extra);
+writeFileSync(`${OUT}/sitemap-noindex.xml`, `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${EXTRA.flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].flatMap((k) => ['', '/en'].map((l) => urlTag(`${l}/${k}/${c.slug}`, '2026-12-17')))).join('\n')}
 </urlset>
 `);
 
@@ -609,7 +678,7 @@ const landing = `${OUT}/index.html`;
 if (existsSync(landing)) {
   const block = LANGS.filter((l) => posts[l].length).map((l) => { const t = T[l]; return `<section class="bl-s" lang="${l}"><div class="wrap">
 <p class="eyebrow">${t.fromBlog}</p><h2>${t.fromH}</h2>
-<div class="bl-grid">${posts[l].slice(0, 2).map((p) => `<a class="bl-card" href="${url(p)}"><span class="bl-th" style="${coverCss(p)}"></span><span><span class="bl-k">${esc(p.tag || '')}</span><h3>${esc(p.title)}</h3></span></a>`).join('')}</div>
+<div class="bl-grid">${posts[l].slice(0, 2).map((p) => `<a class="bl-card" href="${url(p)}"><span class="bl-th" style="${coverCss(p, 480)}"></span><span><span class="bl-k">${esc(p.tag || '')}</span><h3>${esc(p.title)}</h3></span></a>`).join('')}</div>
 <a class="bl-all" href="${BASE[l]}">${t.allLink}</a></div></section>`; }).join('\n');
   writeFileSync(landing, readFileSync(landing, 'utf8').replace('<!--BLOG-LATEST-->', block));
 }

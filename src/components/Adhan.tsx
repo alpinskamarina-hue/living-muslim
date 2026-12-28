@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
 import type { AdhanMode, AdhanPrefs, Anchor, AppState } from '../types';
 import { ANCHORS, ANCHOR_LABEL } from '../types';
-import type { DayTimes } from '../prayer';
+import { DAY_TIMES, type DayTimes } from '../prayer';
 import { hhmm } from '../dates';
 import {
   AFTER_ADHAN, OWN, OWN_FAJR, RECITERS, SOON, adhanOf, dropOwn, isPlaying, lineAt, linesFor, markPlayed, modeOf, onAdhanChange,
@@ -121,7 +121,12 @@ export function AdhanSettings({ s, set, times, onTry }: { s: Settings; set: SetF
 
       <h2 className="sub-h">{_t("Для каждого намаза")}</h2>
       <div className="adh-modes">
-        {ANCHORS.map((a) => (
+        {DAY_TIMES.map((a) => (a === 'sunrise' ? (
+          <div key={a} className="adh-mode sunrise">
+            <span><b>{_t("Восход (шурук)")}</b><small>{hhmm(times.sunrise)}</small></span>
+            <small>{_t("азана нет")}</small>
+          </div>
+        ) : (
           <div key={a} className="adh-mode">
             <span><b>{ANCHOR_LABEL[a].ru}</b><small>{hhmm(times[a])}</small></span>
             <div className="adh-seg" role="group" aria-label={ANCHOR_LABEL[a].ru}>
@@ -130,7 +135,7 @@ export function AdhanSettings({ s, set, times, onTry }: { s: Settings; set: SetF
               ))}
             </div>
           </div>
-        ))}
+        )))}
       </div>
       <p className="tiny">{_t("Азан: полный азан. Звук: короткий мягкий сигнал. Тихо: ничего не звучит.")}</p>
 

@@ -1,8 +1,14 @@
 // AdminMuhtasib: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminMuhtasib.tsx.
+import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { TeamFace } from './TeamFace';
 import { AgentAsk } from './AgentAsk';
+import { teamList } from '../team';
+import { nkList, nkQuests, type NkList, type NkWho } from '../nkDesk';
+import { NkProfiles, NkQuests } from './NkProfiles';
+import { NkAge } from './NkAge';
+import { NkReport, NkWhoRules } from './NkReport';
 import { RashidInbox } from './RashidInbox';
 import { MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhCfgSet, mhDecide, mhLoad, mhNikah, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting, nkRulesOf, NK_RULES, type MhCfg, type MhNk, type MhNkRow, type MhQueue, type MhRule, type MhState, type NkRules } from '../muhtasib';
 import { TZ, dm, DID, when, AppealCard, MhCard } from './AdminMuhtasib';
@@ -212,34 +218,47 @@ function NkRuleList({ k, title, sub, cls, rules, save }: { k: keyof NkRules; tit
 function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
   const [d, setD] = useState<MhNk | null>(null);
   const [err, setErr] = useState('');
-  const [part, setPart] = useState<'list' | 'rules'>('list');
+  const [part, setPart] = useState<'all' | 'list' | 'quest' | 'age' | 'rep' | 'rules'>('list');
+  // supabase/nikah-desk2.sql: all profiles, questions, the report, «кто решает». Before it only the old two parts.
+  const [nk, setNk] = useState<NkList | null>(null);
+  const [team, setTeam] = useState('');
+  const [quests, setQuests] = useState(0);
+  const loadNk = (first = false) => { nkList().then((x) => { setNk(x); if (first && x) setPart('all'); }).catch(() => {}); nkQuests().then((l) => setQuests((l ?? []).filter((x) => x.st === 'wait' && (x.kind === 'owner' || x.kind === 'fiqh')).length)).catch(() => {}); };
+  useEffect(() => { loadNk(true); teamList().then((l) => setTeam((l ?? []).filter((m) => m.active && m.role !== 'super' && m.perms?.nikahdesk === 'do').map((m) => m.name || m.email).join(', '))).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const load = () => { mhNikah(7).then((x) => { setD(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); };
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
   const rules = nkRulesOf(s.cfg);
   const mode = s.cfg.nk_mode || (s.cfg.auto?.nikah === false ? 'ask' : 'report');
   const set = async (c: MhCfg) => { try { await mhCfgSet(c); reload(); } catch { alert('Не сохранилось.'); } };
-  const done = () => { load(); reload(); };
+  const done = () => { load(); reload(); if (nk) loadNk(); };
+  const who = async (w: NkWho) => { setNk((x) => x && { ...x, who: w }); await set({ nk_who: w }); loadNk(); };
   if (err === 'nosql') return <p className="tiny hk-warn">Нужен новый SQL: запусти supabase/nikah-mh.sql в Supabase. До этого анкеты показываются сразу, как раньше.</p>;
   return (
     <div className="mh-nk-desk">
       <div className="hk-tabs mh-nk-tabs">
-        <button type="button" aria-pressed={part === 'list'} onClick={() => setPart('list')}>Анкеты</button>
-        <button type="button" aria-pressed={part === 'rules'} onClick={() => setPart('rules')}>Правила анкет</button>
+        {nk && <button type="button" aria-pressed={part === 'all'} onClick={() => setPart('all')}>Анкеты · {nk.total}</button>}
+        <button type="button" aria-pressed={part === 'list'} onClick={() => setPart('list')}>{nk ? 'Проверки' : 'Анкеты'}</button>
+        {nk && <button type="button" aria-pressed={part === 'quest'} onClick={() => setPart('quest')}>Вопросы{quests ? ` · ${quests}` : ''}</button>}
+        {nk && <button type="button" aria-pressed={part === 'age'} onClick={() => setPart('age')}>Возраст</button>}
+        {nk && <button type="button" aria-pressed={part === 'rep'} onClick={() => setPart('rep')}>Отчёт</button>}
+        <button type="button" aria-pressed={part === 'rules'} onClick={() => setPart('rules')}>{nk ? 'Правила' : 'Правила анкет'}</button>
       </div>
-      {part === 'rules' ? (
+      {part === 'all' ? <div className="dsk"><NkProfiles onChange={done} /></div> : part === 'quest' ? <div className="dsk"><NkQuests onChange={loadNk} /></div> : part === 'age' ? <div className="dsk"><NkAge onChange={reload} /></div> : part === 'rep' ? <NkReport onChange={done} /> : part === 'rules' ? (
         <>
           <p className="tiny">Мухтасиб решает только по этому списку. Нажми на пункт, чтобы изменить или удалить.</p>
           <NkRuleList k="yes" cls="g" title="Можно, одобряю сам" sub={`${rules.yes.length} пунктов`} rules={rules} save={(r) => set({ nk_rules: r })} />
           <NkRuleList k="no" cls="y" title="Нельзя, возвращаю на правку" sub="человеку пишу, что именно поправить" rules={rules} save={(r) => set({ nk_rules: r })} />
           <NkRuleList k="owner" cls="r" title="Отдаю Ильгизу" sub="через «Решить» у Хадиджи" rules={rules} save={(r) => set({ nk_rules: r })} />
-          <div className="hq-rule"><b>Как решает</b>
+          {nk && <><div className="hq-sec"><span>Кто что решает</span></div><NkWhoRules who={nk.who} name={team} save={who} />
+            <label className="hq-check"><input type="checkbox" checked={mode !== 'silent'} onChange={(e) => set({ nk_mode: e.target.checked ? 'report' : 'silent' })} /> Строка «одобрил N» в сводке Хадиджи</label></>}
+          {!nk && <div className="hq-rule"><b>Как решает</b>
             <div className="hq-tri">
               <button type="button" aria-pressed={mode === 'ask'} onClick={() => set({ nk_mode: 'ask', auto: { ...(s.cfg.auto || {}), nikah: false } })}>Всегда спрашивать</button>
               <button type="button" aria-pressed={mode === 'report'} onClick={() => set({ nk_mode: 'report', auto: { ...(s.cfg.auto || {}), nikah: true } })}>Сам + отчёт</button>
               <button type="button" aria-pressed={mode === 'silent'} onClick={() => set({ nk_mode: 'silent', auto: { ...(s.cfg.auto || {}), nikah: true } })}>Сам молча</button>
             </div>
             <small>{mode === 'ask' ? 'Каждую анкету одобряешь ты, Мухтасиб только советует.' : mode === 'report' ? 'Чистые одобряет и возвращает на правку сам, в сводке Хадиджи строка «одобрил N».' : 'Сам, без строки в сводке. Спорное всё равно приходит тебе.'}</small>
-          </div>
+          </div>}
           {JSON.stringify(rules) !== JSON.stringify(NK_RULES) && <button type="button" className="link-btn" onClick={() => { if (confirm('Вернуть правила, с которых начинали?')) void set({ nk_rules: NK_RULES }); }}>Вернуть начальные правила</button>}
         </>
       ) : !d ? <p className="tiny">{err ? 'Нет связи.' : 'Загружаю…'}</p> : (
@@ -267,16 +286,16 @@ function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
 }
 
 export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
-  const [s, setS] = useState<MhState | null>(null);
+  const [s, setS] = useState<MhState | null>(() => hqPeek<MhState>('mh'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'q' | 'nk' | 'ask' | 'skill' | 'log' | 'cfg'>(() => { try { if (sessionStorage.getItem('lm.mhTab') === 'nk') { sessionStorage.removeItem('lm.mhTab'); return 'nk'; } } catch { /* */ } return 'q'; });
   const [q, setQ] = useState<MhQueue | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const reload = () => { mhLoad(7).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
-  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = (force = true) => { hqLoad('mh', () => mhLoad(7), force).then((x) => { setS(x); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'nosql' : 'net')); onChange?.(); };
+  useEffect(() => { reload(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (err === 'nosql') return <p className="tiny hk-warn">Мухтасибу нужна своя таблица: запусти supabase/muhtasib.sql в Supabase.</p>;
-  if (err) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={reload}>Ещё раз</button></p>;
+  if (err && !s) return <p className="tiny">Нет связи. <button type="button" className="link-btn" onClick={() => reload()}>Ещё раз</button></p>;
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const wait = mhWaiting(s);

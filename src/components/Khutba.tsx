@@ -12,6 +12,7 @@ import {
   type HearStatus, type Hearing, type KFrom, type KLine, type KTerm, type KTo, type KhutbaRec, type Summary,
 } from '../khutba';
 import { useSec } from '../usage';
+import { openShare } from '../social';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 
@@ -339,7 +340,9 @@ function End({ state, update, today, from, to, lines, mins, onClose }: {
     setHabitDone(true);
   };
   const share = async () => {
-    const body = [_t("Хутба {0}", dayLabel(today)), ...(points.length ? points.map((p, i) => `${i + 1}. ${p}`) : text.slice(0, 12))].join('\n') + '\n\nLiving Muslim · living-muslim.app';
+    const main = [_t("Хутба {0}", dayLabel(today)), ...(points.length ? points.map((p, i) => `${i + 1}. ${p}`) : text.slice(0, 12))].join('\n');
+    const body = main + '\n\nLiving Muslim · living-muslim.app';
+    if (openShare({ k: 't', text: main.slice(0, 900), from: _t("Хутба {0}", dayLabel(today)), h: points[0] || text[0] || '', url: 'https://living-muslim.app/khutba', ext: body })) return;
     try {
       if (navigator.share) { await navigator.share({ text: body }); return; }
     } catch { return; }
@@ -366,7 +369,7 @@ function End({ state, update, today, from, to, lines, mins, onClose }: {
         <div className="kh-acts">
           {habit && <button type="button" className="kh-start" disabled={habitDone} onClick={addHabit}><IcT t={habitDone ? _t("✓ Привычка добавлена") : _t("Сделать привычкой «{0}» после {1}", habit.action, ANCHOR_LABEL[isAnchor(habit.after_prayer) ? habit.after_prayer : 'isha'].ru)} /></button>}
           {text.length > 0 && <button type="button" className="kh-q" disabled={Boolean(savedId)} onClick={save}><IcT t={savedId ? _t("✓ Сохранено в «Мои хутбы»") : _t("Сохранить текст")} /></button>}
-          {text.length > 0 && <button type="button" className="kh-q" onClick={share}><IcT t={copied ? _t("✓ Скопировано") : _t("Поделиться с кругом")} /></button>}
+          {text.length > 0 && <button type="button" className="kh-q" onClick={share}><IcT t={copied ? _t("✓ Скопировано") : _t("Поделиться")} /></button>}
         </div>
         <div className="kh-rate">
           <b>{_t("Как был перевод сегодня?")}</b>
