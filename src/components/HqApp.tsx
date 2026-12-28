@@ -15,7 +15,7 @@ import { Dot, MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Des
 // «Штаб» команды на своём адресе living-muslim.app/hq (07.12.2026, макет /mnt/project-files/hq-roles/mockup.png утверждён).
 // Вход: почта + пароль, потом код из письма (сервер пускает только сессию, открытую кодом за последние 30 дней).
 // Первый вход и «Забыли пароль?» (26.12.2026): код из письма, потом новый пароль. Человек команды без пароля дальше не проходит.
-// Супер-админ: вкладки «Помощники» (весь прежний Штаб), «Аналитика», «Пользователи», «Команда» (бывшие «Люди»), «Журнал», «Настройки». Остальные люди команды видят
+// Супер-админ: вкладки «Помощники» (весь прежний Штаб), «Стратегия», «Аналитика», «Пользователи», «Команда» (бывшие «Люди»), «Журнал», «Настройки». Остальные люди команды видят
 // только свои разделы. Права проверяет supabase/team.sql, не эта страница.
 
 const AdminPage = lazy(() => import('./Admin').then((m) => ({ default: m.AdminPage })));
@@ -24,6 +24,8 @@ if (authMe()) void import('./Admin').catch(() => {});
 const LoginWays = lazy(() => import('./PasswordSheet').then((m) => ({ default: m.LoginWays })));
 // «Аналитика» (numbers, for roles with «stats» too) and «Пользователи» (super-admin only), 07.12.2026: supabase/hq-users.sql.
 const HqStats = lazy(() => import('./HqStats').then((m) => ({ default: m.HqStats })));
+// «Стратегия»: the plan to be named by ChatGPT, Claude and Gemini (28.12.2026, super-admin only): supabase/strategy.sql.
+const HqStrategy = lazy(() => import('./HqStrategy').then((m) => ({ default: m.HqStrategy })));
 const HqUsers = lazy(() => import('./HqUsers').then((m) => ({ default: m.HqUsers })));
 
 const NkGrow = lazy(() => import('./NkGrow').then((m) => ({ default: m.NkGrow })));
@@ -450,6 +452,7 @@ function MemberHq({ me, tab, desk, go, owner, news, onGrow }: { onGrow: () => vo
 function TabIcon({ v }: { v: string }) {
   const p = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, className: 'hqx-ti' };
   if (v === 'hq') return <svg {...p}><path d="M4 13l3-8h10l3 8v6H4z" /><path d="M4 13h5l1 2h4l1-2h5" /></svg>;
+  if (v === 'strategy') return <svg {...p}><path d="M6 21V4M6 5h11l-2 4 2 4H6" /></svg>;
   if (v === 'people') return <svg {...p}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4" /></svg>;
   if (v === 'log') return <svg {...p}><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7M9 7h4" /></svg>;
   if (v === 'stats') return <svg {...p}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>;
@@ -463,12 +466,13 @@ function TabIcon({ v }: { v: string }) {
   return <svg {...p}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>;
 }
 
-type SView = 'hq' | 'stats' | 'users' | 'people' | 'grow' | 'log' | 'set';
+type SView = 'hq' | 'strategy' | 'stats' | 'users' | 'people' | 'grow' | 'log' | 'set';
 
 export function HqApp() {
   const [me, setMe] = useState<Me | null | 'nosql' | undefined>(undefined);
-  const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'stats', 'users', 'people', 'grow', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
+  const [view, setView] = useState<SView>(() => { const v = new URLSearchParams(location.search).get('v'); return (['hq', 'strategy', 'stats', 'users', 'people', 'grow', 'log', 'set'] as SView[]).includes(v as SView) ? (v as SView) : 'hq'; });
   // ?v=safir is the way back from Google / Instagram after «Разрешить» (api/_safir.js), ?v=desk a push about a message
+  const [stratN, setStratN] = useState(0); // a tap on «Стратегия» in the menu goes back to its first screen
   const [mtab, setMtab] = useState<MTab>(() => {
     const q = new URLSearchParams(location.search);
     try { const r = q.get('safir'); if (r) sessionStorage.setItem('lm.safirRes', r); if (q.get('v') === 'safir' && q.get('tab')) sessionStorage.setItem('lm.sfTab', q.get('tab')!); } catch { /* */ }
@@ -515,7 +519,7 @@ export function HqApp() {
     return () => { clearTimeout(t); window.removeEventListener('online', again); document.removeEventListener('visibilitychange', again); };
   }, [lost]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.title = 'Штаб · Living Muslim'; load(); }, []);
-  const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); history.replaceState(null, '', u.toString()); };
+  const go = (v: SView) => { setView(v); window.scrollTo(0, 0); const u = new URL(location.href); if (v === 'hq') u.searchParams.delete('v'); else u.searchParams.set('v', v); u.searchParams.delete('st'); history.replaceState(null, '', u.toString()); };
   const out = async () => { await signOut(); setMe(null); };
 
   if (me === undefined && lost > 1) return <div className="hqx"><div className="hqx-login"><div className="hqx-logo">☪</div><h1>Нет связи с сервером</h1><p className="tiny">Твой доступ на месте{authMe()?.email ? ` (${authMe()!.email})` : ''}. Штаб откроется сам, как только появится связь.</p>
@@ -534,7 +538,7 @@ export function HqApp() {
   if (member && hasPw === null) return <div className="hqx"><p className="tiny hqx-pad">Загружаю Штаб…</p></div>;
 
   const sup = me.role === 'super';
-  const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ...(grow.n !== null ? [['grow', 'Рост Никаха'] as [string, string]] : []), ['log', 'Журнал'], ['set', 'Настройки']]
+  const tabs: [string, string][] = sup ? [['hq', 'Помощники'], ['strategy', 'Стратегия'], ['stats', 'Аналитика'], ['users', 'Пользователи'], ['people', 'Команда'], ...(grow.n !== null ? [['grow', 'Рост Никаха'] as [string, string]] : []), ['log', 'Журнал'], ['set', 'Настройки']]
     : memberTabs(me, Boolean(news.n), grow.n !== null);
   const cur = sup ? view : tabs.some(([v]) => v === mtab) ? mtab : 'day';
   // the people themselves stand in the menu right under «Команда», with the number of new messages
@@ -544,7 +548,7 @@ export function HqApp() {
   const fresh1 = (m: Member) => (room === m.email ? 0 : team.ib?.unread[m.email] ?? 0) + (news.n?.[m.email] ?? 0);
   const myIdeas = member ? Object.values(news.n ?? {})[0] ?? 0 : 0;
   const fresh = mates.reduce((n, m) => n + fresh1(m), 0); // on a phone the row of tabs is cut on the right, so «Команда» carries the number too
-  const pick = (v: string) => { if (sup) { team.setOpen(''); go(v as SView); } else { setMtab(v as MTab); window.scrollTo(0, 0); } };
+  const pick = (v: string) => { if (sup) { team.setOpen(''); if (v === 'strategy') setStratN((n) => n + 1); go(v as SView); } else { setMtab(v as MTab); window.scrollTo(0, 0); } };
   // Phone: header + tabs on top. Laptop and tablet (≥ 760px): the same header and tabs become a menu on the left,
   // the work takes the rest of the screen (styles .hqx-shell in styles.css).
   return (
@@ -574,6 +578,7 @@ export function HqApp() {
         {sup ? <>
           {view === 'hq' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><AdminPage /></Suspense>}
           {(view === 'stats' || view === 'users') && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}>{view === 'stats' ? <HqStats sup /> : <HqUsers />}</Suspense>}
+          {view === 'strategy' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><HqStrategy key={stratN} openRoom={(id) => { try { sessionStorage.setItem('lm.admTab', id); } catch { /* */ } go('hq'); }} /></Suspense>}
           {view === 'people' && <People team={team} here={here} news={news} />}
           {view === 'grow' && <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><NkGrow member={false} name={me.name ?? ''} onChange={grow.load} post={(t) => { postText(t); try { sessionStorage.setItem('lm.admTab', 'safir'); } catch { /* */ } go('hq'); }} write={(email) => { team.setOpen(email); go('people'); }} /></Suspense>}
           {view === 'log' && <Journal />}

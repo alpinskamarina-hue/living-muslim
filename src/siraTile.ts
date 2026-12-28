@@ -1,5 +1,6 @@
 // «Сира» in «Сервисы» (27.12.2026): is the section open for this person? Only the answer is kept on the device; the page /sira
-// asks the server itself every time (supabase/sira.sql, sira-nick.sql), so a remembered «yes» opens nothing.
+// asks the server itself every time (supabase/sira.sql, sira-nick.sql), so a remembered «yes» only shows the map while the answer
+// is on the way: the keys of the episodes are never kept.
 import { useEffect, useState } from 'react';
 import { authMe } from './auth';
 import { cloudMe, meRpc } from './cloud';

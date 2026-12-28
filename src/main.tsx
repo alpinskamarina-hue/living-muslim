@@ -22,10 +22,13 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (win
 
 // A newer version arrived in the background: take it now only if the app was opened a moment ago.
 const openedAt = Date.now();
+// A link to one screen (/app/?go=games) must survive that reload: the app has already taken it out of the address.
+const openedOn = /^\?go=[a-z]+$/.test(location.search) ? location.href : '';
+if (openedOn) (window as any).__lmOpenedOn = { url: openedOn, at: openedAt }; // and the reload of a stale page (stale.ts)
 let touched = false;
 ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, () => { touched = true; }, { once: true, capture: true }));
 navigator.serviceWorker?.addEventListener('message', (e) => {
-  if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) location.reload();
+  if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) { if (openedOn) location.replace(openedOn); else location.reload(); }
 });
 
 // The service worker downloads a new release in the background (public/sw.js, prefetchRelease); it takes the
@@ -50,7 +53,7 @@ const moving = Boolean((window as any).__lmMoveIn || (window as any).__lmMoveOut
 const umrahGo = !moving && /^\/(en\/)?umrah\/?$/.test(location.pathname);
 if (umrahGo) location.replace(`/app/?umrah${isEn ? '&lang=en' : ''}`);
 // iPhone home-screen app, first start: bring the data over from Safari before anything reads it (iosMove.ts).
-const movedIn = !moving && !umrahGo && /iphone|ipad|ipod/i.test(navigator.userAgent) && (navigator as any).standalone === true && (() => { try { return !localStorage.getItem('lm.mvDone'); } catch { return false; } })()
+const movedIn = !moving && !umrahGo && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && (navigator as any).standalone === true && (() => { try { return !localStorage.getItem('lm.mvDone'); } catch { return false; } })()
   ? import('./iosMove').then((m) => Promise.race([m.moveIn(), new Promise((r) => setTimeout(r, 6000))])).catch(() => {})
   : Promise.resolve();
 if (!moving && !umrahGo) movedIn.then(() => (/[?&]via=tg/.test(location.search) ? import('./tgGate').then((m) => (m.tgGateNeeded() ? m.tgGate() : undefined)) : undefined)).then(() => isEn ? import('./en').then((m) => setEN(m.EN)) : Promise.resolve())

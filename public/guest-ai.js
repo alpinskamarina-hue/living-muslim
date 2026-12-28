@@ -239,6 +239,7 @@
     var b = h('button', '', label); b.type = 'button';
     b.onclick = function () {
       hide();
+      if (k === 'install' && window.__lmInst) { window.__lmInst.start(); return; }
       var target = k === 'start' ? document.querySelector('.js-signup') : k === 'install' ? document.getElementById('install') : (document.getElementById('lead') || document.getElementById('contact'));
       if (!target) { if (k === 'start') location.href = '/app/'; return; }
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -21,6 +21,7 @@ import { FindCircle, CommonCircle } from './OpenCircles';
 import { pendingTogether, takePendingTogether } from '../together';
 import { refJoinedCircle } from '../refLink';
 import { TgInvite } from './Together';
+import { videoReady, videoSet } from '../room';
 
 function InboxIfReady() {
   const [ok, setOk] = useState(false);
@@ -51,6 +52,9 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const [pick, setPick] = useState<number[]>(BIZ_DEFAULT);
   const picsOn = usePicsReady();
   const [pic, setPic] = useState<Pic>('');
+  const [canVid, setCanVid] = useState(false);
+  const [vid, setVid] = useState(false); // «Дополнительно» → «Камера и показ экрана»
+  useEffect(() => { void videoReady().then(setCanVid); }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const ok = name.trim().length >= 2;
@@ -197,6 +201,13 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
               <button type="button" className="link-btn" onClick={() => setNaming(true)}>{_t("Изменить")}</button>
             </div>
           )}
+          {canVid && (
+            <details className="cinv-extra vroom-own">
+              <summary><b>{_t("Дополнительно")}</b></summary>
+              <div className="dm-grp vroom-ask"><label className="dm-tg"><span>{_t("Камера и показ экрана")}<small>{_t("созвоны как в Zoom, можно включить и потом")}</small></span>
+                <input type="checkbox" role="switch" checked={vid} onChange={(e) => setVid(e.target.checked)} /></label></div>
+            </details>
+          )}
           <p className="cinv-priv"><Ic e="lock" cls="lead" />{kind === 'biz' ? _t("Суммы денег в круге не видны никогда.") : _t("Видно только итог дня: сколько намазов и привычек. Названия и заметки остаются у тебя.")}</p>
         </div>
       )}
@@ -205,6 +216,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
         {!full && <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => run(async () => {
           const c = await createCircle(name, circleTitle(kind, title), kind);
           if (c && picsOn && pic) await setNewPic(c, pic);
+          if (c && vid) await videoSet(c, true, 'all');
           // An umrah circle: after the reload the trip is made and the umrah screen opens on «Позвать».
           if (c && kind === 'umrah') { try { sessionStorage.setItem('lm.umNew', JSON.stringify({ title: circleTitle(kind, title), month: month.trim() })); sessionStorage.setItem('lm.umrahGo', '1'); } catch { /* */ } }
           return c;

@@ -3,15 +3,15 @@
 import { accessToken, authMe } from './auth';
 import type { AvatarPick } from './avatar';
 import { cloudMe, cloudRpc, meRpc } from './cloud';
+import { gunzip } from './gunzip';
+import { DATA, epFiles, landOf, picUrl, siraFiles, TEX } from './siraFiles';
 import { siraKnown } from './siraTile';
-import LIST from './siraList.json';
 import { PLACES, type PlaceId, type View } from './siraPlan';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
-const DATA = '/sira-data/';
 
-export interface SiraMe { ok: boolean; owner?: boolean; keys?: Record<string, string> }
+export interface SiraMe { ok: boolean; /** the answer of the server is on the way */ wait?: boolean; owner?: boolean; keys?: Record<string, string> }
 export interface SiraGuest { email: string; name: string; added: string; seen: string | null }
 export interface SiraHit { uid: string; name: string; nick: string; color: string; avatar: AvatarPick; have: boolean }
 export interface SiraPerson { uid: string; name: string; nick: string | null; color: string; avatar: AvatarPick; sent: string | null; seen: string | null }
@@ -71,26 +71,42 @@ export async function siraProg(done: number[]): Promise<SiraProg> {
   return cloudRpc<SiraProg>('lm_sira_prog', { p_uid: me?.uid ?? null, p_token: me?.token ?? null, p_done: done }, (authMe() && (await accessToken())) || undefined);
 }
 
-async function open(file: string, key: CryptoKey): Promise<ArrayBuffer> {
-  const r = await fetch(DATA + file);
-  if (!r.ok) throw new Error(String(r.status));
-  const b = new Uint8Array(await r.arrayBuffer());
-  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12));
-}
+const keyOf = (key64: string) => crypto.subtle.importKey('raw', Uint8Array.from(atob(key64), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+const unlock = async (b: Uint8Array, key: CryptoKey) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) as BufferSource }, key, b.subarray(12) as BufferSource));
 
-/** Decrypts an episode in memory. Returns the address of its page for a frame; close() frees the memory. */
-export async function openEpisode(n: number, key64: string): Promise<{ url: string; close: () => void }> {
-  const f = (LIST as unknown as Record<string, { page: string; voice: string }>)[n]!;
-  const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(key64), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
-  const [page, voice] = await Promise.all([open(f.page, key), open(f.voice, key)]);
-  const mp3 = URL.createObjectURL(new Blob([voice], { type: 'audio/mpeg' }));
-  const files: Record<string, string> = { mp3 };
-  for (const [k, v] of Object.entries(LIST.tex)) files[k] = location.origin + DATA + v;
-  // The scene takes its files from window.SIRA; the end of the voice is told to the page around it.
-  const head = `<script>window.SIRA=${JSON.stringify(files)};(function(A){window.Audio=function(u){var a=new A(u);a.addEventListener('ended',function(){parent.postMessage('sira-end',${JSON.stringify(location.origin)})});return a}})(Audio)</script>`;
-  const html = new TextDecoder().decode(page).replace('<!--SIRA-->', () => head);
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-  return { url, close: () => { URL.revokeObjectURL(url); URL.revokeObjectURL(mp3); } };
+/** The voice for the frame of an episode: the scene opens without it, «Слушать» waits for it. */
+interface Voice { part: number; url: string; err: boolean; on: (() => void) | null; load: () => void }
+
+// Goes first into the page of an episode. The scene makes its Audio from an empty address; the real one comes when the voice is here.
+// Until then the button says how much is downloaded, after a failure it tries again. The end of the voice is told to the page around.
+const HEAD = `(function(A){var V=parent.lmSiraVoice,a=null,b=null,t='';
+function show(){if(V.url&&a&&!a.src)a.src=V.url;if(!b)return;b.disabled=!V.url&&!V.err;b.style.opacity=b.disabled?.75:'';b.textContent=V.url?t:V.err?'Голос не загрузился. Повторить':'Загружаю голос, '+Math.floor(V.part*100)+'%'}
+window.Audio=function(){a=new A();a.addEventListener('ended',function(){parent.postMessage('sira-end',location.origin)});show();return a};
+V.on=show;document.addEventListener('DOMContentLoaded',function(){b=document.getElementById('go');t=b.textContent;show()});
+document.addEventListener('click',function(e){if(b&&b.contains(e.target)&&!V.url){e.stopImmediatePropagation();e.preventDefault();V.load()}},true)})(Audio)`;
+
+/** Decrypts an episode in memory. Returns the address of its page for a frame; close() frees the memory. `on`: the share downloaded, 0 to 1. */
+export async function openEpisode(n: number, key64: string, on?: (part: number) => void): Promise<{ url: string; close: () => void }> {
+  const f = epFiles(n), land = landOf(n), key = await keyOf(key64);
+  const [page, ...pics] = await siraFiles([f.page, ...land.map((t) => TEX[t]!)], on);
+  let html = await unlock(page!, key);
+  if (html[0] === 0x1f && html[1] === 0x8b) html = await gunzip(html);
+  const urls: string[] = [], files: Record<string, string> = { mp3: '' };
+  land.forEach((t, i) => { urls.push(files[t] = picUrl(pics[i]!)); });
+  let off = false;
+  const v: Voice = { part: 0, url: '', err: false, on: null, load() {
+    v.err = false; v.on?.();
+    siraFiles([f.voice], (x) => { v.part = x; v.on?.(); }).then(([b]) => unlock(b!, key)).then((mp3) => {
+      if (off) return;
+      urls.push(v.url = URL.createObjectURL(new Blob([mp3 as BlobPart], { type: 'audio/mpeg' }))); v.on?.();
+    }).catch(() => { v.err = true; v.on?.(); });
+  } };
+  v.load();
+  (window as unknown as { lmSiraVoice: Voice }).lmSiraVoice = v;
+  const head = `<script>window.SIRA=${JSON.stringify(files)};${HEAD}</script>`;
+  const url = URL.createObjectURL(new Blob([new TextDecoder().decode(html).replace('<!--SIRA-->', () => head)], { type: 'text/html;charset=utf-8' }));
+  urls.push(url);
+  return { url, close: () => { off = true; v.on = null; urls.forEach((u) => URL.revokeObjectURL(u)); } };
 }
 
 /** What stands after an episode: written in the kit (extras.mjs), on the site it lies encrypted with the key of the episode. */
@@ -104,8 +120,8 @@ const extras = new Map<number, Promise<Extra>>();
 export function openExtra(n: number, key64: string): Promise<Extra> {
   const have = extras.get(n); if (have) return have;
   const p = (async () => {
-    const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(key64), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
-    return JSON.parse(new TextDecoder().decode(await open((LIST as unknown as Record<string, { extra: string }>)[n]!.extra, key))) as Extra;
+    const [b] = await siraFiles([epFiles(n).extra]);
+    return JSON.parse(new TextDecoder().decode(await unlock(b!, await keyOf(key64)))) as Extra;
   })();
   extras.set(n, p); p.catch(() => extras.delete(n));
   return p;

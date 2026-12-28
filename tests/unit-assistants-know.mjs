@@ -24,6 +24,7 @@ const EXAM = [
   ['Как создать круг?', ['«＋»', '«Новый круг»'], 'circle'],
   ['Как поменять фото круга?', ['«Данные круга»', '«Своё фото»', 'Only the owner'], 'circle'],
   ['Как сделать, чтобы братья мне не писали?', ['«Приватность»|Приватность', '«Братья могут мне писать»', 'switches it OFF'], 'circle'],
+  ['Как показать свой экран на созвоне в круге, как в Zoom?', ['«Созвоны»', '«Камера и показ экрана»', '«Экран»', 'Android'], 'circle'],
   ['Где посмотреть пропущенные звонки?', ['«Звонки»', '«Пропущенные»'], 'circle'],
   ['Как отправить, где я нахожусь?', ['«＋»', '«Место»'], 'circle'],
   ['Как написать пост для всех?', ['«Чем поделишься?»', '«Всему миру»'], 'circle'],
@@ -41,6 +42,9 @@ const EXAM = [
   ['Вошла через Google, а мои круги и приглашение пропали?', ['TWO accounts', '«Войти в прежний аккаунт»', '«Выйти»'], null],
   ['Открыл старую ссылку из Телеграма, а приложение пустое. Где мой аккаунт?', ['keeps its own sign-in', 'hello@living-muslim.app'], null],
   ['Как сделать, чтобы почта и Google открывали один аккаунт?', ['«Привязать»', '«Этот Google уже занят»'], null],
+  ['Как сидеть в одном аккаунте и с телефона, и с ноутбука?', ['the phone and the laptop work at the same time', '«Уже есть аккаунт? Войти»', 'within half a minute'], null],
+  ['Как поставить приложение на айфон?', ['Safari', 'three lines', '«Поделиться»', '«На экран „Домой“»', '«Добавить»'], null],
+  ['Открыла из Инстаграма, а установить не получается?', ['Instagram', '«Открыть в Safari»'], null],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
 ];
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
@@ -55,6 +59,8 @@ ok(svcGuide('halal').includes('«Поделиться сканером с дру
 ok(['«Сира»', 'by invitation', 'Сервисы'].every((w) => CLOSED.includes(w)), 'Как послушать новые серии «Сиры»? By invitation, the tile stands in «Сервисы»');
 
 ok(NEWS.some((x) => x.who === 'closed' && ['«Сира»', '«Начать путь»'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
+ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'every day', 'a missed day puts nothing out', '«Играть»'].every((w) => x.t.includes(w))), 'Что нового в «Городе света»? A short task every day, a lantern for each');
+ok(NEWS.some((x) => x.who === 'closed' && ['golden coins', 'cannot be bought', 'sadaqa box', 'no coins are given for prayer'].every((w) => x.t.includes(w))), 'Можно ли купить монетки в «Городе света»? Play coins only: earned in the game, spent on the city or given as sadaqa');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');

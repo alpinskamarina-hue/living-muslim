@@ -89,7 +89,7 @@ export function Diary({ state, update, today, prompt }: Props & { prompt?: strin
       <textarea className="af-text" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={prompt ?? _t("Что ты почувствовал сегодня? О чём просил? Пара строк, чтобы через год вспомнить.")} />
       <button type="button" className="pp-btn" onClick={add} disabled={!text.trim()}>{_t("Записать")}</button>
       {list.slice(0, 5).map((e) => <div key={e.id} className="af-entry"><small>{dl(e.d)}</small><p>{e.text}</p></div>)}
-      <small className="pp-tip">{_t("Записи только на твоём телефоне. Через год приложение напомнит о них.")}</small>
+      <small className="pp-tip">{_t("Записи видишь только ты. Через год приложение напомнит о них.")}</small>
     </div>
   );
 }

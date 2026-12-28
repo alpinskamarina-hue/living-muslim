@@ -99,7 +99,8 @@ import { useIsAdmin } from './isAdmin';
 import { inTeamCached } from './team';
 import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
-import { OnboardCard, useOnb } from './components/Onboard';
+import { OnboardCard, onbState, useOnb } from './components/Onboard';
+import { syncAwaited } from './dataSafe';
 import { useMeetNew } from './meetNew';
 import { npOf } from './newpath';
 import { lazyNamed } from './lazy';
@@ -404,6 +405,18 @@ export function App() {
   const onb = useOnb();
   const [onbFor, setOnbFor] = useState(() => onb !== 'done' && onb !== 'skip' && (onb !== '' || (active.length === 0 && !state.settings.path)));
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
+  // A second device of the same person (28.12.2026): what they have comes from the cloud first, and then they are no newcomer here.
+  const [awaited, setAwaited] = useState(syncAwaited);
+  const newHere = useRef(false);
+  newHere.current = active.length === 0 && !state.settings.path;
+  useEffect(() => {
+    if (!onbFor) return;
+    const was = newHere.current;
+    const f = () => { setAwaited(false); setTimeout(() => { if (was && !newHere.current && onbState() === '') setOnbFor(false); }, 50); };
+    window.addEventListener('lm-synced', f, { once: true });
+    const t = setTimeout(() => setAwaited(false), 8000);
+    return () => { window.removeEventListener('lm-synced', f); clearTimeout(t); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
   // The live talk by voice (27.12.2026): only for the two people the server names. The app works as usual until she is called by
   // her name (components/Ears.tsx) or by the button in the chat; then she sits in her round picture over the app.
@@ -702,7 +715,7 @@ export function App() {
   const choice = !state.settings.path && active.length === 0 ? <PathChoice state={state} update={update} today={today} /> : null;
   const onbOver = onb === 'done' || onb === 'skip';
   const pathCard = npOn ? <PathToday state={state} update={update} today={today} prayer={teachA} />
-    : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'privacy' }) : setAiOpen(true))} />{onbOver && choice}</>
+    : awaited && onb === '' ? null : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'privacy' }) : setAiOpen(true))} />{onbOver && choice}</>
     : choice;
   const pathGo = (g: OutGo) => {
     setPathOpen(null);

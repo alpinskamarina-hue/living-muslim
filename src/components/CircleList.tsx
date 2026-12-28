@@ -139,6 +139,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
 }) {
   useGone(); // draws the list again when a circle was deleted or came back
   usePicsFresh();
+  const [, redraw] = useState(0); // another device of mine joined, renamed or left a circle (src/circlesSync.ts)
+  useEffect(() => { const f = () => redraw((n) => n + 1); window.addEventListener('lm-circles', f); return () => window.removeEventListener('lm-circles', f); }, []);
   const all = myCircles();
   // «Личные»: chats of two (supabase/dm.sql)
   const dmOn = useDmReady();

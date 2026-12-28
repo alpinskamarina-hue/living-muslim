@@ -3,8 +3,12 @@ import './auth';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SiraApp } from './components/SiraApp';
+import { mapFirst, siraFiles } from './siraFiles';
+import { siraMine } from './siraTile';
 import './styles.css';
 
+// The person was let in before: the map starts to load at once, while the server is asked (SiraApp.tsx).
+if (siraMine()) { void import('./siraMap3d').catch(() => { /* asked again by the map */ }); void mapFirst().then((f) => siraFiles(f)).catch(() => { /* the same */ }); }
 document.body.classList.add('sira-on');
 document.title = 'Сира';
 const robots = document.createElement('meta');

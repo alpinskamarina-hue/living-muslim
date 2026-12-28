@@ -7,7 +7,7 @@ import type { AppState } from '../types';
 import { LANG, _t } from '../i18n';
 import { addDays, dayKey, hhmm } from '../dates';
 import { prayerTimes } from '../prayer';
-import { canPrompt, isIOS, isStandalone, onInstallChange, promptInstall } from '../push';
+import { canPrompt, isIOS, isStandalone, iosSteps, onInstallChange, promptInstall } from '../push';
 import { track } from '../usage';
 import type { SvcKey } from './SvcShare';
 
@@ -112,9 +112,8 @@ export function ReturnTomorrow({ s, sec, state, vk }: { s: SvcKey; sec: string; 
             {sheet === 'ios' && (
               <>
                 <ol className="rt-steps">
-                  <li>{_t("Внизу Safari нажми «Поделиться» ⬆︎")}</li>
-                  <li>{_t("Пролистай и выбери «На экран \"Домой\"»")}</li>
-                  <li>{_t("Нажми «Добавить». Иконка откроет этот сервис.")}</li>
+                  {iosSteps().map((x) => <li key={x}>{x}</li>)}
+                  <li>{_t("Иконка откроет этот сервис.")}</li>
                 </ol>
                 <button type="button" className="pri-btn" onClick={() => { track(sec, 'rt_icon_ios'); setSheet(false); }}>{_t("Понятно")}</button>
               </>

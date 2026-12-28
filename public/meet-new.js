@@ -206,7 +206,9 @@
   };
   if (!pend) return;
   if (APP) { setTimeout(function () { if (!box) end(); }, 20000); return; } // the app never opened it: do not hold the bar for ever
-  setTimeout(function () {
+  setTimeout(function go() {
+    if (document.getElementById('lm-inst')) { setTimeout(go, 1500); return; } // the steps of installing first (public/install.js)
+    if (/[?&]install=1(&|$)/.test(location.search)) { end(); return; } // on the way out of Instagram to install
     // somebody already typing, in the chat of the assistant or at the sign-up form is not interrupted
     var a = document.activeElement;
     if (document.querySelector('.lmg-sheet') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { end(); return; }

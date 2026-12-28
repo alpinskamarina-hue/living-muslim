@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { authMe } from '../auth';
 import type { CryptoOrder } from '../cryptoPay';
 import { _t, _tj, LANG, LOC } from '../i18n';
-import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPay, gamesPeople, loadGame, type GameId, type GamesHit, type GamesMe, type GamesPerson } from '../kidsGames';
+import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPay, gamesPeople, loadGame, warmGame, type GameId, type GamesHit, type GamesMe, type GamesPerson } from '../kidsGames';
 import { useLayer } from '../layer';
 import PRICES from '../storePrices.json';
 import { track } from '../usage';
@@ -106,6 +106,18 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
   const [asGuest, setAsGuest] = useState(false); // the owner looks at the page as those he invited see it
   const [demo, setDemo] = useState(false); // a test link: the payment went through, but nothing was charged or opened
   const alive = useRef(true);
+  // The child played on another device meanwhile: an open game holds the older city in its memory and would write it back. It opens anew.
+  const [again, setAgain] = useState(false);
+  useEffect(() => {
+    const f = (e: Event) => {
+      if (!(e as CustomEvent<string[]>).detail.includes('lm_city_1')) return;
+      const v = localStorage.getItem('lm_city_1');
+      setAgain(true);
+      setTimeout(() => { try { if (v) localStorage.setItem('lm_city_1', v); } catch { /* full */ } setAgain(false); }, 150);
+    };
+    window.addEventListener('lm-extra', f);
+    return () => window.removeEventListener('lm-extra', f);
+  }, []);
   const load = () => gamesMe().then((m) => { if (alive.current) setMe(m); }).catch(() => { if (alive.current) setMe('err'); });
   useEffect(() => { alive.current = true; void load(); return () => { alive.current = false; }; }, []);
   useEffect(() => () => { if (game) URL.revokeObjectURL(game.url); }, [game]);
@@ -116,13 +128,14 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
   const paid = asGuest ? Boolean(m?.paid) || demo : Boolean(m?.paid || m?.keys?.city);
   const id: GameId = owner || paid ? 'city' : 'city-free';
   const key = m?.keys?.[id];
+  useEffect(() => { if (key) warmGame(id).catch(() => { /* «Играть» asks again */ }); }, [id, key]);
   const play = async () => {
     if (part !== null || !key) return;
     track('games', id === 'city' ? 'play_city' : 'try_city');
     if (game?.id === id) { setOn(true); return; }
     setErr(false); setPart(0);
     try {
-      const url = await loadGame(id, key, (x) => { if (alive.current) setPart(x); });
+      const url = await loadGame(id, key, (x) => { if (alive.current) setPart(Math.floor(x * 100) / 100); });
       if (!alive.current) { URL.revokeObjectURL(url); return; }
       setGame({ id, url }); setOn(true);
     } catch { if (alive.current) setErr(true); }
@@ -149,6 +162,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
     <div className="page kgm">
       <button type="button" className="link-btn pro-back" onClick={onExit}>{back}</button>
       <h1>{_t("Детские игры")}</h1>
+      {me === null && <p className="kgm-note">{_t("Открываю…")}</p>}
       {me === 'err' && <p className="kgm-note" role="alert">{_t("Не удалось проверить доступ. Проверь интернет.")}</p>}
       {me && me !== 'err' && !me.ok && <p className="kgm-note">{_t("Детские игры пока открыты только по приглашению.")}</p>}
       {m && (<>
@@ -178,7 +192,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
           {m.until && <details className="kgm-more"><summary>{_t("Продлить подписку")}</summary>{terms}<button type="button" className="kgm-play" onClick={openPay}><span>{_t("Оплатить криптовалютой")}</span></button><p>{_t("Новый срок прибавится к оплаченному.")}</p></details>}
           <p className="kgm-note">{_t("Подписка привязана к твоему профилю. На другом телефоне войди со своей почтой, и игры откроются там.")}</p>
         </>)}
-        <p className="kgm-note">{_t("Игра сохраняется на этом телефоне. Новые игры появятся здесь.")}</p>
+        <p className="kgm-note">{_t("Игра сохраняется сама, а после входа в аккаунт она одинакова на всех твоих устройствах. Новые игры появятся здесь.")}</p>
         {m.owner && !beta && (
           <p className="kgm-note kgm-own">{asGuest ? 'Сейчас ты видишь страницу глазами приглашённого.' : 'Ты играешь бесплатно. Приглашённые видят цену и кнопку оплаты.'}
             <button type="button" onClick={() => { setAsGuest(!asGuest); setDemo(false); setErr(false); window.scrollTo(0, 0); }}>{asGuest ? 'Вернуть мой вид' : 'Посмотреть, как видят они'}</button></p>
@@ -186,7 +200,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
         {owner && <Guests />}
       </>)}
       {pay && <CryptoPay order={order} onClose={() => setPay(false)} onPaid={() => { track('games', `paid_${term}`); void load(); }} onDemo={() => setDemo(true)} />}
-      {on && game && <Playing url={game.url} onClose={() => setOn(false)} />}
+      {on && game && !again && <Playing url={game.url} onClose={() => setOn(false)} />}
     </div>
   );
 }

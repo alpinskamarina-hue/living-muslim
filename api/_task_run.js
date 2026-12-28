@@ -90,10 +90,17 @@ function sink() {
   return { code: 200, body: null, status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} };
 }
 
+/** «Стратегия» → «Начать» (28.12.2026): a point of the plan is work to do now. `then: 'claude'` = the assistant prepares the
+ * material and Claude puts it on the site by itself, without another button. Placed before «Зачем»: Рашид reads 1 500 signs. */
+export const isPoint = (x) => x.from === 'strategy' && /^Стратегия, пункт /.test(String(x.t || ''));
+export const pointLine = (x) => (!isPoint(x) ? '' : x.then === 'claude'
+  ? '\nИльгиз нажал «Начать». Подготовь сейчас готовый материал для сайта, до 250 слов: прямой ответ в двух предложениях, план страницы, факты с источниками. Чего не знаешь, не придумывай, назови. На сайт его поставит Claude, это уже решено: не пиши «не умею», строку «КОД: да» не ставь.'
+  : '\nИльгиз нажал «Начать». Сделай сейчас свою часть, что можешь, и покажи результат, а не план. Если без правки сайта нельзя, скажи, что именно нужно, и поставь «КОД: да»: это сразу получит Claude.');
+
 /** The assistant's answer in its own chat, with the task rules and the live checks. Returns the text or ''. */
 async function answerOf(x, facts, token, AI, secret, oidc) {
-  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : x.from === 'amin:mail' ? 'Амин, письмо по твоему каналу' : String(x.from || '').endsWith(':note') ? `${NOM[x.from.slice(0, -5)] || 'помощник'}, подсказка соседу` : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
-  const q = `Задача (дал: ${from}): ${x.t}${x.why ? `\nЗачем: ${x.why}` : ''}`;
+  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : x.from === 'strategy' ? 'Ильгиз, из «Стратегии»' : x.from === 'amin:mail' ? 'Амин, письмо по твоему каналу' : String(x.from || '').endsWith(':note') ? `${NOM[x.from.slice(0, -5)] || 'помощник'}, подсказка соседу` : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
+  const q = `Задача (дал: ${from}): ${x.t}${pointLine(x)}${x.why ? `\nЗачем: ${x.why}` : ''}`;
   if (x.to === 'hakim') {
     const r = await hakimAnswer(token, [{ role: 'user', content: q }], AI.hakim, { via: 'task', facts });
     return r.status === 200 ? r.text : '';
@@ -190,7 +197,9 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   const dup = dm && view.tasks.list.some((y) => y.id === dm[1] && y.id !== id) ? dm[1] : '';
   // 09.12.2026 (схема команды): only Хаким passes work to Claude. Another assistant's «КОД: да» becomes a task for Хаким.
   const code = !!m && x.to === 'hakim';
-  let toHakim = !!m && x.to !== 'hakim';
+  // 28.12: a point of «Стратегия» goes straight to Claude (Ильгиз decided it by «Начать»), with the material in the task.
+  const direct = x.to !== 'hakim' && isPoint(x) && (!!m || x.then === 'claude');
+  let toHakim = (!!m && x.to !== 'hakim') || direct;
   const a = ACCEPT.has(x.to) ? ans.match(/\n?\s*ПРИНЯТЬ:\s*да\s*\.?\s*$/i) : null;
   const accept = !!a;
   if (a) ans = ans.slice(0, a.index).trim();
@@ -224,6 +233,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     if (code) return { ...base, st: 'took', took: y.took || iso, code: true, by: 'ответил и передал Claude в ближайший разбор' };
     if (dup) return { ...base, st: 'done', done: iso, code: false, dup, by: `дубль задачи ${dup}`, res: firstLine(ans) };
     if (hk0) return { ...base, st: 'done', done: iso, code: false, hakim: hk0.id, by: 'код уже ждёт у Хакима в этой цепочке', res: firstLine(ans) };
+    if (direct) return { ...base, st: 'done', done: iso, code: false, hakim: hid, by: `${she ? 'подготовила и передала' : 'подготовил и передал'} Claude`, res: firstLine(ans), proof: { st: 'ok', note: 'материал у Claude', at: iso } };
     if (toHakim) return { ...base, st: 'took', took: y.took || iso, code: false, hakim: hid, by: `${she ? 'ответила и передала' : 'ответил и передал'} Хакиму: нужен код` };
     // 26.12: advice of a neighbour is taken into account once and closed; a rule for ever is only by his «Сделать правилом».
     if (accept && hint(y)) return { ...base, st: 'done', done: iso, code: false, by: 'Хадиджа: учтено один раз, правилом не стало', res: firstLine(ans), kd: { k: 'once', at: iso }, proof: { st: 'ok', note: 'ответ есть', at: iso } };
@@ -235,7 +245,9 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
     if (((kind === 'page' && pathOf(y)) || (kind === 'post' && y.item)) && !partialAns(ans)) return { ...base, st: 'took', took: y.took || iso, code: false, by: `${she ? 'сделала' : 'сделал'}, проверяю: ${KIND_RU[kind]}`, res: firstLine(ans), proof: { st: 'wait', at: '' } };
     return { ...base, st: 'done', done: iso, code: false, by: `${she ? 'ответила' : 'ответил'} сам${she ? 'а' : ''}`, res: firstLine(ans), ...(partialAns(ans) ? {} : { proof: { st: 'ok', note: 'ответ есть', at: iso } }) };
   });
-  if (toHakim) {
+  if (direct && toHakim) {
+    list = [{ id: hid, to: 'hakim', from: `${x.to}:code`, parent: id, t: `${x.t} · поставить на сайт`, why: `Ильгиз нажал «Начать» в «Стратегии». Сделать и прислать тестовую ссылку; если нужен новый экран, сначала макет. ${String(x.why || '').slice(0, 1000)}\nМатериал (${NOM[x.to] || x.to}), факты проверить: ${ans.slice(0, 1800)}`, st: 'took', code: true, at: iso, sent: iso, took: iso, by: `${NOM[x.to] || x.to} ${she ? 'передала' : 'передал'} Claude` }, ...list].slice(0, 200);
+  } else if (toHakim) {
     const t = String(x.t || '').replace(/\s+/g, ' ');
     list = [{ id: hid, to: 'hakim', from: `${x.to}:code`, parent: id, t: `${NOM[x.to] || x.to}: нужен код. ${t.length > 600 ? `${t.slice(0, 600)}…` : t}`, why: firstLine(ans), st: 'ok', at: iso, sent: iso }, ...list].slice(0, 200);
   }
@@ -249,7 +261,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   // To the owner through Хадиджа: «answer» goes at once by default (her switch «Ответ на твою задачу»).
   if (secret) {
     const name = NOM[x.to] || x.to;
-    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept && !hint(x) ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
+    await notify(secret, `${name} ${she ? 'ответила' : 'ответил'} на задачу`, `${firstLine(ans)}${code ? ' Хаким передал Claude.' : direct ? ' Материал передан Claude.' : toHakim ? ' Передано Хакиму.' : dup ? ' Такая задача уже есть.' : accept && !hint(x) ? ' Ждёт твоего «Принять».' : ''}`, { agent: x.to, kind: 'answer', url: `/app/?go=${x.to === 'katiba' ? 'katiba' : x.to}` }).catch(() => 0);
   }
   const mine = list.find((y) => y.id === id);
   return res.status(200).json({ ans, st: mine?.st || (code || accept || toHakim ? 'took' : 'done'), proof: mine?.proof, code, accept, hakim: hid || undefined, dup: dup || undefined, steps: hands.steps.length ? hands.steps : undefined });
