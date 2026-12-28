@@ -1,6 +1,6 @@
 // Voice conversations in circles (24.12.2026): the question before starting, the card in the chat, the room over the whole
 // app, the green strip, the line afterwards and the owner's setting. The engine is src/room.ts.
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
@@ -10,14 +10,17 @@ import { isEn, _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
 import type { Msg } from '../chat';
 import {
-  closeRoom, enterRoom, foldRoom, leaveRoom, lookRoom, muteRoom, roomSet, ROOM_MAX, useRoom,
-  type Room, type RoomLook, type RoomWho, type Seat, type SrvRoom,
+  closeRoom, enterRoom, foldRoom, leaveRoom, lookRoom, muteRoom, roomSet, ROOM_MAX, showRoom, useRoom, videoSet,
+  type Room, type RoomLook, type RoomWho, type Seat, type ShowWho, type SrvRoom,
 } from '../room';
+
+/** If its part of the app does not load (weak internet), the voice room is shown: talking matters more than pictures. */
+const Meet = lazy(() => import('./Meet').then((m) => ({ default: m.Meet }), () => ({ default: Screen })));
 
 const JOIN = () => (isEn ? 'Join' : 'Войти'); // «Войти» in the dictionary is «Sign in»
 const people = (n: number) => `${n} ${plural(n, _t("человек"), _t("человека"), _t("человек"))}`;
-/** «идёт разговор · 3 человека» for the circle's header. */
-export const roomSub = (r: SrvRoom) => _t("идёт разговор · {0}", people(r.seats.length));
+/** «идёт разговор · 3 человека» for the circle's header; «созвон» where the camera and the screen are switched on. */
+export const roomSub = (r: SrvRoom) => (r.video ? _t("идёт созвон · {0}", people(r.seats.length)) : _t("идёт разговор · {0}", people(r.seats.length)));
 
 /** Once in the app, next to CallHost: the room or its strip, over any tab. */
 export function RoomHost({ onChat }: { onChat: (code: string) => void }) {
@@ -25,11 +28,19 @@ export function RoomHost({ onChat }: { onChat: (code: string) => void }) {
   const strip = Boolean(r?.min);
   useEffect(() => { if (!strip) return; document.documentElement.classList.add('vcall-on'); return () => document.documentElement.classList.remove('vcall-on'); }, [strip]);
   if (!r) return null;
-  return createPortal(strip ? <Strip r={r} /> : <Screen r={r} onChat={onChat} />, document.body);
+  const voice = <Screen r={r} onChat={onChat} />;
+  const live = r.phase === 'join' || r.phase === 'in' || r.phase === 'lost';
+  return createPortal(strip ? <Strip r={r} /> : r.video && live ? <Suspense fallback={voice}><Meet r={r} onChat={onChat} /></Suspense> : voice, document.body);
 }
 
 function Strip({ r }: { r: Room }) {
   const s = useSec(r.since);
+  if (r.scr) return (
+    <div className="vcall-strip vmeet-strip">
+      <button type="button" onClick={() => foldRoom(false)}><Ic e="screen" /><b>{_t("Ты показываешь экран")}</b></button>
+      <button type="button" className="stop" onClick={() => void showRoom()}>{_t("Остановить")}</button>
+    </div>
+  );
   return (
     <button type="button" className="vcall-strip" onClick={() => foldRoom(false)}>
       <Ic e="📞" /><b>{r.title}</b><span>{r.phase === 'in' ? `· ${mmss(s)}` : r.phase === 'lost' ? _t("Восстанавливаем связь…") : _t("Соединяем…")}</span><em>{_t("Вернуться")}</em>
@@ -39,8 +50,8 @@ function Strip({ r }: { r: Room }) {
 
 function whyOf(r: Room): { h: string; t: string; s: string; go?: string } {
   switch (r.why) {
-    case 'full': return { h: _t("Идёт разговор"), t: _t("Мест больше нет"), s: _t("Внутри уже 6 человек. Скажем, когда место освободится.") };
-    case 'free': return { h: _t("Идёт разговор"), t: _t("Место освободилось"), s: _t("Можно войти."), go: JOIN() };
+    case 'full': return { h: r.video ? _t("Идёт созвон") : _t("Идёт разговор"), t: _t("Мест больше нет"), s: _t("Внутри уже 6 человек. Скажем, когда место освободится.") };
+    case 'free': return { h: r.video ? _t("Идёт созвон") : _t("Идёт разговор"), t: _t("Место освободилось"), s: _t("Можно войти."), go: JOIN() };
     case 'fail': return { h: _t("Связь прервалась"), t: _t("Слабый интернет"), s: _t("Не получилось восстановить связь за 20 секунд. Остальные продолжают говорить."), go: _t("Войти снова") };
     case 'net': return { h: _t("Не удалось соединиться"), t: _t("Телефоны не нашли друг друга"), s: _t("Так бывает в мобильном интернете. Попробуй через Wi-Fi."), go: _t("Войти снова") };
     case 'kicked': case 'closed': return { h: _t("Ты вышел из разговора"), t: _t("Тебя больше нет в этом круге"), s: _t("Говорить могут только участники круга.") };
@@ -78,14 +89,14 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
   // my own face first, then those who came earlier
   const seats = [...r.seats].sort((a, b) => Number(b.me) - Number(a.me) || a.ord - b.ord);
   const free = inside ? Math.max(0, ROOM_MAX - seats.length) : 0;
-  const enter = () => void enterRoom(r.code, r.title);
+  const enter = () => void enterRoom(r.code, r.title, false, false, { video: r.video });
   // «В чат» keeps the talk going in the strip. Another circle's chat would need a reload, so there it only folds.
   const toChat = () => { if (inside) foldRoom(true); else closeRoom(); if (here) onChat(r.code); };
   return (
     <div className={`vcall vroom p-${r.phase}`} role="dialog" aria-modal="true" aria-label={_t("Разговор в круге «{0}»", r.title)} tabIndex={-1} ref={box}>
       <div className="vroom-top">
         <h2>{r.title}</h2>
-        <p aria-live="polite">{end ? end.h : r.phase === 'look' ? _t("Идёт разговор") : r.phase === 'join' ? _t("Соединяем…") : r.phase === 'lost' ? _t("Восстанавливаем связь…") : _t("{0} · {1} из {2}", mmss(s), seats.length, ROOM_MAX)}</p>
+        <p aria-live="polite">{end ? end.h : r.phase === 'look' ? (r.video ? _t("Идёт созвон") : _t("Идёт разговор")) : r.phase === 'join' ? _t("Соединяем…") : r.phase === 'lost' ? _t("Восстанавливаем связь…") : _t("{0} · {1} из {2}", mmss(s), seats.length, ROOM_MAX)}</p>
         {(inside || r.phase === 'look' || r.why === 'full' || r.why === 'free') && <div className="vroom-seats">
           {seats.map((x) => <SeatBox key={x.uid} s={x} me={x.me} out={!inside} />)}
           {Array.from({ length: free }, (_, i) => <SeatBox key={i} />)}
@@ -110,18 +121,25 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
   );
 }
 
-/** «Начать разговор в круге?» */
-export function RoomAsk({ code, title, onClose }: { code: string; title: string; onClose: () => void }) {
+/** «Начать разговор в круге?», or «Начать созвон?» with the microphone and the camera to choose. */
+export function RoomAsk({ code, title, video, onClose }: { code: string; title: string; video?: boolean; onClose: () => void }) {
   const [push, setPush] = useState(true);
+  const [mic, setMic] = useState(true);
+  const [cam, setCam] = useState(false);
+  const h = video ? _t("Начать созвон?") : _t("Начать разговор в круге?");
   return createPortal(
     <>
       <div className="dim" onClick={onClose} />
-      <div className="sheet vroom-ask" role="dialog" aria-modal="true" aria-label={_t("Начать разговор в круге?")}>
-        <h3>{_t("Начать разговор в круге?")}</h3>
-        <p>{_t("В чате появится карточка «Идёт разговор». Войти сможет любой из круга, до 6 человек сразу.")}</p>
+      <div className="sheet vroom-ask" role="dialog" aria-modal="true" aria-label={h}>
+        <h3>{h}</h3>
+        <p>{video ? _t("В чате появится карточка «Идёт созвон». Войдёт любой из круга, до 6 человек сразу.") : _t("В чате появится карточка «Идёт разговор». Войти сможет любой из круга, до 6 человек сразу.")}</p>
+        {video && <div className="vmeet-pre">
+          <button type="button" aria-pressed={mic} onClick={() => setMic(!mic)}><Ic e={mic ? '🎙' : 'mic-off'} /><span>{_t("Микрофон")}<small>{mic ? _t("включён") : _t("выключен")}</small></span></button>
+          <button type="button" aria-pressed={cam} onClick={() => setCam(!cam)}><Ic e={cam ? 'cam' : 'cam-off'} /><span>{_t("Камера")}<small>{cam ? _t("включена") : _t("выключена")}</small></span></button>
+        </div>}
         <label className="dm-tg"><span>{_t("Позвать уведомлением")}<small>{_t("придёт тем, у кого включены уведомления круга")}</small></span>
           <input type="checkbox" role="switch" checked={push} onChange={(e) => setPush(e.target.checked)} /></label>
-        <button type="button" className="pri-btn" onClick={() => { onClose(); void enterRoom(code, title, true, push); }}>{_t("Начать разговор")}</button>
+        <button type="button" className="pri-btn" onClick={() => { onClose(); void enterRoom(code, title, true, push, { quiet: !mic, cam, video }); }}>{video ? _t("Начать созвон") : _t("Начать разговор")}</button>
         <button type="button" className="link-btn" onClick={onClose}>{_t("Не сейчас")}</button>
       </div>
     </>, document.body);
@@ -134,8 +152,8 @@ export function RoomBtn({ look, code, title }: { look: RoomLook | null; code: st
   if (!look || look.may === 'closed' || look.may === 'open' || (look.may !== 'ok' && !look.room) || (mine?.code === code && mine.min)) return null;
   return (
     <>
-      <button type="button" className="wa-hbtn vcall-hb" aria-label={look.room ? _t("Войти в разговор") : _t("Начать разговор")} onClick={() => (look.room ? lookRoom(title, look.room) : setQ(true))}><Ic e="📞" /></button>
-      {q && <RoomAsk code={code} title={title} onClose={() => setQ(false)} />}
+      <button type="button" className="wa-hbtn vcall-hb" aria-label={look.video ? (look.room ? _t("Войти в созвон") : _t("Начать созвон")) : look.room ? _t("Войти в разговор") : _t("Начать разговор")} onClick={() => (look.room ? lookRoom(title, look.room) : setQ(true))}><Ic e={look.video ? 'cam' : '📞'} /></button>
+      {q && <RoomAsk code={code} title={title} video={look.video} onClose={() => setQ(false)} />}
     </>
   );
 }
@@ -147,12 +165,14 @@ export function RoomCard({ r, title }: { r: SrvRoom; title: string }) {
   if (since.current.id !== r.id) since.current = { id: r.id, at: Date.now() - r.sec * 1000 };
   const s = useSec(since.current.at);
   const inn = mine?.code === r.code && (mine.phase === 'in' || mine.phase === 'join' || mine.phase === 'lost');
+  const who = r.seats.find((x) => x.scr);
   return (
     <div className="vroom-card">
-      <div><i /><b>{_t("Идёт разговор")}</b><small>{_t("{0} из {1}", r.seats.length, ROOM_MAX)} · {mmss(s)}</small></div>
+      <div><i /><b>{r.video ? _t("Идёт созвон") : _t("Идёт разговор")}</b><small>{_t("{0} из {1}", r.seats.length, ROOM_MAX)} · {mmss(s)}</small></div>
+      {who && <p className="vmeet-who"><Ic e="screen" />{_t("{0} показывает экран", who.name.split(' ')[0])}</p>}
       <div>
         <span className="vroom-faces" aria-label={r.seats.map((x) => x.name).join(', ')}>{r.seats.map((x) => <Ava key={x.uid} pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={30} />)}</span>
-        <button type="button" onClick={() => (inn ? foldRoom(false) : void enterRoom(r.code, title))}>{inn ? _t("Ты внутри") : JOIN()}</button>
+        <button type="button" onClick={() => (inn ? foldRoom(false) : void enterRoom(r.code, title, false, false, { video: r.video }))}>{inn ? _t("Ты внутри") : JOIN()}</button>
       </div>
     </div>
   );
@@ -172,24 +192,34 @@ export function RoomLine({ m, nm }: { m: Msg; nm: (id: string) => string }) {
   );
 }
 
-/** Данные круга → «Голосовые разговоры», for the owner. */
+/** Данные круга → «Созвоны», for the owner: camera and screen (circle-video.sql), who starts, who shows the screen. */
 export function RoomOwnerBox({ look, code }: { look: RoomLook | null; code: string }) {
-  const [who, setWho] = useState<RoomWho | null>(null);
+  const [now, setNow] = useState<{ who?: RoomWho; video?: boolean; screen?: ShowWho }>({});
   const [err, setErr] = useState(false);
   if (!look?.boss) return null;
-  const cur = who ?? look.who ?? 'all';
+  const who = now.who ?? look.who ?? 'all', can = look.video !== undefined, video = now.video ?? look.video ?? false, screen = now.screen ?? look.screen ?? 'all';
   const L: Record<RoomWho, string> = { all: _t("Все в круге"), owner: _t("Только владелец"), none: _t("Никто") };
-  const set = async (v: RoomWho) => { setWho(v); setErr(false); if (!(await roomSet(code, v))) { setWho(null); setErr(true); } };
-  const R = ({ v, sub }: { v: RoomWho; sub?: string }) => (
-    <label className="dm-opt"><input type="radio" name="roomwho" checked={cur === v} onChange={() => void set(v)} /><span>{L[v]}{sub && <small>{sub}</small>}</span></label>
+  const save = async (p: typeof now, go: () => Promise<boolean>) => { const was = now; setNow({ ...now, ...p }); setErr(false); if (!(await go())) { setNow(was); setErr(true); } };
+  const setWho = (v: RoomWho) => void save({ who: v }, () => roomSet(code, v));
+  const setVideo = (v: boolean, s: ShowWho) => void save({ video: v, screen: s }, () => videoSet(code, v, s));
+  const opt = (group: string, v: RoomWho, on: boolean, pick: () => void, sub?: string) => (
+    <label className="dm-opt"><input type="radio" name={group} checked={on} onChange={pick} /><span>{L[v]}{sub && <small>{sub}</small>}</span></label>
   );
   return (
     <details className="wa-isec vroom-own">
-      <summary><Ic e="📞" /><span><b>{_t("Голосовые разговоры")}</b><small>{look.may === 'open' ? _t("в открытых кругах пока нет") : _tj("начинает: {0}", L[cur].toLowerCase())}</small></span></summary>
-      {look.may !== 'open' && <div className="dm-grp"><h4>{_t("Кто может начать")}</h4><R v="all" sub={_t("по умолчанию")} /><R v="owner" /><R v="none" sub={_t("трубки в круге не будет")} /></div>}
+      <summary><Ic e={video ? 'cam' : '📞'} /><span><b>{can ? _t("Созвоны") : _t("Голосовые разговоры")}</b><small>{look.may === 'open' ? _t("в открытых кругах пока нет") : _tj("начинает: {0}", L[who].toLowerCase())}</small></span></summary>
+      {look.may !== 'open' && <>
+        {can && <div className="dm-grp vroom-ask"><label className="dm-tg"><span>{_t("Камера и показ экрана")}<small>{video ? _t("созвоны как в Zoom, до 6 человек") : _t("сейчас в круге только голос")}</small></span>
+          <input type="checkbox" role="switch" checked={video} onChange={(e) => setVideo(e.target.checked, screen)} /></label></div>}
+        <div className="dm-grp"><h4>{video ? _t("Кто может начать созвон") : _t("Кто может начать")}</h4>
+          {opt('roomwho', 'all', who === 'all', () => setWho('all'), _t("по умолчанию"))}{opt('roomwho', 'owner', who === 'owner', () => setWho('owner'))}{opt('roomwho', 'none', who === 'none', () => setWho('none'), _t("кнопки в круге не будет"))}</div>
+        {video && <div className="dm-grp"><h4>{_t("Кто может показать экран")}</h4>
+          {opt('roomscr', 'all', screen === 'all', () => setVideo(true, 'all'))}{opt('roomscr', 'owner', screen === 'owner', () => setVideo(true, 'owner'), _t("остальные смотрят"))}</div>}
+      </>}
       {err && <p className="dm-sub">{_t("Не сохранилось. Проверь интернет.")}</p>}
       <p className="dm-sub"><b>{_t("Только участники этого круга")}</b>{_t("По ссылке и со стороны войти нельзя. Кого убрали из круга, тот сразу выходит и из разговора.")}</p>
       <p className="dm-sub"><b>{_t("Открытые круги")}</b>{_t("Там разговоров пока нет: в них могут войти незнакомые люди.")}</p>
+      {video && <p className="dm-sub"><b>{_t("Записи нет")}</b>{_t("Созвон никуда не сохраняется. Камера при входе выключена, каждый включает её сам.")}</p>}
     </details>
   );
 }

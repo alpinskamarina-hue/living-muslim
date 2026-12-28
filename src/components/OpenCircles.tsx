@@ -299,6 +299,7 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
   const themes = useSisCirclesReady() && g === 'f';
   const town = useMemo(myTown, []);
   useEffect(() => { if (g) openList(g, today).then(setList); }, [g, today]);
+  const faces = useOpenPics((list ?? []).map((c) => c.id));
   if (!g) {
     return (
       <div className="oc-gender">
@@ -309,7 +310,6 @@ export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' |
     );
   }
   const kinds = KIND_FILTERS.filter((x) => !x || (g === 'f' ? x !== 'brothers' : x !== 'sisters'));
-  const faces = useOpenPics((list ?? []).map((c) => c.id));
   const shown = (list ?? []).filter((c) => (!k || c.kind === k) && (!tp || (tp === 'near' ? sameTown(c.city, town) : c.topic === tp)));
   const tiles = TOPICS.filter((t) => ['moms', 'new', 'hifz', 'tajwid', 'sport'].includes(t.k) || (list ?? []).some((c) => c.topic === t.k));
   const cnt = (n: number) => (n ? _tj("{0} {1}", n, plural(n, _t("круг"), _t("круга"), _t("кругов"))) : _t("пока нет"));

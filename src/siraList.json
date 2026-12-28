@@ -1,84 +1,208 @@
 {
  "1": {
-  "page": "1-3ae30b27b4.bin",
+  "page": "1-83bdc4a6fd.bin",
   "voice": "1-e9f5a1db55.bin",
-  "extra": "1-0f4a52efa1.bin"
+  "extra": "1-0f4a52efa1.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide"
+  ]
  },
  "2": {
-  "page": "2-6c2f549e42.bin",
+  "page": "2-d6f53ed04c.bin",
   "voice": "2-6dda755287.bin",
-  "extra": "2-0e78070c57.bin"
+  "extra": "2-0e78070c57.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "mugh",
+   "wide",
+   "mid"
+  ]
  },
  "3": {
-  "page": "3-350a2bc3bf.bin",
+  "page": "3-8a54b35285.bin",
   "voice": "3-27944c2092.bin",
-  "extra": "3-eae62daac5.bin"
+  "extra": "3-eae62daac5.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "saad"
+  ]
  },
  "4": {
-  "page": "4-5cece61586.bin",
+  "page": "4-f58e366586.bin",
   "voice": "4-8a0f5a8e33.bin",
-  "extra": "4-3d1444086a.bin"
+  "extra": "4-3d1444086a.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina",
+   "abwa"
+  ]
  },
  "5": {
-  "page": "5-dbbb987cd3.bin",
+  "page": "5-5812bc6a36.bin",
   "voice": "5-fea5d0c542.bin",
-  "extra": "5-5082e3c4cb.bin"
+  "extra": "5-5082e3c4cb.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide",
+   "sham"
+  ]
  },
  "6": {
-  "page": "6-0a524fa3df.bin",
+  "page": "6-dd0d01c5b7.bin",
   "voice": "6-03d4fca5c9.bin",
-  "extra": "6-b3950b2259.bin"
+  "extra": "6-b3950b2259.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide",
+   "sham"
+  ]
  },
  "18": {
-  "page": "18-3df1247c3d.bin",
+  "page": "18-f56644f807.bin",
   "voice": "18-d89550c8d6.bin",
-  "extra": "18-e989a3081d.bin"
+  "extra": "18-e989a3081d.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
  },
  "19": {
-  "page": "19-ac7421212b.bin",
+  "page": "19-2ce7ccd737.bin",
   "voice": "19-b5a9a48e66.bin",
-  "extra": "19-67eff45113.bin"
+  "extra": "19-67eff45113.bin",
+  "maps": [
+   "big",
+   "thawr"
+  ]
  },
  "20": {
-  "page": "20-dca32f8580.bin",
+  "page": "20-3cd313b154.bin",
   "voice": "20-dda7257a2d.bin",
-  "extra": "20-0de5646a23.bin"
+  "extra": "20-0de5646a23.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
  },
  "21": {
-  "page": "21-e537f1a9c0.bin",
+  "page": "21-ee9e6b867d.bin",
   "voice": "21-cebbbaa332.bin",
-  "extra": "21-a4ed8866b3.bin"
+  "extra": "21-a4ed8866b3.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
  },
  "22": {
-  "page": "22-242ad08935.bin",
+  "page": "22-fe3f44d9e8.bin",
   "voice": "22-67db39e100.bin",
-  "extra": "22-daac5573fd.bin"
+  "extra": "22-daac5573fd.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
  },
  "23": {
-  "page": "23-f4601231da.bin",
+  "page": "23-e50c4799ec.bin",
   "voice": "23-b8dcbd11b3.bin",
-  "extra": "23-9142bc619f.bin"
+  "extra": "23-9142bc619f.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
  },
  "tex": {
-  "big.jpg": "big-f7b474ca86.jpg",
-  "big_h.png": "big_h-27cc7fad7c.png",
-  "thawr.jpg": "thawr-398f751380.jpg",
-  "thawr_h.png": "thawr_h-a6902c5cc2.png",
-  "medina.jpg": "medina-053150ec6b.jpg",
-  "medina_h.png": "medina_h-6cc74bd493.png",
-  "base.jpg": "base-d8123a9085.jpg",
-  "base_h.png": "base_h-0f0bb46f44.png",
-  "mid.jpg": "mid-18cecc44d2.jpg",
-  "mid_h.png": "mid_h-be4222afcf.png",
-  "wide.jpg": "wide-51d2de9081.jpg",
-  "wide_h.png": "wide_h-1d5137d733.png",
-  "saad.jpg": "saad-d03b691331.jpg",
-  "saad_h.png": "saad_h-245ba7260f.png",
-  "mugh.jpg": "mugh-c7a67397a1.jpg",
-  "mugh_h.png": "mugh_h-7a75b63e50.png",
-  "abwa.jpg": "abwa-b5a987f6c7.jpg",
-  "abwa_h.png": "abwa_h-e691223858.png",
-  "sham.jpg": "sham-c832fb3641.jpg",
-  "sham_h.png": "sham_h-a5861d8d49.png"
+  "big.jpg": "big-95919221c7.webp",
+  "big_h.png": "big_h-9ef4888ab3.webp",
+  "thawr.jpg": "thawr-1f49bff4af.webp",
+  "thawr_h.png": "thawr_h-9b56f0ac62.webp",
+  "medina.jpg": "medina-dd7a24d06d.webp",
+  "medina_h.png": "medina_h-58a30e99a8.webp",
+  "base.jpg": "base-b3d94303e7.webp",
+  "base_h.png": "base_h-c096f7b758.webp",
+  "mid.jpg": "mid-0c1498b4fb.webp",
+  "mid_h.png": "mid_h-d0fddee9f9.webp",
+  "wide.jpg": "wide-4f27f7316e.webp",
+  "wide_h.png": "wide_h-0aa744e51e.webp",
+  "saad.jpg": "saad-ee8742cb01.webp",
+  "saad_h.png": "saad_h-f28434e79f.webp",
+  "mugh.jpg": "mugh-9fdf07efdb.webp",
+  "mugh_h.png": "mugh_h-a10f102dbb.webp",
+  "abwa.jpg": "abwa-4ce3b63970.webp",
+  "abwa_h.png": "abwa_h-86f24c9d25.webp",
+  "sham.jpg": "sham-6daae7a32c.webp",
+  "sham_h.png": "sham_h-f6c1263286.webp"
+ },
+ "first": "map-4620658290.webp",
+ "size": {
+  "big-95919221c7.webp": 1399986,
+  "big_h-9ef4888ab3.webp": 397400,
+  "thawr-1f49bff4af.webp": 583292,
+  "thawr_h-9b56f0ac62.webp": 160098,
+  "medina-dd7a24d06d.webp": 299330,
+  "medina_h-58a30e99a8.webp": 125320,
+  "base-b3d94303e7.webp": 566458,
+  "base_h-c096f7b758.webp": 405918,
+  "mid-0c1498b4fb.webp": 324024,
+  "mid_h-d0fddee9f9.webp": 314722,
+  "wide-4f27f7316e.webp": 714586,
+  "wide_h-0aa744e51e.webp": 343296,
+  "saad-ee8742cb01.webp": 274774,
+  "saad_h-f28434e79f.webp": 210620,
+  "mugh-9fdf07efdb.webp": 124478,
+  "mugh_h-a10f102dbb.webp": 83426,
+  "abwa-4ce3b63970.webp": 129056,
+  "abwa_h-86f24c9d25.webp": 79558,
+  "sham-6daae7a32c.webp": 369960,
+  "sham_h-f6c1263286.webp": 220734,
+  "map-4620658290.webp": 334416,
+  "1-83bdc4a6fd.bin": 153256,
+  "1-e9f5a1db55.bin": 3617509,
+  "1-0f4a52efa1.bin": 7117,
+  "2-d6f53ed04c.bin": 156094,
+  "2-6dda755287.bin": 3530051,
+  "2-0e78070c57.bin": 7173,
+  "3-8a54b35285.bin": 154342,
+  "3-27944c2092.bin": 3543217,
+  "3-eae62daac5.bin": 7516,
+  "4-f58e366586.bin": 156546,
+  "4-8a0f5a8e33.bin": 3686159,
+  "4-3d1444086a.bin": 7251,
+  "5-5812bc6a36.bin": 157773,
+  "5-fea5d0c542.bin": 3892422,
+  "5-5082e3c4cb.bin": 8226,
+  "6-dd0d01c5b7.bin": 157592,
+  "6-03d4fca5c9.bin": 4096491,
+  "6-b3950b2259.bin": 8658,
+  "18-f56644f807.bin": 152223,
+  "18-d89550c8d6.bin": 3356076,
+  "18-e989a3081d.bin": 5914,
+  "19-2ce7ccd737.bin": 151150,
+  "19-b5a9a48e66.bin": 2937281,
+  "19-67eff45113.bin": 5769,
+  "20-3cd313b154.bin": 153151,
+  "20-dda7257a2d.bin": 4012481,
+  "20-0de5646a23.bin": 7322,
+  "21-ee9e6b867d.bin": 152495,
+  "21-cebbbaa332.bin": 3184608,
+  "21-a4ed8866b3.bin": 6744,
+  "22-fe3f44d9e8.bin": 154744,
+  "22-67db39e100.bin": 4252598,
+  "22-daac5573fd.bin": 7763,
+  "23-e50c4799ec.bin": 153684,
+  "23-b8dcbd11b3.bin": 3296203,
+  "23-9142bc619f.bin": 6924
  }
 }

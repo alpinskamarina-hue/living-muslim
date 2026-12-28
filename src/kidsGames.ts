@@ -1,5 +1,6 @@
 // «Детские игры» (27.12.2026): closed for now, access by nick. The server says who may enter and gives the key of the game
 // (supabase/kids-games.sql); on the site the game itself lies encrypted (public/games-data, the repository is public).
+import { gunzip } from './gunzip';
 import { useEffect, useState } from 'react';
 import { authMe } from './auth';
 import type { AvatarPick } from './avatar';
@@ -64,12 +65,6 @@ export const gamesDrop = (uid: string) => adminCall<string>('lm_games_drop', { p
 
 // ---- the game itself ----
 export type GameId = keyof typeof LIST;
-
-async function gunzip(z: Uint8Array): Promise<Uint8Array> {
-  if ('DecompressionStream' in window) return new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js'); // Safari before 16.4
-  return gunzipSync(z);
-}
 
 /* A game lies in parts (gamesList.json, made by games-3d/app/kit_games.mjs): 'page' and 'm1' are enough for its first screen,
    the rest it asks for itself while the child plays. The parts stay on the device, so the next time nothing is downloaded. */
