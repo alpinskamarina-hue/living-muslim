@@ -3,15 +3,16 @@
 import { thLen, TH_MAX } from './safirThreads.js';
 import { PRODUCTS, linkOf, productOf } from './safirGroupsRules.js';
 
-/** What he looks for: the words of a person who asks, not of a preacher (checked on the live search 27.12.2026). */
+/** What he looks for: the words of a person who asks, not of a preacher. Google puts sermons and courses first, so each query holds
+    a word that only an asking person writes, in quotes (compared on the live search 28.12.2026). */
 export const FD_TOPICS = {
-  namaz: { n: 'Намаз', q: { ru: ['подскажите приложение время намаза', 'хочу начать читать намаз подскажите', 'как не пропускать фаджр посоветуйте', 'как научиться читать намаз с чего начать'], en: ['prayer times app recommendation', 'struggling to pray fajr any tips', 'how do I learn to pray salah'] } },
-  new: { n: 'Новые мусульмане', q: { ru: ['приняла ислам с чего начать подскажите', 'недавно принял ислам посоветуйте', 'хочу принять ислам вопрос'], en: ['new revert need advice muslim', 'just took my shahada where do I start', 'muslim reverts any advice for a beginner'] } },
-  umrah: { n: 'Умра', q: { ru: ['еду в умру впервые что взять', 'первая умра посоветуйте', 'умра самостоятельно подскажите'], en: ['first umrah any tips', 'going for umrah what should I pack', 'umrah for the first time advice'] } },
-  ramadan: { n: 'Рамадан', q: { ru: ['как подготовиться к Рамадану посоветуйте', 'первый Рамадан советы подскажите'], en: ['how do you prepare for Ramadan', 'first Ramadan any advice'] } },
-  halal: { n: 'Халяль', q: { ru: ['подскажите халяль или нет состав', 'как проверить халяль продукты в магазине'], en: ['is this halal ingredients how do you check', 'halal scanner app recommendation'] } },
-  quran: { n: 'Коран', q: { ru: ['хочу научиться читать Коран подскажите', 'посоветуйте приложение Коран', 'как выучить суру посоветуйте'], en: ['want to learn to read Quran any advice', 'Quran app recommendation', 'how do you memorize surah tips'] } },
-  habits: { n: 'Привычки', q: { ru: ['как не бросить намаз и быть постоянным', 'мусульмане как бросить вредную привычку'], en: ['muslim how to stay consistent with deen', 'muslim how to build good habits advice'] } },
+  namaz: { n: 'Намаз', q: { ru: ['"подскажите" приложение намаз', '"помогите" "намаз" начать читать не знаю как', '"хочу начать" намаз "подскажите"', 'девочки как не просыпать фаджр "посоветуйте"'], en: ['"prayer times" app "recommend" which one do you use', '"struggling" fajr "any tips"', '"how do I" learn to pray salah new muslim'] } },
+  new: { n: 'Новые мусульмане', q: { ru: ['"недавно приняла ислам" девочки ищу', '"принял ислам" "с чего начать"', '"хочу принять ислам" подскажите'], en: ['"new revert" "any advice"', '"took my shahada" "where do I" start', '"revert" sisters "can someone" help me learn'] } },
+  umrah: { n: 'Умра', q: { ru: ['кто едет на умру в январе девочки', '"умру" впервые что взять "подскажите"', '"первая умра" "посоветуйте"'], en: ['"first umrah" tips please what should I', '"going for umrah" "any tips"', '"umrah" packing list "what should I"'] } },
+  ramadan: { n: 'Рамадан', q: { ru: ['"подготовиться к Рамадану" как вы', '"первый Рамадан" "подскажите"'], en: ['"prepare for Ramadan" "how do you"', '"first Ramadan" "any advice"'] } },
+  halal: { n: 'Халяль', q: { ru: ['"это халяль" состав "подскажите"', '"как проверить" халяль продукты'], en: ['"is this halal" ingredients anyone know', 'halal scanner app "recommend"'] } },
+  quran: { n: 'Коран', q: { ru: ['"хочу научиться читать Коран"', '"посоветуйте" приложение Коран', '"подскажите" как выучить суру'], en: ['"learn to read Quran" "where do I" start', 'Quran app "recommend"', '"memorize" surah "any tips"'] } },
+  habits: { n: 'Привычки', q: { ru: ['"как быть постоянным" в намазе', 'мусульмане как бросить курить "посоветуйте"'], en: ['muslim "how do you stay consistent"', 'muslim "how do I" stop bad habit "any advice"'] } },
   nikah: { n: 'Никах', off: true, q: { ru: ['где познакомиться для никаха посоветуйте'], en: ['how to find a spouse halal way advice'] } },
 };
 export const FD_TOPIC_KEYS = Object.keys(FD_TOPICS);

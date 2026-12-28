@@ -17,9 +17,9 @@ import { cmForeign } from '../src/safirComments.js';
 import { FD_LANGS, FD_MAX, FD_SVC, FD_TOPICS, fdCfg, fdLen, fdLink, fdLinkOk, fdText, fdTime, fdUrl } from '../src/safirFind.js';
 
 const { rpc, srv, clip } = _wr;
-const DAYS = 4; // a thread older than this is asleep
-const QUERIES = 6;
-const READ = 16; // posts opened in one search
+const DAYS = 10; // a thread older than this is asleep (4 days gave nothing on 28.12.2026: people who ask are few)
+const QUERIES = 8;
+const READ = 20; // posts opened in one search
 const PICK = 6; // answers of one search
 const WAIT_MAX = 12; // so many wait already: no new search by himself
 const HOURS = [9, 17];
@@ -56,7 +56,8 @@ export function fdQueries(c, round) {
   return from;
 }
 const ASKS = /\?|подскаж|посовет|помогите|как |что взять|с чего|кто-нибудь|advice|tips|recommend|help|how |where |any(one| )|should i/i;
-/** What Google found → fresh posts of other people, the ones that ask first. */
+/** What Google found → fresh posts of other people, the ones that ask first. The title is the post itself, the snippet often
+    quotes other posts shown under it, so a question there counts less. */
 export function fdPick(rows, { me = '', now = Date.now() } = {}) {
   const out = new Map();
   for (const r of rows) {
@@ -64,7 +65,7 @@ export function fdPick(rows, { me = '', now = Date.now() } = {}) {
     if (!u || out.has(u.k) || u.user === me || u.user === 'meta.ai') continue;
     const at = fdTime(u.k);
     if (at < now - DAYS * 864e5 || at > now + 36e5) continue;
-    out.set(u.k, { ...u, at, topic: r.topic, asks: ASKS.test(r.title) ? 1 : 0 });
+    out.set(u.k, { ...u, at, topic: r.topic, asks: ASKS.test(r.title) ? 2 : ASKS.test(r.snippet || '') ? 1 : 0 });
   }
   return [...out.values()].sort((a, b) => b.asks - a.asks || b.at - a.at);
 }
@@ -164,8 +165,8 @@ export async function fdFind(secret, client, data, { force = false } = {}) {
   const errs = [], found = [];
   await Promise.all(fdQueries(c, round).map(async ({ topic, q }) => {
     try {
-      const o = await treg('treg.web.search', { post: { q: `site:threads.com ${q} after:${since}`, limit: 10 } });
-      for (const x of o?.results || o?.organic || o?.data || (Array.isArray(o) ? o : [])) found.push({ topic, url: String(x.url || x.link || ''), title: `${x.title || ''} ${x.snippet || ''}` });
+      const o = await treg('treg.web.search', { post: { q: `site:threads.com ${q} after:${since}`, limit: 20 } });
+      for (const x of o?.results || o?.organic || o?.data || (Array.isArray(o) ? o : [])) found.push({ topic, url: String(x.url || x.link || ''), title: String(x.title || ''), snippet: String(x.snippet || '') });
     } catch (e) { if (e?.budget) throw e; errs.push(String(e?.message || e).slice(0, 80)); }
   }));
   if (!found.length && errs.length) throw new Error(errs[0]);
