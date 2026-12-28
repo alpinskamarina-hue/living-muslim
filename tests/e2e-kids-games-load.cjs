@@ -11,7 +11,7 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
 (async () => {
   const srv = L.server(PORT);
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'ru-RU', serviceWorkers: 'block' });
   const p = await c.newPage(); p.on('pageerror', (e) => console.log('    page:', e.message.slice(0, 200)));
   let asked = [], cut = false; const Mbit = +(process.env.MBIT || 0); let free = Date.now();
   await c.route('**/games-data/*.bin', async (r) => {
@@ -24,7 +24,7 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
   await p.addInitScript(() => {
     if (window.top !== window || localStorage.getItem('lm.onb')) return;
     localStorage.setItem('lm.cloud', JSON.stringify({ uid: '00000000-0000-4000-a000-000000000002', token: 't2', name: 'Рустам', circles: [] }));
-    localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Рустам', me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true, lang: 'ru' } }));
+    localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Рустам', me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
     localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
   });
   const page = async () => { await p.goto(BASE + '/app/?go=games'); await p.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await p.locator('.kgm-play:not([disabled])').waitFor({ timeout: 25000 }); };

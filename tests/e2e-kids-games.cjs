@@ -57,7 +57,7 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
       if (window.top !== window || localStorage.getItem('lm.onb')) return;
       if (u) { localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); localStorage.setItem('lm.claimed2', u.id); }
       localStorage.setItem('lm.cloud', JSON.stringify(me));
-      localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: me.name, me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true, lang: 'ru' } }));
+      localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: me.name, me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
       localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
     }, [email ? `h.${b64(as(email))}.s` : '', email && { id: L.uidOf(email), email }, { uid: uid(n), token: 't' + n, name: P[n - 1][1], circles: [] }]);
     await p.goto(BASE + url); await p.addStyleTag({ content: '.ai-nudge{display:none!important}' }); return p;
