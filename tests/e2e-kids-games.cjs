@@ -86,7 +86,7 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     await g.waitForTimeout(500); await shot(g, 'g5b-unpaid'); ok(await narrow(g) && await g.locator('text=€23,99').count() === 1, 'not paid: the plaque, both prices, the free mosque');
     await g.locator('.kgm-play.line').click(); await g.locator('.kgm-full iframe').waitFor();
     const f0 = await (await g.locator('.kgm-full iframe').elementHandle()).contentFrame(); await f0.waitForFunction(() => window.__ready === 1, null, { timeout: 60000 });
-    ok(await f0.evaluate(() => !ASSETS.img.m_night && !ASSETS.img.k_T && !/€|оплат/i.test(document.body.innerText)), 'the free game holds only the mosque, no other places, no prices');
+    ok(await f0.evaluate(() => Object.keys(ASSETS.names).join() === 'm1,m2,m4,m3' && !/€|оплат/i.test(document.body.innerText)), 'the free game holds only the mosque, no other places, no prices');
     await f0.evaluate(() => localStorage.setItem('lm_city_1', JSON.stringify({ p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1 })));
     await f0.locator('#back').click(); await g.locator('.kgm-full').waitFor({ state: 'detached' });
     await g.locator('.kgm-play.line').click(); const f1 = await (await g.locator('.kgm-full iframe').elementHandle()).contentFrame(); await f1.waitForFunction(() => window.__ready === 1, null, { timeout: 60000 });

@@ -1,7 +1,8 @@
 // Living Muslim service worker: works offline and shows prayer reminders.
 const CACHE = 'lm-v3';
 // lm-quran-audio: surahs saved for listening offline (src/quranAudio.ts). Never delete it here.
-const KEEP = ['lm-local', 'lm-quran-audio'];
+// lm-games: the parts of the kids' games (src/kidsGames.ts), it clears the old ones itself.
+const KEEP = ['lm-local', 'lm-quran-audio', 'lm-games'];
 const SHELL = ['/app/', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -74,7 +75,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
-  if (u.pathname.startsWith('/games-data/')) return; // big files with a hash in the name: the browser's own cache keeps them
+  if (u.pathname.startsWith('/games-data/')) return; // big files with a hash in the name: src/kidsGames.ts keeps them
   if (r.mode === 'navigate' && isApp(u)) { e.respondWith(appPage(e)); return; }
   // Files with a content hash in the name never change: phone first.
   if (u.pathname.startsWith('/app/assets/')) {
