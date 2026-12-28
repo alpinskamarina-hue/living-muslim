@@ -2,6 +2,7 @@
 // and get one of four answers. The word «халяль» is shown only with a certificate in the database or a sign the person
 // saw on the pack themselves; otherwise the answer says honestly what was and was not found in the ingredients.
 // A product the open database does not know can be checked from a photo of its ingredient list (read by AI).
+import { InShare, type InStep } from './InShare';
 import { myRefCode, refOn, withRef } from '../refLink';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
@@ -595,7 +596,9 @@ const ShareIc = () => (
 export function ShareSheet({ p, v, title, why, onClose }: { p?: HProduct; v?: Verdict; title?: string; why?: string; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [inn, setInn] = useState<InStep>('');
   const url = halalLink(p?.code || undefined);
+  const card = () => (p ? { n: _t("Халяль-сканер"), h: p.n, a: [title, why].filter(Boolean).join('. ') } : { n: _t("Халяль-сканер"), h: _t("Халяль или нет? Наведи на штрихкод") });
   const text = p
     ? `«${p.n}»: ${title}.${why ? ` ${why}.` : ''} ${_t("Проверь любой продукт сам, это бесплатно:")}`
     : _t("Халяль-сканер: наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок. Бесплатно:");
@@ -631,6 +634,7 @@ export function ShareSheet({ p, v, title, why, onClose }: { p?: HProduct; v?: Ve
       <div className="dim hs-dim" onClick={onClose} />
       <div className="sheet hs-sheet" role="dialog" aria-modal="true" aria-label={_t("Поделиться")}>
         <span className="em-grab" aria-hidden="true" />
+        <div className="shi-prev" hidden={inn === 'all'}>
         <small className="fd-lbl">{_t("Так увидит друг")}</small>
         <div className={`hs-pcard hv-${v || 'clean'}`}>
           <div className="hs-pc-hd"><span><HalalMoon />{_t("Халяль-сканер")}</span><b>Living Muslim</b></div>
@@ -646,6 +650,10 @@ export function ShareSheet({ p, v, title, why, onClose }: { p?: HProduct; v?: Ve
           </div>}
           <div className="hs-pc-ft"><span>{_t("Проверь своё за 5 секунд")}</span><span>living-muslim.app/halal</span></div>
         </div>
+        </div>
+        <InShare card={card} url={url} sec="halal" step={inn} onStep={setInn} onSent={onClose} />
+        {!inn && <>
+        <small className="fd-lbl">{_t("В другие приложения")}</small>
         <div className="hs-apps">
           <button type="button" onClick={() => open(`https://wa.me/?text=${enc(`${text} ${url}`)}`, 'wa')}><i className="wa">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z" /></svg>
@@ -661,6 +669,7 @@ export function ShareSheet({ p, v, title, why, onClose }: { p?: HProduct; v?: Ve
         {p?.code && <button type="button" className="ghost-btn" disabled={busy} onClick={picture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
         {msg && <p className="hs-note" role="status">{msg}</p>}
         <p className="fp-note">{_t("Друг откроет ссылку без входа и сразу сможет проверить свой продукт. Это подсказка по составу, не фетва.")}</p>
+        </>}
       </div>
     </>
   );
