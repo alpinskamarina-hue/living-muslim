@@ -9345,6 +9345,12 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .rg-sub { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; word-break: break-word; }
 .rg-list.card-like { text-align: left; background: var(--surface-2); border-radius: 16px; padding: 14px; }
 .rg-note { margin: 0; color: var(--ink-2); font-size: 12.5px; }
+.rg-prev { display: grid; gap: 6px; padding: 14px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; }
+.rg-prev span { color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
+.rg-prev .ghost-btn { margin: 6px 0 0; }
+.rg-wbox > .ghost-btn { margin: 0; }
+.em-prev { z-index: 101; }
+.dim:has(+ .em-prev) { z-index: 100; }
 .rg-line { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; line-height: 1.35; border-radius: 12px; padding: 7px 10px; }
 .rg-line.ok { color: var(--green-2); background: color-mix(in srgb, #1d9a5c 12%, var(--surface)); word-break: break-all; }
 .rg-line.gu { justify-content: space-between; color: #7a5513; background: color-mix(in srgb, #e0a43a 16%, var(--surface)); }

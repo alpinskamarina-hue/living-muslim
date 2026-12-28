@@ -807,7 +807,7 @@ export function App() {
       <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
       <RewardHost state={state} ready={onb === 'done' || onb === 'skip'} onGo={go} />
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
-      <WelcomeHost name={myName} she={state.settings.me === 'f'} />
+      <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} set={setSettings} />
       <DataGuard state={state} today={today} replace={replace} hold={Boolean(backInfo || backMore)} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan key={voiceN} state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}

@@ -2,12 +2,16 @@
 // the one-time welcome screen after signing in, and the status line at the top of Profile.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { AppState } from '../types';
+import type { AppState, Settings } from '../types';
 import { _t, LANG } from '../i18n';
 import { signInWithGoogle } from '../auth';
 import { askEmail } from '../emailAsk';
 import { cloudAt } from '../dataSafe';
-import { setWelcomeHere, dayMonth, profileFilled, regAt, regDateOnce, signOutAsk, useMe, viaGoogle, welcomeCall, welcomeDue, welcomeSeen, type WelcomeInfo } from '../regStatus';
+import { linkPush } from '../chat';
+import { CLAIMED, myCircles } from '../cloud';
+import { DEFAULT_PREFS, enablePush, pushState } from '../push';
+import { useInvites } from './Nick';
+import { cameBack, setWelcomeHere, dayMonth, profileFilled, regAt, regDateOnce, signOutAsk, useMe, viaGoogle, welcomeCall, welcomeDue, welcomeSeen, type WelcomeInfo } from '../regStatus';
 import { GoogleG } from './EmailSheet';
 
 const onClaude = () => typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
@@ -84,13 +88,14 @@ export function MePeek({ state, name, onProfile, onClose }: { state: AppState; n
 }
 
 /** Once after a new sign-in on this phone: «Ты зарегистрирован». Also learns the registration date of older accounts quietly. */
-export function WelcomeHost({ name, she }: { name: string; she: boolean }) {
+export function WelcomeHost({ name, she, s, set }: { name: string; she: boolean; s: Settings; set: (p: Partial<Settings>) => void }) {
   const me = useMe();
   const [due, setDue] = useState(false);
   const [info, setInfo] = useState<WelcomeInfo | null>(null);
   useEffect(() => { setWelcomeHere(!onClaude()); return () => setWelcomeHere(false); }, []);
   useEffect(() => {
     if (onClaude()) return;
+    setInfo(null);
     if (welcomeDue()) {
       setDue(true);
       void welcomeCall(LANG).then(setInfo);
@@ -99,7 +104,8 @@ export function WelcomeHost({ name, she }: { name: string; she: boolean }) {
   if (!due || !me) return null;
   const close = () => { welcomeSeen(); setDue(false); };
   const n = (name || me.name || '').trim().split(/\s+/)[0];
-  const returning = info && !info.fresh;
+  const back = cameBack();
+  const returning = back || Boolean(info && !info.fresh);
   return createPortal(
     <div className="rg-welcome" role="dialog" aria-modal="true" aria-label={_t("Ты зарегистрирован")}>
       <div className="rg-wbox">
@@ -109,15 +115,66 @@ export function WelcomeHost({ name, she }: { name: string; she: boolean }) {
           {returning ? _t("Твой аккаунт {0} снова на этом телефоне.", me.email) : _t("Аккаунт {0} создан.", me.email)}
           {info?.sent ? ` ${_t("Мы прислали письмо «Добро пожаловать».")}` : ''}
         </p>
-        <div className="rg-list card-like">
+        {returning ? <BackList /> : <div className="rg-list card-like">
           <div><Tick on /><span>{_t("Привычки и намазы сохраняются в облаке")}</span></div>
           <div><Tick on /><span>{viaGoogle() ? _t("Войдёшь с любого телефона через Google") : _t("Войдёшь с любого телефона по этой почте")}</span></div>
           <div><Tick on /><span>{_t("Круги, никах и оплата привязаны к тебе")}</span></div>
-        </div>
-        <p className="rg-note">{_t("Значок ✓ у твоей фотографии наверху значит: аккаунт есть, всё сохраняется.")}</p>
+        </div>}
+        {!info?.fresh && !back && <p className="rg-note">{_t("Значок ✓ у твоей фотографии наверху значит: аккаунт есть, всё сохраняется.")}</p>}
         <button type="button" className="pri-btn big-btn" onClick={close} autoFocus>{_t("Отлично")}</button>
+        {returning ? <PushHere key={me.id} s={s} set={set} />
+          // One person, one account (28.12.2026): Google with another email quietly makes a second, empty one.
+          : info?.fresh && <div className="rg-prev">
+            <b>{she ? _t("Уже заходила сюда раньше?") : _t("Уже заходил сюда раньше?")}</b>
+            <span>{_t("Тогда твои круги, ник и приглашения в прежнем аккаунте. Этот аккаунт новый.")}</span>
+            <button type="button" className="ghost-btn" onClick={() => void askEmail('prev')}>{_t("Войти в прежний аккаунт")}</button>
+          </div>}
       </div>
     </div>, document.body);
+}
+
+/** Back in an account: what is waiting there. */
+function BackList() {
+  const inv = useInvites();
+  return (
+    <div className="rg-list card-like">
+      <div><Tick on /><span>{myCircles().length ? _t("Твои круги и ник на месте") : _t("Круги, никах и оплата привязаны к тебе")}</span></div>
+      <div><Tick on /><span>{inv.length ? _t("Приглашения ждут во вкладке «Круг»") : _t("Привычки и намазы сохраняются в облаке")}</span></div>
+    </div>
+  );
+}
+
+/** Notifications of this phone go to the account it is in now; not allowed yet: «Включить уведомления». */
+function PushHere({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
+  const me = useMe();
+  const [st, setSt] = useState<'' | 'ask' | 'busy' | 'on'>('');
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    void pushState().then((x) => {
+      if (!live) return;
+      if (x === 'on') { if (localStorage.getItem(CLAIMED) === me?.id) void linkPush(true); } else if (x !== 'no') setSt('ask');
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [me?.id]);
+  const on = async () => {
+    setSt('busy'); setErr('');
+    const r = { ...DEFAULT_PREFS, ...s.reminders, on: true, since: new Date().toISOString() };
+    try {
+      const e = await enablePush(s, r);
+      if (!e) { set({ reminders: r }); await linkPush(true); setSt('on'); return; }
+      setErr(e === 'denied' ? _t("Телефон не разрешил уведомления. Их можно включить позже: Профиль → Настройки → Уведомления.") : _t("Этот браузер не умеет присылать уведомления."));
+    } catch { setErr(_t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")); }
+    setSt('ask');
+  };
+  if (!st) return null;
+  return (
+    <>
+      {st === 'on' ? <p className="rg-note" role="status">✓ {_t("Уведомления включены")}</p>
+        : <button type="button" className="ghost-btn" disabled={st === 'busy'} onClick={() => void on()}>{_t("Включить уведомления")}</button>}
+      {err && <p className="em-err" role="alert">{err}</p>}
+    </>
+  );
 }
 
 /** Top of Profile: «✓ Зарегистрирован с 6 декабря · почта» or «Ты пока гость · Сохранить». */

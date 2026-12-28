@@ -60,10 +60,11 @@ function rememberName(s: AuthSession) {
 const GPEND = 'lm.gpend';
 
 /** Goes to Google. `why` = which moment (for the admin stats), `news` = the newsletter tick, both applied on return. */
-export function signInWithGoogle(why: string, news: boolean, lang?: string) {
+export function signInWithGoogle(why: string, news: boolean, lang?: string, choose = false) {
   try { localStorage.setItem(GPEND, JSON.stringify({ why, news, lang: lang || '', at: Date.now() })); } catch { /* */ }
   const back = location.origin + '/app/';
-  location.href = `${SB}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+  // `choose`: Google shows the list of accounts instead of quietly taking the last one
+  location.href = `${SB}/auth/v1/authorize?provider=google${choose ? '&prompt=select_account' : ''}&redirect_to=${encodeURIComponent(back)}`;
 }
 
 /** First return from Google: newsletter tick + moment (mail.sql) and the sign-up list, like the code path does. */
@@ -187,13 +188,15 @@ async function post(path: string, body: unknown, bearer?: string) {
   return { ok: r.ok, status: r.status, body: j as any };
 }
 
-/** Sends the code. 'wait' = asked too often, 'email' = address refused, 'fail' = anything else. */
-export async function sendCode(email: string, name: string, lang: string, captcha: string): Promise<'ok' | 'wait' | 'email' | 'fail' | 'net'> {
+/** Sends the code. 'wait' = asked too often, 'email' = address refused, 'none' = no such account (only with `old`), 'fail' = anything else.
+ *  `old`: only into an account that exists already, a typo must not make one more. */
+export async function sendCode(email: string, name: string, lang: string, captcha: string, old = false): Promise<'ok' | 'wait' | 'email' | 'none' | 'fail' | 'net'> {
   try {
     const r = await post('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + '/app/'),
-      { email, create_user: true, data: { name, lang }, gotrue_meta_security: { captcha_token: captcha } });
+      { email, create_user: !old, ...(old ? {} : { data: { name, lang } }), gotrue_meta_security: { captcha_token: captcha } });
     if (r.ok) return 'ok';
     if (r.status === 429) return 'wait';
+    if (old && (r.body?.error_code === 'otp_disabled' || /signups not allowed/i.test(r.body?.msg || ''))) return 'none';
     if (r.status === 400 && /email/i.test(r.body?.msg || r.body?.error_description || '') && !/captcha/i.test(r.body?.msg || '')) return 'email';
     return 'fail';
   } catch { return 'net'; }
