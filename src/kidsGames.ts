@@ -71,22 +71,82 @@ async function gunzip(z: Uint8Array): Promise<Uint8Array> {
   return gunzipSync(z);
 }
 
-/** Downloads and opens a game; the answer is the address of its page for the frame. `on` gets the share downloaded, 0–1. */
-export async function loadGame(id: GameId, key: string, on: (part: number) => void): Promise<string> {
-  const { file, size } = LIST[id];
-  const r = await fetch(`/games-data/${file}`);
-  if (!r.ok || !r.body) throw new Error(String(r.status));
-  const all = new Uint8Array(size); let n = 0;
-  for (const rd = r.body.getReader(); ;) {
-    const { done, value } = await rd.read();
-    if (done) break;
-    if (n + value.length > size) throw new Error('size');
-    all.set(value, n); n += value.length; on(n / size);
-  }
-  if (n !== size) throw new Error('size');
+/* A game lies in parts (gamesList.json, made by games-3d/app/kit_games.mjs): 'page' and 'm1' are enough for its first screen,
+   the rest it asks for itself while the child plays. The parts stay on the device, so the next time nothing is downloaded. */
+type Part = { file: string; size: number };
+const FIRST = ['page', 'm1'];
+const partOf = (id: GameId, name: string): Part | undefined => (LIST[id] as Record<string, Part>)[name];
+const STORE = 'lm-games'; // public/sw.js keeps it (KEEP)
+const store = async (): Promise<Cache | null> => { try { return await caches.open(STORE); } catch { return null; } };
+
+type Load = { got: number; ons: Set<() => void>; bytes: Promise<Uint8Array> };
+const loads = new Map<string, Load>();
+
+/** One download for all who ask for the same file: the early one and the tap on «Играть». */
+function download(p: Part): Load {
+  const had = loads.get(p.file);
+  if (had) return had;
+  const l: Load = { got: 0, ons: new Set(), bytes: Promise.resolve(new Uint8Array()) };
+  const tell = (n: number) => { l.got = n; l.ons.forEach((f) => f()); };
+  l.bytes = (async () => {
+    const url = `/games-data/${p.file}`;
+    const c = await store();
+    const kept = await c?.match(url).then((r) => r?.arrayBuffer()).catch(() => undefined);
+    if (kept?.byteLength === p.size) { tell(p.size); return new Uint8Array(kept); }
+    const r = await fetch(url);
+    if (!r.ok || !r.body) throw new Error(String(r.status));
+    const all = new Uint8Array(p.size); let n = 0;
+    for (const rd = r.body.getReader(); ;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      if (n + value.length > p.size) throw new Error('size');
+      all.set(value, n); n += value.length; tell(n);
+    }
+    if (n !== p.size) throw new Error('size');
+    await c?.put(url, new Response(all)).catch(() => { /* no room: the next time it is downloaded again */ });
+    return all;
+  })();
+  loads.set(p.file, l);
+  const free = () => { loads.delete(p.file); };
+  l.bytes.then(free, free);
+  return l;
+}
+
+async function open(all: Uint8Array, key: string): Promise<Uint8Array> {
   const raw = Uint8Array.from(atob(key), (c) => c.charCodeAt(0));
   const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-  const z = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12) }, k, all.subarray(12)));
+  return gunzip(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12) }, k, all.subarray(12))));
+}
+
+async function getParts(id: GameId, names: string[], key: string, on?: (part: number) => void): Promise<Uint8Array[]> {
+  const ps = names.map((n) => { const p = partOf(id, n); if (!p) throw new Error(n); return p; });
+  const ls = ps.map(download); const size = ps.reduce((a, p) => a + p.size, 0);
+  const tell = () => on?.(ls.reduce((a, l) => a + l.got, 0) / size);
+  ls.forEach((l) => l.ons.add(tell)); tell();
+  try { return await Promise.all(ls.map(async (l) => open(await l.bytes, key))); } finally { ls.forEach((l) => l.ons.delete(tell)); }
+}
+
+/** The page of the games is open: the first screen of the game is downloaded before the tap (not when the person saves traffic),
+ *  and the parts of older versions leave the device. */
+export async function warmGame(id: GameId): Promise<void> {
+  const c = await store();
+  if (!c) return;
+  const mine = new Set(Object.values(LIST).flatMap((g) => Object.values(g as Record<string, Part>).map((p) => `/games-data/${p.file}`)));
+  for (const r of await c.keys()) if (!mine.has(new URL(r.url).pathname)) await c.delete(r);
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  await Promise.all(FIRST.map((n) => { const p = partOf(id, n); return p && download(p).bytes; }));
+}
+
+/** Opens a game; the answer is the address of its page for the frame. `on` gets the share downloaded, 0–1. */
+export async function loadGame(id: GameId, key: string, on: (part: number) => void): Promise<string> {
+  const [page, ...first] = await getParts(id, FIRST, key, on);
+  const ready = new Map(FIRST.slice(1).map((n, i) => [n, first[i]]));
+  // The game (a frame of the same origin) takes its parts here.
+  (window as unknown as { lmGamePack: (n: string, on?: (part: number) => void) => Promise<ArrayBuffer> }).lmGamePack = async (n, tell) => {
+    const b = ready.get(n) ?? (await getParts(id, [n], key, tell))[0];
+    ready.delete(n);
+    return (b.byteLength === b.buffer.byteLength ? b : b.slice()).buffer as ArrayBuffer;
+  };
   // LM_HOST: the game shows its «back» on the first screen too and tells this page to close it.
-  return URL.createObjectURL(new Blob(['<!doctype html><script>window.LM_HOST=1</script>', await gunzip(z)], { type: 'text/html;charset=utf-8' }));
+  return URL.createObjectURL(new Blob(['<!doctype html><script>window.LM_HOST=1</script>', page as BlobPart], { type: 'text/html;charset=utf-8' }));
 }

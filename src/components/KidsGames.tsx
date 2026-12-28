@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { authMe } from '../auth';
 import type { CryptoOrder } from '../cryptoPay';
 import { _t, _tj, LANG, LOC } from '../i18n';
-import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPay, gamesPeople, loadGame, type GameId, type GamesHit, type GamesMe, type GamesPerson } from '../kidsGames';
+import { gamesDrop, gamesFind, gamesInvite, gamesMe, gamesPay, gamesPeople, loadGame, warmGame, type GameId, type GamesHit, type GamesMe, type GamesPerson } from '../kidsGames';
 import { useLayer } from '../layer';
 import PRICES from '../storePrices.json';
 import { track } from '../usage';
@@ -116,13 +116,14 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
   const paid = asGuest ? Boolean(m?.paid) || demo : Boolean(m?.paid || m?.keys?.city);
   const id: GameId = owner || paid ? 'city' : 'city-free';
   const key = m?.keys?.[id];
+  useEffect(() => { if (key) warmGame(id).catch(() => { /* «Играть» asks again */ }); }, [id, key]);
   const play = async () => {
     if (part !== null || !key) return;
     track('games', id === 'city' ? 'play_city' : 'try_city');
     if (game?.id === id) { setOn(true); return; }
     setErr(false); setPart(0);
     try {
-      const url = await loadGame(id, key, (x) => { if (alive.current) setPart(x); });
+      const url = await loadGame(id, key, (x) => { if (alive.current) setPart(Math.floor(x * 100) / 100); });
       if (!alive.current) { URL.revokeObjectURL(url); return; }
       setGame({ id, url }); setOn(true);
     } catch { if (alive.current) setErr(true); }
@@ -149,6 +150,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
     <div className="page kgm">
       <button type="button" className="link-btn pro-back" onClick={onExit}>{back}</button>
       <h1>{_t("Детские игры")}</h1>
+      {me === null && <p className="kgm-note">{_t("Открываю…")}</p>}
       {me === 'err' && <p className="kgm-note" role="alert">{_t("Не удалось проверить доступ. Проверь интернет.")}</p>}
       {me && me !== 'err' && !me.ok && <p className="kgm-note">{_t("Детские игры пока открыты только по приглашению.")}</p>}
       {m && (<>

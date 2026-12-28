@@ -22,10 +22,12 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (win
 
 // A newer version arrived in the background: take it now only if the app was opened a moment ago.
 const openedAt = Date.now();
+// A link to one screen (/app/?go=games) must survive that reload: the app has already taken it out of the address.
+const openedOn = /^\?go=[a-z]+$/.test(location.search) ? location.href : '';
 let touched = false;
 ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, () => { touched = true; }, { once: true, capture: true }));
 navigator.serviceWorker?.addEventListener('message', (e) => {
-  if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) location.reload();
+  if (e.data?.type === 'lm-update' && !touched && Date.now() - openedAt < 8000) { if (openedOn) location.replace(openedOn); else location.reload(); }
 });
 
 // The service worker downloads a new release in the background (public/sw.js, prefetchRelease); it takes the
