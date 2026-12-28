@@ -4,7 +4,7 @@ export interface View { to: readonly [number, number]; d: number; az: number; p:
 export type PlaceId = 'mecca' | 'thawr' | 'usfan' | 'juhfa' | 'quba' | 'medina' | 'uhud';
 export interface Place { name: string; at: readonly [number, number]; ep?: number; text: string; near: number; left?: boolean }
 export const PLACES: Record<PlaceId, Place> = {
-  mecca: { name: 'Мекка', at: [25.6, 160.87], ep: 18, near: 62, text: 'Город, где он ﷺ родился и где стоит Кааба. Отсюда начинается путь.' },
+  mecca: { name: 'Мекка', at: [25.6, 160.87], ep: 1, near: 62, text: 'Город, где он ﷺ родился и где стоит Кааба. Отсюда начинается путь.' },
   thawr: { name: 'Гора Савр', at: [28.17, 165.89], ep: 19, near: 62, text: 'Гора к югу от Мекки. В пещере наверху они провели три ночи.' },
   usfan: { name: 'Усфан', at: [-23.85, 105.99], ep: 20, near: 95, text: 'Место на обычной дороге из Мекки на север. Проводник вёл в обход, ближе к морю.' },
   juhfa: { name: 'Аль-Джухфа', at: [-44.59, 19.68], ep: 20, near: 110, left: true, text: 'Место недалеко от Красного моря, примерно на середине пути.' },
@@ -29,6 +29,8 @@ export const TOTAL = 40;
 /** Revelation beside the episodes: surah, ayat from–to, the episode. The period is that of the surah. */
 export interface Sura { ep: number; s: number; a: number; b: number; name: string; ar: string; sub: string }
 export const MECCAN: Sura[] = [
+  { ep: 2, s: 105, a: 1, b: 5, name: 'Слон', ar: 'الفيل', sub: 'войско Абрахи' },
+  { ep: 3, s: 93, a: 6, b: 8, name: 'Утро, 6–8', ar: 'الضحى', sub: 'напоминание о детстве' },
   { ep: 7, s: 96, a: 1, b: 5, name: 'Сгусток, 1–5', ar: 'العلق', sub: 'пещера Хира' },
   { ep: 8, s: 74, a: 1, b: 7, name: 'Завернувшийся, 1–7', ar: 'المدثر', sub: 'первые верующие' },
   { ep: 9, s: 111, a: 1, b: 5, name: 'Пальмовые волокна', ar: 'المسد', sub: 'призыв с горы Сафа' },
@@ -38,6 +40,7 @@ export const MECCAN: Sura[] = [
   { ep: 20, s: 28, a: 85, b: 85, name: 'Рассказ, 85', ar: 'القصص', sub: 'обещание возвращения' },
 ];
 export const MEDINAN: Sura[] = [
+  { ep: 1, s: 2, a: 127, b: 129, name: 'Корова, 127–129', ar: 'البقرة', sub: 'мольба у стен Каабы' },
   { ep: 18, s: 8, a: 30, b: 30, name: 'Трофеи, 30', ar: 'الأنفال', sub: 'напоминание о ночи ухода' },
   { ep: 19, s: 9, a: 40, b: 40, name: 'Покаяние, 40', ar: 'التوبة', sub: 'напоминание о пещере' },
   { ep: 21, s: 9, a: 108, b: 108, name: 'Покаяние, 108', ar: 'التوبة', sub: 'мечеть в Кубе' },

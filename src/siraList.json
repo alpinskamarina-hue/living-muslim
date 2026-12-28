@@ -1,4 +1,19 @@
 {
+ "1": {
+  "page": "1-3ae30b27b4.bin",
+  "voice": "1-e9f5a1db55.bin",
+  "extra": "1-0f4a52efa1.bin"
+ },
+ "2": {
+  "page": "2-6c2f549e42.bin",
+  "voice": "2-6dda755287.bin",
+  "extra": "2-0e78070c57.bin"
+ },
+ "3": {
+  "page": "3-350a2bc3bf.bin",
+  "voice": "3-27944c2092.bin",
+  "extra": "3-eae62daac5.bin"
+ },
  "18": {
   "page": "18-3df1247c3d.bin",
   "voice": "18-d89550c8d6.bin",
@@ -35,6 +50,16 @@
   "thawr.jpg": "thawr-398f751380.jpg",
   "thawr_h.png": "thawr_h-a6902c5cc2.png",
   "medina.jpg": "medina-053150ec6b.jpg",
-  "medina_h.png": "medina_h-6cc74bd493.png"
+  "medina_h.png": "medina_h-6cc74bd493.png",
+  "base.jpg": "base-d8123a9085.jpg",
+  "base_h.png": "base_h-0f0bb46f44.png",
+  "mid.jpg": "mid-18cecc44d2.jpg",
+  "mid_h.png": "mid_h-be4222afcf.png",
+  "wide.jpg": "wide-51d2de9081.jpg",
+  "wide_h.png": "wide_h-1d5137d733.png",
+  "saad.jpg": "saad-d03b691331.jpg",
+  "saad_h.png": "saad_h-245ba7260f.png",
+  "mugh.jpg": "mugh-c7a67397a1.jpg",
+  "mugh_h.png": "mugh_h-7a75b63e50.png"
  }
 }
