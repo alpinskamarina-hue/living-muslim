@@ -27,6 +27,7 @@ const look = (n) => rpc('lm_room_look', n, C);
   await Q(`insert into circles(code, owner) values ($1, $2)`, [C, uid(1)]);
   for (const n of [1, 2, 3, 4, 5, 6, 7]) await Q(`insert into members(code, uid, title, kind) values ($1, $2, $3, 'friends')`, [C, uid(n), T]);
 
+  await Q('delete from chat_msgs'); // «вступил в круг» of circle-invite.sql
   // ---------- the rules, straight on the server ----------
   ok((await look(2)).may === 'ok' && (await look(1)).boss && !(await look(2)).boss, 'a closed circle: every member may start, the owner is known');
   ok((await look(8)).may === 'closed' && (await enter(8, 'dev-xxxxx', true)).error === 'closed', 'a stranger sees nothing and cannot come in');
@@ -53,7 +54,7 @@ const look = (n) => rpc('lm_room_look', n, C);
   for (const n of [7, 3]) { await Q(`insert into members(code, uid, title, kind) values ('dmroom01', $1, 'x', 'friends')`, [uid(n)]); await Q(`insert into chat_msgs(code, uid, body) values ('dmroom01', $1, 'салям')`, [uid(n)]); }
   ok((await rpc('lm_call_start', 7, 'dmroom01', 'dev-7aaaa')).error === 'busy', 'a private call to somebody in a conversation: «занято»');
   for (const [n, d] of [[1, 'a'], [2, 'b'], [3, 'a'], [4, 'a']]) await rpc('lm_room_leave', n, r1.id, `dev-${n}${d.repeat(4)}`);
-  const end = (await Q(`select uid, body, ref from chat_msgs where code = $1 and kind = 'event'`, [C]));
+  const end = (await Q(`select uid, body, ref from chat_msgs where code = $1 and kind = 'event' and ref->>'t' = 'room'`, [C]));
   ok(end.length === 1 && end[0].ref.t === 'room' && end[0].ref.o.length === 6 && (await look(1)).room === null, 'the last one left: it ends by itself, one line with everybody who was there');
   const unread = async (n) => (await Q(`select count(*)::int n from chat_msgs m where code = $1 and uid <> $2 and id > coalesce((select last_id from chat_seen where code = $1 and uid = $2), 0)`, [C, uid(n)]))[0].n;
   ok(await unread(2) === 0, 'the line is not an unread message');
@@ -82,12 +83,13 @@ const look = (n) => rpc('lm_room_look', n, C);
   ear.on('notification', (m) => { const j = JSON.parse(m.payload); for (const [w, t] of joined) if (t === `realtime:${j.topic}`) w.send(JSON.stringify({ topic: t, event: 'broadcast', payload: { event: j.event, type: 'broadcast', payload: j.payload }, ref: null })); });
   const open = async (n, { live = true, mic = true } = {}) => {
     const pg = await L.phone(br, NAMES[n]); all.push(pg);
+    for (const [w, x] of [['.nkt-dim', '.nkt-dim'], ['.ai-nudge', '.ai-nudge button']]) await pg.addLocatorHandler(pg.locator(w), () => pg.locator(x).first().dispatchEvent('click')); // greetings of a new person
     await pg.context().routeWebSocket(/supabase\.co/, live ? (w) => { w.onMessage((s) => { const j = JSON.parse(s); if (j.event === 'phx_join') joined.set(w, j.topic); w.send(JSON.stringify({ topic: j.topic, event: 'phx_reply', payload: { status: 'ok', response: {} }, ref: j.ref })); }); w.onClose(() => joined.delete(w)); } : (w) => w.close());
     await pg.context().addInitScript(([u, tk, name, c, t, mc]) => {
       window.__pcs = []; const P = window.RTCPeerConnection; window.RTCPeerConnection = class extends P { constructor(...a) { super(...a); window.__pcs.push(this); } };
       if (!mc) navigator.mediaDevices.getUserMedia = () => (window.__mic ? Object.getPrototypeOf(navigator.mediaDevices).getUserMedia.call(navigator.mediaDevices, { audio: true }) : Promise.reject(new DOMException('no', 'NotAllowedError')));
       if (localStorage.getItem('lm.cloud')) return;
-      localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
+      localStorage.setItem('lm.onb', 'skip'); localStorage.setItem('lm.profile', JSON.stringify({ nick: 'nick' + u.slice(-1), name })); localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
       localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: tk, name, circle: c, circles: [{ code: c, title: t, kind: 'friends' }] }));
     }, [uid(n), `t${n}`, NAMES[n], C, T, mic]);
     await pg.goto(BASE + `/app/?chat=${C}`);
