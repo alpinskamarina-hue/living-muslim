@@ -137,8 +137,9 @@ function testCity(): void {
   if (!location.hostname.includes('-git-')) return;
   try {
     const old = JSON.parse(localStorage.getItem('lm_city_1') || '{}');
-    if (old.fn && old.qb && old.lb && old.ob) return;
-    localStorage.setItem('lm_city_1', JSON.stringify({ ...old, p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1, cs: 1, g: 1, gs: 1, b: 1, bs: 1, m: 1, ms: 1, fn: 1, qv: 1, qb: 1, qs: 1, lb: 1, ls: 1, ob: 1, os: 1 }));
+    if (old.fn && old.qb && old.lb && old.ob && old.pb && old.rd) return;
+    // rd: on test links the wall of 30 lanterns behaves as on the 12th day of Ramadan, with a few lanterns lit.
+    localStorage.setItem('lm_city_1', JSON.stringify({ ...old, p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1, cs: 1, g: 1, gs: 1, b: 1, bs: 1, m: 1, ms: 1, fn: 1, qv: 1, qb: 1, qs: 1, lb: 1, ls: 1, ob: 1, os: 1, pb: 1, ps: 1, rd: 12, rl: old.rl || { y: 'demo', m: 1915 } }));
   } catch { /* the game starts from the beginning */ }
 }
 
