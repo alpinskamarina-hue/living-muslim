@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { cloudMe, cloudRpc, isCloud, meRpc, serverHas } from './cloud';
 import { accessToken, authMe } from './auth';
 import { LANG, _t, nw } from './i18n';
+import { tellOpened } from './svcPeople';
 
 /** avg and s (ones … fives) come only from 5 ratings on. */
 export interface SvcStat { n: number; avg: number | null; s: number[] | null }
@@ -79,7 +80,7 @@ const DID = 'lm.svc.did', ASKED = 'lm.svc.asked', USE = 'lm.svc.use';
 const rd = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
 const wr = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full */ } };
 /** The service was opened on this device, from any place of the app. */
-export function noteDid(id: string) { const d = rd<Record<string, 1>>(DID, {}); if (!d[id]) wr(DID, { ...d, [id]: 1 }); }
+export function noteDid(id: string) { const d = rd<Record<string, 1>>(DID, {}); if (!d[id]) wr(DID, { ...d, [id]: 1 }); tellOpened(id); }
 export const usedSvc = (id: string) => Boolean(rd<Record<string, 1>>(DID, {})[id] || rd<Record<string, number[]>>(USE, {})[id]?.length);
 const noteAsked = (id: string) => wr(ASKED, { ...rd<Record<string, number>>(ASKED, {}), [id]: Date.now() });
 export const askedNo = noteAsked;

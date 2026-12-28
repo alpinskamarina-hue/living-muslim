@@ -1,3 +1,4 @@
+// 28.12.2026 (mockup services-reviews/people): «Чаще всего открывают», how many people use a service (SvcPeople.tsx, src/svcPeople.ts).
 // 28.12.2026 (mockup services-reviews approved by Ильгиз): five shelves instead of one long list, ratings and reviews on
 // the page of a service (SvcReviews.tsx, src/svcReviews.ts).
 // 13.12.2026 (mockup approved by Ильгиз): the tab is a store of mini-apps: search, a page per service with «Добавить в Развитие», premium services 3 days free then a plan (svcStore.ts).
@@ -6,8 +7,10 @@
 // The screens themselves are the same ones as before: Practice opens them (sadaqa, basket, food, workouts, umrah),
 // App opens the full-screen ones (qibla, safar, halal, khutba, Ramadan, assistant).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { askAbout, askedNo, noteDid, useSvcStats, ratingsN, avgText } from '../svcReviews';
-import { PickStars, RateLine, SvcReviewsBox } from './SvcReviews';
+import { askAbout, askedNo, noteDid, useSvcStats } from '../svcReviews';
+import { useSvcPeople } from '../svcPeople';
+import { PickStars, SvcReviewsBox } from './SvcReviews';
+import { SvcFacts, SvcLine } from './SvcPeople';
 import { CryptoPay } from './CryptoPay';
 import { DaysStrip, SpendDays } from './Rewards';
 import type { CryptoOrder } from '../cryptoPay';
@@ -171,6 +174,8 @@ interface Props {
 // «Частые» (06.12.2026, вариант Б): the 4 services opened most in the last 30 days (own pins first), by device.
 const USE = 'lm.svc.use';
 const PIN = 'lm.svc.pin';
+/** «Чаще всего открывают», opened whole. */
+const TOP = 'top';
 const START = ['prayer', 'qibla', 'mosques', 'halal'];
 const rd = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const wr = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full */ } };
@@ -203,6 +208,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const [page, setPage] = useState<string | null>(openId ?? null);
   const [cat, setCat] = useState<string | null>(null);
   const stats = useSvcStats();
+  const ppl = useSvcPeople();
   const [ask, setAsk] = useState<string | null>(() => askAbout((id) => Boolean(META[id])));
   const [askStars, setAskStars] = useState(0);
   const [pay, setPay] = useState<string | null>(null);
@@ -256,19 +262,22 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const m = META[id];
     if (m?.kind !== 'premium') return null;
     if (m.paid) return <em className="svs-tr">{_t("По подписке")}</em>;
-    if (!pm) return <em className="svs-tr svs-fr"><span>{FREE_NOW()}</span></em>;
+    if (!pm) return null; // everything is free now: the page of the service says it, the line keeps its one label
     if (m.own) return <em className="svs-tr">{_t("Umrah Pass, как и раньше")}</em>;
     if (owned(id)) return <em className="svs-tr">{_t("Куплено")}</em>;
     const l = trialLeft(id);
     return <em className="svs-tr">{l === undefined ? _tj("{0} дня бесплатно", TRIAL_DAYS) : l > 0 ? _tj("Пробный: осталось {0}", days(l)) : _t("Пробные дни закончились")}</em>;
   };
-  const row = (id: string) => {
+  /** «Чаще всего открывают»: the order of the server, only what this person has. */
+  const ranked = ppl.top.filter((id) => all[id]);
+  const row = (id: string, place?: number) => {
     const t = all[id];
     if (!t) return null;
     return (
       <div key={id} className="svs-row" role="button" tabIndex={0} onClick={() => openPage(id)} onKeyDown={(e) => { if (e.key === 'Enter') openPage(id); }}>
+        {place ? <b className="sp-no">{place}</b> : null}
         <SvcIcon k={ik(id)} size={46} />
-        <span className="svs-rt"><b>{t.title}</b><small>{t.live || t.sub}</small><RateLine s={stats[id]} />{note(id)}</span>
+        <span className="svs-rt"><b>{t.title}</b><small>{t.live || t.sub}</small><SvcLine id={id} s={stats[id]} p={ppl} />{note(id)}</span>
         {btn(id)}
       </div>
     );
@@ -288,6 +297,13 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     </button>
   );
 
+  /** An icon that leads to the page of the service. */
+  const toPage = (id: string) => (
+    <button key={id} type="button" className="svt-sm" title={all[id].sub} {...hold(all[id])} onClick={() => { if (held.current) { held.current = false; return; } openPage(id); }}>
+      <span className="svt-ic"><SvcIcon k={ik(id)} size={52} /></span><span>{all[id].title}</span>
+    </button>
+  );
+  const topTitle = rDay ? _t("Чаще всего в Рамадан") : _t("Чаще всего открывают");
   // ---- a service's page ----
   const toastEl = toast && (
     <div className="svs-toast" role="status">{toast}{onGrowth && toast === _t("Добавлено в «Развитие»") && <button type="button" onClick={onGrowth}>{_t("Открыть")}</button>}</div>
@@ -329,13 +345,12 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
       : l > 0 ? _tj("Пробный период: осталось {0}", days(l)) : _t("Пробные дни закончились");
     const shelf = catOf(id);
     const more = (shelf?.ids ?? []).filter((x) => x !== id && all[x]).slice(0, 4);
-    const st = stats[id];
     return (
       <div className="page svs-page">
-        <button type="button" className="link-btn pro-back" onClick={() => { setPage(null); window.scrollTo(0, 0); }}><IcT t={cat && shelf?.id === cat ? `← ${shelf.title()}` : _t("← Сервисы")} /></button>
+        <button type="button" className="link-btn pro-back" onClick={() => { setPage(null); window.scrollTo(0, 0); }}><IcT t={cat === TOP ? `← ${topTitle}` : cat && shelf?.id === cat ? `← ${shelf.title()}` : _t("← Сервисы")} /></button>
         <div className="svs-top">
           <SvcIcon k={ik(id)} size={84} />
-          <div><h1>{t.title}</h1><p>{m?.pitch() ?? t.sub}</p>{st?.avg ? <button type="button" className="rv-top" onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}>★ {avgText(st.avg)} · {ratingsN(st.n)}</button> : null}<small className={prem ? 'p' : 'f'}>{status}</small></div>
+          <div><h1>{t.title}</h1><p>{m?.pitch() ?? t.sub}</p><small className={prem ? 'p' : 'f'}>{status}</small></div>
         </div>
         <div className="svs-cta">
           {a === 'trial-new'
@@ -351,6 +366,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
           {inGrowth(state, id) ? _t("✓ В «Развитии» · убрать") : _t("＋ Добавить в «Развитие»")}
         </button>
         {!inGrowth(state, id) && <p className="tiny">{_t("Сервис встанет в «Развитие» в «Мои сервисы», рядом с Кораном и курсами, чтобы открывать его каждый день в одно касание.")}</p>}
+        <SvcFacts id={id} ic={ik(id)} s={stats[id]} p={ppl} place={ranked.indexOf(id) + 1} of={Object.keys(all).length} />
         {m && <>
           <div className="pgl">{_t("Что внутри")}</div>
           <ul className="svs-ul">{m.inside().map((x) => <li key={x}>{x}</li>)}</ul>
@@ -377,7 +393,16 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     <div className="page svs-page">
       <button type="button" className="link-btn pro-back" onClick={() => { setCat(null); window.scrollTo(0, 0); }}><IcT t={_t("← Сервисы")} /></button>
       <div className={`svs-coll big ${cl.tone}`}><small>{_t("Категория")}</small><b>{cl.title()}</b><span>{cl.free ? _t("{0}, бесплатно навсегда", svcN(on(cl).length)) : svcN(on(cl).length)}</span></div>
-      <div className="svs-list">{on(cl).map(row)}</div>
+      <div className="svs-list">{on(cl).map((x) => row(x))}</div>
+      {sheets}
+    </div>
+  );
+
+  if (cat === TOP && ranked.length) return (
+    <div className="page svs-page">
+      <button type="button" className="link-btn pro-back" onClick={() => { setCat(null); window.scrollTo(0, 0); }}><IcT t={_t("← Сервисы")} /></button>
+      <div className="svs-coll big em"><small>{_t("За 30 дней")}</small><b>{topTitle}</b><span>{_t("Считаем только настоящих людей")}</span></div>
+      <div className="svs-list">{ranked.map((x, i) => row(x, i + 1))}</div>
       {sheets}
     </div>
   );
@@ -402,7 +427,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
       {needle ? (
         <>
           <div className="pgl">{_tj("Сервисы · {0}", found.length)}</div>
-          {found.length ? <div className="svs-list">{found.map(row)}</div> : <p className="tiny">{_t("Ничего не нашлось. Попробуй другое слово.")}</p>}
+          {found.length ? <div className="svs-list">{found.map((x) => row(x))}</div> : <p className="tiny">{_t("Ничего не нашлось. Попробуй другое слово.")}</p>}
           {courses.length > 0 && <>
             <div className="pgl">{_tj("Курсы · {0}", courses.length)}</div>
             <div className="svs-list">{courses.map((v) => (
@@ -434,17 +459,19 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
               <button type="button" className="rv-x" aria-label={_t("Не сейчас")} onClick={() => { track('store', `ask_no_${ask}`); askedNo(ask); setAsk(null); }}>×</button>
             </div>
           )}
+          {ranked.length >= 4 && (
+            <section data-top>
+              <div className="pgl svt-lbl"><span>{topTitle}</span><button type="button" className="link-btn" onClick={() => { track('store', 'cat_top'); setCat(TOP); window.scrollTo(0, 0); }}>{_t("Все ›")}</button></div>
+              <div className="svt-icons">{ranked.slice(0, 4).map(toPage)}</div>
+            </section>
+          )}
           {CATS.map((c) => {
             const l = on(c);
             const first = [...new Set([...c.top, ...c.ids])].filter((id) => all[id]).slice(0, 4);
             return l.length ? (
               <section key={c.id} data-cat={c.id}>
                 <div className="pgl svt-lbl"><span>{c.title()}</span>{l.length > 4 && <button type="button" className="link-btn" onClick={() => { track('store', `cat_${c.id}`); setCat(c.id); window.scrollTo(0, 0); }}>{_t("Все {0} ›", l.length)}</button>}</div>
-                <div className="svt-icons">{first.map((id) => (
-                  <button key={id} type="button" className="svt-sm" title={all[id].sub} {...hold(all[id])} onClick={() => { if (held.current) { held.current = false; return; } openPage(id); }}>
-                    <span className="svt-ic"><SvcIcon k={ik(id)} size={52} /></span><span>{all[id].title}</span>
-                  </button>
-                ))}</div>
+                <div className="svt-icons">{first.map(toPage)}</div>
               </section>
             ) : null;
           })}

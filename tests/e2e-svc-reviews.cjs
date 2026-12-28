@@ -145,7 +145,7 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet{display:none!important}'; // windows
     await g.locator('.rv-box .link-btn', { hasText: 'Все' }).click(); const all = await g.locator('.rv-box').innerText();
     ok(/4,8/.test(t) && /6 оценок/.test(t) && /@sosed_3/.test(t), 'the average and the nicks'); ok(/@sosed_0/.test(all) && /Ответ Living Muslim/i.test(all) && /Передали команде/.test(all), '«Все»: the answer of the team');
     ok(!/другой сервис/.test(await g.locator('.rv-box').innerText()), 'the hidden one is not there'); await wide(g, 'page'); await g.locator('.rv-one', { hasText: 'Передали' }).scrollIntoViewIfNeeded(); await shot(g, '10-answer');
-    ok(/4,8 · 6/.test(await g.locator('.rv-top').innerText()), 'the average under the title');
+    ok(/4,8.*6 оценок/.test(await g.locator('.sp-rate, .sp-facts [data-f=rate]').innerText().then((x) => x.replace(/\s+/g, ' '))), 'the average under the buttons');
     const nl = await open(null, { nosql: true }); await icon(nl, 'study', 'Арабский').click(); await wait(900); ok(!(await nl.locator('.rv-box').count()), 'before the SQL: nothing about reviews');
     const e = await open(crowd[1], { lang: 'en', theme: 'dark', use: { arabic: recent([1]) } }); const ru = (await e.locator('.svt-page').innerText()).split('\n').filter((x) => /[а-яё]/i.test(x) && x !== 'К' /* his own letter */); ok(!ru.length, `no Russian on the English main screen ${ru.slice(0, 5).join(' | ')}`); await shot(e, '11-en-dark', true);
     await icon(e, 'study', 'Arabic').click(); await e.locator('.rv-sum').waitFor();

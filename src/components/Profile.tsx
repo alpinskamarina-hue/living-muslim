@@ -36,6 +36,7 @@ import { LoginWays } from './PasswordSheet';
 import { askEmail } from '../emailAsk';
 import { sendFeedback } from '../feedback';
 import { DOCS_VER, getConsent, needConsent, withdrawFaith } from '../consent';
+import { forgetOpened } from '../svcPeople';
 import { useEffect, useRef, useState } from 'react';
 import { ShareRow } from './ShareRow';
 import { FreqPick } from './RemindAsk';
@@ -860,7 +861,7 @@ function MyConsents() {
   const ver = new Date(`${DOCS_VER}T12:00:00`).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
   const withdraw = async () => {
     setAsk(false);
-    withdrawFaith();
+    void forgetOpened(); withdrawFaith();
     const me = authMe();
     if (me) {
       await setCloud(false).catch(() => {});

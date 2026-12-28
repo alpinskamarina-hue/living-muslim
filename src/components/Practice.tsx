@@ -102,7 +102,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   useGames();
   const [sref, setSref] = useState<string | undefined>(start?.ref);
   // The service was opened from any place of the app: then its page takes a review (src/svcReviews.ts).
-  useEffect(() => { const id = mode === 'langs' ? (sref === 'ar' ? 'arabic' : sref === 'en' ? 'english' : '') : mode === 'course-ar' ? 'arabic' : mode === 'course' ? 'english' : META[mode] ? mode : ''; if (id) noteDid(id); }, [mode, sref]);
+  useEffect(() => { const id = mode === 'langs' ? (sref === 'ar' ? 'arabic' : sref === 'en' ? 'english' : '') : mode === 'course-ar' ? 'arabic' : mode === 'course' ? 'english' : META[mode] ? mode : ''; if (id) { noteDid(id); track('services', `in_${id}`); } }, [mode, sref]);
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
   const active = state.habits.filter((h) => h.status === 'active');
   const [habitId, setHabitId] = useState<string>(suggestedId ?? active[0]?.id ?? '');
