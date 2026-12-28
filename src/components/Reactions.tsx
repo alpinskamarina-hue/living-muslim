@@ -39,31 +39,46 @@ const ABOUT: [RxKind, RegExp][] = [
 ];
 export const rxAbout = (text: string): RxKind => ABOUT.find(([, re]) => re.test(text))?.[0] ?? 'person';
 
+/** A long word breaks where it can be read, not in the middle of a syllable. */
+const soft = (t: string) => t.replace('Альхамдулиллях', 'Альхамду\u00ADлиллях');
 const nf = (n: number) => n.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU');
 
-/** The answers under every post, news item and article, always in sight (26.12.2026, Ильгиз): the ones that fit first, then the
- *  others already given, then the rest; the strip scrolls sideways, «Ещё» at its end opens all 8 with hints. */
-export function RxStrip({ kind, rx, my, onReact, off }: { kind: RxKind; rx: Partial<Record<string, number>>; my: string | null; onReact: (e: Rx8) => void; off?: boolean }) {
+/** One row under every post, news item and article (28.12.2026, Ильгиз): ♥, two words that fit the post, «Другие» with all 8.
+ *  Nothing is cut off or scrolls sideways, the number stands beside its icon, and my own word is always in the row.
+ *  Words given by others that are not in the row are named in a line below, so nothing is hidden behind «Другие». */
+export function RxTiles({ kind, rx, my, likes, liked, onReact, onLike, off }: {
+  kind: RxKind; rx: Partial<Record<string, number>>; my: string | null; likes: number; liked: boolean; onReact: (e: Rx8) => void; onLike: () => void; off?: boolean;
+}) {
   const [sheet, setSheet] = useState(false);
-  // the order is set once: a chip must not jump away from under the finger
-  const [order] = useState(() => { const all = RX8.map((r) => r.e), n = (e: Rx8) => rx[e] ?? 0; return [...SETS[kind], ...all.filter((e) => !SETS[kind].includes(e)).sort((a, b) => n(b) - n(a))]; });
-  const shown = off ? order.filter((e) => (rx[e] ?? 0) > 0) : order;
-  if (!shown.length) return null;
-  const n = my ? rx[my] ?? 0 : 0;
+  const n = (e: Rx8) => rx[e] ?? 0;
+  const mine = my && my in RX_BY ? (my as Rx8) : null;
+  const [first, fits] = SETS[kind];
+  // my word takes the second place and keeps it when taken back: a button must not jump away from under the finger
+  const [kept, setKept] = useState<Rx8>(fits);
+  const second = mine && mine !== first ? mine : kept;
+  useEffect(() => { setKept(second); }, [second]);
+  const given = RX8.map((r) => r.e).filter((e) => n(e) > 0).sort((a, b) => n(b) - n(a));
+  const row = off ? given.slice(0, 2) : [first, second];
+  const rest = given.filter((e) => !row.includes(e));
+  if (off && !likes && !row.length) return null;
+  const said = <><span>{_t("Ещё ответили:")}</span>{rest.map((e) => <b key={e}><Ic e={RX_BY[e].ic} cls="rx" />{_t(RX_BY[e].ru)} {nf(n(e))}</b>)}</>;
   return (
     <>
-      <div className="soc-rx">
-        <div>
-          {shown.map((e) => (
-            <button key={e} type="button" className={my === e ? 'on' : ''} disabled={off} aria-pressed={my === e} onClick={() => onReact(e)}>
-              <Ic e={RX_BY[e].ic} cls="rx" /><span>{_t(RX_BY[e].ru)}</span>{(rx[e] ?? 0) > 0 && <em>{nf(rx[e]!)}</em>}
-            </button>
-          ))}
-        </div>
-        {!off && <button type="button" className="soc-rx-all" onClick={() => setSheet(true)}>{_t("Ещё")}</button>}
+      <div className={`soc-rx${off ? ' off' : ''}`}>
+        {(!off || likes > 0) && (
+          <button type="button" className={`soc-like${liked ? ' on' : ''}`} disabled={off} aria-pressed={liked} onClick={onLike}>
+            <span><Ic e="heart" />{likes > 0 && <em className={likes > 999 ? 'l' : ''}>{nf(likes)}</em>}</span><small>{_t("Нравится")}</small>
+          </button>
+        )}
+        {row.map((e) => (
+          <button key={e} type="button" className={`soc-word${mine === e ? ' on' : ''}`} disabled={off} aria-pressed={mine === e} onClick={() => onReact(e)}>
+            <span><Ic e={RX_BY[e].ic} cls="rx" />{n(e) > 0 && <em className={n(e) > 999 ? 'l' : ''}>{nf(n(e))}</em>}</span><small>{soft(_t(RX_BY[e].ru))}</small>
+          </button>
+        ))}
+        {!off && <button type="button" className="soc-rx-all" onClick={() => setSheet(true)}><span><i /><i /><i /></span><small>{_t("Другие")}</small></button>}
       </div>
-      {my && n > 1 && <p className="rx8-who">{_tj("Ты и ещё {0} сказали «{1}»", nf(n - 1), _t(RX_BY[my as Rx8]?.ru ?? ''))}</p>}
-      {sheet && <RxSheet my={my} onPick={(e) => { setSheet(false); onReact(e); }} onClose={() => setSheet(false)} />}
+      {rest.length > 0 && (off ? <p className="soc-rest">{said}</p> : <button type="button" className="soc-rest" onClick={() => setSheet(true)}>{said}</button>)}
+      {sheet && <RxSheet my={my} rx={rx} onPick={(e) => { setSheet(false); onReact(e); }} onClose={() => setSheet(false)} />}
     </>
   );
 }
@@ -95,13 +110,13 @@ export function RxRow({ kind, rx, my, onReact, off, children }: {
         {children}
       </div>
       {who && <p className="rx8-who">{who}</p>}
-      {sheet && <RxSheet my={my} onPick={(e) => { setSheet(false); onReact(e); }} onClose={() => setSheet(false)} />}
+      {sheet && <RxSheet my={my} rx={rx} onPick={(e) => { setSheet(false); onReact(e); }} onClose={() => setSheet(false)} />}
     </>
   );
 }
 
-/** All 8 reactions. */
-export function RxSheet({ my, onPick, onClose }: { my: string | null; onPick: (e: Rx8) => void; onClose: () => void }) {
+/** All 8 reactions: what each is for and how many have said it. */
+export function RxSheet({ my, rx, onPick, onClose }: { my: string | null; rx: Partial<Record<string, number>>; onPick: (e: Rx8) => void; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -111,11 +126,12 @@ export function RxSheet({ my, onPick, onClose }: { my: string | null; onPick: (e
     <div className="rx8-dim" onClick={onClose}>
       <div className="rx8-sheet" role="dialog" aria-label={_t("Ответить на пост")} onClick={(e) => e.stopPropagation()}>
         <i className="rx8-g" />
-        <b>{_t("Ответить на пост")}</b>
+        <b>{_t("Твой ответ")}</b>
+        <p>{_t("Выбери одно слово. Нажми ещё раз, чтобы убрать.")}</p>
         <div className="rx8-grid">
           {RX8.map((r) => (
-            <button key={r.e} type="button" className={my === r.e ? 'on' : ''} onClick={() => onPick(r.e)}>
-              <Ic e={r.ic} cls="rx" /><span><b>{_t(r.ru)}</b><small>{_t(r.hint)}</small></span>
+            <button key={r.e} type="button" className={my === r.e ? 'on' : ''} aria-pressed={my === r.e} onClick={() => onPick(r.e)}>
+              <Ic e={r.ic} cls="rx" /><span><b>{_t(r.ru)}</b><small>{_t(r.hint)}</small></span>{(rx[r.e] ?? 0) > 0 && <em>{nf(rx[r.e]!)}</em>}
             </button>
           ))}
         </div>

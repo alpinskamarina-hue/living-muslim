@@ -22,7 +22,7 @@ async function person(pg, name, code, title) {
   if (code === 'new') { code = (await q1(`select public.lm_create_circle($1, $2) r`, [me.uid, me.token])).r; await D.query(`update circles set kind = 'brothers' where code = $1`, [code]).catch(() => {}); } else if (code) await D.query(`select public.lm_join($1, $2, $3)`, [me.uid, me.token, code]);
   await D.query(`update members set title = $1 where uid = $2`, [title, me.uid]).catch(() => {});
   await pg.goto(BASE + '/blog/');
-  await pg.evaluate((x) => localStorage.setItem('lm.cloud', JSON.stringify(x)), { ...me, name, circle: code, circles: [{ code, title, kind: 'brothers' }] });
+  await pg.evaluate((x) => { localStorage.setItem('lm.meet.seen', '1'); localStorage.setItem('lm.cloud', JSON.stringify(x)); }, { ...me, name, circle: code, circles: [{ code, title, kind: 'brothers' }] });
   await pg.goto(BASE + '/app/?tab=circle'); await wait(1800);
   const cs = pg.locator('.cs-sheet'); // consent before anything is kept on the server
   await cs.waitFor({ timeout: 6000 }).catch(() => {});
@@ -70,10 +70,10 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     const art = A.locator('.cb-card').first(); await art.scrollIntoViewIfNeeded(); await wait(400);
     await shot(A, 'so-1-feed');
     const title = await art.locator('.cb-open > b').innerText();
-    ok(await art.locator('.soc-row button').count() === 3, 'an article: like, comments, «Поделиться»');
+    ok(await art.locator('.soc-row button').count() === 2, 'an article: comments, «Поделиться»');
     await art.locator('.soc-like').click();
-    await until(async () => (await art.locator('.soc-like').innerText()).trim() === '1', 'a like on an article');
-    ok(await art.locator('.soc-rx > div button').count() === 8 && await art.locator('.soc-rx-all').isVisible(), 'the Islamic answers are in sight');
+    await until(async () => (await art.locator('.soc-like em').innerText()).trim() === '1', 'a like on an article');
+    ok(await art.locator('.soc-rx .soc-word').count() === 2 && await art.locator('.soc-rx-all').isVisible(), 'the Islamic answers are in sight');
     await art.locator('.soc-share').click();
     await A.locator('.soc-sheet').waitFor();
     ok((await A.locator('.soc-prev').innerText()).includes(title), 'the sheet shows what is shared');
@@ -161,12 +161,12 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     ok(dl.suggestedFilename().normalize() === 'Программа умры.pdf'.normalize(), 'the document downloads with its name: ' + dl.suggestedFilename());
     await pb.scrollIntoViewIfNeeded();
     await pb.locator('.soc-like').click();
-    await until(async () => (await pb.locator('.soc-like').innerText()).trim() === '1', 'a like');
+    await until(async () => (await pb.locator('.soc-like em').innerText()).trim() === '1', 'a like');
     await pb.locator('.soc-rx-all').click();
-    ok(await B.locator('.rx8-grid button').count() === 8, '«Ещё» opens all 8');
+    ok(await B.locator('.rx8-grid button').count() === 8, '«Другие» opens all 8');
     await B.locator('.rx8-grid button', { hasText: 'Амин' }).click();
     await until(async () => (await q1(`select reacts::text r from user_posts where id = $1`, [pid])).r.includes('🤲'), '«Амин»');
-    ok((await pb.locator('.soc-like').innerText()).trim() === '1', 'the heart stays beside the word');
+    ok((await pb.locator('.soc-like em').innerText()).trim() === '1', 'the heart stays beside the word');
     await pb.scrollIntoViewIfNeeded(); await shot(B, 'so-7-post-night');
 
     // ---------- comments ----------
@@ -217,7 +217,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await until(async () => await C.locator('.soc-wait').count() === 1, 'a comment there waits for Мухтасиб');
     await until(async () => await C.locator('.soc-wait').count() === 0, 'and is shown after his check');
     await C.goBack(); await wait(400);
-    ok((await pc.locator('.soc-talk').innerText()).trim() === '1', 'the number of comments in the feed');
+    ok((await pc.locator('.soc-talk span').innerText()).trim() === '1', 'the number of comments in the feed');
     await pc.locator('.soc-share').click(); await C.locator('.soc-words').fill('Братья, смотрите'); await C.locator('.soc-go').click();
     await until(async () => await C.locator('.cf-feed .soc-shared', { hasText: 'Альмере' }).count() === 1, 'told to the world: my post with the card');
     await C.locator('.cf-feed .soc-shared').click(); await until(async () => await C.locator('.soc-view .up-card', { hasText: 'Альмере' }).count() === 1, 'the card opens the original');
@@ -232,7 +232,7 @@ process.on('unhandledRejection', (e) => console.error('UNH', e));
     await D.query(`insert into circle_posts(code, body, by_k, vis, who, at, card) values (null, 'В Казани открыли мечеть' || chr(10) || 'Строили три года.', 'khabar', 'public', 'all', now(), '{"news":{"tag":"mosque","kind":"news","t":"В Казани открыли мечеть","src":[{"n":"Islamnews","u":"https://islamnews.ru"}]}}')`);
     await A.goto(BASE + '/app/'); await wait(1500); await toFeed(A);
     const nw = A.locator('.cf-feed .ps-card', { hasText: 'В Казани' }); await nw.waitFor();
-    ok(await nw.locator('.soc-row button').count() === 3, 'a news item: like, comments, share');
+    ok(await nw.locator('.soc-row button').count() === 2, 'a news item: comments, share');
     await nw.locator('.soc-share').click(); ok((await A.locator('.soc-prev').innerText()).includes('В Казани открыли мечеть'), 'news in the sheet'); await A.goBack();
     // laptop
     await A.setViewportSize({ width: 1280, height: 820 }); await wait(500); await nw.locator('.soc-talk').click(); await A.locator('.soc-view').waitFor(); await wait(500); await shot(A, 'so-11-desk');

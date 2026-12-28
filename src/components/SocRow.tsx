@@ -1,11 +1,11 @@
-// The row under every post, news item and article (24.12.2026, Ильгиз): ♥ likes, comments, «Поделиться». Above it the Islamic
-// answers, always in sight (26.12.2026: they were hidden behind a long press, which was a mistake). ♥ is a simple like and does
+// Under every post, news item and article (28.12.2026, Ильгиз): one row with ♥ and the Islamic answers, always in sight
+// (26.12.2026: never hide them behind a long press), and below it comments and «Поделиться». ♥ is a simple like and does
 // not touch the word (supabase/world-share.sql; before it is run there is one reaction per person, as it was).
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ic } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
-import { RX_BY, RxStrip, type Rx8, type RxKind } from './Reactions';
+import { RX_BY, RxTiles, type Rx8, type RxKind } from './Reactions';
 import { avatarUrl } from '../avatar';
 import { openPerson, personOk } from '../person';
 import { ccName, whoAnswered, type Answer } from '../world';
@@ -32,18 +32,14 @@ export function SocRow({ s, kind, cmn, names, more, onWho, off, onReact, onTalk,
 }) {
   const [now, setNow] = useState<Mine | null>(null);
   const m = now ?? mineOf(s);
-  const likes = m.rx[LIKE] ?? 0;
   const react = async (e: string) => { if (now) return; setNow(tapped(m, e)); try { await onReact(e); } finally { setNow(null); } };
   const line = names?.length ? (more ? _tj("{0} и ещё {1}", names.join(', '), nf(more)) : names.join(', ')) : '';
   return (
     <>
-      <RxStrip kind={kind} rx={m.rx} my={m.w} off={off} onReact={(e) => void react(e)} />
+      <RxTiles kind={kind} rx={m.rx} my={m.w} likes={m.rx[LIKE] ?? 0} liked={m.hm} off={off} onReact={(e) => void react(e)} onLike={() => void react(LIKE)} />
       {line && (onWho ? <button type="button" className="soc-who" onClick={onWho}><Ic e="heart" cls="rx" /><span>{line}</span><b>{_t("Кто ответил")} ›</b></button> : <p className="soc-who"><Ic e="heart" cls="rx" />{line}</p>)}
       <div className="soc-row">
-        <button type="button" className={`soc-like${m.hm ? ' on' : ''}`} disabled={off} aria-pressed={m.hm} aria-label={_t("Нравится")} onClick={() => void react(LIKE)}>
-          <Ic e="heart" />{likes > 0 && <span>{nf(likes)}</span>}
-        </button>
-        {onTalk && <button type="button" className="soc-talk" aria-label={_t("Комментарии")} onClick={onTalk}><Ic e="speak" />{cmn > 0 && <span>{nf(cmn)}</span>}</button>}
+        {onTalk && <button type="button" className="soc-talk" aria-label={_t("Комментарии")} onClick={onTalk}><Ic e="speak" /><i>{_t("Комментарии")}</i>{cmn > 0 && <span>{nf(cmn)}</span>}</button>}
         {onShare && <button type="button" className="soc-share" onClick={onShare}><Ic e="share" />{_t("Поделиться")}</button>}
       </div>
     </>
