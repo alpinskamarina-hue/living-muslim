@@ -24,24 +24,24 @@
   },
   {
    "date": "2026-12-28",
-   "decided": null,
+   "decided": "2026-12-28T07:09:39.799413+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/dua-v-ramadan.md",
    "slug": "dua-v-ramadan",
-   "status": "pending",
+   "status": "approved",
    "title": "Дуа в Рамадан: какие читать и когда?"
   },
   {
    "date": "2026-12-28",
-   "decided": null,
+   "decided": "2026-12-28T07:09:39.930734+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/ramadan-duas.md",
    "slug": "ramadan-duas",
-   "status": "pending",
+   "status": "approved",
    "title": "Ramadan Duas: What to Say and When?"
   },
   {
@@ -287,50 +287,6 @@
    "title": "What Is Halal? Halal vs Haram Explained Simply"
   },
   {
-   "date": "2026-12-16",
-   "decided": "2026-12-14T06:02:21.416497+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/taravih-namaz.md",
-   "slug": "taravih-namaz",
-   "status": "approved",
-   "title": "Таравих намаз: как читать и сколько ракаатов"
-  },
-  {
-   "date": "2026-12-16",
-   "decided": "2026-12-14T06:02:21.794643+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/how-to-pray-taraweeh.md",
-   "slug": "how-to-pray-taraweeh",
-   "status": "approved",
-   "title": "How to Pray Taraweeh: Rakats, Steps and Timing"
-  },
-  {
-   "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.606295+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/kibla.md",
-   "slug": "kibla",
-   "status": "approved",
-   "title": "Кибла: как найти направление на Каабу"
-  },
-  {
-   "date": "2026-12-15",
-   "decided": "2026-12-14T06:06:42.787615+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/qibla-direction.md",
-   "slug": "qibla-direction",
-   "status": "approved",
-   "title": "Qibla Direction: How to Find the Direction of the Kaaba"
-  },
-  {
    "date": "2026-12-13",
    "decided": "2026-12-22T08:56:40.545254+00:00",
    "lang": "ru",
@@ -351,9 +307,40 @@
    "slug": "how-to-pray-in-islam",
    "status": "approved",
    "title": "How to Pray in Islam: Step-by-Step Salah for Beginners"
+  },
+  {
+   "date": "2026-12-03",
+   "decided": "2026-12-28T07:06:12.117888+00:00",
+   "lang": "ru",
+   "live": true,
+   "note": "",
+   "path": "blog/ru/ramadan-2027.md",
+   "slug": "ramadan-2027",
+   "status": "approved",
+   "title": "Рамадан 2027: когда начинается и заканчивается, даты по странам"
+  },
+  {
+   "date": "2026-12-03",
+   "decided": "2026-12-28T07:06:12.246789+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/ramadan-2027.md",
+   "slug": "ramadan-2027",
+   "status": "approved",
+   "title": "Ramadan 2027: Start and End Dates by Country"
   }
  ],
  "tasks": [
+  {
+   "from": "Рашид (SEO и GEO)",
+   "id": "w2026-12-28-2",
+   "result": "/blog/ramadan-2027/ открывается, есть в sitemap",
+   "sent": "2026-12-28T07:01:37.372Z",
+   "status": "done",
+   "task": "В /blog/ramadan-2027/ переписать title (до 60 знаков, «Рамадан 2027» в начале) и описание (120–160 знаков, с датами начала и конца и датой Ураза-байрама). Добавить в FAQ вопросы так, как их ищут люди: «когда начинается Рамадан 2027», «когда закончится Рамадан 2027 и Ураза-байрам». Даты брать только из проверенного источника.",
+   "why": "В Bing статья стоит на местах 3–10 по 20 запросам о Рамадане 2027 и получила 15 показов, но 0 кликов. Значит, сниппет не отвечает на вопрос. Главный запрос должен быть в title и H1 (📘 «Google Search Essentials»)."
+  },
   {
    "from": "Рашид (SEO и GEO)",
    "id": "tmxwykxgt0",
@@ -375,7 +362,7 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "w2026-12-21-2",
-   "result": "",
+   "result": "Пока не видно: статьи про Аят аль-Курси (RU и EN) нет среди вышедших.",
    "sent": "2026-12-21T07:22:04.672Z",
    "status": "todo",
    "task": "Сделать EN-статью «Ayat al-Kursi in English: Arabic, Transliteration, Translation» с источником (сура 2, аят 255) и ссылкой на /quran/2, а также RU-пару. Сначала проверить, нет ли такой статьи: среди 19 вышедших её нет.",
@@ -420,9 +407,9 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "w2026-12-14-0",
-   "result": "",
+   "result": "Вышли RU и EN «Дуа за умершего», оценка 82 у обеих, по 8 правок. Показов в Search Console пока нет.",
    "sent": "2026-12-20T09:02:12.979Z",
-   "status": "todo",
+   "status": "done",
    "task": "Сделать статью RU и EN «Dua for the deceased / Дуа за умершего»: арабский текст, транслитерация, перевод, формы для мужчины, женщины и многих. Указать источник: хадис из Сахих Муслим с номером. В начале блок «Коротко», в конце 3–5 вопросов с FAQ-разметкой.",
    "why": "Это наш главный запрос недели: «allahumma gafirhum warhamhum» дал 20 показов при позиции 44.3, рядом «dua for the deceased in arabic for female». Своей статьи на эту тему у нас нет. Источник обязателен, это тема фикха (📘 «Google: полезный контент для людей»)."
   },
@@ -438,14 +425,25 @@
   {
    "from": "Рашид (SEO и GEO)",
    "id": "r53nkev",
-   "result": "Из 5 тем (умра, халяль-сканер, трекер, азкары, how to start praying) не вышла ни одна. Вышли статьи о Рамадане, кибле и Аятуль-Курси.",
+   "result": "/blog/kak-chitat-namaz/ открывается, есть в sitemap",
    "sent": "2026-12-07T20:48:01.589Z",
-   "status": "todo",
+   "status": "done",
    "task": "Взять темы, где сильного бренда в ответах нет: «Чек-лист для первой умры», «Как проверить, халяль ли продукт, по штрихкоду», «Трекер привычек для мусульман», «Утренние и вечерние азкары», «how to start praying salah as a beginner». Каждую статью делать на RU и EN (/en/blog). Обязательно: блок «Корот",
    "why": ""
   }
  ],
  "voices": [
+  {
+   "article_en": "",
+   "article_ru": "dua-v-ramadan",
+   "author_words_en": "Ramadan is a special month of the year, when worship comes first, although it should always be so. It is a special time when the shaytans are chained and we have many opportunities to worship. Dua is one of the strongest weapons of a Muslim, and in Ramadan we need to strengthen it.\n\nThere are times when dua is accepted: for example, at night in tahajjud, during rain, while traveling. But in Ramadan there is one more period: before you break your fast, literally the last 10–15 minutes remain. It is desirable to make dua at that time. I am not a scholar, of course, but there are evidences that such a dua may be accepted, InshaAllah, may Allah accept it.\n\nRamadan is a chance to spend a month making a lot of dua. Spend Ramadan well, so that afterwards you reap the fruits of the good that the Almighty may give you because of it.",
+   "author_words_ru": "Рамадан — особый месяц в году, когда поклонение выходит на первое место, хотя так должно быть всегда. Это особое время, когда шайтаны закованы и у нас много возможностей поклоняться. Дуа — одно из самых сильных оружий мусульманина, и в Рамадан его нужно усилить.\n\nЕсть времена, когда принимается дуа: например, ночью в тахаджуде, во время дождя, в пути. Но в Рамадане есть ещё один период: перед тем как вы начинаете разговляться, остаётся буквально 10–15 минут. В это время делать дуа желательно. Я не учёный, конечно, но на это есть доводы, что такое дуа, возможно, будет принято, иншаАллах, пусть Аллах примет.\n\nРамадан — это возможность потратить месяц на то, чтобы сделать много дуа. Проведите Рамадан достойно, чтобы потом пожинать плоды благого, которые Всевышний, возможно, подарит вам по этой причине.",
+   "id": "a-dua-v-ramadan",
+   "question": "Дуа в Рамадан: какие читать и когда?",
+   "question_en": "",
+   "tag": "",
+   "voice": true
+  },
   {
    "article_en": "",
    "article_ru": "azan-i-ikamat",
