@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { AppState, Goal, GoalNote, GoalStepItem, Habit } from '../types';
+import { askedTab } from '../askedTab';
 import { ANCHOR_LABEL } from '../types';
 import { activeLimit, isCounted, slotsUsed, streak, uid } from '../store';
 import { addDays, dayKey, daysBetween, fromKey } from '../dates';
@@ -22,6 +23,7 @@ import { SOFT } from '../plan';
 import { track } from '../usage';
 
 interface Props {
+  avatar?: import('react').ReactNode;
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
@@ -60,9 +62,9 @@ export function isReviewDay(state: AppState, today: string) {
   return fri && active && (!state.goalReview || daysBetween(state.goalReview, today) >= 6);
 }
 
-export function Goals({ state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
+export function Goals({ avatar, state, update, today, openId, setOpenId, reviewOpen, setReviewOpen, stats, plans, onDo, onCircle }: Props) {
   const [wizard, setWizard] = useState(false);
-  const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>('goals');
+  const [seg, setSeg] = useState<'goals' | 'plans' | 'stats'>(() => { const t = askedTab('goals'); return t === 'plans' || t === 'stats' ? t : 'goals'; });
   const goals = state.goals ?? [];
   const active = goals.filter((g) => g.status === 'active');
   const later = goals.filter((g) => g.status === 'later');
@@ -86,11 +88,15 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
 
   return (
     <div className="g-list">
-      <h1 className="page-h">{_t("Цели")}</h1>
-      <div className="g-seg">
-        <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
-        {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
-        <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+      {/* one line at the very top: «Цели», the three tabs and the profile circle, like Круг (06.12, Ильгиз) */}
+      <div className="g-head">
+        <h1 className="page-h">{_t("Цели")}</h1>
+        <div className="g-seg">
+          <button type="button" aria-pressed={seg === 'goals'} onClick={() => setSeg('goals')}>{_t("Цели")}</button>
+          {plans && <button type="button" aria-pressed={seg === 'plans'} onClick={() => setSeg('plans')}>{_t("Планы")}</button>}
+          <button type="button" aria-pressed={seg === 'stats'} onClick={() => setSeg('stats')}>{_t("Прогресс")}</button>
+        </div>
+        {avatar}
       </div>
       {seg === 'stats' ? stats : seg === 'plans' && plans ? plans : (
         <>
@@ -107,7 +113,8 @@ export function Goals({ state, update, today, openId, setOpenId, reviewOpen, set
               <span><b>{_tj("Сегодня ждут шага: {0}", waiting.map((g) => `«${g.title}»`).join(', '))}</b>{_t("Это цифра на вкладке «Цели». Они отмечены ниже. Нажми кнопку шага в карточке, и цифра уменьшится.")}</span>
             </p>
           )}
-          {active.map((g) => <GoalCard key={g.id} g={g} state={state} today={today} waiting={waitIds.has(g.id)} onOpen={() => setOpenId(g.id)} onAct={(st) => act(g, st)} />)}
+          {/* on a phone the wrapper does nothing; on a tablet and laptop the goals stand in two columns (07.12.2026) */}
+          <div className="g-cards">{active.map((g) => <GoalCard key={g.id} g={g} state={state} today={today} waiting={waitIds.has(g.id)} onOpen={() => setOpenId(g.id)} onAct={(st) => act(g, st)} />)}</div>
           <button type="button" className="g-new" onClick={() => setWizard(true)}>{SOFT ? _t("+ Новая цель") : _tj("+ Новая цель · {0}", active.length < goalLimit() ? _t("свободно {0} из {1}", goalLimit() - active.length, goalLimit()) : _t("встанет в «Потом»"))}</button>
           {active.length > 0 && !isReviewDay(state, today) && <button type="button" className="link-btn" onClick={() => setReviewOpen(true)}>{_t("Пересмотреть неделю сейчас")}</button>}
           {later.length > 0 && (

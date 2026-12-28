@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Masah, Trip } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey } from '../dates';
 import {
   OPEN_TO, SHAFI_OPEN_DAYS, shafiDaysLeft, CHECKLIST, DUAS, MIN_KM, STAY_LIMIT, checkId, compassWord, distanceKm, isChecked, qibla, travelStatus, tripOn, here,
@@ -42,7 +43,7 @@ export function Safar({ state, update, today, onClose, at, circle, joined }: Pro
   useSec('safar');
   const trip = state.trip;
   const on = tripOn(state, today);
-  const [tab, setTab] = useState<Tab>('trip');
+  const [tab, setTab] = useState<Tab>(() => askedTab<Tab>('safar') ?? 'trip');
   const title = state.tripBack && !trip ? _t("С возвращением!") : trip ? (on ? (trip.open ? _tj("{0} · день {1}", trip.place, dayCount(trip.from, today)) : _tj("{0} · день {1} из {2}", trip.place, dayCount(trip.from, today), dayCount(trip.from, trip.to))) : trip.place) : _t("Сафар");
   const sub = trip ? `${rangeOf(trip)}${on ? ` · ${travelStatus(state, today).traveler ? _t("ты путник") : _t("полные намазы")}` : ''}` : _t("Поездка, дорога, масх, дуа, рядом, кибла");
   const tabs: [Tab, string][] = [['trip', _t("Поездка")], ['road', _t("Дорога")], ['masah', _t("Масх")], ['dua', _t("Дуа")], ['near', _t("Рядом")], ['qibla', _t("Кибла")]];

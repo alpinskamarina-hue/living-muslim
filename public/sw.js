@@ -8,13 +8,48 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    // Right after the first visit the app's files are saved too, so the next open works without the network.
+    .then(() => caches.open(CACHE)).then((c) => prefetchRelease(c)).catch(() => {}));
 });
 
 const isApp = (u) => u.pathname === '/app/' || u.pathname === '/app' || u.pathname === '/app/index.html';
 
-// The app page opens straight from the phone and refreshes in the background. When the new page differs,
-// open windows hear about it (the app reloads only if it was opened a moment ago).
+// The app page opens straight from the phone and refreshes in the background. When a new release appears, the
+// files of its first screen (dist/app/precache.json, written by scripts/precache.mjs) are downloaded here first,
+// so the next open shows the new release at once instead of waiting for the network. Open windows hear about it
+// only after that (the app reloads only if it was opened a moment ago, main.tsx).
+let prefetching = null;
+async function wantsEnglish() {
+  try { const c = await caches.open('lm-local'); return Boolean(await c.match('/__lm-en')); } catch { return false; }
+}
+async function prefetchRelease(c) {
+  const r = await fetch('/app/precache.json', { cache: 'no-store' });
+  if (!r.ok) return;
+  const j = await r.json();
+  const want = Array.isArray(j.files) ? j.files.slice() : [];
+  if (await wantsEnglish()) want.push(...(Array.isArray(j.en) ? j.en : []));
+  // A few at a time, so the phone's connection is not flooded while the person is using the app.
+  const queue = want.slice();
+  let failed = 0;
+  async function worker() {
+    for (let u = queue.shift(); u; u = queue.shift()) {
+      if (await c.match(u)) continue;
+      try {
+        const res = await fetch(u);
+        if (res.ok) await c.put(u, res); else failed++;
+      } catch { failed++; }
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  if (failed) return;
+  // The old release's files are no longer needed: without this the saved copies would grow by a few MB per release.
+  const keep = new Set(want.concat(Array.isArray(j.en) ? j.en : []));
+  for (const k of await c.keys()) {
+    const p = new URL(k.url).pathname;
+    if (p.startsWith('/app/assets/') && !keep.has(p)) await c.delete(k);
+  }
+}
 function appPage(e) {
   const key = '/app/';
   const net = fetch(e.request).then(async (res) => {
@@ -24,6 +59,8 @@ function appPage(e) {
     const [a, b] = await Promise.all([old ? old.clone().text() : Promise.resolve(''), res.clone().text()]);
     await c.put(key, res.clone());
     if (old && a !== b) {
+      if (!prefetching) prefetching = prefetchRelease(c).catch(() => {}).then(() => { prefetching = null; });
+      await prefetching;
       const ws = await self.clients.matchAll({ type: 'window' });
       ws.forEach((w) => w.postMessage({ type: 'lm-update' }));
     }
@@ -37,6 +74,7 @@ self.addEventListener('fetch', (e) => {
   const r = e.request;
   const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (u.pathname.startsWith('/games-data/')) return; // big files with a hash in the name: the browser's own cache keeps them
   if (r.mode === 'navigate' && isApp(u)) { e.respondWith(appPage(e)); return; }
   // Files with a content hash in the name never change: phone first.
   if (u.pathname.startsWith('/app/assets/')) {
@@ -104,17 +142,31 @@ async function cycExtra(tag) {
   }
 }
 
+async function callPush(d) {
+  const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  ws.forEach((w) => w.postMessage({ type: 'lm-call' }));
+  const seen = ws.some((w) => w.visibilityState === 'visible' && new URL(w.url).pathname.startsWith('/app'));
+  const silent = Boolean(d.silent || seen);
+  await self.registration.showNotification(d.title, {
+    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag, data: { url: d.url || '/app/' },
+    renotify: d.call === 'ring' && !silent, silent,
+    ...(d.call === 'ring' ? { requireInteraction: true, ...(silent ? {} : { vibrate: [400, 200, 400, 200, 400, 200, 400] }) } : {}),
+  });
+}
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Living Muslim', body: e.data && e.data.text() }; }
   const tag0 = d.tag || '';
-  e.waitUntil((/^prayer-/.test(tag0) ? sisFlag() : Promise.resolve(null)).then((sis) => {
+  e.waitUntil((/^(prayer-|tip-quran$|tip-azkar$|back-2$)/.test(tag0) ? sisFlag() : Promise.resolve(null)).then((sis) => {
     if (sis && sis.on) {
-      const a = String(d.tag).slice(7);
+      const a = String(d.tag).replace('prayer-', '');
       d = sis.modest
         ? { ...d, title: 'Living Muslim', body: sis.en ? 'A reminder from Living Muslim' : 'Напоминание от Living Muslim', url: '/app/', actions: undefined }
         : { ...d, title: sis.en ? '☾ Time for dhikr' : '☾ Время зикра', body: (sis.en ? SIS_EN : SIS_RU)[a] || (sis.en ? 'A short dhikr.' : 'Короткий зикр.'), url: '/app/', actions: undefined };
     }
+    // A voice call (api/_call.js): an open app rings by itself, so there the notification only wakes it and stays silent.
+    if (d.call) return callPush(d);
     return Promise.all([/^prayer-(dhuhr|isha)$/.test(tag0) ? cycExtra(tag0).catch(() => {}) : null, self.registration.showNotification(d.title || 'Living Muslim', {
     body: d.body || '',
     icon: '/icon-192.png',
@@ -128,12 +180,60 @@ self.addEventListener('push', (e) => {
   }));
 });
 
+// A tap on a notification must land in the home-screen app, not in the browser.
+// 1. The app window tells this worker it runs as an installed app (main.tsx, {type:'lm-standalone'}); such a window
+//    wins over a browser tab with the same page. 2. Once the app was installed on this phone, a tap with no app
+//    window open opens a new one (Android hands in-scope links to the installed app) instead of focusing an old
+//    browser tab. 3. Notifications from the old address (living-muslim.vercel.app) open the new address.
+const OLD_HOST = 'living-muslim.vercel.app';
+const NEW_SITE = 'https://living-muslim.app';
+async function appMarks() {
+  try {
+    const c = await caches.open('lm-local');
+    const r = await c.match('/__lm-standalone');
+    const j = r ? await r.json() : null;
+    return { ids: Array.isArray(j && j.ids) ? j.ids : [], installed: Boolean(j && j.installed) };
+  } catch { return { ids: [], installed: false }; }
+}
+async function markApp(id) {
+  try {
+    const m = await appMarks();
+    const ids = [id, ...m.ids.filter((x) => x !== id)].slice(0, 20);
+    const c = await caches.open('lm-local');
+    await c.put('/__lm-standalone', new Response(JSON.stringify({ ids, installed: true })));
+  } catch { /* */ }
+}
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'lm-standalone' && e.source && e.source.id) e.waitUntil(markApp(e.source.id));
+});
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   let url = (e.notification.data && e.notification.data.url) || '/app/';
   if (e.action) url += (url.includes('?') ? '&' : '?') + 'do=' + encodeURIComponent(e.action);
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
-    for (const w of ws) if (w.url.includes('/app/') && 'focus' in w) { w.postMessage({ type: 'open', url }); return w.focus(); }
-    return self.clients.openWindow(url);
+  if (location.hostname === OLD_HOST && url.startsWith('/')) url = NEW_SITE + url;
+  const abs = new URL(url, location.origin).href;
+  const sameSite = new URL(abs).origin === location.origin;
+  e.waitUntil(Promise.all([self.clients.matchAll({ type: 'window', includeUncontrolled: true }), appMarks()]).then(async ([ws, m]) => {
+    const pass = (w) => w && 'focus' in w;
+    const show = (w) => { w.postMessage({ type: 'open', url: abs }); return w.focus(); };
+    if (sameSite) {
+      // The home-screen app window first.
+      const app = ws.find((w) => m.ids.includes(w.id) && pass(w));
+      if (app) {
+        if (new URL(app.url).pathname.startsWith('/app')) return show(app);
+        // The app is on another of our pages (a service, /hq): bring it to the page of the notification.
+        if ('navigate' in app) { try { const n = await app.navigate(abs); if (n) return n.focus(); } catch { /* */ } }
+        return show(app);
+      }
+      // No app window: if this phone has the app, open it there; otherwise reuse an open tab with the app.
+      const tab = ws.find((w) => w.url.includes('/app/') && pass(w));
+      if (tab && !m.installed) return show(tab);
+    }
+    const opened = await self.clients.openWindow(abs).catch(() => null);
+    if (opened) return opened;
+    const any = ws.find((w) => w.url.includes('/app/') && pass(w));
+    if (any) return show(any);
+    return null;
   }));
 });

@@ -1,0 +1,50 @@
+# Робот экранов Сафира (15.12.2026). After a push to main (the site is put out a few minutes later) and every Monday it
+# opens the real services of living-muslim.app like a new guest on a phone and takes a screenshot of each
+# (scripts/safir-shots.mjs). The pictures and shots/index.json are kept on the separate branch «safir-screens»:
+# https://raw.githubusercontent.com/alpinskamarina-hue/living-muslim/safir-screens/index.json
+# Сафир takes the changed ones into his library «📱 Экраны» once a day (api/_safir.js robotTick). It never touches main.
+# No secrets: the pages are public and no account is used.
+name: safir-shots
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['blog/**', '**.md']
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: safir-shots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright
+        run: |
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Wait for the site to be put out
+        if: github.event_name == 'push'
+        run: sleep 420
+      - name: Take the screens
+        run: node scripts/safir-shots.mjs /tmp/out https://living-muslim.app
+      - name: Save to the safir-screens branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q r && cd r
+          git config user.name 'Living Muslim screens' && git config user.email 'screens@living-muslim.app'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git checkout -q --orphan safir-screens
+          cp -r /tmp/out/* .
+          printf '# safir-screens\n\nThe real screens of the services for Сафир. Written by .github/workflows/safir-shots.yml on main.\n' > README.md
+          git add -A
+          git commit -q -m "screens $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f origin safir-screens

@@ -27,6 +27,9 @@ function pageName(p: string) {
   if (p.startsWith('/investors')) return 'Для инвесторов';
   if (p.startsWith('/guide')) return 'Гид';
   if (p.startsWith('/privacy')) return 'Конфиденциальность';
+  if (p.startsWith('/terms')) return 'Условия';
+  if (p.startsWith('/rules')) return 'Правила сообщества';
+  if (p.startsWith('/contacts')) return 'Контакты';
   if (p === '/blog/' || p === '/blog') return 'Блог';
   if (p === '/en/blog/' || p === '/en/blog') return 'Блог (EN)';
   const m = /^\/(en\/)?blog\/([^/]+)/.exec(p);

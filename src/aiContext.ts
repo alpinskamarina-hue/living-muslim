@@ -1,6 +1,7 @@
 // What the assistant knows about this person: a short plain-text summary built on the phone from the app's own data
 // and sent with each question (it is not stored on the server). Only the person's own data, plus what their circle
 // already sees (names and day totals); notes and the dua list stay out unless they belong to a goal the person keeps.
+import { tgOn } from './tgRemind';
 import { addDays as plAdd, dayPlans, isDone, listsOf, live as livePlans } from './plans';
 import type { AppState, Anchor } from './types';
 import { ANCHORS, ANCHOR_LABEL } from './types';
@@ -9,6 +10,7 @@ import { health, parseW, weekCount, wGoal } from './health';
 import { isCounted, streak } from './store';
 import { daysLeft, progressLabel, todayStep } from './goals';
 import { dayPlan } from './dayplan';
+import { localNick } from './nickPick';
 import { catalog } from './videos';
 import { myCircles, currentCircle } from './cloud';
 import type { CircleApi } from './circle';
@@ -17,11 +19,20 @@ import type { DayTimes } from './prayer';
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const cut = (t: string, n = 140) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 
+/** All that the voice model of the live talk is told by itself (src/live.ts). The rest it asks the app for, when it is needed. */
+export function liveAbout(s: AppState, times?: DayTimes): string {
+  const now = new Date();
+  return [`Now: ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${hm(now)}. City: ${s.settings.place || '—'}.`,
+    s.settings.name ? `Name of the person: ${s.settings.name}.` : '', s.settings.me === 'f' ? 'A woman.' : s.settings.me === 'm' ? 'A man.' : '',
+    times ? `Prayer times today: ${ANCHORS.map((a) => `${a} ${hm(times[a])}`).join(', ')}.` : ''].filter(Boolean).join('\n');
+}
+
 export function buildContext(s: AppState, today: string, now: Date, times?: DayTimes, circle?: CircleApi): string {
   const L: string[] = [];
   const st = s.settings;
   L.push(`Today: ${today} (${now.toLocaleDateString('en-GB', { weekday: 'long' })}), local time ${hm(now)}. City: ${st.place || '—'}.`);
   if (st.name) L.push(`Name in the app: ${st.name}.`);
+  L.push(localNick() ? `NICK: @${localNick()}.` : 'NICK: none on this phone (cannot call by voice, friends cannot find them).');
   // How long they use the app (earliest marked prayer or habit): the first week gets «Кстати, здесь есть ещё…».
   const first = [...Object.keys(s.prayers ?? {}), ...s.habits.map((h) => h.createdAt)].filter(Boolean).sort()[0];
   if (first) { const d = Math.max(0, Math.round((Date.parse(today) - Date.parse(first)) / 864e5)); L.push(`Using the app for ${d + 1} day(s)${d < 7 ? ' (NEW USER: first week)' : ''}.`); }
@@ -71,6 +82,7 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
 
   // Ideas
   const pings = (s.pings ?? []).filter((x) => x.at > Date.now() - 3600e3).sort((a, b) => a.at - b.at).slice(0, 15);
+  { const r = s.settings.reminders; if (r?.on) { const off = [!r.prayers.length && 'prayer_times', r.habits === false && 'habits', r.tips === false && 'daily_message', r.back === false && 'comeback', r.friday === false && 'friday', r.courses === false && 'new_courses', r.chat === false && 'circle_messages'].filter(Boolean); L.push('', `NOTIFICATIONS: on, ${r.freq === 'day' ? 'once_a_day' : r.freq === 'fri' ? 'fridays' : 'every_prayer'}${off.length ? `, switched off: ${off.join(', ')}` : ''}.`); } else L.push('', 'NOTIFICATIONS: off on this phone.'); if (tgOn()) L.push('REMINDERS IN TELEGRAM: connected (@Living_muslim_bot), the same choice of how often and about what.'); }
   if (pings.length) L.push('', `REMINDERS set (local time): ${pings.map((x) => `[id:${x.id}] ${new Date(x.at).toString().slice(0, 21)}${x.prayer ? ` (after ${x.prayer})` : ''}: ${cut(x.text, 100)}`).join(' | ')}. Phone notifications: ${s.settings.reminders?.on ? 'on' : 'OFF'}.`);
   // Plans («Планы»)
   try {

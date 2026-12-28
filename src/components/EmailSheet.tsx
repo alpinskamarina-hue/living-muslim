@@ -9,6 +9,7 @@ import { claimByEmail, signupName } from '../cloud';
 import { activeDays } from '../cweek';
 import { askEmail, registerEmailSheet, type AskResult, type Why } from '../emailAsk';
 import { humanToken, warmHuman } from '../human';
+import { welcomeHere } from '../regStatus';
 
 const okMail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 
@@ -32,7 +33,7 @@ export function EmailHost({ state, today }: { state: AppState; today: string }) 
   return <EmailSheet key={open.why} why={open.why} name={state.settings.name?.trim() || signupName() || authMe()?.name || ''} onClose={close} />;
 }
 
-export function EmailSheet({ why, name, onClose }: { why: Why; name: string; onClose: (r: AskResult | null) => void }) {
+export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { why: Why; name: string; onClose: (r: AskResult | null) => void; head?: string; text?: string }) {
   const [email, setEmail] = useState('');
   const [news, setNews] = useState(false);
   const [step, setStep] = useState<'mail' | 'code' | 'done'>('mail');
@@ -43,16 +44,22 @@ export function EmailSheet({ why, name, onClose }: { why: Why; name: string; onC
   const codeIn = useRef<HTMLInputElement>(null);
   const pay = why === 'pay';
 
-  const head = pay ? _t("Куда прислать чек?")
+  const head = head0 ? head0 : pay ? _t("Куда прислать чек?")
     : why === 'streak' ? _t("Сохрани свой путь")
     : why === 'circle' ? _t("Круг с тобой на любом телефоне")
     : why === 'install' ? _t("Приложение на экране, теперь сохрани данные")
     : why === 'halal' ? _t("Проверяй дальше бесплатно")
+    : why === 'backup' ? _t("Копия в облаке")
+    : why === 'remind' ? _t("На какую почту писать?")
+    : why === 'peek' || why === 'onboard' ? _t("Сохрани аккаунт")
     : _t("Вход по почте");
-  const text = pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
+  const text = text0 ? text0 : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
     : why === 'streak' ? _t("Сейчас всё лежит только на этом телефоне. Привяжи почту, и серия, привычки и круги не потеряются при смене телефона.")
     : why === 'install' ? _t("Привяжи почту, и привычки, серия и круги будут с тобой, даже если сменишь телефон.")
     : why === 'halal' ? _t("Войди одним нажатием, и сканер запомнит историю проверок и твои отметки «вижу знак халяль» на любом телефоне. Это бесплатно.")
+    : why === 'remind' ? _t("Письмо по пятницам и если тебя давно нет. Без пароля: пришлём код, и твой путь тоже сохранится. Отписаться можно в каждом письме.")
+    : why === 'peek' || why === 'onboard' ? _t("Без пароля: пришлём код на почту. После этого ты зарегистрирован, и твой путь не потеряется на другом телефоне.")
+    : why === 'backup' ? _t("Войди один раз, и привычки, отметки и заметки будут сами сохраняться в облако. На новом телефоне просто войди снова, и всё вернётся.")
     : why === 'circle' ? '' : _t("Без пароля: пришлём код на почту. Так твои данные сохранятся на любом телефоне.");
 
   const send = async () => {
@@ -75,7 +82,9 @@ export function EmailSheet({ why, name, onClose }: { why: Why; name: string; onC
     const s = await verifyCode(email.trim().toLowerCase(), c);
     if (!s) { setBusy(false); setErr(_t("Код не подошёл или устарел. Проверь письмо или запроси новый.")); return; }
     await mailSet({ news, why });
-    setStep('done'); setBusy(false);
+    // The app shows «Ты зарегистрирован» itself (RegStatus.tsx), so the sheet just closes there.
+    if (welcomeHere) onClose({ email: email.trim().toLowerCase(), signedIn: true }); else setStep('done');
+    setBusy(false);
     const t = await accessToken();
     if (t) await claimByEmail(t, s.user.id, name || s.user.name || ''); // reloads if this email already had a profile
   };
@@ -94,7 +103,7 @@ export function EmailSheet({ why, name, onClose }: { why: Why; name: string; onC
               : <p className="em-p">{text}</p>}
             <input className="em-in" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder={_t("Твоя почта")} aria-label={_t("Твоя почта")}
               value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => { if (!pay) warmHuman(box.current); }} />
-            <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>
+            {why !== 'remind' && <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>}
             <div ref={box} className="em-ts" />
             {err && <p className="em-err" role="alert">{err}</p>}
             <button type="submit" className={`pri-btn big-btn${pay ? ' em-gold' : ''}`} disabled={busy}>{busy ? _t("Отправляю код…") : pay ? _t("Перейти к оплате") : _t("Получить код")}</button>

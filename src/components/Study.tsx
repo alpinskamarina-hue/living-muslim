@@ -8,7 +8,8 @@ import type { ChatApi, Msg } from '../chat';
 import { cloudMe } from '../cloud';
 import { prayerTimes } from '../prayer';
 import { surahAyahs, surahName } from '../goals';
-import { shareCard } from '../share';
+import { shareCard, SITE } from '../share';
+import { openShare } from '../social';
 import { anchorLabel, dueLabel } from '../bizWork';
 import {
   HIFZ_PLANS, Q_TAGS, SUBJ, UNIT_L, addDays, daysBetween, doneToday, hasPlan, hhmm, hifzTotal, keyOf, lagOf, learnedSurahs, liveLeft,
@@ -16,7 +17,8 @@ import {
   type StApi, type StNote, type StPlan, type StQ, type StQuizQ, type StRef, type StSub, type StTask, type Subj,
 } from '../study';
 import { askAssistant } from './Assistant';
-import { MAX_SEC, Voice, useRecorder } from './CircleChat';
+import { Voice } from './CircleChat';
+import { clockOf, useRecorder } from './recorder';
 import { _t, _tj, LOC } from '../i18n';
 import { useSec } from '../usage';
 
@@ -309,6 +311,8 @@ function CertCard({ st, me, names, today, update, state }: StudyProps) {
     stats: [[String(plan.total), unitMany(plan, plan.total ?? 0)], [String(planWeeks(plan)), _t("недель")]],
     note: names[me]?.name, foot: teacher ? _tj("Проверил устаз {0}", teacher) : mine?.cert_at ? _t("Подтверждено кругом") : undefined,
   }, 'living-muslim-study.png', _tj("{0}: пройдено. Учимся вместе в Living Muslim", planTitle(plan)));
+  const done = _tj("{0}: пройдено. Учимся вместе в Living Muslim", planTitle(plan));
+  const tell = () => { if (!openShare({ k: 't', text: `${done}\n${plan.total} ${unitMany(plan, plan.total ?? 0)}`, from: _t("Living Muslim · круг «Учёба»"), h: _tj("{0}: пройдено", planTitle(plan)), url: `https://${SITE}`, ext: `${done} https://${SITE}` })) void share(); };
   return (
     <div className="sy-cert">
       <div className="sy-cert-in">
@@ -321,7 +325,8 @@ function CertCard({ st, me, names, today, update, state }: StudyProps) {
       </div>
       <p className="sy-warn">{_t("Это знак окончания плана в приложении. Иджазу с санадом даёт только сам учитель, приложение её не выдаёт.")}</p>
       <div className="bw-row">
-        <button type="button" className="ghost-btn" onClick={() => void share()}>{_t("Поделиться")}</button>
+        <button type="button" className="ghost-btn" onClick={tell}>{_t("Поделиться")}</button>
+        <button type="button" className="ghost-btn" onClick={() => void share()}><IcT t={_t("🖼 Картинкой")} /></button>
         {d.me.lead && <button type="button" className="pri-btn" onClick={() => st.set({ plan: { ...plan, start: today } }).then(() => st.prog({ pos: 0, day: null, streak: 0 }))}>{_t("Начать заново")}</button>}
       </div>
     </div>
@@ -344,12 +349,12 @@ function VoicePick({ chat, me, value, onChange, today }: { chat: ChatApi; me: st
     setBusy(false);
     if (e) { setErr(e === 'voice_off' ? _t("Владелец круга выключил голосовые") : _t("Голосовое не отправилось. Попробуй ещё раз")); return; }
     const id = chat.lastVoiceId(); if (id) onChange(id);
-  });
+  }, chat.voiceMax);
   if (!chat.ready) return <p className="bw-sm">{_t("Голосовые появятся, когда загрузится чат.")}</p>;
   return (
     <div className="sy-vp">
       {rec.rec ? (
-        <div className="sy-rec"><i className="cc-dot" /> <b>0:{String(rec.sec).padStart(2, '0')}</b> <small>{_tj("до {0} сек", MAX_SEC)}</small>
+        <div className="sy-rec"><i className="cc-dot" /> <b>{clockOf(rec.sec)}</b> <small>{_tj("до {0} мин", Math.round(chat.voiceMax / 60))}</small>
           <button type="button" className="link-btn" onClick={() => rec.stop(true)}>{_t("Отмена")}</button>
           <button type="button" className="pri-btn sy-sm" onClick={() => rec.stop(false)}>{_t("Готово")}</button></div>
       ) : rec.supported && chat.voiceOn && (
@@ -365,7 +370,7 @@ function VoicePick({ chat, me, value, onChange, today }: { chat: ChatApi; me: st
         </label>
       ))}
       {value && <button type="button" className="link-btn" onClick={() => onChange(null)}>{_t("Без голосового")}</button>}
-      <p className="bw-from">{_tj("Голосовое до {0} секунд уходит и в чат круга. Длинное отрывок сдавай частями.", MAX_SEC)}</p>
+      <p className="bw-from">{_tj("Голосовое до {0} мин уходит и в чат круга.", Math.round(chat.voiceMax / 60))}</p>
     </div>
   );
 }

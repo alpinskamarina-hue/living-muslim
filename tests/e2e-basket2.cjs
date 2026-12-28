@@ -51,7 +51,7 @@ const st = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('qadam.v1')
   await pg.screenshot({ path: OUT + 'bk2-1-price.png' });
   await pg.locator('.bk-sheet .bk-btns .pri-btn').click(); await wait(200);
   // barcode
-  await pg.locator('.bk-add button', { hasText: 'Штрихкод' }).click(); await wait(300);
+  await pg.locator('.bsk-add button', { hasText: 'Штрихкод' }).click(); await wait(300);
   await pg.locator('.bk-sheet .task-add input').fill(CODE);
   await pg.screenshot({ path: OUT + 'bk2-2-scan.png' });
   await pg.locator('.bk-sheet .task-add .pri-btn').click();

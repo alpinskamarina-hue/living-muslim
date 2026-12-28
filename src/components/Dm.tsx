@@ -1,4 +1,7 @@
 // «Личные» in Circles: the tab, «✎ Написать», the chat header menu, report, «Кто может мне писать» (src/dm.ts, supabase/dm.sql).
+import { FwdHideBox } from './Forward';
+import { NickLine } from './NickTake';
+import { NickHits, useNickHits } from './NickHits';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Msg } from '../chat';
@@ -6,14 +9,18 @@ import { readStateOf } from '../chat';
 import type { CircleRef } from '../cloud';
 import { _t, _tj, LOC } from '../i18n';
 import { openPerson } from '../person';
-import { Ava } from './Nick';
+import { Ava, cachedProfile } from './Nick';
 import { Ticks, shortOf } from './CircleChat';
 import {
-  type Dm, type DmPerson, type DmSettings, srcLine, dmPeople, openDm, dmWhy, dmPref, dmReport, dmSettings, dmSettingsSet, dmBlocked, dmUnblock, loadDms,
+  type Dm, type DmPerson, type DmSettings, srcLine, dmPeople, openDm, dmWhy, dmPref, dmReport, dmSettings, dmSettingsSet, dmBlocked, dmUnblock, loadDms, dmOf,
 } from '../dm';
+import { Arr, CallBtn, CallSettingsBox, callDir, callShort } from './Calls';
 import { useSec } from '../usage';
+import { typingLine, useTypers } from '../typing';
+import { ChatBgPick } from './ChatBg';
+import { openMedia, useMediaReady } from '../chatMedia';
 
-interface Row { last: Msg | null; rd: [number, number] | null }
+interface Row { last: Msg | null; rd: [number, number] | null; /** missed calls in a row at the end */ miss?: number }
 
 function timeOf(iso: string) {
   const d = new Date(iso), now = new Date();
@@ -44,26 +51,11 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Поиск по имени или нику")} />
       {asks}
       <div className="wa-rows dm-rows">
-        {shown.map((d) => {
-          const r = rows[d.code];
-          const m = r?.last;
-          const n = unread[d.code] ?? 0;
-          const text = !m ? _t("Сообщений пока нет") : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
-          return (
-            <button key={d.code} type="button" className="wa-row dm-row" onClick={() => onOpen(mine.get(d.code)!)}>
-              <span className="dm-av"><Ava pick={d.avatar} color={d.color} photo={d.photo} name={d.name} size={50} /></span>
-              <span className="wa-rt">
-                <span className="wa-l1"><b>{d.pinned ? '📌 ' : ''}{d.name || _t("Участник")}{d.muted ? ' 🔕' : ''}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-                <span className="wa-l2"><span>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
-                {srcLine(d.src) && <span className="dm-src">{srcLine(d.src)}</span>}
-              </span>
-            </button>
-          );
-        })}
+        {shown.map((d) => <DmRow key={d.code} d={d} r={rows[d.code]} n={unread[d.code] ?? 0} me={me} onOpen={() => onOpen(mine.get(d.code)!)} />)}
         {!shown.length && (s ? <p className="wa-none">{_t("Ничего не найдено")}</p> : (
           <div className="dm-empty">
             <b>{_t("Личных чатов пока нет")}</b>
-            <p>{_t("Нажми «✎ Написать» и выбери брата или сестру из своих кругов. Тем, кто в одном круге с тобой, можно писать сразу, остальным уходит просьба с темой.")}</p>
+            <p>{_t("Нажми «✎ Написать» и найди человека по имени или нику. Писать можно сразу, даже если вы не в одном круге.")}</p>
           </div>
         ))}
       </div>
@@ -72,15 +64,35 @@ export function DmTab({ list, rows, unread, me, circles, onOpen, asks }: {
   );
 }
 
+/** One personal chat in a list (the «Личные» tab and the merged «Чаты» of «Круг»). */
+export function DmRow({ d, r, n, me, onOpen }: { d: Dm; r: Row | undefined; n: number; me: string | null; onOpen: () => void }) {
+  const m = r?.last;
+  const ty = typingLine(useTypers(d.code), true);
+  const call = m?.kind === 'event' && m.ref?.t === 'call' ? m : null;
+  const dir = call && callDir(call, me);
+  const text = !m ? _t("Сообщений пока нет") : call ? callShort(call, me, r?.miss) : `${m.uid === me ? `${_t("Ты")}: ` : ''}${shortOf(m, 60)}`;
+  return (
+    <button type="button" className="wa-row dm-row" onClick={onOpen}>
+      <span className="dm-av"><Ava pick={d.avatar} color={d.color} photo={d.photo} name={d.name} size={50} /></span>
+      <span className="wa-rt">
+        <span className="wa-l1"><b>{d.pinned ? '📌 ' : ''}{d.name || _t("Участник")}{d.muted ? ' 🔕' : ''}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
+        <span className="wa-l2">{ty ? <span className="wa-ty">{ty}</span> : <span className={dir === 'miss' && n > 0 ? 'chist-new' : undefined}>{dir && <Arr k={dir} />}{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r?.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</span>}{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+        {srcLine(d.src) && <span className="dm-src">{srcLine(d.src)}</span>}
+      </span>
+    </button>
+  );
+}
+
 /** «✎ Написать»: people of my circles. */
-function NewDm({ onClose }: { onClose: () => void }) {
+export function NewDm({ onClose }: { onClose: () => void }) {
   const [l, setL] = useState<DmPerson[] | null>(null);
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
   useEffect(() => { dmPeople().then(setL); }, []);
   useEffect(() => { history.pushState({ lmDmNew: 1 }, ''); const f = (e: Event) => { e.stopImmediatePropagation(); onClose(); }; window.addEventListener('popstate', f, true); return () => window.removeEventListener('popstate', f, true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const s = q.trim().toLowerCase();
+  const s = q.trim().toLowerCase().replace(/^@/, '');
+  const by = useNickHits(q, (l ?? []).map((p) => p.uid));
   const shown = (l ?? []).filter((p) => !s || `${p.name} ${p.nick ?? ''}`.toLowerCase().includes(s));
   const go = async (p: DmPerson) => {
     if (p.mode === 'ask') { openPerson(p.uid); return; }
@@ -96,10 +108,11 @@ function NewDm({ onClose }: { onClose: () => void }) {
         <button type="button" aria-label={_t("Назад")} onClick={() => history.back()}><Ic e="←" /></button>
         <b>{_t("Новое сообщение")}</b>
       </div>
-      <p className="dm-hint">{_t("Брату или сестре из своего круга пишешь сразу. Остальным уходит просьба с темой, и человек сам решает.")}</p>
+      <p className="dm-hint">{_t("Найди человека по нику и пиши сразу: брату или сестре, из своего круга или нет.")}</p>
+      <NickLine where="dm" />
       <input className="wa-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("🔍 Имя или ник")} autoFocus />
       {msg && <p className="pp-msg">{msg}</p>}
-      {l === null ? <p className="wa-none">{_t("Загружаю…")}</p> : !shown.length ? <p className="wa-none">{s ? _t("Ничего не найдено") : _t("В твоих кругах пока нет других людей. Позови кого-нибудь в круг.")}</p> : (
+      {l === null ? <p className="wa-none">{_t("Загружаю…")}</p> : !shown.length ? (by.hits.length ? null : by.busy ? <p className="wa-none">{_t("Ищу")}…</p> : <p className="wa-none">{s ? _t("Ничего не найдено") : _t("В твоих кругах пока нет других людей. Позови кого-нибудь в круг.")}</p>) : (
         <div className="wa-rows">
           {shown.map((p) => (
             <button key={p.uid} type="button" className="wa-row dm-row" disabled={busy === p.uid} onClick={() => go(p)}>
@@ -112,6 +125,7 @@ function NewDm({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       )}
+      <NickHits hits={by.hits} />
     </div>
   );
 }
@@ -130,9 +144,12 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
+  const [bgOn, setBgOn] = useState(false);
+  const mediaOn = useMediaReady();
   const [note, setNote] = useState('');
   const name = d?.name || title;
   const first = name.split(' ')[0];
+  const ty = typingLine(useTypers(code, ''), true);
   const pref = async (p: { muted?: boolean; pinned?: boolean; hide?: boolean }) => { setMenu(false); if (!d) return; await dmPref(d.code, p); if (p.hide) { setNote(_t("Чат убран из списка. Вернётся, когда придёт новое сообщение.")); onBack?.(); } };
   const block = async () => {
     setMenu(false);
@@ -145,21 +162,25 @@ export function DmHead({ d: d0, code, title, onBack, back }: { d: Dm | undefined
         {back}
         <button type="button" className="wa-who" onClick={() => d && openPerson(d.uid)}>
           <span className="dm-hav">{d ? <Ava pick={d.avatar} color={d.color} photo={d.photo} name={name} size={38} /> : <span className="nk-ava" style={{ width: 38, height: 38, background: '#1f7a4d' }}>{name.slice(0, 1)}</span>}</span>
-          <span className="wa-ht"><b>{name}</b><small>{d ? srcLine(d.src) || _t("Личный чат") : _t("Личный чат")}</small></span>
+          <span className="wa-ht"><b>{name}</b><small className={ty ? 'wa-hty' : undefined}>{ty ? ty : d ? srcLine(d.src) || _t("Личный чат") : _t("Личный чат")}</small></span>
         </button>
+        {d && !d.blocked && <CallBtn d={d} />}
         {d && <button type="button" className="wa-hbtn" aria-label={_t("Ещё")} onClick={() => setMenu((x) => !x)}>⋯</button>}
       </header>
       {menu && d && (
         <div className="dm-menu" role="menu">
           <button type="button" onClick={() => { setMenu(false); openPerson(d.uid); }}><IcT t={_t("👤 Профиль")} /></button>
+          {mediaOn && <button type="button" onClick={() => { setMenu(false); openMedia({ chat: { code: d.code, title: name, kind: 'friends' }, name }); }}><Ic e="gallery" cls="lead" />{_t("Медиа и файлы")}</button>}
           <button type="button" onClick={() => pref({ muted: !d.muted })}><IcT t={d.muted ? _t("🔔 Включить звук") : _t("🔕 Без звука")} /></button>
           <button type="button" onClick={() => pref({ pinned: !d.pinned })}><IcT t={d.pinned ? _t("📌 Открепить") : _t("📌 Закрепить сверху")} /></button>
+          <button type="button" onClick={() => { setMenu(false); setBgOn(true); }}><Ic e="wall" cls="lead" />{_t("Вид")}</button>
           <button type="button" onClick={() => pref({ hide: true })}><IcT t={_t("🗂 Убрать из списка")} /></button>
           <hr />
           <button type="button" className="red" onClick={() => { setMenu(false); setRep(true); }}><IcT t={_t("⚠️ Пожаловаться")} /></button>
           <button type="button" className="red" onClick={block}><IcT t={_t("⛔ Заблокировать")} /></button>
         </div>
       )}
+      {bgOn && d && <ChatBgPick code={d.code} onClose={() => setBgOn(false)} />}
       {rep && d && <DmReport d={d} onClose={(done) => { setRep(false); if (done) { setNote(_t("Спасибо. Мы посмотрим. {0} не узнает, кто пожаловался.", first)); if (done === 'block') onBack?.(); } }} />}
       {note && <p className="pp-msg dm-note" onClick={() => setNote('')}>{note}</p>}
     </>
@@ -192,9 +213,18 @@ function DmReport({ d, onClose }: { d: Dm; onClose: (done: '' | 'yes' | 'block')
 }
 
 /** Above the composer in a chat of two. */
-export function DmNote({ msgs, me }: { msgs: Msg[]; me: string | null }) {
+export function DmNote({ msgs, me, code }: { msgs: Msg[]; me: string | null; code?: string }) {
+  const [shut, setShut] = useState<'' | 'busy' | 'ok' | 'fail'>('');
   const real = msgs.filter((m) => m.kind !== 'event' && !m.deleted);
   const theyWrote = real.some((m) => m.uid !== me);
+  // a sister whom a brother wrote first (27.12.2026: everybody may write): one tap leaves only sisters
+  if (theyWrote && !real.some((m) => m.uid === me) && cachedProfile()?.gender === 'f' && dmOf(code) && dmOf(code)?.gender !== 'f') {
+    if (shut === 'ok') return <p className="oc-chatnote">{_t("Готово: теперь тебе пишут только сёстры. Вернуть можно в Профиле, «Личные сообщения».")}</p>;
+    return (
+      <p className="oc-chatnote">{shut === 'fail' ? _t("Не сохранилось. Проверь интернет.") : _t("Отвечать не обязательно. Писать тебе могут все, у кого есть ник.")}{' '}
+        <button type="button" className="link-btn" disabled={shut === 'busy'} onClick={async () => { setShut('busy'); setShut(await dmSettingsSet({ bro: false }) ? 'ok' : 'fail'); }}>{_t("Оставить только сестёр")}</button></p>
+    );
+  }
   if (!real.length) return <p className="oc-chatnote"><IcT t={_t("🔒 Личный чат: видите только вы двое. Ссылки, фото и файлы можно после первого ответа.")} /></p>;
   if (!theyWrote) return <p className="oc-chatnote">{_t("Ссылки, фото и файлы можно после первого ответа собеседника.")}</p>;
   return null;
@@ -216,24 +246,26 @@ export function DmSettingsPage() {
     <div className="dm-set">
       {s.locked && <p className="note">{_t("Личные сообщения сейчас закрыты: на тебя пожаловались несколько человек. Мы посмотрим и откроем, если всё в порядке.")}</p>}
       <div className="dm-grp">
-        <h4>{sister ? _t("Сёстры из моих кругов") : _t("Братья из моих кругов")}</h4>
+        <h4>{_t("Люди из моих кругов")}</h4>
         <R k="circles" v="direct" l={_t("Пишут сразу")} sub={_t("по умолчанию")} />
         <R k="circles" v="ask" l={_t("Сначала просьба")} />
         <R k="circles" v="none" l={_t("Не пишут")} />
       </div>
       <div className="dm-grp">
         <h4>{_t("Остальные люди")}</h4>
-        <R k="others" v="all" l={_t("Просьба с темой")} sub={_t("ты решаешь, принять ли её")} />
-        <R k="others" v="circles" l={_t("Только люди из моих кругов, просьбой")} />
+        <R k="others" v="all" l={_t("Пишут сразу")} sub={_t("по умолчанию")} />
+        <R k="others" v="circles" l={_t("Только люди из моих кругов")} />
         <R k="others" v="none" l={_t("Никто")} />
       </div>
+      <CallSettingsBox />
       {sister && (
         <div className="dm-grp">
-          <label className="dm-tg"><span>{_t("Просьбы по делу от братьев")}<small>{_t("Вопрос, умра, учёба, работа, бизнес. Знакомство для никаха только через «Никах» и вали.")}</small></span>
+          <label className="dm-tg"><span>{_t("Братья могут мне писать")}<small>{_t("Если выключить, новые сообщения придут только от сестёр. Кому ты уже ответила, может писать дальше, пока ты его не заблокируешь.")}</small></span>
             <input type="checkbox" role="switch" checked={s.bro && !s.sisters_only} disabled={s.sisters_only} onChange={(e) => set({ bro: e.target.checked })} /></label>
-          {s.sisters_only && <small className="dm-sub">{_t("Сейчас включено «только сёстры» в «Аккаунт и приватность», поэтому братья не пишут совсем.")}</small>}
+          {s.sisters_only && <small className="dm-sub">{_t("Сейчас включено «только от сестёр» в «Приватности», поэтому братья не пишут совсем.")}</small>}
         </div>
       )}
+      <FwdHideBox sister={sister} />
       <div className="dm-grp">
         <label className="dm-tg"><span>{_t("Показывать «прочитано» ✓✓")}<small>{_t("Если выключить, ты тоже не увидишь, прочитали ли тебя.")}</small></span>
           <input type="checkbox" role="switch" checked={s.ticks} onChange={(e) => set({ ticks: e.target.checked })} /></label>
@@ -247,7 +279,7 @@ export function DmSettingsPage() {
             <button type="button" className="link-btn" onClick={async () => { if (await dmUnblock(u.uid)) { setBl(bl.filter((x) => x.uid !== u.uid)); setS({ ...s, blocked: Math.max(0, s.blocked - 1) }); } }}>{_t("Разблокировать")}</button></div>
         ))}
       </div>
-      <p className="dm-sub">{_t("Брат и сестра пишут друг другу только просьбой по делу. Новые люди могут писать в личку через сутки после регистрации, не больше 10 новых чатов в день. Первое сообщение без ссылок и файлов.")}</p>
+      <p className="dm-sub">{_t("Писать друг другу могут все, у кого есть ник. Не больше 10 новых чатов в день. Первое сообщение без ссылок и файлов.")}</p>
       {saved && <p className="dm-sub ok">{_t("Сохранено")}</p>}
     </div>
   );

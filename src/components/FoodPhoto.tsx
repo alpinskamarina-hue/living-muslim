@@ -8,6 +8,7 @@ import type { FoodItem, Meal } from '../types';
 import { PHOTO_LIMIT, photosLeft, recognise, shrink, signedIn, type PhotoItem } from '../foodphoto';
 import { search, itemFrom } from '../foodcalc';
 import { _t, _tj } from '../i18n';
+import { AiWork } from './Prog';
 import { BarcodeScan } from './FoodScan';
 
 const CamIcon = () => (
@@ -27,10 +28,13 @@ type Stage = { s: 'scan' } | { s: 'done'; rows: Row[]; check: string } | { s: 'n
 const fmtPieces = (n: number) => (Math.abs(n - 0.5) < 0.01 ? '½' : Math.abs(n % 1 - 0.5) < 0.01 ? `${Math.floor(n)}½` : String(Math.round(n * 10) / 10).replace('.', ','));
 
 /** The camera button and everything it opens. */
-export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today: string; meal: Meal; mealLabel: string; onAdd: (items: FoodItem[]) => void; onChange?: () => void }) {
+export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange, gate }: { today: string; meal: Meal; mealLabel: string; onAdd: (items: FoodItem[]) => void; onChange?: () => void;
+  /** On its own page (/food): two big buttons instead of the camera icon; the photo asks to sign in first. */
+  gate?: () => boolean }) {
   const [sheet, setSheet] = useState(false);
   const [scan, setScan] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
+  const [scanStep, setScanStep] = useState(0);
   const [url, setUrl] = useState('');
   const [extra, setExtra] = useState('');
   const cam = useRef<HTMLInputElement>(null);
@@ -47,10 +51,10 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today:
     if (!f) return;
     try { localStorage.setItem('lm.foodPhotoHint', '1'); } catch { /* */ }
     onChange?.();
-    setStage({ s: 'scan' });
+    setStage({ s: 'scan' }); setScanStep(0);
     let shr: { data: string; url: string };
     try { shr = await shrink(f); } catch { setStage({ s: 'notfood', reason: '' }); return; }
-    setUrl(shr.url);
+    setUrl(shr.url); setScanStep(1);
     const ac = new AbortController(); abort.current = ac;
     const timer = window.setTimeout(() => ac.abort(), 25000);
     const r = await recognise(shr.data, today, ac.signal);
@@ -109,8 +113,7 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today:
         )}
         {stage.s === 'scan' && (
           <>
-            <p className="fp-status"><b>{_t("Смотрю, что на тарелке…")}</b><small>{_t("обычно 3–5 секунд")}</small></p>
-            <div className="fp-dots"><i /><i /><i /></div>
+            <AiWork cls="fp-aiw" steps={[_t("Сжимаю фото"), _t("Узнаю блюда и считаю калории")]} now={scanStep} typical={_t("обычно 3–5 с")} />
             <p className="fp-note">{_t("Пока ждёшь: «Бисмиллях» перед едой и «Альхамдулиллях» после.")}</p>
             <button type="button" className="link-btn fp-center" onClick={close}>{_t("Отмена")}</button>
           </>
@@ -163,7 +166,12 @@ export function PhotoEntry({ today, meal, mealLabel, onAdd, onChange }: { today:
 
   return (
     <>
-      <button type="button" className="fd-cam" aria-label={_t("Фото еды или штрихкод")} onClick={() => setSheet(true)}><CamIcon /></button>
+      {gate ? (
+        <div className="fp-page">
+          <button type="button" className="pri-btn" onClick={() => { if (!gate()) return; if (out) setStage({ s: 'limit' }); else setSheet(true); }}><CamIcon />{_t("Фото еды")}</button>
+          <button type="button" className="ghost-btn" onClick={() => { setScan(true); onChange?.(); }}><BarIcon />{_t("Штрихкод")}</button>
+        </div>
+      ) : <button type="button" className="fd-cam" aria-label={_t("Фото еды или штрихкод")} onClick={() => setSheet(true)}><CamIcon /></button>}
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={gal} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
       {sheet && createPortal(

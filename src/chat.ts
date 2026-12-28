@@ -1,9 +1,15 @@
 // Circle chat on the standalone site: text, voice (up to 60 s) and event cards (dua requests, challenges).
 // Server: supabase/chat.sql. Until it is run, chatReady() is false and nothing about the chat is shown.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { isCloud, meRpc, serverHas, cloudMe } from './cloud';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog, did } from './cloud';
 import { currentSubscription } from './push';
 import { _t } from './i18n';
+import { picBlob, picUrl } from './pic';
+import { isVideo } from './chatVideo';
+import { mediaDrop, mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl, shrinkOnce } from './media';
+import { b64Blob, picDrop, picKeep, picPut } from './picCache';
+import { snapGet, snapPut } from './snap';
+import { useTypingHere } from './typing';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
 export interface MsgFile { name: string; size: number; mime: string; thumb?: string; w?: number; h?: number; ok: boolean }
@@ -11,7 +17,7 @@ export const FILE_MAX = 5 * 1024 * 1024;
 /** r: reply to a message; t: an event card (dua, ch) or a reply tied to someone's dua request (t 'dua', to). */
 /** tr: the message belongs to an umrah trip's own chat (the host's id); the Circle chat hides it. */
 /** On an assistant answer (kind 'ai'): n its name, at/all/rt the reminder it set (when, for everyone, text), pr the prayer. */
-export interface MsgRef { r?: number; t?: 'dua' | 'ch' | 'pr' | 'poll' | 'in' | 'ask' | 'st' | 'bz' | 'post' | 'loc' | 'blog'; d?: string; to?: string; k?: string; tr?: string; um?: string; p?: string; o?: string[]; n?: string; at?: string; all?: boolean; rt?: string; pr?: string; bz?: number; tl?: string; tt?: string; la?: number; lo?: number; a?: string; m?: string; mk?: number; lv?: string; u?: string; h?: string }
+export interface MsgRef { r?: number; t?: 'dua' | 'ch' | 'pr' | 'poll' | 'in' | 'ask' | 'st' | 'bz' | 'post' | 'loc' | 'blog' | 'upost' | 'story' | 'call' | 'room' | 'sira' | 'game' | 'join'; /** 'join': someone came into the circle (k: how, g: brother or sister, to: who invited), circle-invite.sql */ g?: string; /** 'join' with k 'own': the name of the new owner (circle-leave.sql) */ tn?: string; /** a voice call or a conversation in the circle: its length in seconds (k: how the call ended, o: who was inside) */ s?: number; d?: string; to?: string; k?: string; tr?: string; um?: string; p?: string; o?: string[]; n?: string; at?: string; all?: boolean; rt?: string; pr?: string; bz?: number; tl?: string; tt?: string; la?: number; lo?: number; a?: string; m?: string; mk?: number; lv?: string; u?: string; h?: string }
 /** What the circle assistant needs from the phone besides the message. */
 export interface AiAskExtra { name: string; me?: string; lang?: string; place: Record<string, unknown>; circle: string }
 /** Calls to the assistant in a message: «@Марьям», «@Помощник», or the name the person gave it. */
@@ -23,8 +29,10 @@ export interface Msg {
   id: number; uid: string; kind: MsgKind; body: string; ref: MsgRef | null;
   sec: number | null; bars: number[] | null; reacts: Record<string, string>;
   deleted: boolean; at: string; voice: boolean; file?: MsgFile | null; pending?: boolean; failed?: boolean;
+  /** How many times it was passed on in a row (chat-forward.sql). */
+  fwd?: number;
 }
-interface ListRes { msgs: Msg[]; seen: number; voice: boolean; owner: string }
+export interface ListRes { msgs: Msg[]; seen: number; voice: boolean; owner: string }
 
 let readyP: Promise<boolean> | null = null;
 export function chatReady(): Promise<boolean> {
@@ -50,6 +58,18 @@ export function trReady(): Promise<boolean> {
   return trP;
 }
 
+/** Long voice messages and pins need supabase/chat-long-voice-pins.sql. */
+let pinsP: Promise<boolean> | null = null;
+function pinsReady(): Promise<boolean> {
+  try { if (sessionStorage.getItem('lm.pins.ok') === '1') return Promise.resolve(true); } catch { /* */ }
+  pinsP ??= serverHas('lm_chat_pins', { p_uid: null, p_token: null, p_code: null }).then((ok) => {
+    if (ok) try { sessionStorage.setItem('lm.pins.ok', '1'); } catch { /* */ }
+    return ok;
+  });
+  return pinsP;
+}
+interface PinsRes { can: boolean; pins: Msg[] }
+
 export function readsReady(): Promise<boolean> {
   if (!isCloud) return Promise.resolve(false);
   try { if (sessionStorage.getItem('lm.reads.ok') === '1') return Promise.resolve(true); } catch { /* */ }
@@ -65,12 +85,13 @@ export function readStateOf(rd: number, tot: number): ReadState { return rd <= 0
 
 let linked = false;
 /** Ties this phone's push subscription to me, so the server can announce new messages. */
-async function linkPush() {
-  if (linked) return;
-  linked = true;
+export async function linkPush(again = false) {
+  if (linked && !again) return;
   try {
     const sub = await currentSubscription();
-    if (sub) await meRpc('lm_push_link', { p_endpoint: sub.endpoint });
+    if (!sub) return; // turned on later in this visit: try again then
+    linked = true;
+    await meRpc('lm_push_link', { p_endpoint: sub.endpoint });
   } catch { /* no push or older server */ }
 }
 
@@ -84,6 +105,8 @@ const merge = (a: Msg[], b: Msg[]) => {
 export interface ChatApi {
   code: string | undefined;
   ready: boolean;
+  /** The server has answered: before that `msgs` is this phone's copy. */
+  loaded: boolean;
   /** Photos and documents: true once supabase/chat-files.sql is on the server. */
   filesOn: boolean;
   msgs: Msg[];
@@ -99,21 +122,30 @@ export interface ChatApi {
   more: boolean;
   error: string;
   send: (body: string, ref?: MsgRef | null, kind?: 'text' | 'event') => Promise<boolean>;
-  sendVoice: (blob: Blob, sec: number, bars: number[], ref?: MsgRef | null) => Promise<string>;
+  sendVoice: (blob: Blob, sec: number, bars: number[], ref?: MsgRef | null, prog?: Prog) => Promise<string>;
   react: (id: number, e: string) => void;
   retry: (m: Msg) => void;
   remove: (id: number) => Promise<boolean>;
   report: (id: number, reason: string) => Promise<boolean>;
   older: () => Promise<void>;
   setVoice: (on: boolean) => Promise<boolean>;
-  voiceUrl: (id: number) => Promise<string>;
+  /** The sound of a voice message; null when it is gone. */
+  voiceBlob: (id: number) => Promise<Blob | null>;
   /** Id of the last voice message I sent from this phone (0 = none yet). */
   lastVoiceId: () => number;
-  /** Photo or document: '' when sent, else an error code (big, type, day, error). */
-  sendFile: (f: File, caption: string, ref?: MsgRef | null) => Promise<string>;
-  fileUrl: (id: number) => Promise<string>;
+  /** Photo, video or document: '' when sent, else an error code (big, long, novideo, type, day, error). `prep`: how far a video is made smaller. */
+  sendFile: (f: File, caption: string, ref?: MsgRef | null, prog?: Prog & { prep?: (x: number) => void }, ready?: (b: Blob, thumb?: string) => void) => Promise<string>;
+  fileUrl: (id: number, down?: (f: number) => void, expect?: number) => Promise<string>;
   /** «Расшифровать»: the text of a voice message ('…' = no words made out), or an error code (limit, nosql, busy, net). */
   transcribe: (id: number) => Promise<{ text?: string; err?: string }>;
+  /** Longest voice message the server takes, seconds. */
+  voiceMax: number;
+  /** Pinned messages, the newest pin first; `canPin`: I may pin and unpin here. */
+  pins: Msg[];
+  canPin: boolean;
+  pin: (id: number, on: boolean) => Promise<boolean>;
+  /** Loads older messages until this one is in the list. */
+  reach: (id: number) => Promise<boolean>;
   /** The assistant in this circle: on/off, who may ask it to remind everyone, and its live reminders (msg id → on for me; missing = cancelled or past). */
   ai: { ready: boolean; on: boolean; all: 'owner' | 'all'; mine: Record<number, boolean> };
   askAi: (body: string, extra: AiAskExtra) => Promise<{ dua?: string; err?: string }>;
@@ -121,9 +153,30 @@ export interface ChatApi {
   setAi: (on: boolean, all: 'owner' | 'all') => Promise<boolean>;
 }
 
-const voiceCache = new Map<number, string>();
+const voiceCache = new Map<number, Blob>();
+/** The photo, video or document of a message, from this phone when it was opened before. '' when it is gone. */
+export async function chatFileUrl(id: number, down?: (f: number) => void, expect?: number): Promise<string> {
+  const c = fileCache.get(id);
+  if (c) return c;
+  let path = '';
+  const b = await picKeep('chat', id, async () => {
+    const r = await meRpcProg<{ mime: string; b64?: string; path?: string } | null>('lm_chat_file', { p_id: id }, { down, expect });
+    path = r?.path ?? '';
+    return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+  });
+  if (path) return mediaUrl(path); // a video in the file storage plays while it loads
+  if (!b) return '';
+  const url = URL.createObjectURL(b);
+  fileCache.set(id, url);
+  return url;
+}
+/** The last messages of a chat as this phone saw them. */
+export interface ChatCopy { msgs: Msg[]; voice: boolean; owner: string; more: boolean }
 
 /** One circle's chat. Polls every 3 s while open, every 20 s otherwise (dua replies and the badge). */
+/** The chat whose messages are on the screen now: the live voice says «открыла» only after it is there (src/live.ts). */
+export const shown = { code: '' };
+
 export function useChat(code: string | undefined, open: boolean): ChatApi {
   const [ready, setReady] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -140,11 +193,30 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const last = useRef(0);
+  /** The server has answered for this chat. Before that the last messages this phone saw are shown (src/snap.ts), nothing counts as read. */
+  const [loaded, setLoaded] = useState(false);
+  const live = useRef(false);
+  useLayoutEffect(() => {
+    live.current = false; last.current = 0; setLoaded(false);
+    const c = code ? snapGet<ChatCopy>(`chat.${code}`) : null;
+    setMsgs(c?.msgs ?? []);
+    if (c) { setVoiceOn(c.voice); setOwner(c.owner); setMore(c.more); }
+  }, [code]);
   const me = cloudMe()?.uid ?? '';
+  useEffect(() => { if (!open || !code) return; shown.code = code; return () => { if (shown.code === code) shown.code = ''; }; }, [open, code]);
 
   const [filesOn, setFilesOn] = useState(false);
   const [ai, setAiState] = useState<ChatApi['ai']>({ ready: false, on: true, all: 'owner', mine: {} });
   const lastSent = useRef(0);
+  const [pinsOn, setPinsOn] = useState(false);
+  const [pinned, setPinned] = useState<PinsRes & { code?: string }>({ can: false, pins: [] });
+  useEffect(() => { if (ready) pinsReady().then(setPinsOn); }, [ready]);
+  const loadPins = useCallback(async () => {
+    if (!code || !pinsOn) return;
+    const r = await meRpc<PinsRes | null>('lm_chat_pins', { p_code: code }).catch(() => null);
+    if (r) setPinned({ ...r, code });
+  }, [code, pinsOn]);
+  useEffect(() => { if (open) void loadPins(); }, [open, loadPins]);
   const loadAi = useCallback(async () => {
     if (!code) return;
     try {
@@ -167,18 +239,21 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       if (open && readsOn.current) meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: code }).then((x) => { if (x) setReads(x); }).catch(() => {});
       setVoiceOn(r.voice !== false); setOwner(r.owner || ''); setSeen((s) => Math.max(s, r.seen || 0)); setError((e) => (DM_ERRS().includes(e) ? e : ''));
       if (wantSeen.current) { wantSeen.current = false; setSeenAtOpen(r.seen || 0); }
-      if (full) { setMore(r.msgs.length >= 60); if (open) loadAi(); }
+      if (full) { setMore(r.msgs.length >= 60); if (open) { loadAi(); void loadPins(); } }
+      const was = live.current;
+      if (full) { live.current = true; setLoaded(true); }
       if (full || r.msgs.length) {
         setMsgs((old) => {
           // after a full load drop what is gone (deleted by the owner, people who left)
           const minNew = r.msgs[0]?.id ?? Infinity;
-          const next = full ? merge(old.filter((m) => m.pending || m.id < minNew), r.msgs) : merge(old, r.msgs);
+          // the first answer replaces the copy: messages in between may be missing there, or deleted since
+          const next = full ? merge(old.filter((m) => m.pending || (was && m.id < minNew)), r.msgs) : merge(old, r.msgs);
           last.current = next.filter((m) => !m.pending).reduce((a, m) => Math.max(a, m.id), 0);
           return next;
         });
       }
     } catch { setError(_t("Нет связи, сообщения обновятся сами")); }
-  }, [code, open, loadAi]);
+  }, [code, open, loadAi, loadPins]);
 
   // full reload now and then picks up reactions and deletions on older messages
   useEffect(() => {
@@ -196,6 +271,14 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return () => { alive = false; clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
   }, [ready, code, open, pull]);
 
+  // somebody has just sent a message (typing.ts): it is here at once, without waiting for the next tick
+  useTypingHere(ready && open);
+  useEffect(() => {
+    if (!open) return;
+    const f = (e: Event) => { if ((e as CustomEvent<string>).detail === code && document.visibilityState === 'visible') void pull(); };
+    window.addEventListener('lm-chat-sent', f);
+    return () => window.removeEventListener('lm-chat-sent', f);
+  }, [open, code, pull]);
   useEffect(() => { if (ready && open) linkPush(); }, [ready, open]);
   // the «new messages» line: what I had read before opening; if nothing was loaded yet, take it from the first answer
   useEffect(() => { if (open) { setSeenAtOpen(seen || null); wantSeen.current = !seen; } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -203,13 +286,15 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   // mark as read while the chat is open
   const top = msgs.filter((m) => !m.pending).reduce((a, m) => Math.max(a, m.id), 0);
   useEffect(() => {
-    if (!open || !code || !top || top <= seen) return;
+    if (!open || !code || !loaded || !top || top <= seen) return;
     setSeen(top);
     meRpc('lm_chat_seen', { p_code: code, p_id: top }).catch(() => {});
     window.dispatchEvent(new Event('lm-chat-seen'));
-  }, [open, code, top, seen]);
+  }, [open, code, top, seen, loaded]);
+  // the copy for the next time
+  useEffect(() => { if (loaded && code) snapPut(`chat.${code}`, { msgs: msgs.filter((m) => !m.pending).slice(-60), voice: voiceOn, owner, more: more || msgs.length > 60 } satisfies ChatCopy); }, [loaded, code, msgs, voiceOn, owner, more]);
 
-  const unread = msgs.filter((m) => m.id > seen && m.uid !== me && !m.deleted && !m.pending).length;
+  const unread = !loaded ? 0 : msgs.filter((m) => m.id > seen && m.uid !== me && !m.deleted && !m.pending).length;
   const readOf = useCallback((m: Msg) => {
     if (!reads || m.pending || m.id <= 0) return null;
     const at = Date.parse(m.at);
@@ -228,6 +313,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     try {
       const r = await meRpc<Msg & { error?: string }>('lm_chat_send', { p_code: code, p_body: b, p_ref: ref, p_kind: kind });
       if (r?.error) throw new Error(r.error);
+      did();
       setMsgs((m) => merge(m.filter((x) => x !== local), [r]));
       last.current = Math.max(last.current, r.id);
       lastSent.current = r.id;
@@ -241,7 +327,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     }
   };
 
-  const sendVoice = async (blob: Blob, sec: number, bars: number[], ref: MsgRef | null = null) => {
+  const sendVoice = async (blob: Blob, sec: number, bars: number[], ref: MsgRef | null = null, prog: Prog = {}) => {
     if (!code) return 'error';
     const b64 = await new Promise<string>((res, rej) => {
       const fr = new FileReader();
@@ -250,14 +336,15 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       fr.readAsDataURL(blob);
     });
     try {
-      const r = await meRpc<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref });
+      const r = await meRpcProg<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
-      voiceCache.set(r.id, URL.createObjectURL(blob));
+      voiceCache.set(r.id, blob);
+      picPut('voice', r.id, blob);
       lastVoice.current = r.id;
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
       return '';
-    } catch (e) { const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
+    } catch (e) { if ((e as Error)?.name === 'AbortError') return 'cancel'; const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
   };
 
   const react = (id: number, e: string) => {
@@ -277,13 +364,40 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   };
   const report = (id: number, reason: string) => meRpc<boolean>('lm_chat_report', { p_id: id, p_reason: reason }).catch(() => false);
 
+  // a deleted message takes its photo or voice off this phone too
+  useEffect(() => {
+    const gone = msgs.filter((m) => m.deleted && !dropped.has(m.id)).map((m) => m.id);
+    gone.forEach((id) => { dropped.add(id); fileCache.delete(id); voiceCache.delete(id); });
+    picDrop('chat', gone);
+    picDrop('voice', gone);
+  }, [msgs]);
+
   const older = async () => {
-    if (!code || !msgs.length) return;
+    if (!code || !loaded || !msgs.length) return;
     const first = msgs.find((m) => !m.pending)?.id ?? 0;
     const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: 0, p_before: first }).catch(() => null);
     if (!r) return;
     setMore(r.msgs.length >= 60);
     setMsgs((m) => merge(r.msgs, m));
+  };
+
+  const reach = async (id: number) => {
+    let list = msgs.filter((m) => !m.pending);
+    for (let i = 0; i < 30 && !list.some((m) => m.id === id); i++) {
+      const first = list[0]?.id ?? 0;
+      if (!code || !first || first < id) return false;
+      const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: 1, p_before: first }).catch(() => null); // p_after: 200 at a time instead of 60
+      if (!r?.msgs.length) return false;
+      list = r.msgs;
+      setMore(r.msgs.length >= 200);
+      setMsgs((m) => merge(r.msgs, m));
+    }
+    return list.some((m) => m.id === id);
+  };
+  const pin = async (id: number, on: boolean) => {
+    const r = await meRpc<PinsRes | null>('lm_chat_pin', { p_id: id, p_on: on }).catch(() => null);
+    if (r) setPinned({ ...r, code });
+    return Boolean(r);
   };
 
   const setVoice = async (on: boolean) => {
@@ -292,49 +406,57 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return ok;
   };
 
-  const voiceUrl = async (id: number) => {
+  const voiceBlob = async (id: number) => {
     const c = voiceCache.get(id);
     if (c) return c;
-    const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_voice', { p_id: id });
-    if (!r?.b64) return '';
-    const bin = atob(r.b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([bytes], { type: r.mime }));
-    voiceCache.set(id, url);
-    return url;
+    const blob = await picKeep('voice', id, async () => {
+      const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_voice', { p_id: id });
+      return r?.b64 ? b64Blob(r.b64, r.mime) : null;
+    });
+    if (!blob) return null;
+    voiceCache.set(id, blob);
+    return blob;
   };
 
   const retry = (m: Msg) => { setMsgs((x) => x.filter((y) => y !== m)); send(m.body, m.ref, m.kind === 'event' ? 'event' : 'text'); };
 
-  const sendFile = async (f: File, caption: string, ref: MsgRef | null = null) => {
+  const sendFile = async (f: File, caption: string, ref: MsgRef | null = null, prog: Prog & { prep?: (x: number) => void } = {}, ready?: (b: Blob, thumb?: string) => void) => {
     if (!code) return 'error';
     try {
       let photo = /^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
       let blob: Blob = f, meta: Record<string, unknown> = { name: f.name.slice(0, 120), mime: f.type || 'application/octet-stream' };
       if (photo) {
         const p = await shrinkPhoto(f).catch(() => null);
-        if (p) { blob = p.blob; meta = { name: f.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', thumb: p.thumb, w: p.w, h: p.h }; }
+        if (p) { blob = p.blob; meta = { name: f.name.replace(/\.[^.]+$/, '') + (p.blob.type === 'image/webp' ? '.webp' : '.jpg'), mime: p.blob.type, thumb: p.thumb, w: p.w, h: p.h }; }
         else photo = false; // a picture this browser cannot open goes as a document
       }
+      const film = !photo && isVideo(f);
+      if (film) {
+        const v = await shrinkOnce(f, FILE_MAX, prog.prep, prog.signal);
+        if (v === 'cancel' || v === 'long') return v;
+        if (v === 'novideo') { if (f.size > FILE_MAX) return v; } // small enough: goes as it is, as a document
+        else { blob = v.blob; meta = { name: v.name.slice(-120), mime: v.blob.type, thumb: v.thumb, w: v.w, h: v.h }; }
+      }
       if (blob.size > FILE_MAX) return 'big';
-      const r = await meRpc<Msg & { error?: string }>('lm_chat_file_send', { p_code: code, p_kind: photo ? 'photo' : 'file', p_meta: meta, p_b64: await toB64(blob), p_body: caption.trim().slice(0, 1000), p_ref: ref });
+      ready?.(blob, meta.thumb as string | undefined);
+      const words = { p_code: code, p_meta: meta, p_body: caption.trim().slice(0, 1000), p_ref: ref };
+      let r: Msg & { error?: string };
+      if (film && mediaFits(blob) && (await mediaReady())) {
+        const stop = () => mediaDrop(blob);
+        if (prog.signal?.aborted) { stop(); return 'cancel'; }
+        prog.signal?.addEventListener('abort', stop, { once: true });
+        const u = await mediaUp(blob, prog.up).finally(() => prog.signal?.removeEventListener('abort', stop));
+        if (u.r !== 'ok') return u.r === 'often' ? 'day' : u.r === 'size' ? 'big' : u.r === 'cancel' ? 'cancel' : 'error';
+        r = await meRpc<Msg & { error?: string }>('lm_chat_video', { ...words, p_path: u.path });
+        if (!r?.error || r.error === 'file') mediaForget(blob);
+      } else r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { ...words, p_kind: photo ? 'photo' : 'file', p_b64: await toB64(blob) }, { up: prog.up, signal: prog.signal });
       if (r?.error) return r.error;
       fileCache.set(r.id, URL.createObjectURL(blob));
+      if (photo || film) picPut('chat', r.id, blob);
       setMsgs((m) => merge(m, [r]));
       last.current = Math.max(last.current, r.id);
       return '';
-    } catch (e) { const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
-  };
-
-  const fileUrl = async (id: number) => {
-    const c = fileCache.get(id);
-    if (c) return c;
-    const r = await meRpc<{ mime: string; b64: string } | null>('lm_chat_file', { p_id: id });
-    if (!r?.b64) return '';
-    const url = URL.createObjectURL(b64Blob(r.b64, r.mime));
-    fileCache.set(id, url);
-    return url;
+    } catch (e) { if ((e as Error)?.name === 'AbortError') return 'cancel'; const d = dmCode(String((e as Error)?.message)); if (d) setError(dmErr(d)); return d || 'error'; }
   };
 
   const transcribe = async (id: number) => {
@@ -375,12 +497,14 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return ok;
   };
 
-  return { code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceUrl, lastVoiceId: () => lastVoice.current, sendFile, fileUrl, transcribe };
+  const mineP = pinned.code === code;
+  return { loaded, voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl: chatFileUrl, transcribe };
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */
+let lastUnread: Record<string, number> = {};
 export function useChatUnread(): Record<string, number> {
-  const [u, setU] = useState<Record<string, number>>({});
+  const [u, setU] = useState(lastUnread);
   useEffect(() => {
     if (!isCloud) return;
     let alive = true, t: number | undefined;
@@ -388,7 +512,7 @@ export function useChatUnread(): Record<string, number> {
       if (!alive) return;
       if (document.visibilityState === 'visible' && cloudMe() && (await chatReady())) {
         const r = await meRpc<Record<string, number> | null>('lm_chat_unread').catch(() => null);
-        if (r && alive) setU(r);
+        if (r && alive) setU(lastUnread = r);
       }
       t = window.setTimeout(tick, 30000);
     };
@@ -410,8 +534,9 @@ export const duaEventId = (msgs: Msg[], asker: string, day: string) =>
   [...msgs].reverse().find((m) => m.kind === 'event' && m.ref?.t === 'dua' && m.uid === asker && (m.ref.d ?? '') >= day)?.id;
 
 const fileCache = new Map<number, string>();
+const dropped = new Set<number>();
 
-function toB64(blob: Blob): Promise<string> {
+export function toB64(blob: Blob): Promise<string> {
   return new Promise((res, rej) => {
     const fr = new FileReader();
     fr.onload = () => res(String(fr.result).split(',')[1] || '');
@@ -419,15 +544,9 @@ function toB64(blob: Blob): Promise<string> {
     fr.readAsDataURL(blob);
   });
 }
-function b64Blob(b64: string, mime: string) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
 
-/** Photos are shrunk on the phone: up to 1600 px, JPEG ~80%, plus a tiny preview for the list. */
-async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: number; h: number }> {
+/** Photos are shrunk on the phone: up to 1600 px, WebP (iPhone: JPEG) ~80%, plus a tiny preview for the list. */
+export async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: number; h: number }> {
   const url = URL.createObjectURL(f);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -441,18 +560,18 @@ async function shrinkPhoto(f: File): Promise<{ blob: Blob; thumb: string; w: num
       return c;
     };
     const big = draw(1600);
-    const blob = await new Promise<Blob>((res, rej) => big.toBlob((b) => (b ? res(b) : rej(new Error('jpeg'))), 'image/jpeg', 0.8));
-    const thumb = draw(48).toDataURL('image/jpeg', 0.6);
+    const blob = await picBlob(big, 0.8);
+    const thumb = picUrl(draw(48), 0.6);
     return { blob, thumb, w: big.width, h: big.height };
   } finally { URL.revokeObjectURL(url); }
 }
 
 /** Errors from the chat-of-two guard (supabase/dm.sql). They stay on screen until a message goes through. */
-const DM_ERRS = () => ['dm_first', 'dm_blocked', 'dm_locked'].map(dmErr);
-export function dmCode(m: string): string { const x = /dm_(first|blocked|locked)/.exec(m || ''); return x ? x[0] : ''; }
+const DM_ERRS = () => ['dm_first', 'dm_blocked', 'dm_locked', 'dm_shut'].map(dmErr);
+export function dmCode(m: string): string { const x = /dm_(first|blocked|locked|shut)/.exec(m || ''); return x ? x[0] : ''; }
 export function dmErr(m: string): string {
   const c = dmCode(m);
   return c === 'dm_first' ? _t("Ссылки, фото и файлы можно после первого ответа собеседника.")
     : c === 'dm_blocked' ? _t("Этот чат закрыт: один из вас заблокировал другого.")
-      : c === 'dm_locked' ? _t("Личные сообщения закрыты до проверки жалоб.") : '';
+      : c === 'dm_locked' ? _t("Личные сообщения закрыты до проверки жалоб.") : c === 'dm_shut' ? _t("Сестра принимает сообщения только от сестёр.") : '';
 }

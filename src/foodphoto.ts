@@ -9,7 +9,7 @@ export type PhotoResult =
   | { ok: false; why: 'notfood'; reason: string; left: number | null }
   | { ok: false; why: 'signin' | 'limit' | 'net' | 'busy' | 'nokey' | 'image' };
 
-export const PHOTO_LIMIT = 10;
+export const PHOTO_LIMIT = 30;
 export const signedIn = () => Boolean(authMe());
 
 /** Photos left today as last told by the server (null: unknown or no limit). Kept per day on this phone. */

@@ -2,14 +2,18 @@
 // It opens straight on the scanner, without the landing and without the app's tabs. Two checks a day without
 // signing in, then a sign-in sheet (Google or email code); a friend's link (/halal/<barcode>) is never counted.
 // After signing in: no limit, and the history follows the person to any phone (supabase/halal-hist.sql).
+import { AccountBtn } from './AccountBtn';
+import { refNameOf, refOpened, refStarted } from '../refLink';
 import { useEffect, useRef, useState } from 'react';
+import { SvcMore } from './SvcMore';
 import { HalalScan, HalalMoon, ShareSheet, dayWord, type HalalGate } from './HalalScan';
 import { EmailSheet } from './EmailSheet';
 import { PIcon } from './PIcon';
 import { history, syncHistory, type Hist } from '../halal';
-import { authMe, signOut } from '../auth';
+import { authMe } from '../auth';
+import { SvcOwnAiAlone } from './SvcOwnAi';
 import { LANG, _t, _tj } from '../i18n';
-import { track } from '../usage';
+import { fromFriend, track } from '../usage';
 
 const FREE = 2;
 const FKEY = 'lm.halal.free';
@@ -37,7 +41,7 @@ export function HalalPage() {
   });
   const [me, setMe] = useState(authMe());
   const [ask, setAsk] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [from, setFrom] = useState('');
   const [share, setShare] = useState(false);
   const [, bump] = useState(0);
   const pending = useRef<(() => void) | null>(null);
@@ -46,6 +50,11 @@ export function HalalPage() {
 
   useEffect(() => {
     track('halal', 'page');
+    // A friend's link (a product page, or ?r=s): counted for «Сервисы» in the owner's analytics.
+    if (/[?&]r=s\b/.test(location.search) || /\/halal\/\d{8,14}/.test(location.pathname)) fromFriend('halal', Boolean(authMe()));
+    const f = refOpened('halal');
+    if (f) void refNameOf(f).then((n) => n && setFrom(n));
+    refStarted(Boolean(authMe()));
     // ?go= (back from Google) and ?halal= (the fallback address) are read once; the address stays clean.
     if (location.search) history_replace(location.pathname.replace(/^\/app\/?$/, base));
     if (authMe()) void syncHistory().then((ok) => { if (ok) bump((x) => x + 1); });
@@ -104,13 +113,12 @@ export function HalalPage() {
             <button type="button" aria-pressed={LANG === 'ru'} onClick={() => lang('ru')}>RU</button>
             <button type="button" aria-pressed={LANG === 'en'} onClick={() => lang('en')}>EN</button>
           </div>
-          <button type="button" className={`hp-me${me ? ' on' : ''}`} aria-label={me ? _t("Мой аккаунт") : _t("Войти")} aria-expanded={menu} onClick={() => (me ? setMenu(!menu) : signIn())}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
-          </button>
+          <AccountBtn />
         </div>
         <p>{_t("Наведи камеру на штрихкод в магазине и узнай, нет ли в составе свинины, спирта, желатина и сомнительных добавок.")}</p>
       </header>
       <main className="hp-body">
+        {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         <button type="button" className="hp-go" onClick={() => setOpen({ start: 'cam' })}>
           <PIcon k="scan" />
           <span><b>{_t("Сканировать штрихкод")}</b><small>{me ? _t("без ограничений") : _t("камера телефона")}</small></span>
@@ -143,24 +151,16 @@ export function HalalPage() {
           </div>
         )}
         <span className="hs-grow" />
+        <SvcMore page="halal" sec="halal" />
         <a className="hp-lm" href="/app/" onClick={() => track('halal', 'open_app')}>
           <span className="hp-lm-ic" aria-hidden="true"><HalalMoon /></span>
           <span><b>{_t("Это часть Living Muslim")}</b><small>{_t("Намаз, привычки, Коран и круги в одном приложении")}</small></span>
           <em>{_t("Открыть")}</em>
         </a>
-        <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy.html">{_t("Приватность")}</a></p>
+        <p className="fp-note">{_t("Это подсказка по составу, не фетва. Данные из открытой базы Open Food Facts и от людей.")} <a href="/privacy">{_t("Приватность")}</a></p>
       </main>
       {share && <div className="hp-ask"><ShareSheet onClose={() => setShare(false)} /></div>}
-      {menu && <div className="hp-menu-dim" onClick={() => setMenu(false)} />}
-      {me && menu && (
-        <div className="hp-menu" role="menu">
-          <small>{_t("Ты вошёл как")}</small>
-          <b>{me.email}</b>
-          <p>{_t("Проверки без ограничений, история сохраняется на любом телефоне.")}</p>
-          <a role="menuitem" href="/app/">{_t("Открыть Living Muslim")}</a>
-          <button type="button" role="menuitem" onClick={async () => { setMenu(false); await signOut(); setMe(null); track('halal', 'signout'); }}>{_t("Выйти")}</button>
-        </div>
-      )}
+      {me && <SvcOwnAiAlone sec="halal" />}
       {sheet}
     </div>
   );

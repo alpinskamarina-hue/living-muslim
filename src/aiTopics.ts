@@ -42,14 +42,18 @@ export function openLabel(screen: string): string | null {
     my_reminders: () => _t("⏰ Мои напоминания"), plans: () => _t("🗓 Открыть Планы"), azkar: () => _t("🌅 Открыть Азкары"), tests: () => _t("📝 Открыть Тесты"),
     halal: () => _t("☪ Открыть Халяль-сканер"), khutba: () => _t("🎧 Перевод хутбы"), qibla: () => _t("🧭 Открыть Киблу"), mosques: () => _t("🕌 Мечети рядом"),
     quit: () => _t("🌿 Открыть «Хочу оставить»"), nikah: () => _t("💍 Открыть Никах"), adhan: () => _t("🔊 Открыть Азан"), cycle: () => _t("🌸 Открыть «Мой цикл»"),
-    sisters: () => _t("🌸 Для сестёр"),
+    sisters: () => _t("🌸 Для сестёр"), nick: () => _t("Придумать ник"),
   };
   return L[screen]?.() ?? null;
 }
 
 /** «…text\n[[open:safar]]» → the text without the marker, and the screen. */
-export function splitOffer(t: string): { text: string; screen?: string } {
+export function splitOffer(t0: string): { text: string; screen?: string; asks?: string[] } {
+  // «…Передать?\n[[ask:Да, передай|Не надо]]» → reply buttons under the answer.
+  let asks: string[] | undefined;
+  const t = t0.replace(/\[\[ask:([^\]]{1,200})\]\]\s*$/, (_x, a: string) => { asks = a.split('|').map((x) => x.trim()).filter(Boolean).slice(0, 3); return ''; })
+    .replace(/\[\[ask:[^\]]*\]\]/g, '').trimEnd();
   const m = t.match(/\[\[open:([a-z_]+)\]\]\s*$/);
-  if (!m) return { text: t.replace(/\[\[open:[a-z_]+\]\]/g, '').trimEnd() };
-  return { text: t.slice(0, m.index).trimEnd(), screen: m[1] };
+  if (!m) return { text: t.replace(/\[\[open:[a-z_]+\]\]/g, '').trimEnd(), ...(asks?.length ? { asks } : {}) };
+  return { text: t.slice(0, m.index).trimEnd(), screen: m[1], ...(asks?.length ? { asks } : {}) };
 }

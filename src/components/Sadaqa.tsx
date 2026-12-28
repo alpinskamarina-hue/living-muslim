@@ -1,15 +1,17 @@
 import { Zakat } from './Zakat';
 import { Ic } from './LIcon';
 import { GiftPassCard } from './GiftPass';
+import { payMode } from '../svcStore';
 import { GiftProCard, GiftPro, WhereRow, WhereToGive } from './SadaqaPay';
 import { useState } from 'react';
 import type { AppState, SadaqaDay, SadaqaState } from '../types';
+import { askedTab } from '../askedTab';
 import { addDays, fromKey } from '../dates';
 import { hijri } from '../health';
 import { _t, _tj, LOC } from '../i18n';
 import { track } from '../usage';
 
-interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; startSub?: 'gift' }
+interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; startSub?: 'gift' | 'zakat' }
 
 export const sadaqaOf = (s: AppState): SadaqaState => ({ days: {}, secret: true, cur: '€', ramadan: null, jariya: [], ...(s.sadaqa ?? {}) });
 const patch = (s: AppState, fn: (q: SadaqaState) => Partial<SadaqaState>): AppState => { const q = sadaqaOf(s); return { ...s, sadaqa: { ...q, ...fn(q) } }; };
@@ -75,8 +77,8 @@ function Money({ v, cur, secret }: { v: number; cur: string; secret: boolean }) 
 }
 
 export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
-  const [tab, setTab] = useState<'day' | 'ramadan' | 'jariya' | 'zakat'>('day');
-  const [sub, setSub] = useState<'' | 'gift' | 'where'>(startSub ?? '');
+  const [tab, setTab] = useState<'day' | 'ramadan' | 'jariya' | 'zakat'>(() => (startSub === 'zakat' ? 'zakat' : askedTab('sadaqa') === 'jariya' ? 'jariya' : 'day'));
+  const [sub, setSub] = useState<'' | 'gift' | 'where'>(() => (startSub === 'gift' ? 'gift' : askedTab('sadaqa') === 'where' ? 'where' : ''));
   const q = sadaqaOf(state);
   const d = q.days[today] ?? {};
   const [amt, setAmt] = useState(d.amt ? String(d.amt) : '');
@@ -166,7 +168,7 @@ export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
 
             <MonthCal q={q} today={today} />
 
-            <GiftProCard onOpen={() => setSub('gift')} />
+            {payMode() && <GiftProCard onOpen={() => setSub('gift')} />}
             <WhereRow onOpen={() => setSub('where')} />
 
             <div className="h-card deed">

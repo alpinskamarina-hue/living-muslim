@@ -34,6 +34,8 @@ import { GhuslSheet, PrayerPick, SisBand, SisEnd, useSisSheets } from './Sisters
 import { SunnahRow, SunnahToast, useSunnahTap } from './Sunnah';
 
 interface Props {
+  /** The profile circle (top right, 04.12.2026). */
+  avatar?: React.ReactNode;
   state: AppState;
   update: (fn: (s: AppState) => AppState) => void;
   today: string;
@@ -50,7 +52,7 @@ interface Props {
   onReview: () => void;
   onRamadan: (tab?: 'prep' | 'day' | 'fast' | 'quran' | 'nights' | 'eid') => void;
   onGarden: () => void;
-  support?: { text: string; onOpen: () => void; cls?: string }[];
+  support?: { text: string; onOpen: () => void; cls?: string; /** a person waits for an answer: shown before everything else */ first?: boolean }[];
   plan?: React.ReactNode;
   /** Open «Хочу оставить» for one habit. */
   onQuit: (id: string) => void;
@@ -67,7 +69,7 @@ interface Props {
   onPractice?: (g: 'azkar' | 'quran') => void;
 }
 
-export function Today({ state, update, today, now, times, onEdit, onAdd, circleLine, onSafar, onKhutba, onAssistant, onReview, onRamadan, onGarden, support, firstWeek, plan, onQuit, onPlans, quitCheck, notes, onQibla, pathCard, onPractice }: Props) {
+export function Today({ avatar, state, update, today, now, times, onEdit, onAdd, circleLine, onSafar, onKhutba, onAssistant, onReview, onRamadan, onGarden, support, firstWeek, plan, onQuit, onPlans, quitCheck, notes, onQibla, pathCard, onPractice }: Props) {
   const { current, next, end } = windowState(times, now);
   const [khHidden, setKhHidden] = useState(() => { try { return localStorage.getItem('lm.khutbaHide') ?? ''; } catch { return ''; } });
   const [open, setOpen] = useState<Anchor | null>(null);
@@ -177,7 +179,13 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
   const khutbaOn = Boolean(onKhutba && fridayWindow(now, times.asr) && khHidden !== today);
 
   // Everything that is not the day itself: one card at a time in «Главное сейчас», most pressing first.
+  const line = (x: NonNullable<Props['support']>[number], i: number) => (
+    <button key={`sp${i}`} type="button" className={`circle-line support${x.cls ? ` ${x.cls}` : ""}`} onClick={x.onOpen}>
+      <span>{x.text}</span><span aria-hidden="true">›</span>
+    </button>
+  );
   const slot = [
+    ...(support ?? []).map((x, i) => (x.first ? line(x, i) : null)),
     <RamadanToday key="rm" state={state} update={update} today={today} now={now} times={times} onOpen={onRamadan} />,
     khutbaOn && onKhutba && <KhutbaCard key="kh" onOpen={onKhutba} onHide={() => { try { localStorage.setItem('lm.khutbaHide', today); } catch { /* */ } setKhHidden(today); }} />,
     <MosqueCard key="mq" state={state} update={update} today={today} now={now} times={times} next={next} onOpen={onQibla} />,
@@ -189,11 +197,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
       </button>
     ),
     <PlansLate key="late" state={state} update={update} today={today} onOpen={onPlans} />,
-    ...(support ?? []).map((x, i) => (
-      <button key={`sp${i}`} type="button" className={`circle-line support${x.cls ? ` ${x.cls}` : ""}`} onClick={x.onOpen}>
-        <span>{x.text}</span><span aria-hidden="true">›</span>
-      </button>
-    )),
+    ...(support ?? []).map((x, i) => (x.first ? null : line(x, i))),
     circleLine && (
       <button key="cl" type="button" className="circle-line" onClick={circleLine.onOpen}>
         <span><b>{circleLine.names.slice(0, 2).join(_t(" и "))}</b>{_tj("{0} уже {1} сегодня", circleLine.names.length > 2 ? _t(" и ещё {0}", circleLine.names.length - 2) : '', circleLine.names.length > 1 ? _t("отметились") : _t("отметился"))}</span>
@@ -259,7 +263,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         <div className="dl-main">
           {cur ? (
             <div className="dl-h">
-              <span><b>{ANCHOR_LABEL[a].ru}</b><small>{current ? _t("сейчас · до {0}", hhmm(end(a))) : _t("скоро · {0}", hhmm(times.fajr))}</small></span>
+              <span><b>{ANCHOR_LABEL[a].ru}</b><small>{current ? (a !== 'fajr' ? _t("сейчас · до {0}", hhmm(end(a))) : now < times.sunrise ? _t("сейчас · до {0}", hhmm(times.sunrise)) : _t("закончился в {0}", hhmm(times.sunrise))) : _t("скоро · {0}", hhmm(times.fajr))}</small></span>
               {!sd && (hardOn || undone) && (
                 <button type="button" className="hard" aria-pressed={hardOn} onClick={() => update((s) => toggleHard(s, today, nowAnchor))}>{_t("Тяжёлый день")}</button>
               )}
@@ -314,6 +318,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         <div className="d">
           <LogoMark size={18} />{gregorianLabel(now)} · {hijriLabel(now)}
           <ThemeSwitch state={state} update={update} times={times} />
+          {avatar}
         </div>
         <div className="row">
           <div className="top-main">
@@ -336,11 +341,14 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
             <span>{light.lit ? <Sun /> : <small>{_t("свет")}</small>}</span>
           </button>
         </div>
-        {wx.wet && !state.settings.quiet && <RainDuaLine key={wx.wet} wet={wx.wet} forced={wxForced} sister={sister} />}
+        {wx.wet && wx.wet !== 'snow' && !state.settings.quiet && <RainDuaLine key={wx.wet} wet={wx.wet} forced={wxForced} sister={sister} />}
         <svg className="arch" viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 20 L0 14 C110 14 160 9 180 0 C200 9 250 14 360 14 L360 20 Z" /></svg>
       </header>
 
       <div className="scroll">
+        {/* «Ноутбук и планшет» (07.12.2026): on a phone both wrappers do nothing (display: contents);
+            from 700px the day by prayers stands on the left and the cards on the right. */}
+        <div className="td-side">
         {pathCard}
         <NowSlot>{slot}</NowSlot>
         {active.length === 0 && state.settings.path && !state.newpath?.on && (
@@ -353,8 +361,15 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         )}
         <TravelBar state={state} update={update} today={today} now={now} times={times} />
         {sd && <SisBand state={state} update={update} today={today} onEnd={() => ss.setEnd(true)} />}
+        </div>
+        <div className="td-main">
         <section className="dayline" aria-label={_t("День по намазам")}>
-          {ANCHORS.map(node)}
+          {ANCHORS.map((a) => (a === 'fajr' ? (
+            <Fragment key={a}>
+              {node(a)}
+              <div className="dl-sun"><i><Ic e="sunrise" /></i><span>{_t("Восход")} <small>{hhmm(times.sunrise)}</small></span></div>
+            </Fragment>
+          ) : node(a)))}
         </section>
         {ss.pick && <PrayerPick state={state} update={update} today={today} a={ss.pick} onClose={() => ss.setPick(null)} />}
         {ss.end && <SisEnd state={state} update={update} today={today} next={next ? `${ANCHOR_LABEL[next].ru} ${hhmm(times[next])}` : ''} onClose={() => ss.setEnd(false)} onGhusl={() => ss.setGhusl(true)} />}
@@ -362,6 +377,7 @@ export function Today({ state, update, today, now, times, onEdit, onAdd, circleL
         {newToPrayers && sister && !sd && <p className="dl-tip dl-hint">{_t("Кружок слева — намаз: касание откроет выбор «вовремя», «с опозданием» или «дни без намаза».")}</p>}
         <SunnahToast msg={sn.msg} />
         {newToPrayers && !sister && <p className="dl-tip dl-hint">{_t("Кружок слева — намаз: касание — вовремя (две галочки), ещё касание — с опозданием (одна), ещё — снять.")}</p>}
+        </div>
       </div>
     </>
   );

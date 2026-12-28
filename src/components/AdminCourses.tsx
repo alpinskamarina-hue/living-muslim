@@ -25,7 +25,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 interface Draft { kind: 'list' | 'video'; yt: string; cat: VideoCat; title: string; channel: string; lang: 'ru' | 'en'; note: string; count?: number; first?: string; hidden?: boolean; plan?: CoursePlan }
-const toDraft = (x: VideoItem, hidden = false): Draft => ({ kind: x.kind, yt: x.id, cat: x.cat, title: x.title, channel: x.channel ?? '', lang: x.lang ?? 'ru', note: x.note ?? '', hidden, plan: x.plan });
+const toDraft = (x: VideoItem, hidden = false): Draft => ({ kind: x.kind === 'lm' ? 'video' : x.kind, yt: x.id, cat: x.cat, title: x.title, channel: x.channel ?? '', lang: x.lang ?? 'ru', note: x.note ?? '', hidden, plan: x.plan });
 
 export function AdminCourses() {
   const [ready, setReady] = useState<boolean | null>(null);
@@ -43,7 +43,8 @@ export function AdminCourses() {
   const rows = remoteCourses();
   const rowOf = (yt: string) => rows.find((r) => r.yt === yt);
   const builtIn = builtInIds();
-  const list = catalog(true).filter((x) => cat === 'all' || x.cat === cat);
+  // Our own courses (kind 'lm') are made and published by Муаллим in his room, not here.
+  const list = catalog(true).filter((x) => x.kind !== 'lm' && (cat === 'all' || x.cat === cat));
 
   const save = async (d: Draft, hidden = d.hidden ?? false) => {
     setMsg('');

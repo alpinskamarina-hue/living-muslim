@@ -29,7 +29,7 @@ async function toBasket(pg, tab = 'Практика', row = 'Корзина') {
   await pg.locator('.prow', { hasText: row }).first().click(); await wait(500);
 }
 async function addItem(pg, name, price, { qty = 1, deal } = {}) {
-  await pg.locator('.bk-add button', { hasText: 'Вручную' }).click();
+  await pg.locator('.bsk-add button', { hasText: 'Вручную' }).click();
   await pg.locator('.bk-sheet input').first().fill(name);
   await pg.locator('.bk-sheet input[type=number]').first().fill(String(price));
   for (let i = 1; i < qty; i++) await pg.locator('.bk-sheet .bk-q.big button').last().click();

@@ -1,13 +1,13 @@
 import { Ic, IcT } from './LIcon';
 import { useEffect, useRef, useState } from 'react';
-import { cloudMe, myCircles, switchCircle, openCircleChat, blockUser, kindOf, meRpc, currentCircle, sendInvite } from '../cloud';
+import { cloudMe, myCircles, switchCircle, openCircleChat, blockUser, kindOf, meRpc, realCircles, sendInvite } from '../cloud';
 import { Ava } from './Nick';
 import { SeekerCard } from './Nikah';
 import { nikahFeed, useNikahMe, useNikahReady } from '../nikah';
 import type { NkCard } from '../nikah';
 import {
-  INTENTS, KINDS, modeOf, ASK_LABEL, getPerson, reportAsk, myIntents, setIntent, setCity, intentsFeed, sendAsk, answerAsk, rangeOf,
-  type Person, type Intent, type IntentKind, type AskKind, type FeedItem, type Ask, openPerson,
+  INTENTS, KINDS, modeOf, faceOf, ASK_LABEL, getPerson, reportAsk, myIntents, setIntent, setCity, intentsFeed, sendAsk, answerAsk, rangeOf,
+  type Person, type Intent, type IntentKind, type AskKind, type FeedItem, type Ask, type Scope, openPerson,
 } from '../person';
 import type { AppState } from '../types';
 import { plural } from '../dates';
@@ -18,9 +18,11 @@ import { useDmReady, dmCan, openDm, dmWhy, type DmMode } from '../dm';
 import { dayKey } from '../dates';
 import { foundersReady, founderOf, type Tier } from '../founders';
 import { FounderBadge } from './FounderBadge';
+import { FirstBadge } from './Rewards';
 import { tierName } from './Founders';
 import { sadaqaReady, supporterOf } from '../sadaqa';
 import { SupporterTag } from './SadaqaPay';
+import { MediaStrip } from './ChatMedia';
 
 const daysSince = (iso: string) => Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 86400000));
 function sinceLine(iso: string) {
@@ -33,7 +35,6 @@ const ago = (iso: string) => {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   return d <= 0 ? _t("сегодня") : d === 1 ? _t("вчера") : _tj("{0}  {1} назад", d, plural(d, _t("день"), _t("дня"), _t("дней")));
 };
-const PRACTICAL = ['question', 'umrah', 'learn', 'job', 'biz'];
 const askTemplate = (k: AskKind, name: string, i?: Intent) => {
   const first = name.split(' ')[0];
   if (k === 'umrah') return _t("Ассаляму алейкум, {0}! Хочу на умру с вами{1}. Расскажешь подробнее?", first, i?.title ? ` (${i.title})` : '');
@@ -76,10 +77,10 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const [msg, setMsg] = useState('');
   const [nk, setNk] = useState<NkCard | null>(null);
   const [menu, setMenu] = useState(false);
+  const [calling, setCalling] = useState(false);
   const nkOn = useNikahReady();
   const dmOn = useDmReady();
   const [dmc, setDmc] = useState<{ mode: DmMode; chat: string | null; ask: string; hi: string } | null>(null);
-  const [biz, setBiz] = useState(false);
   useEffect(() => { getPerson(uid).then(setP); }, [uid]);
   const [founder, setFounder] = useState<Tier | null>(null);
   useEffect(() => { setFounder(null); foundersReady().then((ok) => { if (ok) founderOf(uid).then(setFounder); }); }, [uid]);
@@ -108,12 +109,15 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
   const mine = new Map(myCircles().map((c) => [c.code, c]));
   const shared = p.shared.map((c) => mine.get(c)).filter(Boolean) as ReturnType<typeof myCircles>;
   const chatRef = p.chat ? mine.get(p.chat) ?? { code: p.chat, title: p.name, kind: 'friends' as const } : null;
+  const dmCode = dmc?.chat ?? p.chat; // «Написать» straight away and an accepted request keep the chat's code in different places
+  const dmRef = dmCode ? mine.get(dmCode) ?? { code: dmCode, title: p.name, kind: 'friends' as const } : null;
   const visible = p.intents.filter((i) => i.kind !== 'nikah' || nk || self);
   const sister = p.gender === 'f' && p.can.hi === 'sister';
-  const cur = currentCircle();
-  const canInvite = !self && cur && !p.shared.includes(cur.code) && !['sister', 'sister_topic', 'closed'].includes(p.can.hi ?? '');
+  // the circles this person can be called into; never a chat of two (24.12: a sister landed in someone else's chat)
+  const callTo = realCircles().filter((c) => !p.shared.includes(c.code));
+  const canInvite = !self && callTo.length > 0 && !['sister', 'closed'].includes(p.can.hi ?? '');
   // «Написать» starts with a topic: the person sees what you want and decides; about a published intent the topic is known.
-  const startAsk = (k: AskKind, i?: Intent, practical = false) => { setBiz(practical); setAsk({ k, i }); setTopic(''); setText(k === 'hi' ? '' : askTemplate(k, p.name, i)); setMsg(''); };
+  const startAsk = (k: AskKind, i?: Intent) => { setAsk({ k, i }); setTopic(''); setText(k === 'hi' ? '' : askTemplate(k, p.name, i)); setMsg(''); };
   const first = p.name.split(' ')[0];
   const minLen = ask?.k === 'hi' ? 20 : 10;
   const send = async (kind?: AskKind) => {
@@ -121,15 +125,15 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
     if (!k || k === 'hi') return;
     const r = await sendAsk(p.uid, k, text.trim());
     if (r === 'ok') { setAsk(null); setP({ ...p, asked: true }); setMsg(_t("Просьба отправлена. Когда {0} примет её, у вас откроется чат в «Кругах».", first)); }
-    else setMsg(r === 'sister_topic' ? _t("Сестре можно написать только по делу: вопрос, умра, учёба, работа или бизнес.") : r === 'new' ? dmWhy('new') : r === 'locked' ? dmWhy('locked') : r === 'already' ? _t("Ты уже написал. Ждём ответа.") : r === 'slow' ? _t("Сегодня уже 5 просьб. Попробуй завтра.") : r === 'sister' ? _t("Сёстрам могут писать только сёстры.")
+    else setMsg(r === 'new' ? dmWhy('new') : r === 'locked' ? dmWhy('locked') : r === 'already' ? _t("Ты уже написал. Ждём ответа.") : r === 'slow' ? _t("Сегодня уже 5 просьб. Попробуй завтра.") : r === 'sister' ? _t("Сестра принимает сообщения только от сестёр.")
       : r === 'later' ? _t("{0} уже ответил «не сейчас». Написать снова можно через 30 дней.", first) : r === 'circles' ? _t("{0} принимает просьбы только от людей из своих кругов.", first)
       : r === 'short' ? _t("Напиши чуть подробнее, что ты хочешь.") : r === 'closed' ? _t("{0} сейчас не принимает просьбы.", first) : _t("Не удалось отправить."));
   };
   if (settings) return <PathSettingsPage state={state} update={update} today={dayKey(new Date())} onBack={() => setSettings(false)} />;
-  const invite = async () => {
-    if (!cur) return;
-    const r = await sendInvite(cur.code, p.uid);
-    setMsg(r === 'ok' ? _t("Приглашение в «{0}» отправлено.", cur.title) : r === 'already_in' ? _t("Уже в этом круге.") : _t("Не получилось пригласить. Можно отправить ссылку из круга."));
+  const invite = async (c: (typeof callTo)[number]) => {
+    setCalling(false);
+    const r = await sendInvite(c.code, p.uid);
+    setMsg(r === 'ok' ? _t("Приглашение в «{0}» отправлено.", c.title) : r === 'already_in' ? _t("Уже в этом круге.") : _t("Не получилось пригласить. Можно отправить ссылку из круга."));
   };
   const umrahHint = self ? rangeOf(state.umrah?.from, state.umrah?.to, LOC) : '';
 
@@ -146,30 +150,41 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
         <Ava pick={p.avatar} color={p.color} photo={p.photo} name={p.name} size={88} />
         <b>{p.name || _t("Участник")}</b>
         <small>{[p.nick && `@${p.nick}`, p.city, sinceLine(p.since)].filter(Boolean).join(' · ')}</small>
+        <FirstBadge uid={p.uid} />
         {p.bio && <p className="pp-bio">{p.bio}</p>}
         {supporter && !founder && <div className="pp-tags"><SupporterTag /></div>}
         {founder && <div className="pp-founder"><FounderBadge tier={founder} size={64} open title={tierName(founder)} /><div className="pp-tags"><span className={`pp-tag t-founder t-${founder}`}><FounderBadge tier={founder} size={14} /> {_t("Основатель Living Muslim")} · {tierName(founder)}</span></div></div>}
-        {visible.length > 0 && <div className="pp-tags">{visible.map((i) => <span key={i.kind} className={`pp-tag t-${INTENTS[i.kind].cls}`}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищет никах") : modeOf(i).tag}</span>)}</div>}
+        {((p.helped ?? 0) > 0 || visible.length > 0) && <div className="pp-tags">
+          {(p.helped ?? 0) > 0 && <span className="pp-tag t-helped">{_tj("🤝 Помог найти · {0}", p.helped)}</span>}
+          {visible.map((i) => <span key={i.kind} className={`pp-tag t-${INTENTS[i.kind].cls}`}>{INTENTS[i.kind].ic} {i.kind === 'nikah' ? _t("Ищет никах") : faceOf(i).tag}</span>)}
+        </div>}
         {self ? (
           <div className="pp-btns"><button type="button" onClick={onSeek}><i><Ic e="✎" /></i>{_t("Что я ищу")}</button></div>
         ) : (
           <div className="pp-btns">
             {chatRef ? <button type="button" onClick={() => openCircleChat(chatRef)}><i><Ic e="💬" /></i>{_t("Чат")}</button>
-              : dmc?.mode === 'direct' ? <button type="button" onClick={async () => { const e = await openDm(p.uid); if (e) setMsg(dmWhy(e, first)); }}><i><Ic e="💬" /></i>{_t("Написать")}</button>
-                : p.can.hi === 'ok' ? <button type="button" disabled={p.asked} onClick={() => startAsk('hi')}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать")}</button>
-                  : dmc?.ask === 'ok' && <button type="button" disabled={p.asked} onClick={() => startAsk('hi', undefined, true)}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать по делу")}</button>}
-            {canInvite && <button type="button" onClick={invite}><i><Ic e="➕" /></i>{_t("В круг")}</button>}
+              : dmc?.mode === 'direct' || dmc?.chat ? <button type="button" onClick={async () => { const e = await openDm(p.uid); if (e) setMsg(dmWhy(e, first)); }}><i><Ic e="💬" /></i>{dmc.chat ? _t("Чат") : _t("Написать")}</button>
+                : p.can.hi === 'ok' ? <button type="button" disabled={p.asked} onClick={() => startAsk('hi')}><i><Ic e="💬" /></i>{p.asked ? _t("Ждём ответа") : _t("Написать")}</button> : null}
+            {canInvite && <button type="button" aria-expanded={calling} onClick={() => { setMsg(''); setCalling((x) => !x); }}><i><Ic e="➕" /></i>{_t("В круг")}</button>}
           </div>
         )}
       </div>
+      {calling && canInvite && (
+        <div className="pp-ask pp-topic">
+          <b>{_t("В какой круг позвать?")}</b>
+          <div className="pp-why">
+            {callTo.map((c) => <button key={c.code} type="button" onClick={() => void invite(c)}><Ic e={kindOf(c.kind)?.ic ?? '👥'} cls="lead" />{c.title || _t("Круг")}</button>)}
+          </div>
+          <div className="pp-row"><button type="button" className="link-btn" onClick={() => setCalling(false)}>{_t("Отмена")}</button></div>
+        </div>
+      )}
       {msg && <p className="pp-msg">{msg}</p>}
       {ask && ask.k === 'hi' && (
         <div className="pp-ask pp-topic">
           <b>{_t("О чём ты хочешь написать?")}</b>
-          {biz && <p className="note"><IcT t={_tj("🤍 Переписка брата и сестры только по делу. {0} сама решит, принять ли просьбу. Хочешь познакомиться для никаха? Это делается через раздел «Никах», с вали.", first)} /></p>}
           <small>{_t("Выбери тему. {0} увидит тему, твоё имя и это сообщение, и сам решит, отвечать или нет.", first)}</small>
           <div className="pp-why" role="radiogroup" aria-label={_t("Тема")}>
-            {TOPICS.filter((t) => !biz || PRACTICAL.includes(t.k)).map((t) => <button key={t.k} type="button" role="radio" aria-checked={topic === t.k} onClick={() => setTopic(t.k)}><IcT t={t.l} /></button>)}
+            {TOPICS.map((t) => <button key={t.k} type="button" role="radio" aria-checked={topic === t.k} onClick={() => setTopic(t.k)}><IcT t={t.l} /></button>)}
           </div>
           <textarea rows={4} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} placeholder={_t("Ассаляму алейкум! Коротко: кто ты и чего хочешь")} />
           <small className="pp-cnt">{_tj("{0} / 300 · минимум {1} знаков", text.trim().length, minLen)}</small>
@@ -185,6 +200,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
           <div className="pp-row"><button type="button" className="link-btn" onClick={() => setAsk(null)}>{_t("Отмена")}</button><button type="button" className="pri-btn" disabled={text.trim().length < 10} onClick={() => send()}>{_t("Отправить")}</button></div>
         </div>
       )}
+      {dmRef && !self && <MediaStrip chat={dmRef} name={p.name} />}
       {(visible.length > 0 || self) && (
         <div className="pp-sec">
           <h4>{_t("Сейчас")}</h4>
@@ -195,10 +211,11 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
             const can = !self && p.can[i.kind as AskKind] === 'ok' && !chatRef;
             return (
               <div key={i.kind} className={`pp-it i-${m.cls}`}>
-                <b><Ic e={m.ic} cls="lead" />{modeOf(i).tag}{i.title ? `: ${i.title}` : ''}</b>
+                <b><Ic e={m.ic} cls="lead" />{faceOf(i).tag}{i.title ? `: ${i.title}` : ''}</b>
                 {i.note && <p>{i.note}</p>}
+                {self && i.scope && i.scope !== 'circles' && <p className="pp-old">{i.hidden ? _t("Скрыт после проверки. Исправь текст в «Что я ищу».") : i.checked === false ? _t("Виден кругам; городу и всем после короткой проверки.") : i.scope === 'all' ? _t("Видят все") : _t("Видят мой город")}</p>}
                 {self && i.until < new Date().toISOString().slice(0, 10) && <p className="pp-old">{_t("Срок вышел, другие уже не видят. Продли в «Что я ищу».")}</p>}
-                {can && <button type="button" className="go" disabled={p.asked} onClick={() => startAsk(i.kind as AskKind, i)}>{p.asked ? _t("Ждём ответа") : modeOf(i).btn}</button>}
+                {can && <button type="button" className="go" disabled={p.asked} onClick={() => startAsk(i.kind as AskKind, i)}>{p.asked ? _t("Ждём ответа") : faceOf(i).btn}</button>}
                 {chatRef && !self && <button type="button" className="go" onClick={() => openCircleChat(chatRef)}><IcT t={_t("💬 В ваш чат")} /></button>}
               </div>
             );
@@ -207,7 +224,7 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
         </div>
       )}
       <PathView uid={p.uid} self={self} onSettings={() => setSettings(true)} />
-      {sister && <p className="pp-lock"><IcT t={_t("🔒 Фото, «Написать» и сообщения от братьев закрыты. Это настройки сестры. Никах только через её вали.")} /></p>}
+      {sister && <p className="pp-lock"><IcT t={_t("🔒 Сообщения от братьев закрыты: так выбрала сестра.")} /></p>}
       {shared.length > 0 && (
         <div className="pp-sec">
           <h4>{_tj("Общие круги · {0}", shared.length)}</h4>
@@ -229,6 +246,8 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
   const [open, setOpen] = useState<IntentKind | ''>('');
   const [draft, setDraft] = useState<Partial<Intent>>({});
   const [tell, setTell] = useState(true);
+  const [young, setYoung] = useState(false);
+  useEffect(() => { import('../person').then((m) => m.seekReady().then((ok) => { if (ok) m.seekFeed('circles').then((d) => setYoung(Boolean(d?.young))); })); }, []);
   const [msg, setMsg] = useState('');
   const nkOn = useNikahReady();
   const nk = useNikahMe(nkOn);
@@ -242,13 +261,13 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
   const edit = (k: IntentKind) => {
     const i = have.get(k);
     const um = k === 'umrah' && !i && state.umrah?.from ? rangeOf(state.umrah.from, state.umrah.to, LOC) : '';
-    setDraft(i ? { ...i } : { mode: INTENTS[k].modes[0].id, title: um, note: '', vis: 'circles' });
+    setDraft(i ? { ...i, scope: i.scope ?? (i.vis === 'all' ? 'all' : 'circles'), side: i.side ?? 'seek' } : { mode: INTENTS[k].modes[0].id, title: um, note: '', vis: 'circles', scope: 'circles', side: 'seek', days: 60 });
     setTell(!i); setOpen(k); setMsg('');
   };
   /** The switch turns on at once (no title needed); the editor stays open to pick a mode or add words. */
   const turnOn = async (k: IntentKind) => {
     const um = k === 'umrah' && state.umrah?.from ? rangeOf(state.umrah.from, state.umrah.to, LOC) : '';
-    const d = { mode: INTENTS[k].modes[0].id, title: um, note: '', vis: 'circles' as const };
+    const d = { mode: INTENTS[k].modes[0].id, title: um, note: '', vis: 'circles' as const, scope: 'circles' as const, side: 'seek' as const, days: 60 };
     setList((l) => [...(l ?? []).filter((x) => x.kind !== k), { ...d, kind: k, until: '9999-12-31' } as Intent]);
     setDraft(d); setTell(true); setOpen(k); setMsg('');
     const r = await setIntent(k, d);
@@ -256,12 +275,14 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
     reload();
   };
   const save = async (k: IntentKind) => {
-    const r = await setIntent(k, { mode: draft.mode ?? '', title: draft.title ?? '', note: draft.note ?? '', vis: draft.vis ?? 'circles' });
+    const sc: Scope = draft.scope ?? (draft.vis === 'all' ? 'all' : 'circles');
+    const r = await setIntent(k, { mode: draft.mode ?? '', title: draft.title ?? '', note: draft.note ?? '', vis: sc === 'all' ? 'all' : 'circles', scope: sc, side: draft.side ?? 'seek', days: draft.days ?? 60 });
+    if (r === 'young') { setMsg(_t("Показать городу или всем можно с третьего дня в приложении. Пока выбери «Мои круги».")); return; }
+    if (r === 'many') { setMsg(_t("Не больше трёх запросов на город или на всех. Закрой один в «Мои запросы».")); return; }
     if (r !== 'ok') { setMsg(_t("Не удалось сохранить.")); return; }
     if (tell && k !== 'nikah') {
-      const m = INTENTS[k];
-      const mode = m.modes.find((x) => x.id === draft.mode) ?? m.modes[0];
-      const body = `${mode.tag.toLowerCase()}${draft.title ? `: ${draft.title}` : ''}${draft.note ? `. ${draft.note}` : ''}`.slice(0, 300);
+      const face = faceOf({ kind: k, mode: draft.mode ?? '', side: draft.side });
+      const body = `${face.tag.toLowerCase()}${draft.title ? `: ${draft.title}` : ''}${draft.note ? `. ${draft.note}` : ''}`.slice(0, 300);
       const ref = { t: 'in', k, to: cloudMe()?.uid };
       await Promise.all(myCircles().filter((c) => c.kind !== 'friends').map((c) => meRpc('lm_chat_send', { p_code: c.code, p_body: body, p_ref: ref, p_kind: 'event' }).catch(() => null)));
     }
@@ -285,21 +306,32 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
               <span className={`sk-e e-${m.cls}`}><Ic e={m.ic} /></span>
               <button type="button" className="sk-x" onClick={() => (k === 'nikah' ? undefined : open === k ? setOpen('') : edit(k))}>
                 <b>{m.label}</b>
-                <small>{i && k !== 'nikah' ? `${modeOf(i).tag}${i.title ? `: ${i.title}` : ''}` : m.sub}</small>
+                <small>{i && k !== 'nikah' ? `${i.side === 'help' ? '🤝 ' : ''}${faceOf(i).tag}${i.title ? `: ${i.title}` : ''}` : m.sub}</small>
                 {old && <small className="pp-old">{_t("Срок вышел, никто не видит. Нажми «Сохранить», чтобы продлить на 60 дней")}</small>}
               </button>
               <button type="button" role="switch" aria-checked={on} aria-label={m.label} className={`sk-sw${on ? ' on' : ''}`}
                 onClick={() => { if (on) off(k); else if (k === 'nikah') { if (nkActive) setIntent('nikah', { mode: '', title: '', note: '', vis: 'circles' }).then(reload); else onNikah(); } else turnOn(k); }} />
             </div>
-            {k === 'nikah' && !nkActive && <p className="sk-note">{_t("Сначала заполни анкету в Профиль → Никах. Значок увидят только круги, которые ты там выберешь.")} <button type="button" className="link-btn" onClick={onNikah}>{_t("Открыть «Никах»")}</button></p>}
+            {k === 'nikah' && !nkActive && <p className="sk-note">{_t("Сначала заполни анкету: Сервисы → Никах. Значок увидят только круги, которые ты там выберешь.")} <button type="button" className="link-btn" onClick={onNikah}>{_t("Открыть «Никах»")}</button></p>}
             {open === k && k !== 'nikah' && (
               <div className="sk-ed">
-                <div className="sk-chips">{m.modes.map((x) => <button key={x.id} type="button" aria-pressed={draft.mode === x.id} onClick={() => setDraft({ ...draft, mode: x.id })}>{x.label}</button>)}</div>
-                <input value={draft.title ?? ''} maxLength={80} placeholder={m.ph} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-                <input value={draft.note ?? ''} maxLength={140} placeholder={m.ph2} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
+                {m.help && (
+                  <div className="sk-vis"><span>{_t("Я")}</span>
+                    <button type="button" aria-pressed={(draft.side ?? 'seek') === 'seek'} onClick={() => setDraft({ ...draft, side: 'seek' })}>{_t("🔎 Ищу")}</button>
+                    <button type="button" aria-pressed={draft.side === 'help'} onClick={() => setDraft({ ...draft, side: 'help' })}>{_t("🤝 Могу помочь")}</button>
+                  </div>
+                )}
+                {(draft.side ?? 'seek') === 'seek' && m.modes.length > 1 && <div className="sk-chips">{m.modes.map((x) => <button key={x.id} type="button" aria-pressed={draft.mode === x.id} onClick={() => setDraft({ ...draft, mode: x.id })}>{x.label}</button>)}</div>}
+                <input value={draft.title ?? ''} maxLength={80} placeholder={draft.side === 'help' ? m.help?.ph ?? m.ph : m.ph} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+                {(draft.side ?? 'seek') === 'seek' && <input value={draft.note ?? ''} maxLength={140} placeholder={m.ph2} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />}
                 <div className="sk-vis"><span>{_t("Кто видит")}</span>
-                  <button type="button" aria-pressed={(draft.vis ?? 'circles') === 'circles'} onClick={() => setDraft({ ...draft, vis: 'circles' })}>{_t("Мои круги")}</button>
-                  <button type="button" aria-pressed={draft.vis === 'all'} onClick={() => setDraft({ ...draft, vis: 'all' })}>{_t("Все, кто найдёт по нику")}</button>
+                  <button type="button" aria-pressed={(draft.scope ?? 'circles') === 'circles'} onClick={() => setDraft({ ...draft, scope: 'circles', vis: 'circles' })}>{_t("Мои круги")}</button>
+                  <button type="button" aria-pressed={draft.scope === 'city'} disabled={young} onClick={() => setDraft({ ...draft, scope: 'city', vis: 'circles' })}>{city || _t("Мой город")}</button>
+                  <button type="button" aria-pressed={draft.scope === 'all'} disabled={young} onClick={() => setDraft({ ...draft, scope: 'all', vis: 'all' })}>{state.settings.me === 'f' ? _t("Все сёстры") : _t("Все братья")}</button>
+                </div>
+                {young && <p className="sk-note">{_t("Город и всех можно выбрать с третьего дня в приложении.")}</p>}
+                <div className="sk-vis"><span>{_t("Сколько")}</span>
+                  {[7, 30, 60].map((d) => <button key={d} type="button" aria-pressed={(draft.days ?? 60) === d} onClick={() => setDraft({ ...draft, days: d })}>{_tj("{0}  {1}", d, plural(d, _t("день"), _t("дня"), _t("дней")))}</button>)}
                 </div>
                 <label className="sk-tell"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} /><span>{_t("Сказать моим кругам в чате, чтобы подсказали")}</span></label>
                 <div className="pp-row">
@@ -317,23 +349,26 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
           <span className="sk-x"><b>{_t("Я гид по умре")}</b><small><IcT t={gd ? (gd.status === 'ok' ? _t("✓ Ты в списке гидов · открыть") : gd.status === 'no' ? _t("Заявка не прошла · исправить") : _t("Заявка на проверке · открыть")) : _t("Подать заявку: проверим диплом и рекомендацию ›")} /></small></span>
         </span></a>
       )}
-      <p className="sk-foot">{_t("Через 60 дней пункт скроется сам, и мы спросим, актуально ли ещё. Номер телефона и почта в профиле не показываются никогда: связь только через чат в приложении.")}</p>
+      <p className="sk-foot">{_t("Когда срок выйдет, пункт скроется сам. Номер телефона и почта в профиле не показываются никогда: связь только через чат в приложении.")}</p>
       <button type="button" className="pri-btn sk-see" onClick={() => { const id = cloudMe()?.uid; if (id) openPerson(id); }}><IcT t={_t("👁 Как мой профиль видят другие")} /></button>
     </div>
   );
 }
 
 /** «Кто что ищет» in my circles. */
-export function IntentsFeed({ onBack }: { onBack?: () => void }) {
-  const [list, setList] = useState<FeedItem[] | null>(null);
+/** «Кто что ищет». As a page (Профиль, old links) or inside «Круг» → «Лента» → «Ищут» (06.12: `items` given, no header). */
+export function IntentsFeed({ onBack, items }: { onBack?: () => void; items?: FeedItem[] | null }) {
+  const [own, setList] = useState<FeedItem[] | null>(null);
   const [f, setF] = useState<IntentKind | ''>('');
-  useEffect(() => { intentsFeed().then(setList); }, []);
+  const embedded = items !== undefined;
+  useEffect(() => { if (!embedded) intentsFeed().then(setList); }, [embedded]);
+  const list = embedded ? items : own;
   const kinds = KINDS.filter((k) => list?.some((x) => x.kind === k));
   const shown = (list ?? []).filter((x) => !f || x.kind === f);
   const circleOf = (code: string | null) => myCircles().find((c) => c.code === code)?.title;
   return (
-    <div className="page if-page">
-      <div className="pp-top">{onBack && <button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button>}<b>{_t("Кто что ищет")}</b></div>
+    <div className={embedded ? 'if-page if-in' : 'page if-page'}>
+      {!embedded && <div className="pp-top">{onBack && <button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button>}<b>{_t("Кто что ищет")}</b></div>}
       {kinds.length > 1 && (
         <div className="wa-filt">
           <button type="button" aria-pressed={!f} onClick={() => setF('')}>{_t("Все")}</button>

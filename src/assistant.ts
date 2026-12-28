@@ -1,5 +1,6 @@
 // The in-app assistant («Помощник»): the conversation lives only on this device; each question goes to /api/ask,
 // which adds the owner's instructions and asks Claude. Owner-only: reading and saving those instructions.
+import { isOwner } from './plan';
 import { type AiAttach, attachBlocks } from './aiAttach';
 import { accessToken } from './auth';
 import { _t, LANG } from './i18n';
@@ -26,7 +27,10 @@ export interface AiMsg {
   atts?: AiAttach[];
   /** One attachment (chats saved before several were allowed). */
   att?: AiAttach;
+  /** News from the team about the person's own message («Обращения»): its id and kind, «read» sent, the reaction. */
+  fb?: { id: number; kind: string; read?: boolean; react?: FbReact; text?: string };
 }
+export type FbReact = 'jazak' | 'like' | 'miss';
 
 const LS = 'lm.ai.chat';
 const KEEP = 60;
@@ -39,6 +43,21 @@ export const attsOf = (m: AiMsg): AiAttach[] => m.atts ?? (m.att ? [m.att] : [])
 const light = (m: AiMsg): AiMsg => (m.atts?.some((a) => a.data || a.text) ? { ...m, atts: m.atts.map((a) => ({ ...a, data: undefined, text: undefined })) } : m);
 export function saveChat(m: AiMsg[]) {
   try { if (m.length) localStorage.setItem(LS, JSON.stringify(m.slice(-KEEP).map(light))); else localStorage.removeItem(LS); } catch { /* private mode */ }
+}
+
+const chatSubs = new Set<(m: AiMsg[]) => void>();
+/** While the chat is on the screen it keeps its own copy: new lines from outside (the live talk) go through it. */
+export function onChat(f: (m: AiMsg[]) => void) { chatSubs.add(f); return () => { chatSubs.delete(f); }; }
+export function pushChat(...m: AiMsg[]) { if (chatSubs.size) chatSubs.forEach((f) => f(m)); else saveChat([...loadChat(), ...m]); }
+
+const TOLD = 'lm.ai.told';
+/** Was this answer from «Обращения» (a task of src/steps.ts) already told on this phone? Remembers it for the next time. */
+export function answerTold(id: number): boolean {
+  let told: number[] = [];
+  try { const x = JSON.parse(localStorage.getItem(TOLD) || '[]'); if (Array.isArray(x)) told = x; } catch { /* */ }
+  if (told.includes(id)) return true;
+  try { localStorage.setItem(TOLD, JSON.stringify([...told, id].slice(-80))); } catch { /* */ }
+  return false;
 }
 
 // ───── Reminders in the chat: when a reminder the assistant set comes due, it appears as her message ─────
@@ -115,7 +134,11 @@ export async function fold(msgs: AiMsg[], force = false): Promise<void> {
 /** Default helper: a sister helps sisters (Марьям), a brother helps brothers (Юсуф). */
 export const aiDefaultName = (s: Settings) => (s.me === 'f' ? _t("Марьям") : s.me === 'm' ? _t("Юсуф") : '');
 /** The name people see: their own, the default for brother/sister, or simply «Помощник». */
-export const aiName = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
+const aiName0 = (s: Settings) => s.aiName?.trim() || aiDefaultName(s) || _t("Помощник");
+/** The owner's own assistant is «Хадиджа», the secretary of his team (07.12, his choice). «Марьям Катиба» is now only
+ *  the voice of the main circle, a separate member of «Штаб». */
+// 07.12.2026 Ильгиз: у супер-админа (isOwner = активный super в lm_team) главная помощница всегда Хадиджа, не Марьям.
+export const aiName = (s: Settings) => (isOwner() ? _t("Хадиджа") : aiName0(s));
 
 export type AskResult = { text: string; left?: number | null; calls?: { id: string; name: string; input: Record<string, unknown> }[]; content?: unknown[] } | { error: 'signin' | 'limit' | 'nokey' | 'refused' | 'net' | 'busy' };
 
@@ -143,7 +166,7 @@ function forModel(history: AiMsg[]) {
   return out;
 }
 
-export async function ask(history: AiMsg[], s: Settings, ctx = ''): Promise<AskResult> {
+export async function ask(history: AiMsg[], s: Settings, ctx = '', sec = '', advise = false, voice = false): Promise<AskResult> {
   const memory = s.aiMemory === false ? '' : getMemory().text;
   const t = await accessToken();
   if (!t) return { error: 'signin' };
@@ -153,7 +176,7 @@ export async function ask(history: AiMsg[], s: Settings, ctx = ''): Promise<AskR
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({
         messages: forModel(history),
-        lang: LANG, name: s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory,
+        lang: LANG, name: isOwner() ? 'Хадиджа' : s.aiName?.trim() || aiDefaultName(s), me: s.me || '', madhab: s.madhab, you: s.aiYou || '', len: s.aiLen || '', tone: s.aiTone || '', ctx, memory, sec: sec || undefined, advise: advise || undefined, voice: voice || undefined,
       }),
     });
     const j = await r.json().catch(() => ({}));

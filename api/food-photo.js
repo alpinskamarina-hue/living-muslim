@@ -1,17 +1,18 @@
 // «Фото еды»: the phone sends one food photo (already shrunk to ~1024 px JPEG); Claude names the dishes on it
 // with grams, a calorie range and macros. The photo is not stored anywhere: it lives only in this request.
-// Limit: 10 recognised photos a day per person (supabase/food-photo.sql); the owner has none.
+// Limit: 30 recognised photos a day per person (supabase/food-photo.sql); the owner has none.
 // Also «Корзина»: task 'price' (a price tag, Haiku, not counted) and task 'receipt' (a till receipt, counted).
-import Anthropic from '@anthropic-ai/sdk';
+import { aiClient } from './_aicost.js';
 import { logUsage } from './_route.js';
+import { take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const MODEL = 'claude-sonnet-5-5';
-const DAILY_LIMIT = 10;
+const DAILY_LIMIT = 30; // the mini-app shows 3 a day without a plan, more with it (src/components/FoodApp.tsx)
 const MAX_B64 = 3_000_000; // ~2.2 MB image
 
-const client = new Anthropic();
+const client = aiClient('food'); // counted for «Оплаты» (api/_aicost.js)
 
 async function rpc(fn, args, token) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
@@ -236,6 +237,7 @@ export default async function handler(req, res) {
     const u = await who(tk).catch(() => undefined);
     if (u === undefined) return res.status(502).json({ error: 'auth' });
     if (!u) return res.status(401).json({ error: 'signin' });
+    if (!(await take('food_text', u.id))) return res.status(429).json({ error: 'limit' });
     return textGuess(b, res);
   }
   const img = typeof b.image === 'string' ? b.image.replace(/^data:image\/\w+;base64,/, '') : '';
@@ -250,11 +252,13 @@ export default async function handler(req, res) {
   if (b.task === 'price') return priceTag(b, img, type, res);
 
   // If food-photo.sql is not run yet, the check is skipped rather than blocking everyone.
-  const take = await rpc('lm_photo_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
-  if (take.body && take.body.ok === false) return res.status(429).json({ error: take.body.reason || 'limit', limit: take.body.limit });
-  const counted = Boolean(take.body?.ok && !take.body.owner);
+  // Named «got», not «take»: a local «take» shadowed the imported rate limiter for the whole handler (TDZ),
+  // so every text guess crashed with «Cannot access 'take' before initialization» (13.12.2026).
+  const got = await rpc('lm_photo_take', { p_limit: DAILY_LIMIT }, token).catch(() => ({ status: 0 }));
+  if (got.body && got.body.ok === false) return res.status(429).json({ error: got.body.reason || 'limit', limit: got.body.limit });
+  const counted = Boolean(got.body?.ok && !got.body.owner);
   const giveBack = () => (counted ? rpc('lm_photo_give', {}, token).catch(() => null) : null);
-  const left = take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null;
+  const left = got.body?.owner ? null : got.body?.limit ? Math.max(0, got.body.limit - got.body.n) : null;
 
   if (b.task === 'receipt') {
     try {

@@ -16,6 +16,14 @@ import { aiTopicChips } from '../aiTopics';
 import { askAssistant } from './Assistant';
 import { _t } from '../i18n';
 import { SisterPrivacyCard } from './Sisters';
+import { authMe, signInWithGoogle } from '../auth';
+import { askEmail } from '../emailAsk';
+import { NickPicker } from './NickTake';
+import { nickMissing } from '../nickPick';
+import { stepAnswer } from '../steps';
+import { track } from '../usage';
+import { GoogleG } from './EmailSheet';
+import { LANG } from '../i18n';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 
@@ -28,6 +36,8 @@ const ls = {
 /** '' = not started, '1'..'3' = steps done, 'done' / 'skip' = finished. */
 export const onbState = () => ls.get(KEY) || '';
 const setOnb = (v: string) => { ls.set(KEY, v); try { window.dispatchEvent(new Event(KEY)); } catch { /* */ } };
+/** The first setup is over; «Первая неделя» begins (also after the meeting screen, src/meetNew.ts). */
+export const onbDone = () => { setOnb('done'); ls.set('lm.fw', `after:${dayKey(new Date())}`); };
 /** Start again from Profile → «Как пользоваться». */
 export const onbReset = () => setOnb('again');
 
@@ -68,10 +78,11 @@ export function OnboardCard({ state, update, times, today, onGo }: { state: AppS
           <button type="button" className="onb-go" onClick={() => update((x) => ({ ...x, settings: { ...x.settings, me: 'f' } }))}><Ic e="🧕" cls="lead" />{_t("Я сестра")}</button>
         </div>
         <button type="button" className="onb-skip" onClick={skip}>{f ? _t("Разберусь сама") : _t("Разберусь сам")}</button>
+        <p className="onb-legal">{_t("Продолжая, ты принимаешь")} <a href="/terms" target="_blank" rel="noopener">{_t("Условия использования")}</a> {_t("и")} <a href="/privacy" target="_blank" rel="noopener">{_t("Политику конфиденциальности")}</a>. {_t("Твои привычки и намазы хранятся на этом телефоне.")}</p>
       </div>
     );
   }
-  const steps = [_t("🕌 Время намаза для твоего города"), _t("🌱 Первая маленькая привычка"), _t("🤝 Круг: позвать близкого")];
+  const steps = [_t("🕌 Время намаза для твоего города"), _t("🌱 Первая маленькая привычка"), _t("🤝 Круг: позвать близкого"), ...(authMe() ? [] : [_t("🔐 Сохранить аккаунт")])];
   const herSelf = s.me === 'f';
   return (
     <>
@@ -80,7 +91,7 @@ export function OnboardCard({ state, update, times, today, onGo }: { state: AppS
         <div className="onb-hd"><AiFace s={s} size={44} /><span>
           <b>{herSelf ? _t("Я {0}, твоя помощница", name) : _t("Я {0}, твой помощник", name)}</b>
           <small>{_t("Покажу приложение за 2 минуты")}</small></span></div>
-        <p>{n ? _t("Продолжим? Осталось совсем немного:") : f ? _t("Сестра, давай вместе настроим главное. Три шага, и приложение будет твоим:") : _t("Брат, давай вместе настроим главное. Три шага, и приложение будет твоим:")}</p>
+        <p>{n ? _t("Продолжим? Осталось совсем немного:") : f ? (steps.length === 4 ? _t("Сестра, давай вместе настроим главное. Четыре шага, и приложение будет твоим:") : _t("Сестра, давай вместе настроим главное. Три шага, и приложение будет твоим:")) : (steps.length === 4 ? _t("Брат, давай вместе настроим главное. Четыре шага, и приложение будет твоим:") : _t("Брат, давай вместе настроим главное. Три шага, и приложение будет твоим:"))}</p>
         <div className="onb-steps">
           {steps.map((t, i) => <div key={i} className={i < n ? 'ok' : i === n ? 'cur' : ''}><i>{i < n ? <Ic e="tick1" /> : ''}</i><IcT t={t} /></div>)}
         </div>
@@ -101,15 +112,29 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
   const she = f; // the helper is a sister for sisters
   const name = aiName(s);
   const [step, setStep] = useState(start); // 0 city, 1 habit, 2 circle, 3 final
-  const [sub, setSub] = useState<'ask' | 'pick' | 'rough' | 'madhab' | 'set' | 'own'>('ask');
+  const [sub, setSub] = useState<'ask' | 'pick' | 'rough' | 'madhab' | 'set' | 'own' | 'acct'>('ask');
+  // «Ты зарегистрирован» (06.12): a guest gets a 4th step «Сохрани аккаунт» before the final words.
+  const total = authMe() ? 3 : 4;
+  const [noAcct, setNoAcct] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<string[]>([]);
   const [own, setOwn] = useState({ t: '', a: 'fajr' as Anchor });
+  const [nick, setNick] = useState<'' | 'ask' | 'ok'>('');
+  const [mine, setMine] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const prev = useRef({ place: s.place, lat: s.lat, lng: s.lng, madhab: s.madhab, placeBy: s.placeBy });
 
-  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [lines, sub, step]);
+  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [lines, sub, step, nick]);
+
+  // Before inviting anyone (24.12.2026): what «Круг» is and a nick, so friends can find the person there. «Позже» goes on.
+  useEffect(() => {
+    if (step !== 2 || nick) return;
+    let live = true;
+    // a slow connection must not hold the guide
+    void Promise.race([nickMissing(), new Promise<boolean>((r) => setTimeout(() => r(false), 5000))]).then((x) => { if (!live) return; if (x) track('nick', 'ask_onb'); setNick(x ? 'ask' : 'ok'); });
+    return () => { live = false; };
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const say = (ai: boolean, node: React.ReactNode) => setLines((l) => [...l, { k: uid(), ai, node }]);
   const me = (t: string) => say(false, t);
@@ -188,7 +213,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
     setSub('set');
   };
 
-  const finish = () => { setOnb('done'); try { localStorage.setItem('lm.fw', `after:${dayKey(new Date())}`); } catch { /* */ } };
+  const finish = onbDone;
 
   const city = s.place;
   /** The city is really known (the phone or the person chose it), not the default or a guess. */
@@ -198,7 +223,7 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
       <button type="button" className="onb-scrim" aria-label={_t("Закрыть")} onClick={onClose} />
       <div className="onb-box">
         <div className="onb-top"><AiFace s={s} size={40} /><span><b>{name}</b><small>{_t("Ответы ИИ, не фетва")}</small></span>
-          {step < 3 && <em>{_t("Шаг {0} из 3", step + 1)}</em>}
+          {(step < 3 || sub === 'acct') && <em>{_t("Шаг {0} из {1}", step + 1, total)}</em>}
           <button type="button" className="onb-x" onClick={onClose} aria-label={_t("Закрыть")}>×</button></div>
         <div className="onb-list" ref={listRef}>
           {step === 0 && (looking
@@ -209,9 +234,16 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
                 ? <Ai s={s}>{she ? _t("Похоже, ты в городе {0}: я определила это примерно, по интернету. Для точного времени намаза лучше определить место по телефону.", rough.name) : _t("Похоже, ты в городе {0}: я определил это примерно, по интернету. Для точного времени намаза лучше определить место по телефону.", rough.name)}</Ai>
                 : <Ai s={s}>{_t("Где ты живёшь? От этого зависит время намаза. Определю место по телефону или выбери город сам.")}</Ai>)}
           {step === 1 && <Ai s={s}>{_t("Привычка держится, когда она маленькая и привязана к намазу. Что тебе ближе?")}</Ai>}
-          {step === 2 && <Ai s={s}>{_t("Вместе держаться легче. В Круге близкие видят только итог дня и делают дуа друг за друга. Позовём кого-нибудь?")}</Ai>}
-          {step === 3 && <Ai s={s}>{_t("Всё готово, барак Аллаху фик 🤍")}<br /><br />{_t("Я всегда рядом: круглая кнопка внизу справа. Спрашивай, как что работает, или просто скажи, и я сделаю: «запиши, что я съел», «напомни в пятницу сделать дуа», «отметь Зухр».")}</Ai>}
-          {step === 3 && <Ai s={s}>{f ? <>{_t("И главное:")} <b>{_t("всё, что связано с жизнью мусульманки, здесь есть.")}</b></> : <>{_t("И главное:")} <b>{_t("всё, что связано с жизнью мусульманина, здесь есть.")}</b></>} {_t("Намаз, Коран, учёба, умра и поездки, халяльная еда, здоровье, садака, семья, дела. Просто спроси меня, и я покажу, где это и как пользоваться.")}</Ai>}
+          {step === 2 && nick !== 'ok' && <Ai s={s}>{_t("Дальше Круг. Здесь ты переписываешься, звонишь и собираешь своих: семью, друзей, джамаат.")}</Ai>}
+          {step === 2 && nick === 'ask' && <><Ai s={s}>{_t("Правило простое, как с @именем в Telegram:")} <b>{_t("у каждого свой ник.")}</b> {she ? _t("Номеров телефона здесь нет, поэтому без ника не получится позвонить и подруги тебя не найдут.") : _t("Номеров телефона здесь нет, поэтому без ника не получится позвонить и друзья тебя не найдут.")}</Ai><Ai s={s}>{she ? _t("Я уже подобрала свободный, а можно написать свой. Настоящее имя не обязательно:") : _t("Я уже подобрал свободный, а можно написать свой:")}</Ai></>}
+          {step === 2 && nick === 'ask' && <div className="onb-nick"><NickPicker state={state} src="onb" later={_t("Позже")} onLater={() => { stepAnswer('nick', 'later'); setNick('ok'); }} onTaken={(n) => { setMine(n); setNick('ok'); }} /></div>}
+          {step === 2 && nick === 'ok' && mine && <><div className="onb-me">@{mine}</div><Ai s={s}>{_t("МашаАллах, теперь ты @{0}. Поменять ник можно в Профиле.", mine)}</Ai></>}
+          {step === 2 && nick === 'ok' && <Ai s={s}>{_t("Вместе держаться легче. В Круге близкие видят только итог дня и делают дуа друг за друга. Позовём кого-нибудь?")}</Ai>}
+          {step === 3 && sub === 'acct' && <Ai s={s}>{_t("Приложение уже настроено: город, привычка, круг 🤍")}</Ai>}
+          {step === 3 && sub === 'acct' && <Ai s={s}><b>{_t("Последний шаг, 10 секунд:")}</b> {_t("сохрани аккаунт. Тогда ты зарегистрирован, твой путь не потеряется, и войти можно с любого телефона.")}</Ai>}
+          {step === 3 && sub !== 'acct' && <Ai s={s}>{_t("Всё готово, барак Аллаху фик 🤍")}<br /><br />{_t("Я всегда рядом: круглая кнопка внизу справа. Спрашивай, как что работает, или просто скажи, и я сделаю: «запиши, что я съел», «напомни в пятницу сделать дуа», «отметь Зухр».")}</Ai>}
+          {step === 3 && noAcct && <Ai s={s}>{_t("Аккаунт можно сохранить в любой момент: нажми на свою фотографию наверху.")}</Ai>}
+          {step === 3 && sub !== 'acct' && <Ai s={s}>{f ? <>{_t("И главное:")} <b>{_t("всё, что связано с жизнью мусульманки, здесь есть.")}</b></> : <>{_t("И главное:")} <b>{_t("всё, что связано с жизнью мусульманина, здесь есть.")}</b></>} {_t("Намаз, Коран, учёба, умра и поездки, халяльная еда, здоровье, садака, семья, дела. Просто спроси меня, и я покажу, где это и как пользоваться.")}</Ai>}
 
           {lines.map((l) => (l.ai ? <Ai key={l.k} s={s}>{l.node}</Ai> : <div key={l.k} className="onb-me">{l.node}</div>))}
           {busy && <Ai s={s}><span className="onb-dots"><i /><i /><i /></span></Ai>}
@@ -260,17 +292,23 @@ function OnboardChat({ state, update, times, today, start, onClose, onGo }: { st
             <button type="button" onClick={() => setSub('ask')}>{_t("Добавить ещё одну")}</button>
           </Chips>}
 
-          {step === 2 && sub === 'ask' && <Chips>
+          {step === 2 && nick === 'ok' && sub === 'ask' && <Chips>
             <button type="button" className="f" onClick={async () => { me(_t("Отправить приглашение")); const r = await inviteFriend(); say(true, r === 'cancel' ? _t("Ничего страшного, позвать можно позже на вкладке «Круг».") : r === 'copied' ? _t("Ссылка скопирована, отправь её близкому в любом мессенджере.") : _t("Отправлено. Когда близкий войдёт, позови его в свой круг на вкладке «Круг».")); setSub('set'); }}>{_t("Отправить приглашение")}</button>
             <button type="button" onClick={() => { finish(); onGo('circle'); }}>{_t("Открыть Круг")}</button>
             <button type="button" onClick={() => { me(_t("Позже")); setSub('set'); }}>{_t("Позже")}</button>
           </Chips>}
-          {step === 2 && sub === 'set' && <Chips><button type="button" className="f" onClick={() => { setLines([]); next(3); finish(); }}>{_t("Дальше →")}</button></Chips>}
+          {step === 2 && sub === 'set' && <Chips><button type="button" className="f" onClick={() => { setLines([]); next(3); finish(); if (!authMe()) setSub('acct'); }}>{_t("Дальше →")}</button></Chips>}
 
-          {step === 3 && <Chips>
+          {step === 3 && sub === 'acct' && <div className="onb-acct">
+            <button type="button" className="g-btn" onClick={() => { finish(); signInWithGoogle('onboard', false, LANG); }}><GoogleG />{_t("Продолжить с Google")}</button>
+            <button type="button" className="onb-go wide" onClick={() => { finish(); onClose(); void askEmail('onboard'); }}>{_t("По почте (код в письме)")}</button>
+            <button type="button" className="onb-skip" onClick={() => { setNoAcct(true); setSub('ask'); }}>{_t("Пока без аккаунта")}</button>
+          </div>}
+
+          {step === 3 && sub !== 'acct' && <Chips>
             {aiTopicChips(s).map((c) => <button key={c.label} type="button" onClick={() => { finish(); onClose(); askAssistant(c.ask); }}><IcT t={c.label} /></button>)}
           </Chips>}
-          {step === 3 && <Chips>
+          {step === 3 && sub !== 'acct' && <Chips>
             <button type="button" className="f" onClick={() => { finish(); onGo('assistant'); }}>{_t("Задать свой вопрос")}</button>
             <button type="button" onClick={() => { finish(); onClose(); }}>{_t("Готово")}</button>
           </Chips>}

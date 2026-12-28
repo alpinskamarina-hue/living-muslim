@@ -1,4 +1,5 @@
 -- Living Muslim: location in circle chats («Место»). Run after chat.sql and dm.sql. Paste into Supabase → SQL Editor → Run.
+-- 27.12.2026: after this file run dm-free.sql again (the newest rules of who may write to whom live there).
 -- Safe to run again.
 -- A single point is an ordinary chat message (ref {"t": "loc", ...}). Live sharing for 15 min / 1 hour / «до встречи»
 -- keeps only the latest point per person and circle here; it is removed when the time is up or the person stops.

@@ -6,6 +6,9 @@ import { activeLimit, slotsUsed, uid } from '../store';
 import { Advice } from './Plan';
 import { dayKey } from '../dates';
 import { _t, _tj } from '../i18n';
+import { modeOfHabit } from '../dayplan';
+import { ayahLabel, studyOf, type Study } from '../meaning';
+import { AyahPicker } from './Meaning';
 
 const IDEAS: { action: string; min: string; anchor: Anchor; sphere: Sphere }[] = [
   { action: _t("Утренние азкары"), min: _t("3 зикра"), anchor: 'fajr', sphere: 'faith' },
@@ -37,6 +40,9 @@ export function HabitSheet({ state, editing, defaultAnchor, onSave, onDelete, on
   const [anchor, setAnchor] = useState<Anchor>(editing?.anchor ?? defaultAnchor);
   const [sphere, setSphere] = useState<Sphere>(editing?.sphere ?? 'faith');
   const [replace, setReplace] = useState(false);
+  const [study, setStudy] = useState<Study | undefined>(editing?.study);
+  // «Смысл аята»: the habit keeps the ayah being studied (10.12.2026).
+  const isStudy = modeOfHabit({ action } as Habit, state) === 'meaning';
 
   const used = slotsUsed(state);
   const full = !editing && used >= activeLimit();
@@ -46,7 +52,7 @@ export function HabitSheet({ state, editing, defaultAnchor, onSave, onDelete, on
 
   const save = (replaceId?: string) => {
     if (!ok) return;
-    const base = { action: action.trim(), min: min.trim(), anchor, sphere };
+    const base = { action: action.trim(), min: min.trim(), anchor, sphere, ...(isStudy ? { study: study ?? studyOf({} as Habit) } : {}) };
     if (editing) onSave({ ...editing, ...base });
     else
       onSave(
@@ -83,6 +89,14 @@ export function HabitSheet({ state, editing, defaultAnchor, onSave, onDelete, on
             <input value={min} onChange={(e) => setMin(e.target.value)} placeholder={_t("2 страницы")} />
           </label>
         </div>
+
+        {isStudy && (
+          <>
+            <div className="lab">{_t("Какой аят изучаю")}</div>
+            <AyahPicker value={study ?? studyOf({} as Habit)} onChange={setStudy} />
+            <p className="aym-cur">{_t("Сейчас на изучении: {0}", ayahLabel(study ?? studyOf({} as Habit)))}{(study?.n ?? 0) > 0 ? _t(" · понято аятов: {0}", study?.n ?? 0) : ''}</p>
+          </>
+        )}
 
         <div className="lab">{_t("Сфера")}</div>
         <div className="spheres">

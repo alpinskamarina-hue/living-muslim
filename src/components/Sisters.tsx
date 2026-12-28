@@ -125,7 +125,7 @@ export function SistersPage({ state, update, today, onPrivacy, onCycle }: { stat
       <div className="nk-sec">{_t("Что видит круг")}</div>
       <div className="nk-grp">
         <div className="nk-r"><span>{_t("Твой «Свет дня» в круге выглядит как обычно")}<small>{_t("Зикр на время намаза засчитывается как намаз. Никаких меток, пауз и полумесяцев")}</small></span></div>
-        <div className="nk-r"><span>{_t("На сервер не уходит ничего")}<small>{_t("Сменишь телефон: эта история начнётся заново (резервная копия в «Данных» её сохранит)")}</small></span></div>
+        <div className="nk-r"><span>{_t("На сервер не уходит ничего")}<small>{_t("Сменишь телефон: эта история начнётся заново (резервная копия в «Мои данные» её сохранит)")}</small></span></div>
       </div>
 
       <div className="nk-sec">{_t("Мой цикл")}</div>
@@ -138,14 +138,15 @@ export function SistersPage({ state, update, today, onPrivacy, onCycle }: { stat
 
       <div className="nk-sec">{_t("Приватность")}</div>
       <div className="nk-grp">
-        <button type="button" className="nk-r sis-row" onClick={onPrivacy}><span>{_t("Кто может звать, писать и видеть фото")}<small>{_t("Аккаунт и приватность")}</small></span><i aria-hidden="true">›</i></button>
+        <button type="button" className="nk-r sis-row" onClick={onPrivacy}><span>{_t("Кто может звать, писать и видеть фото")}<small>{_t("Профиль → «Приватность»")}</small></span><i aria-hidden="true">›</i></button>
       </div>
     </div>
   );
 }
 
 const PRIV_KEY = 'lm.sisPriv';
-/** «Включили для тебя»: privacy by default for a sister, applied to her cloud profile once she has one. */
+/** Privacy by default for a sister, applied to her cloud profile once she has one. Since 24.12.2026 (Ильгиз) she is found by her
+ *  nick at once, so sisters_only is left alone: she switches it on herself. */
 export function applySisterPrivacy() {
   try { localStorage.setItem(PRIV_KEY, '1'); } catch { /* */ }
   rememberGender('f');
@@ -154,11 +155,11 @@ export function applySisterPrivacy() {
 /** Waits for an identity: the profile is written only once one exists (no account is made for this). */
 export async function flushSisterPrivacy() {
   let want = false;
-  try { want = localStorage.getItem(PRIV_KEY) === '1'; } catch { /* */ }
+  try { want = Boolean(localStorage.getItem(PRIV_KEY)); } catch { /* */ }
   if (!want || !cloudMe()) return;
   const p = await getProfile();
   if (!p) return;
-  const patch: Record<string, unknown> = { gender: 'f', sisters_only: true, show_photo: false };
+  const patch: Record<string, unknown> = { gender: 'f', show_photo: false };
   if (!p.avatar?.k || p.avatar.k === 'initials') patch.avatar = { k: 'pattern', v: 'star', c: '#b04f5a' };
   const r = await saveProfile(patch, p.name || cloudMe()?.name || '');
   if (r === 'ok') { try { localStorage.removeItem(PRIV_KEY); } catch { /* */ } }
@@ -173,7 +174,7 @@ export function SisterPrivacyCard({ state, update, onOwn }: { state: AppState; u
   return (
     <div className="sis-priv">
       <b>{_t("Сестра, мы закрыли для тебя лишнее")}</b>
-      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Звать в круги и писать могут только сёстры")}<small>{_t("Братья не найдут тебя по нику")}</small></span></div>
+      <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Тебя сразу можно найти по нику")}<small>{_t("Позвать в круг смогут и братья. Оставить только сестёр можно в «Настроить по-своему»")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Фото скрыто")}<small>{_t("Включишь сама, его увидят только участники твоих кругов")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Аватар без лица")}<small>{_t("Узор вместо фото, сменить можно в профиле")}</small></span></div>
       <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Дни без намаза видишь только ты")}</span></div>
@@ -217,7 +218,7 @@ export function MamaSection({ state, update, today, onBorn }: { state: AppState;
             <label className="nk-r"><span>{_t("Привычки на шаг легче")}<small>{_t("Минимум привычки засчитывается полностью и стоит на карточке как «сейчас хватит»")}</small></span>
               <span className="switch"><input type="checkbox" checked={m.easy !== false} onChange={(e) => update((s) => setSis(s, { mama: { ...m, easy: e.target.checked } }))} /><span /></span></label>
             <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("3 прощённых пропуска в неделю вместо 1")}<small>{_t("Бессонная ночь не рвёт серию")}</small></span></div>
-            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("«Пока малыш спит» в Практике")}<small>{_t("Дела на 1–3 минуты под одну руку")}</small></span></div>
+            <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("«Пока малыш спит» в Развитии")}<small>{_t("Дела на 1–3 минуты под одну руку")}</small></span></div>
             <div className="sis-li"><i><Ic e="✓" /></i><span>{_t("Мягкие тренировки и питание")}<small>{m.k === 'preg' ? _t("Режим «Жду малыша» в Питании, «Беременность: мягко» в Тренировках") : _t("Режим «Кормлю» в Питании, «После родов» и «Спина и осанка» в Тренировках")}</small></span></div>
             <div className="sis-note">
               <b>{_t("Посты")}</b>
