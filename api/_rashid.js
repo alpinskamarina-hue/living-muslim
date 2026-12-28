@@ -188,9 +188,33 @@ export function realItem(x) {
   return { ...x, domain: m[1].replace(/^www\./, ''), url: `https://${m[1]}${path ? `/${path}` : ''}` };
 }
 
+/**
+ * Google in Russia (28.12.2026). DataForSEO does not serve Russia: it refuses location 2643 («Invalid Field:
+ * location_code») inside a 200 answer, so every Russian query had an empty top. cloro does serve it (checked 28.12:
+ * «калькулятор закята» gives zakatfund.ru, umma.ru, islamnews.ru…). About $0.003 for three pages (top 30), phone.
+ */
+const RU_LOC = 2643;
+async function googleRu(q, pages = 1) {
+  const b = await treg('cloro.google.serp.organic', { query: q, gl: 'RU', hl: 'ru', device: 'mobile', pages }, { max: 0.01, timeout: 60000 });
+  const r = b?.result;
+  if (!Array.isArray(r?.organicResults) || !r.organicResults.length) throw new Error('Google (Россия): пустой ответ');
+  return {
+    items: r.organicResults.map((x, i) => ({ pos: x.position || i + 1, url: x.link || '', domain: hostOf(x.link) })),
+    asks: (r.peopleAlsoAsk || []).map((x) => x?.question).filter(Boolean),
+  };
+}
+
 /** Our place for one query in Google (top 30) and who is above. */
 async function serpOne(t) {
+  if (t.loc === RU_LOC) {
+    const items = (await googleRu(t.q, 3)).items;
+    const ours = items.find((x) => x.domain.includes(HOST));
+    return { q: t.q, lang: t.lang, c: LOC[t.loc], pos: ours ? ours.pos : null, url: ours?.url || null, top: items.slice(0, 3).map((x) => x.domain || '?') };
+  }
   const b = await treg('dataforseo.google.serp.organic', [{ keyword: t.q, location_code: t.loc, language_code: t.lang, depth: 30, device: 'mobile' }], { max: 0.01, timeout: 40000 });
+  // The provider answers 200 with its own error inside the task: an error must never look like an empty top.
+  const task = b?.tasks?.[0];
+  if (task?.status_code && task.status_code !== 20000) throw new Error(`Google: ${task.status_code} ${task.status_message || ''}`);
   const items = (b?.tasks?.[0]?.result?.[0]?.items || []).filter((x) => x.type === 'organic').map(realItem);
   const ours = items.find((x) => String(x.domain || '').includes(HOST) || String(x.url || '').includes(HOST));
   return { q: t.q, lang: t.lang, c: LOC[t.loc] || String(t.loc), pos: ours ? ours.rank_group : null, url: ours?.url || null, top: items.slice(0, 3).map((x) => x.domain || '?') };
@@ -459,6 +483,9 @@ task_check: по каждой отправленной задаче выше —
   return `week ${steps.length} steps`;
 }
 
+/** A round stopped by the day's budget: goes on when the budget has a new day (UTC), from 10:00 in Amsterdam. */
+export const geoWaits = (g, budDay, hh) => Boolean(g?.stop && (g.stop === budDay || hh < 10));
+
 async function geoFinish(client, cfg, g) {
   const res = g.res || [];
   const engines = Object.keys(ENGINES);
@@ -522,11 +549,7 @@ async function weekQuestions(secret, client, cfg, a, tregOver) {
   if (!tregOver && process.env.TREG_TOKEN) {
     for (const kw of PAA_SEEDS) {
       try {
-        const b = await treg('dataforseo.google.serp.organic', [{ keyword: kw, location_code: 2643, language_code: 'ru', depth: 20, device: 'mobile', people_also_ask_click_depth: 1 }], { max: 0.01, timeout: 40000 });
-        for (const it of b?.tasks?.[0]?.result?.[0]?.items || []) {
-          if (it.type !== 'people_also_ask') continue;
-          for (const x of it.items || []) if (x?.title) paa.push({ topic: kw, q: String(x.title).slice(0, 200) });
-        }
+        for (const x of (await googleRu(kw)).asks) paa.push({ topic: kw, q: String(x).slice(0, 200) });
       } catch (e) { console.log(`[rashid] paa ${kw}: ${err(e)}`); }
     }
   }
@@ -735,15 +758,20 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   }
   const qs = [...base, ...(g?.extra || []).map((x) => x.q)];
   // 26.12.2026: on 26.12 the day's budget ran out mid-round and 24 of 39 questions were saved as «ошибка» at all 4 engines.
-  // Now a question every engine refused for the budget is not saved: the round waits for the next day (g.pause).
-  if (g && g.pause && g.pause !== a.day) delete g.pause;
-  if (g && !over && !(g.pause && force !== 'geo') && (force === 'geo' || (!force && a.mm % 5 === 2))) {
+  // Now a question every engine refused for the budget is not saved: the round waits for the next day (g.stop).
+  // 28.12.2026: the budget's day is UTC (kz-budget.sql), but the pause was kept by the Amsterdam day. At 00:02 in
+  // Amsterdam yesterday's budget still counted, so the round was paused again for the whole new day and never went on.
+  // Now the pause holds the budget's own day, and a paused round goes on from 10:00, after the morning work is paid.
+  const budDay = new Date().toISOString().slice(0, 10);
+  if (g) delete g.pause; // the old field
+  const waits = geoWaits(g, budDay, a.hh);
+  if (g && !over && !(waits && force !== 'geo') && (force === 'geo' || (!force && a.mm % 5 === 2))) {
     if (g.i < qs.length && !tregOver) {
       const ref = (g.extra || []).find((x) => x.q === qs[g.i]);
       const r = await askEngines(qs[g.i], ai, cfg);
       const by = Object.values(r.by || {});
       if (by.length && by.every((x) => /^budget/.test(String(x?.error || '')))) {
-        g.pause = a.day;
+        g.stop = budDay;
         out.push(`geo paused at ${g.i}/${qs.length}: day budget`);
       } else {
         g.res = [...(g.res || []), { ...r, ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];

@@ -103,7 +103,7 @@ export interface RashidState {
   st: {
     last?: string; day?: string; week?: string; spent?: { m: string; ai: number; treg: number };
     sitemap?: { at: string; n: number; fresh: number; seed: boolean }; sitemap_err?: string; day_err?: string; week_err?: string;
-    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string; extra?: { q: string; p: string; src: string }[]; pause?: string; redo?: boolean };
+    geo?: { on: boolean; week: string; i?: number; res?: RsGeoQ[]; done?: string; extra?: { q: string; p: string; src: string }[]; stop?: string; redo?: boolean };
     yandex?: RsYandex; yandex_err?: string;
   };
   days: Kv<RsDay>[]; weeks: Kv<RsWeek>[]; geo: Kv<RsGeo>[]; serp: Kv<{ at: string; rows: RsSerpRow[] }>[];
