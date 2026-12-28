@@ -21,7 +21,7 @@ export const duaLead = (k?: string) => (k && DUA[k] ? _t("Текст на ара
 type Pick = (slug: string) => void;
 const go = (slug: string, onPick?: Pick) => (onPick ? (e: MouseEvent) => { e.preventDefault(); onPick(slug); } : undefined);
 
-/** «Дуа» inside the app («Сервисы» → «Бесплатные», 24.12.2026): the /dua page without leaving the app. */
+/** «Дуа» inside the app («Сервисы» → «Намаз и Коран», 24.12.2026): the /dua page without leaving the app. */
 export function DuaApp({ back, onExit, onAzkar }: { back: string; onExit: () => void; onAzkar: () => void }) {
   const [slug, setSlug] = useState<string | null>(null);
   const [cat, setCat] = useState<string | null>(null);

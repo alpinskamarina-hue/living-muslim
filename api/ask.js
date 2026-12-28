@@ -42,6 +42,7 @@ import { learnOwner } from './_learn.js';
 import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
 import { upostAuto, socAuto } from './_upostAuto.js';
+import { svcReviewsAuto } from './_svcReviews.js';
 import { linkCard } from './_linkCard.js';
 import { take as rlTake } from './_rl.js';
 import { meet } from './_meet.js';
@@ -439,6 +440,12 @@ export default async function handler(req, res) {
     const id = Number(b.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
     return res.status(200).json({ r: await socAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
+  }
+  // The same for the text of a review of a service (supabase/svc-reviews.sql).
+  if (b.op === 'svc_review_auto') {
+    const id = Number(b.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id' });
+    return res.status(200).json({ r: await svcReviewsAuto(process.env.PUSH_SECRET, AI.muhtasib, id).catch((e) => `error ${String(e?.message || e).slice(0, 80)}`) });
   }
   // The title and picture of a link in a new post (api/_linkCard.js): only for a person of the app, known by uid and token.
   if (b.op === 'link_card') {

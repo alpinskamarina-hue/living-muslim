@@ -1,10 +1,13 @@
-// 13.12.2026 (mockup approved by Ильгиз): the tab is a store of mini-apps — search, «Все / Бесплатные / Премиум»,
-// подборки, a page per service with «Добавить в Развитие», premium services 3 days free then a plan (svcStore.ts).
+// 28.12.2026 (mockup services-reviews approved by Ильгиз): five shelves instead of one long list, ratings and reviews on
+// the page of a service (SvcReviews.tsx, src/svcReviews.ts).
+// 13.12.2026 (mockup approved by Ильгиз): the tab is a store of mini-apps: search, a page per service with «Добавить в Развитие», premium services 3 days free then a plan (svcStore.ts).
 // The «Сервисы» tab (mockup approved 04.12.2026): every everyday tool as a tile, by group, each with ↗ to send it
 // to a friend (the friend opens it at living-muslim.app/… without signing in). «Развитие» keeps what makes you grow.
 // The screens themselves are the same ones as before: Practice opens them (sadaqa, basket, food, workouts, umrah),
 // App opens the full-screen ones (qibla, safar, halal, khutba, Ramadan, assistant).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { askAbout, askedNo, noteDid, useSvcStats, ratingsN, avgText } from '../svcReviews';
+import { PickStars, RateLine, SvcReviewsBox } from './SvcReviews';
 import { CryptoPay } from './CryptoPay';
 import { DaysStrip, SpendDays } from './Rewards';
 import type { CryptoOrder } from '../cryptoPay';
@@ -32,7 +35,7 @@ import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
 import { siraMine } from '../siraTile';
 import { gamesMine, gamesPay } from '../kidsGames';
-import { META, COLLECTIONS, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, isPremium, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER } from '../svcStore';
+import { META, CATS, catOf, pickOfWeek, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER } from '../svcStore';
 
 
 export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'games';
@@ -168,7 +171,6 @@ interface Props {
 // «Частые» (06.12.2026, вариант Б): the 4 services opened most in the last 30 days (own pins first), by device.
 const USE = 'lm.svc.use';
 const PIN = 'lm.svc.pin';
-const SEG = 'lm.svc.seg';
 const START = ['prayer', 'qibla', 'mosques', 'halal'];
 const rd = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const wr = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full */ } };
@@ -176,7 +178,7 @@ export function noteUse(id: string) {
   const u = rd<Record<string, number[]>>(USE, {});
   const now = Date.now();
   u[id] = [...(u[id] ?? []).filter((t) => now - t < 30 * 864e5), now].slice(-40);
-  wr(USE, u);
+  wr(USE, u); noteDid(id);
 }
 function useScore(): Record<string, number> {
   const u = rd<Record<string, number[]>>(USE, {});
@@ -191,18 +193,18 @@ export const toggleGrowth = (s: AppState, id: string): AppState => {
   return { ...s, devSvc: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
 };
 
-type Seg = 'all' | 'free' | 'premium';
-
 export function Services({ state, update, today, times, avatar, umPinned, umBadge, onMode, onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit, onGrowth, onDays, openId }: Props) {
   const [q, setQ] = useState('');
-  const [seg, setSegS] = useState<Seg>(() => { const v = rd<string>(SEG, 'all'); return v === 'free' || v === 'premium' ? v : 'all'; });
   const [prayer, setPrayer] = useState(false);
   const [pins, setPins] = useState<string[]>(() => rd<string[]>(PIN, []).filter((x) => typeof x === 'string'));
   const [menu, setMenu] = useState<Tile | null>(null);
   const [share, setShare] = useState<false | 'ny' | true>(false);
   const [edit, setEdit] = useState(false);
   const [page, setPage] = useState<string | null>(openId ?? null);
-  const [coll, setColl] = useState<string | null>(null);
+  const [cat, setCat] = useState<string | null>(null);
+  const stats = useSvcStats();
+  const [ask, setAsk] = useState<string | null>(() => askAbout((id) => Boolean(META[id])));
+  const [askStars, setAskStars] = useState(0);
   const [pay, setPay] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [, setTick] = useState(0);
@@ -214,12 +216,12 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const rDay = ramadanDay(today);
   const pm = payMode();
   const days = (n: number) => nw(LANG, n, ['день', 'дня', 'дней'], ['day', 'days']);
-  const setSeg = (v: Seg) => { setSegS(v); wr(SEG, v); track('services', `seg_${v}`); };
   const savePins = (p: string[]) => { setPins(p); wr(PIN, p); };
   const togglePin = (id: string) => savePins(pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id].slice(-4));
 
   const all = buildTiles({ state, today, times, umPinned, umBadge, onMode, onPrayer: () => setPrayer(true), onSafar, onHalal, onKhutba, onRamadan, onQibla, onUmrah, onQuit });
   /** Open the service itself, as the store allows: free and open go in, the first time of a premium one shows its page, after the free days the plans. */
+  const openPage = (id: string) => { setAskStars(0); setPage(id); window.scrollTo(0, 0); };
   const launch = (id: string) => {
     if (held.current) { held.current = false; return; }
     const t = all[id];
@@ -264,9 +266,9 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const t = all[id];
     if (!t) return null;
     return (
-      <div key={id} className="svs-row" role="button" tabIndex={0} onClick={() => { setPage(id); window.scrollTo(0, 0); }} onKeyDown={(e) => { if (e.key === 'Enter') setPage(id); }}>
+      <div key={id} className="svs-row" role="button" tabIndex={0} onClick={() => openPage(id)} onKeyDown={(e) => { if (e.key === 'Enter') openPage(id); }}>
         <SvcIcon k={ik(id)} size={46} />
-        <span className="svs-rt"><b>{t.title}</b><small>{t.live || t.sub}</small>{note(id)}</span>
+        <span className="svs-rt"><b>{t.title}</b><small>{t.live || t.sub}</small><RateLine s={stats[id]} />{note(id)}</span>
         {btn(id)}
       </div>
     );
@@ -325,14 +327,15 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
       : owned(id) ? _t("Куплено")
       : l === undefined ? _tj("{0} дня бесплатно, потом {1}", TRIAL_DAYS, priceLabel(m.price))
       : l > 0 ? _tj("Пробный период: осталось {0}", days(l)) : _t("Пробные дни закончились");
-    const sameColl = COLLECTIONS.find((c) => c.ids.includes(id))?.ids.filter((x) => x !== id && all[x]) ?? [];
-    const more = [...new Set([...sameColl, ...START])].filter((x) => x !== id && all[x]).slice(0, 4);
+    const shelf = catOf(id);
+    const more = (shelf?.ids ?? []).filter((x) => x !== id && all[x]).slice(0, 4);
+    const st = stats[id];
     return (
       <div className="page svs-page">
-        <button type="button" className="link-btn pro-back" onClick={() => setPage(null)}><IcT t={_t("← Сервисы")} /></button>
+        <button type="button" className="link-btn pro-back" onClick={() => { setPage(null); window.scrollTo(0, 0); }}><IcT t={cat && shelf?.id === cat ? `← ${shelf.title()}` : _t("← Сервисы")} /></button>
         <div className="svs-top">
           <SvcIcon k={ik(id)} size={84} />
-          <div><h1>{t.title}</h1><p>{m?.pitch() ?? t.sub}</p><small className={prem ? 'p' : 'f'}>{status}</small></div>
+          <div><h1>{t.title}</h1><p>{m?.pitch() ?? t.sub}</p>{st?.avg ? <button type="button" className="rv-top" onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}>★ {avgText(st.avg)} · {ratingsN(st.n)}</button> : null}<small className={prem ? 'p' : 'f'}>{status}</small></div>
         </div>
         <div className="svs-cta">
           {a === 'trial-new'
@@ -352,10 +355,11 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
           <div className="pgl">{_t("Что внутри")}</div>
           <ul className="svs-ul">{m.inside().map((x) => <li key={x}>{x}</li>)}</ul>
         </>}
-        {more.length > 0 && <>
-          <div className="pgl">{_t("Ещё от Living Muslim")}</div>
+        <SvcReviewsBox key={id} id={id} title={t.title} ic={ik(id)} state={state} onOpenSvc={() => launch(id)} start={askStars} />
+        {more.length > 0 && shelf && <>
+          <div className="pgl">{_t("Ещё в «{0}»", shelf.title())}</div>
           <div className="svt-icons">{more.map((x) => (
-            <button key={x} type="button" className="svt-sm" onClick={() => { setPage(x); window.scrollTo(0, 0); }}>
+            <button key={x} type="button" className="svt-sm" onClick={() => openPage(x)}>
               <span className="svt-ic"><SvcIcon k={ik(x)} size={52} /></span><span>{all[x].title}</span>
             </button>
           ))}</div>
@@ -365,13 +369,15 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     );
   }
 
-  // ---- a collection ----
-  const cl = coll ? COLLECTIONS.find((c) => c.id === coll) : undefined;
+  // ---- a category ----
+  const on = (c: (typeof CATS)[number]) => c.ids.filter((id) => all[id]);
+  const svcN = (n: number) => nw(LANG, n, ['сервис', 'сервиса', 'сервисов'], ['service', 'services']);
+  const cl = cat ? CATS.find((c) => c.id === cat) : undefined;
   if (cl) return (
     <div className="page svs-page">
-      <button type="button" className="link-btn pro-back" onClick={() => setColl(null)}><IcT t={_t("← Сервисы")} /></button>
-      <div className={`svs-coll big ${cl.tone}`}><small>{_t("Подборка")}</small><b>{cl.title()}</b><span>{cl.sub()}</span></div>
-      <div className="svs-list">{cl.ids.filter((id) => all[id]).map(row)}</div>
+      <button type="button" className="link-btn pro-back" onClick={() => { setCat(null); window.scrollTo(0, 0); }}><IcT t={_t("← Сервисы")} /></button>
+      <div className={`svs-coll big ${cl.tone}`}><small>{_t("Категория")}</small><b>{cl.title()}</b><span>{cl.free ? _t("{0}, бесплатно навсегда", svcN(on(cl).length)) : svcN(on(cl).length)}</span></div>
+      <div className="svs-list">{on(cl).map(row)}</div>
       {sheets}
     </div>
   );
@@ -383,19 +389,10 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const top = [...new Set([...(umPinned ? ['umrah'] : []), ...pins, ...used, ...START, ...Object.keys(all)])].filter((id) => all[id]).slice(0, 4);
   const needle = q.trim().toLowerCase();
   const ids = Object.keys(all);
-  const free = ids.filter((id) => !isPremium(id));
-  const prem = ids.filter((id) => isPremium(id) && id !== 'mentor');
+  const pick = pickOfWeek((id) => Boolean(all[id]));
   const fit = (id: string) => `${all[id].title} ${all[id].sub} ${META[id]?.tags ?? ''}`.toLowerCase().includes(needle);
   const found = needle ? ids.filter(fit) : [];
   const courses = needle && isCloud ? videoCatalog().filter((v) => v.title.toLowerCase().includes(needle)).slice(0, 4) : [];
-  const segRow = (
-    <div className="svs-seg" role="tablist">
-      {([['all', _t("Все")], ['free', _t("Бесплатные")], ['premium', _t("Премиум")]] as [Seg, string][]).map(([k, n]) => (
-        <button key={k} type="button" role="tab" aria-selected={seg === k} className={seg === k ? 'on' : ''} onClick={() => setSeg(k)}>{n}</button>
-      ))}
-    </div>
-  );
-
   return (
     <div className="page svt-page">
       <div className="svt-hrow"><h1 className="page-h">{_t("Сервисы")}</h1>{avatar}</div>
@@ -417,46 +414,47 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
         </>
       ) : (
         <>
-          {segRow}
-          {seg === 'all' && <>
-            {(rDay || rm.state === 'next') && (
-              <button type="button" className="svt-strip" onClick={() => launch('ramadan')}>
-                <PIcon k="moon" />
-                <span>{rDay ? _tj("Рамадан · день {0} из {1}", rDay, rm.days.length) : _tj("До Рамадана {0}", <b key="d">{days(rm.daysTo)}</b>)}</span><em>›</em>
-              </button>
-            )}
-            {state.trip && (
-              <button type="button" className="pseason" onClick={() => launch('safar')}>
-                <PIcon k="compass" />
-                <span><b>{_tj("Ты в поездке: {0}", state.trip.place)}</b><small>{_t("Сокращённые намазы, кибла, дуа путника")}</small></span><em>›</em>
-              </button>
-            )}
-            <div className="pgl svt-lbl"><span>{fresh ? _t("Начни с этого") : _t("Мои сервисы")}</span><button type="button" className="link-btn" onClick={() => setEdit(true)}>{_t("Изменить")}</button></div>
-            <div className="svt-icons">{top.map((id) => mine(all[id]))}</div>
-            <div className="pgl">{_t("Подборки")}</div>
-            <div className="svs-colls">{COLLECTIONS.map((c) => (
-              <button key={c.id} type="button" className={`svs-coll ${c.tone}`} onClick={() => { track('store', `coll_${c.id}`); setColl(c.id); window.scrollTo(0, 0); }}>
-                <small>{_t("Подборка")}</small><b>{c.title()}</b><span>{c.sub()}</span>
-              </button>
-            ))}</div>
-            <div className="pgl">{_tj("Все сервисы · {0}", ids.length)}</div>
-            <div className="svs-list">{[...free.slice(0, 3), ...prem.slice(0, 2), ...free.slice(3), ...prem.slice(2)].map(row)}</div>
+          {(rDay || rm.state === 'next') && (
+            <button type="button" className="svt-strip" onClick={() => launch('ramadan')}>
+              <PIcon k="moon" />
+              <span>{rDay ? _tj("Рамадан · день {0} из {1}", rDay, rm.days.length) : _tj("До Рамадана {0}", <b key="d">{days(rm.daysTo)}</b>)}</span><em>›</em>
+            </button>
+          )}
+          {state.trip && (
+            <button type="button" className="pseason" onClick={() => launch('safar')}>
+              <PIcon k="compass" />
+              <span><b>{_tj("Ты в поездке: {0}", state.trip.place)}</b><small>{_t("Сокращённые намазы, кибла, дуа путника")}</small></span><em>›</em>
+            </button>
+          )}
+          <div className="pgl svt-lbl"><span>{fresh ? _t("Начни с этого") : _t("Мои сервисы")}</span><button type="button" className="link-btn" onClick={() => setEdit(true)}>{_t("Изменить")}</button></div>
+          <div className="svt-icons">{top.map((id) => mine(all[id]))}</div>
+          {ask && all[ask] && (
+            <div className="rv-ask">
+              <SvcIcon k={ik(ask)} size={40} /><div><b>{_t("Как тебе «{0}»?", all[ask].title)}</b><PickStars v={0} onPick={(n) => { const id = ask; track('store', `ask_yes_${id}`); askedNo(id); setAsk(null); setPage(id); setAskStars(n); window.scrollTo(0, 0); }} /></div>
+              <button type="button" className="rv-x" aria-label={_t("Не сейчас")} onClick={() => { track('store', `ask_no_${ask}`); askedNo(ask); setAsk(null); }}>×</button>
+            </div>
+          )}
+          {CATS.map((c) => {
+            const l = on(c);
+            const first = [...new Set([...c.top, ...c.ids])].filter((id) => all[id]).slice(0, 4);
+            return l.length ? (
+              <section key={c.id} data-cat={c.id}>
+                <div className="pgl svt-lbl"><span>{c.title()}</span>{l.length > 4 && <button type="button" className="link-btn" onClick={() => { track('store', `cat_${c.id}`); setCat(c.id); window.scrollTo(0, 0); }}>{_t("Все {0} ›", l.length)}</button>}</div>
+                <div className="svt-icons">{first.map((id) => (
+                  <button key={id} type="button" className="svt-sm" title={all[id].sub} {...hold(all[id])} onClick={() => { if (held.current) { held.current = false; return; } openPage(id); }}>
+                    <span className="svt-ic"><SvcIcon k={ik(id)} size={52} /></span><span>{all[id].title}</span>
+                  </button>
+                ))}</div>
+              </section>
+            ) : null;
+          })}
+          {pick && <>
+            <div className="pgl">{_t("Выбор Living Muslim")}</div>
+            <button type="button" className={`svs-coll big ${catOf(pick.id)?.tone ?? 'em'}`} onClick={() => { track('store', `pick_${pick.id}`); openPage(pick.id); }}><small>{_t("На этой неделе")}</small><b>{pick.title()}</b><span>{pick.sub()}</span></button>
           </>}
-          {seg === 'free' && <>
-            <div className="svs-ban">{_t("☪ Всё, что про поклонение, бесплатно навсегда")}</div>
-            <div className="svs-grid">{free.map((id) => (
-              <button key={id} type="button" className="svs-tile" onClick={() => { setPage(id); window.scrollTo(0, 0); }}>
-                <SvcIcon k={ik(id)} size={46} /><span><b>{all[id].title}</b><small>{all[id].live || all[id].sub}</small></span>
-              </button>
-            ))}</div>
-          </>}
-          {seg === 'premium' && <>
+          {pm && <>
             <DaysStrip onOpen={onDays} />
-            {all.mentor && <button type="button" className="svs-mentor" onClick={() => launch('mentor')}><small>{_t("Новое · личный помощник")}</small><b>{_t("Наставник")}</b><p>{_t("Вместо дорогого репетитора и тренера. Ставит цель, ведёт каждый день и доводит до результата: языки, Коран, фитнес, питание, книги.")}</p>{pm ? <><span className="pr">+{eur(META.mentor.price?.m ?? 0)} {_t("/ мес")}</span><span className="pr">{_tj("со «Всё включено» {0}", eur(MENTOR_ALL.m ?? 0))}</span></> : <span className="pr svs-tag">{FREE_NOW()}</span>}</button>}
-            {pm
-              ? <button type="button" className="svs-all" onClick={() => setPay('all')}><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></em></button>
-              : <div className="svs-ban svs-gift"><b>{_t("Сейчас всё бесплатно")}</b>{_t("Пользуйся всеми сервисами без оплаты. Платные функции появятся позже, когда мы улучшим сервисы. Предупредим заранее.")}</div>}
-            <div className="svs-list">{prem.map(row)}</div>
+            <button type="button" className="svs-all" onClick={() => setPay('all')}><span><b>{_t("Всё включено")}</b><small>{_tj("Все премиум-сервисы сразу · Family на {0} человек {1}", FAMILY_N, eur(FAMILY.m ?? 0))}</small></span><em>{eur(ALL_IN.m ?? 0)}<i>{_t("/мес")}</i></em></button>
           </>}
           <div className="svt-allshare"><ShareBtn spec={servicesSpec()} label={_t("Отправить все сервисы другу")} cls="link-btn svt-alll" /></div>
         </>

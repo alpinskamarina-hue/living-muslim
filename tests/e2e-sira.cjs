@@ -72,15 +72,15 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
         localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: 'Тест', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
         localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
       }, who ? [`h.${b64(as(who))}.s`, { id: L.uidOf(who), email: who, name: 'Тест' }] : ['', null]);
-      await w.goto(BASE + '/app/?go=services'); await w.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await w.locator('.svs-list').first().waitFor(); await w.waitForTimeout(1500); return w;
+      await w.goto(BASE + '/app/?go=services'); await w.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await w.locator('section[data-cat]').first().waitFor(); await w.waitForTimeout(1500); await w.locator('section[data-cat="study"] .link-btn').click(); await w.locator('.svs-list').waitFor(); return w;
     };
     const tile = (w) => w.locator('.svs-row', { has: w.locator('b', { hasText: /^Сира$/ }) });
     for (const [who, n] of [[null, 0], [S, 0], [G, 1], [O, 1]]) {
       const w = await app(who); ok(await tile(w).count() === n, `«Сира» in «Сервисы», ${who || 'guest'}: ${n ? 'yes' : 'no'}`);
       if (who === O) {
-        await tile(w).scrollIntoViewIfNeeded(); await shot(w, '8-services'); await tile(w).click(); await w.locator('.svs-top').waitFor(); await shot(w, '9-service-page');
+        await tile(w).scrollIntoViewIfNeeded(); await shot(w, '8-services'); await tile(w).locator('.svs-rt').click(); await w.locator('.svs-top').waitFor(); await shot(w, '9-service-page');
         await w.locator('.svs-b1').click(); await w.locator('.sra-card').waitFor(); ok(new URL(w.url()).pathname === '/sira', '«Открыть» leads to /sira');
-        await w.locator('.sra-top .sra-x').click(); await w.locator('.svs-list').first().waitFor(); ok(true, '✕ leads back');
+        await w.locator('.sra-top .sra-x').click(); await w.locator('section[data-cat], .svs-list').first().waitFor(); ok(true, '✕ leads back');
       }
     }
 

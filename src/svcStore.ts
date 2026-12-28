@@ -80,13 +80,33 @@ export const META: Record<string, Meta> = {
   khutba: { kind: 'free', tags: 'хутба перевод мечеть пятница khutba translation friday', pitch: () => _t("Живой перевод хутбы в мечети"), inside: () => [_t("Текст на твоём языке в реальном времени"), _t("Арабский и турецкий"), _t("Итог хутбы после намаза")] },
 };
 
-/** Подборки, like the App Store. */
-export const COLLECTIONS: { id: string; title: () => string; sub: () => string; ids: string[]; tone: string }[] = [
-  { id: 'start', title: () => _t("Для начинающих"), sub: () => _t("Новый путь, намаз, азкары"), ids: ['new', 'prayer', 'qibla', 'azkar', 'dua', 'quran', 'tests'], tone: 'em' },
-  { id: 'ramadan', title: () => _t("Рамадан"), sub: () => _t("Пост, ифтар, хатм, садака"), ids: ['ramadan', 'quran', 'sadaqa', 'zakat', 'food'], tone: 'cu' },
-  { id: 'family', title: () => _t("Семья и дом"), sub: () => _t("Никах, корзина, садака"), ids: ['nikah', 'games', 'basket', 'sadaqa', 'halal'], tone: 'pl' },
-  { id: 'study', title: () => _t("Учёба"), sub: () => _t("Арабский, английский, книги"), ids: ['videos', 'sira', 'arabic', 'english', 'books', 'khutba'], tone: 'bl' },
+/** The five shelves of «Сервисы» (28.12.2026, mockup services-reviews): every service stands on exactly one (tests/unit-svc-cats.mjs).
+ *  `top`: the four seen on the main screen, the rest behind «Все N ›». */
+export interface Cat { id: string; title: () => string; tone: string; ids: string[]; top: string[]; /** all of it about worship */ free?: boolean }
+export const CATS: Cat[] = [
+  { id: 'pray', title: () => _t("Намаз и Коран"), tone: 'em', free: true, ids: ['prayer', 'quran', 'azkar', 'dua', 'qibla', 'mosques', 'tasbih', 'khutba'], top: ['quran', 'qibla', 'azkar', 'mosques'] },
+  { id: 'ramadan', title: () => _t("Рамадан, умра и садака"), tone: 'cu', ids: ['ramadan', 'umrah', 'sadaqa', 'zakat', 'safar'], top: ['ramadan', 'umrah', 'sadaqa', 'zakat'] },
+  { id: 'study', title: () => _t("Учёба"), tone: 'bl', ids: ['arabic', 'english', 'videos', 'books', 'mentor', 'new', 'tests', 'sira'], top: ['arabic', 'english', 'videos', 'books'] },
+  { id: 'family', title: () => _t("Семья и дом"), tone: 'pl', ids: ['nikah', 'basket', 'halal', 'games'], top: ['nikah', 'basket', 'halal', 'games'] },
+  { id: 'health', title: () => _t("Здоровье и привычки"), tone: 'em', ids: ['food', 'workout', 'quit', 'focus'], top: ['food', 'workout', 'quit', 'focus'] },
 ];
+export const catOf = (id: string) => CATS.find((c) => c.ids.includes(id));
+
+/** «Выбор Living Muslim»: one service a week, in turn. */
+export const PICKS: { id: string; title: () => string; sub: () => string }[] = [
+  { id: 'azkar', title: () => _t("Азкары после Фаджра"), sub: () => _t("Пять минут утром, со счётчиком") },
+  { id: 'arabic', title: () => _t("Арабский за 10 минут в день"), sub: () => _t("Начни понимать слова своего намаза") },
+  { id: 'dua', title: () => _t("Дуа на каждый случай"), sub: () => _t("Перед дорогой, едой и сном, с источником") },
+  { id: 'halal', title: () => _t("Проверь состав в магазине"), sub: () => _t("Наведи камеру на штрихкод") },
+  { id: 'sadaqa', title: () => _t("Садака каждый день"), sub: () => _t("Маленькое благо, о котором знаешь только ты") },
+  { id: 'food', title: () => _t("План питания на неделю"), sub: () => _t("Халяль-блюда под твой режим") },
+  { id: 'books', title: () => _t("Книга с пересказом глав"), sub: () => _t("Прочитай главное и запомни по карточкам") },
+  { id: 'tests', title: () => _t("Узнай, что даётся труднее"), sub: () => _t("Короткий тест о себе") },
+];
+export function pickOfWeek(has: (id: string) => boolean, now = Date.now()) {
+  const l = PICKS.filter((p) => has(p.id));
+  return l.length ? l[Math.floor((now / 864e5 + 3) / 7) % l.length] : undefined; // the week turns on Monday
+}
 
 // ---- local state of the store (on the device; payments will move to the server when they exist) ----
 const K_TRIAL = 'lm.store.trial';

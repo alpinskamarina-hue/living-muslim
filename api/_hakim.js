@@ -123,7 +123,7 @@ export const SQL_FNS = {
   'nikah-wali-link': 'lm_nikah_wali_claim', nikah: 'lm_nikah_withdraw', 'open-circles': 'lm_admin_dua', plans: 'lm_plans_feed', posters: 'lm_admin_posters',
   posts: 'lm_post_push', 'profile-path': 'lm_ask_push', push: 'lm_push_mark', 'push-heal': 'lm_push_drop', 'ref-links': 'lm_ref_name', sadaqa: 'lm_admin_charity_del',
   'sisters-circles': 'lm_admin_teacher_set', startup: 'lm_su_pulse_set', stories: 'lm_story_admin_delete', study: 'lm_st_quiz_ans',
-  'svc-stats': 'lm_admin_services', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
+  'svc-stats': 'lm_admin_services', 'svc-reviews': 'lm_svc_stats', 'umrah-open': 'lm_umrah_push', usage: 'lm_admin_section', 'visits-clean': 'lm_admin_other',
   feedback: 'lm_fb_send', 'feedback-seen': 'lm_fb_marks', 'feedback-work': 'lm_fb_work', 'feedback-live': 'lm_fb_live', learn: 'lm_learn_for', 'blog-approve': 'lm_blog_admin', 'author-voice': 'lm_bq_public', billing: 'lm_ai_cost_add', amin: 'lm_amin_state', khazin: 'lm_khazin_state', 'hakim-claude': 'lm_hakim_errs',
   // 08.12 (утренний разбор): Штаб → Аналитика и Пользователи, пауза помощников.
   'hq-users': 'lm_hq_users', 'hq-users-more': 'lm_hq_people', 'team-pause': 'lm_admin_agent_pauses',
@@ -897,6 +897,7 @@ const OWNER_TABS = [
   ['ga_weeks', 'Google Analytics по неделям', 'lm_admin_ga', () => ({})],
   ['sections', 'Разделы: что открывают и делают', 'lm_admin_sections', (d) => ({ p_days: d })],
   ['services', 'Сервисы: страницы, поделиться, ссылки', 'lm_admin_services', (d) => ({ p_days: d })],
+  ['svc_reviews', 'Отзывы о сервисах: звёзды, тексты, ответы, спорные', 'lm_admin_svc_reviews', () => ({})],
   ['posters', 'QR-плакаты мечетей', 'lm_admin_posters', (d) => ({ p_days: d })],
   ['reports_chat', 'Жалобы на сообщения в кругах', 'lm_chat_reports', () => ({})],
   ['reports_dm', 'Жалобы в личных сообщениях', 'lm_admin_dm_reports', () => ({})],

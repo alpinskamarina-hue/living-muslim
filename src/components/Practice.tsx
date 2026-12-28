@@ -12,7 +12,8 @@ import { useSira } from '../siraTile';
 import { useGames } from '../kidsGames';
 import { Services, PrayerTimes, buildTiles, ik, noteUse, type SvcMode } from './Services';
 import { SvcIcon } from './SvcIcon';
-import { access, startTrial } from '../svcStore';
+import { META, access, startTrial } from '../svcStore';
+import { noteDid } from '../svcReviews';
 import type { DayTimes } from '../prayer';
 import type { AppState, Habit, Mark } from '../types';
 import { setMark } from '../store';
@@ -100,6 +101,8 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   useSira();
   useGames();
   const [sref, setSref] = useState<string | undefined>(start?.ref);
+  // The service was opened from any place of the app: then its page takes a review (src/svcReviews.ts).
+  useEffect(() => { const id = mode === 'langs' ? (sref === 'ar' ? 'arabic' : sref === 'en' ? 'english' : '') : mode === 'course-ar' ? 'arabic' : mode === 'course' ? 'english' : META[mode] ? mode : ''; if (id) noteDid(id); }, [mode, sref]);
   const backT = view === 'services' ? _t("← Сервисы") : _t("← Развитие");
   const active = state.habits.filter((h) => h.status === 'active');
   const [habitId, setHabitId] = useState<string>(suggestedId ?? active[0]?.id ?? '');
