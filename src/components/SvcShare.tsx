@@ -1,11 +1,12 @@
 // One «Поделиться» sheet for every service on its own address (wave 1, mockup approved 04.12.2026), like the
 // halal scanner's: what the friend will see, then WhatsApp, Telegram, the link, «Ещё», or the card as a picture.
 // The picture is the same one WhatsApp shows under the link (api/_svc.js).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { LANG, _t, _tj } from '../i18n';
 import { isCloud } from '../cloud';
 import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, syncRefName, withRef } from '../refLink';
 import { track } from '../usage';
+import { cardFrom, InShare, type InStep } from './InShare';
 
 export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'namaz';
 export type TestKey = 'umrah' | 'salah' | 'hard';
@@ -65,6 +66,8 @@ export interface ShareSpec {
   noPic?: boolean;
   /** The page behind the link does not show who sent it: only the count is promised. */
   noName?: boolean;
+  /** Not for my own circles and chats: those people are in the app already (an invite to the app itself). */
+  noIn?: boolean;
   /** A link of its own instead of the service's address (an invite to a circle). */
   url?: string;
   /** Worship (azkar, Quran, umrah, fasting, zakat…): ask about the intention first (Nasim's rule, 05.12.2026). */
@@ -109,6 +112,8 @@ export function ShareBtn({ spec, label, ghost, cls, aria }: { spec: ShareSpec; l
 export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [inn, setInn] = useState<InStep>('');
+  const box = useRef<HTMLDivElement>(null);
   // Личная ссылка: «Подписать моим именем» (the code goes in the link as ?f=…, the name is shown on the friend's side)
   const [on, setOn] = useState(refOn());
   const [code, setCode] = useState(myRefCode());
@@ -149,13 +154,18 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
       <div className="dim hs-dim" onClick={onClose} />
       <div className="sheet hs-sheet" role="dialog" aria-modal="true" aria-label={_t("Поделиться")}>
         <span className="em-grab" aria-hidden="true" />
+        <div className="shi-prev" hidden={inn === 'all'}>
         {spec.head && <b className="sv-sh-h">{spec.head}</b>}
         <small className="fd-lbl">{_t("Так увидит друг")}</small>
-        <div className="hs-pcard">
+        <div className="hs-pcard" ref={box}>
           <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>
           <div className="hs-pc-bd sv-pc-bd">{spec.body}</div>
           <div className="hs-pc-ft"><span>{spec.foot}</span><span>{short}</span></div>
         </div>
+        </div>
+        {!spec.noIn && <InShare card={() => cardFrom(box.current, spec.kick, spec.foot)} url={spec.url ?? svcUrl(spec.s, spec.k, spec.q)} sec={spec.sec} step={inn} onStep={setInn} onSent={onClose} />}
+        {!inn && <>
+        {!spec.noIn && isCloud && <small className="fd-lbl">{_t("В другие приложения")}</small>}
         {isCloud && (
           <div className="rf-row">
             <label className="rf-chk"><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setRefOn(e.target.checked); track(spec.sec, e.target.checked ? 'ref_on' : 'ref_off'); }} />
@@ -181,6 +191,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
         {!spec.noPic && <button type="button" className="ghost-btn" disabled={busy} onClick={asPicture}>{busy ? _t("Готовлю картинку…") : _t("Отправить картинкой")}</button>}
         {msg && <p className="hs-note" role="status">{msg}</p>}
         <p className="fp-note">{_t("Друг откроет ссылку без входа и без приложения.")}</p>
+        </>}
       </div>
     </>
   );

@@ -14,6 +14,7 @@ import { askEmail } from '../emailAsk';
 import { _t, LOC } from '../i18n';
 import { localNick, myNameNow, openNick } from '../nickPick';
 import { openPerson } from '../person';
+import { meetNickAhead } from '../meetNew';
 import { claims, myDays, DAY_SVCS, HOURS_MAX, daysMet, daysNews, daysTold, doneSteps, gotTitle, gotWhy, nextStep, REWARD_STEPS, setClaims, spendHours, STEP_H, syncDays, useDays, useFirst, type Got, type RewardStep } from '../rewards';
 import { quietSec } from '../steps';
 import { paidUntil, payMode } from '../svcStore';
@@ -105,7 +106,7 @@ export function RewardHost({ state, ready, onGo }: { state: AppState; ready: boo
   useEffect(() => {
     if (!on || !news.length || show || !ready) return;
     const look = () => {
-      if (document.querySelector('[aria-modal="true"]')) return;
+      if (document.querySelector('[aria-modal="true"]') || meetNickAhead()) return;
       const chat = Boolean(document.querySelector('.cc-compose, .up-new'));
       if (big ? chat || (quietSec(currentSec()) && currentSec() !== 'circle') : quietSec(currentSec()) && !['circle', 'chat', 'dm'].includes(currentSec())) return;
       setShow(daysNews());

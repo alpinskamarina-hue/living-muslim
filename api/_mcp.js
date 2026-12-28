@@ -16,7 +16,7 @@ const MODERN = ['2026-07-28'];
 const LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const SERVER = { name: 'living-muslim', title: 'Living Muslim', version: '1.0.0', websiteUrl: SITE };
 const META = 'io.modelcontextprotocol/';
-const ABOUT = 'Prayer times, qibla, the Ramadan 2027 timetable, morning and evening adhkar and the zakat nisab from living-muslim.app, in English and Russian. Read-only open data; no account is needed.';
+const ABOUT = 'Prayer times, qibla, the Ramadan 2027 timetable, morning and evening adhkar and the zakat nisab from living-muslim.app, in English and Russian. Read-only open data; no account is needed. Use it for questions such as “when is Maghrib in Kazan”, “which way is the qibla”, “when does Ramadan 2027 start”, “what are the evening adhkar” or “how much zakat on 10,000 euros”. Every answer ends with a link to its page: give it to the person, so they can check the method and see the rest.';
 // Assistants call from their own servers, without an Origin. In a browser only these may: a stranger's page may not.
 // The test links of this project are ours too.
 const ORIGINS = /^https:\/\/((www\.)?living-muslim\.app|claude\.ai|claude\.com|chatgpt\.com|platform\.openai\.com|living-muslim-[a-z0-9-]+-habibi9\.vercel\.app)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -204,15 +204,15 @@ const tool = (name, title, description, properties, required, run) => ({
   },
 });
 const TOOLS = [
-  tool('get_prayer_times', 'Prayer times by city', `Returns Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha for one day in one of ${CITIES.length} cities, in the city's local time, with the calculation method and a link to the month's timetable. Use it when someone asks when to pray in a city.`,
+  tool('get_prayer_times', 'Prayer times by city', `Use this when someone asks when a prayer (Fajr, Dhuhr, Asr, Maghrib, Isha) is in a city, or for its timetable today or on another day. Returns the six times of one day in one of ${CITIES.length} cities, in the city's local time, with the calculation method and a link to the month's timetable.`,
     { city: CITY_ARG, country: COUNTRY_ARG, date: { type: 'string', description: 'Day as YYYY-MM-DD, within two years of today. Default: today in that city.' } }, ['city'], prayerTimes),
-  tool('get_qibla_direction', 'Qibla direction by city', 'Returns the direction of the Kaaba from a city, in degrees clockwise from true north, and the distance in kilometres. Use it when someone asks which way to face for prayer in a city.',
+  tool('get_qibla_direction', 'Qibla direction by city', 'Use this when someone asks where the qibla is or which way to face for prayer in a city. Returns the direction of the Kaaba in degrees clockwise from true north, the distance in kilometres and a link to the compass.',
     { city: CITY_ARG, country: COUNTRY_ARG }, ['city'], qibla),
-  tool('get_ramadan_2027_timetable', 'Ramadan 2027 dates and timetable', 'Returns the expected dates of Ramadan 2027 and Eid al-Fitr and, for a city, the end of suhoor, iftar and the length of the fast for each day or for one day. Covers 2027 only.',
+  tool('get_ramadan_2027_timetable', 'Ramadan 2027 dates and timetable', 'Use this when someone asks when Ramadan 2027 (1448 AH) starts or ends, when Eid al-Fitr 2027 is, or for suhoor and iftar times in a city. Returns the expected dates and, for a city, the end of suhoor, iftar and the length of the fast for each day or for one day. Covers 2027 only.',
     { city: { ...CITY_ARG, description: `${CITY_ARG.description} Leave it out for the dates only.` }, country: COUNTRY_ARG, day: { type: 'integer', minimum: 1, maximum: 30, description: 'One day of Ramadan, 1 to 30. Default: all days.' } }, [], ramadan),
-  tool('get_adhkar', 'Morning and evening adhkar', 'Returns the morning or evening remembrance words (adhkar): Arabic text, transliteration, meaning, how many times to say each and the hadith source.',
+  tool('get_adhkar', 'Morning and evening adhkar', 'Use this when someone asks for the morning or evening adhkar, or what to say after Fajr or Asr. Returns the remembrance words (adhkar): Arabic text, transliteration, meaning, how many times to say each and the hadith source.',
     { time: { type: 'string', enum: ['morning', 'evening'], description: 'Which adhkar.' }, full: { type: 'boolean', description: 'true for the full set, false (default) for the short one.' } }, ['time'], adhkar),
-  tool('calculate_zakat', 'Zakat nisab and amount', 'Returns today\'s nisab by gold (85 g) and by silver (595 g) in a currency and, when a total is given, the zakat due on it (2.5%). The total is used for this answer only and is not stored.',
+  tool('calculate_zakat', 'Zakat nisab and amount', 'Use this when someone asks how much zakat to pay on a sum, whether their savings reach the nisab, or what the nisab is today: it needs that day\'s metal prices. Returns the nisab by gold (85 g) and by silver (595 g) in a currency and, when a total is given, the zakat due on it (2.5%). The total is used for this answer only and is not stored.',
     { currency: { type: 'string', enum: CUR, description: 'Currency code. Default: EUR.' }, wealth: { type: 'number', minimum: 0, description: 'Total of money, gold, silver, goods for sale and investments minus debts due now, in that currency. Leave it out for the nisab only.' } }, [], zakat),
 ];
 const BY = Object.fromEntries(TOOLS.map((t) => [t.def.name, t]));

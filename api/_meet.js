@@ -115,15 +115,28 @@ export const CLIPS = {
   'hi-f-ru': 'Ва-алейкуму с-салям, сестра! Я Марьям, рада, что ты здесь. Я помогу тебе с намазом, Кораном и добрыми привычками. Давай начнём с одного маленького шага.',
   'near-ru': 'Что тебе сейчас ближе?',
   'done-ru': 'Готово! Сохраним, чтобы это не потерялось? Это десять секунд.',
+  // 28.12.2026: the nick, after signing in, without an account, and when it is taken
+  'nick-m-ru': 'Аккаунт сохранён, брат! Последний шаг: выберем тебе ник. По нему друзья найдут тебя в Круге, позовут к себе и смогут позвонить. Номер телефона не нужен.',
+  'nick-f-ru': 'Аккаунт сохранён, сестра! Последний шаг: выберем тебе ник. По нему подруги найдут тебя в Круге, позовут к себе и смогут позвонить. Номер телефона не нужен.',
+  'nonick-m-ru': 'Хорошо, брат, аккаунт можно сохранить потом. Последний шаг: выберем тебе ник. По нему друзья найдут тебя в Круге, позовут к себе и смогут позвонить. Номер телефона не нужен.',
+  'nonick-f-ru': 'Хорошо, сестра, аккаунт можно сохранить потом. Последний шаг: выберем тебе ник. По нему подруги найдут тебя в Круге, позовут к себе и смогут позвонить. Номер телефона не нужен.',
+  'took-m-ru': 'МашаАллах, ник твой! Отправь его другу, и он сразу найдёт тебя в Круге.',
+  'took-f-ru': 'МашаАллах, ник твой! Отправь его подруге, и она сразу найдёт тебя в Круге.',
   'hi-m-en': 'Wa alaykum assalam, brother! I am Yusuf, glad you are here. I will help you with prayer, Quran and good habits. Let us start with one small step.',
   'hi-f-en': 'Wa alaykum assalam, sister! I am Maryam, glad you are here. I will help you with prayer, Quran and good habits. Let us start with one small step.',
   'near-en': 'What is closest to you now?',
+  'nick-m-en': 'Your account is saved, brother! The last step: let us choose your nick. Friends will find you by it in the Circle, invite you and be able to call. No phone number is needed.',
+  'nick-f-en': 'Your account is saved, sister! The last step: let us choose your nick. Friends will find you by it in the Circle, invite you and be able to call. No phone number is needed.',
+  'nonick-m-en': 'All right, brother, the account can be saved later. The last step: let us choose your nick. Friends will find you by it in the Circle, invite you and be able to call. No phone number is needed.',
+  'nonick-f-en': 'All right, sister, the account can be saved later. The last step: let us choose your nick. Friends will find you by it in the Circle, invite you and be able to call. No phone number is needed.',
+  'took-m-en': 'MashaAllah, the nick is yours! Send it to a friend and he will find you in the Circle at once.',
+  'took-f-en': 'MashaAllah, the nick is yours! Send it to a friend and she will find you in the Circle at once.',
   'done-en': 'Ready! Shall we save it so it is not lost? It takes ten seconds.',
 };
 
 /** GET /api/transcribe?clip=hi-f-ru → the sound itself. Nothing but «clip» in the address, or every address would be a new one for the CDN. */
 export async function clip(req, res) {
-  const id = String(req.query.clip), [, kind, me, l] = id.match(/^(hi|near|done)-(m|f)-(ru|en)$/) || [];
+  const id = String(req.query.clip), [, kind, me, l] = id.match(/^(hi|near|done|nick|nonick|took)-(m|f)-(ru|en)$/) || [];
   const text = kind && (CLIPS[id] || CLIPS[`${kind}-${l}`]);
   if (!text || Object.keys(req.query).length !== 1) return res.status(404).json({ error: 'clip' });
   for (const v of VOICES) {
