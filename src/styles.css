@@ -9548,16 +9548,44 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .kh-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
 .kh-list i { font-style: normal; font-weight: 700; }
 .kh-room { display: flex; flex-direction: column; gap: 8px; }
-.kh-dig { background: var(--card, #fff); border: 1px solid var(--line, #e6dcc6); border-radius: 14px; padding: 10px 12px; font-size: 12.8px; line-height: 1.45; }
+.kh-dig { background: var(--surface); border: 1px solid var(--line, #e6dcc6); border-radius: 14px; padding: 10px 12px; font-size: 12.8px; line-height: 1.45; }
 .kh-dig > b { display: block; margin-bottom: 4px; }
 .kh-dig p { margin: 0 0 3px; }
 .kh-dig small { color: var(--muted, #8a978e); font-size: 11px; }
-.kh-sw { display: flex; align-items: center; gap: 9px; background: var(--card, #fff); border: 1px solid var(--line, #e6dcc6); border-radius: 12px; padding: 9px 11px; font-size: 12.8px; line-height: 1.35; cursor: pointer; }
+/* «Юсуф и Марьям»: the report about the assistants (28.12) */
+.kh-dig p > b { font-weight: 800; }
+.kh-dig .ghost-btn { margin: 6px 0 4px; }
+.ar-n { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ar-n div { background: var(--surface); border: 1px solid var(--line, #e6dcc6); border-radius: 12px; padding: 8px; font-size: 11.5px; line-height: 1.25; color: var(--muted, #6b7a70); }
+.ar-n b { display: block; font-size: 21px; color: var(--green-2); }
+.ar-as { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.ar-as + .ar-as { border-top: 1px solid var(--line, #e6dcc6); }
+.ar-as b { display: block; font-size: 13.5px; }
+.ar-bar { display: grid; grid-template-columns: 138px 1fr 22px; gap: 8px; align-items: center; margin-top: 6px; }
+.ar-bar i { height: 8px; border-radius: 5px; background: var(--green-2); }
+.ar-bar em { font-style: normal; font-weight: 700; text-align: right; }
+.ar-q > b { font-size: 14.5px; line-height: 1.3; margin: 3px 0; }
+.ar-kh { display: flex; align-items: center; gap: 6px; }
+.kh-dig p.ar-st { margin-top: 5px; font-weight: 700; color: #8a5f14; }
+.kh-dig p.ar-st.s-ok { color: var(--green-2); }
+.kh-dig p.ar-st.s-no { color: var(--muted, #8a978e); }
+.kh-dig p.ar-st.s-bad, .ar-bad { color: #a2321e; }
+[data-theme='dark'] .kh-dig p.ar-st:not(.s-ok):not(.s-no):not(.s-bad) { color: #e0b45c; }
+[data-theme='dark'] .kh-dig p.ar-st.s-bad, [data-theme='dark'] .ar-bad { color: #ef8f78; }
+.ar-t { width: 100%; border-collapse: collapse; }
+.ar-t td, .ar-t th { padding: 6px 0; border-bottom: 1px solid var(--line, #e6dcc6); text-align: left; }
+.ar-t th { font-size: 11.5px; font-weight: 600; color: var(--muted, #6b7a70); }
+.ar-t tr > * + * { text-align: right; width: 72px; }
+.ar-t td:last-child { font-weight: 800; }
+.ar-t tbody tr:last-child td { border: 0; }
+.ar-two { display: flex; gap: 8px; margin-top: 8px; }
+.ar-two button { flex: 1; width: auto; margin: 0; }
+.kh-sw { display: flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--line, #e6dcc6); border-radius: 12px; padding: 9px 11px; font-size: 12.8px; line-height: 1.35; cursor: pointer; }
 .kh-sw > span { flex: 1; }
 .kh-sw small { display: block; color: var(--muted, #8a978e); font-size: 11px; }
 .kh-sw input { width: 20px; height: 20px; accent-color: #0f5132; flex: none; }
 .kh-times { display: flex; gap: 8px; }
-.kh-times label { flex: 1; display: flex; flex-direction: column; gap: 4px; background: var(--card, #fff); border: 1.5px solid #0f5132; border-radius: 12px; padding: 8px 10px; font-size: 11.5px; color: var(--muted, #6b7a70); }
+.kh-times label { flex: 1; display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1.5px solid #0f5132; border-radius: 12px; padding: 8px 10px; font-size: 11.5px; color: var(--muted, #6b7a70); }
 .kh-times select { font: inherit; font-size: 18px; font-weight: 800; color: #0f5132; border: 0; background: transparent; }
 /* Хабар учится (07.12): «Запомнить как правило?», заметки на новости, «Навыки» */
 .kh-keep { align-self: stretch; display: flex; flex-direction: column; gap: 7px; padding: 9px 10px; border-radius: 12px; border: 1.5px solid var(--green); background: color-mix(in srgb, var(--green) 7%, var(--surface)); font-size: 13px; }

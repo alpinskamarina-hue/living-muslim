@@ -16,6 +16,7 @@ export const TEAM: Record<string, TeamMember> = {
   katiba: { name: 'Марьям Катиба', role: 'круг и блог', c1: '#1f7a4d', c2: '#0b3f27', sign: 'quill', look: 'sister' },
   feedback: { name: 'Обращения', role: 'Юсуф и Марьям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
   fb: { name: 'Обращения', role: 'Юсуф и Марьям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
+  asst: { name: 'Юсуф и Марьям', role: 'отвечают людям', c1: '#2f8f88', c2: '#14504c', sign: 'chat', look: 'pair' },
   amin: { name: 'Амин', role: 'почта', c1: '#b4583a', c2: '#6a2c1b', sign: 'mail', look: 'brother2' },
   mod: { name: 'Модератор', role: 'проверки', c1: '#6d6a8a', c2: '#2f2d45', sign: 'shield', look: 'brother' },
   // Хазин, the treasurer (hired 06.12.2026)

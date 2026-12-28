@@ -1,7 +1,8 @@
 // The in-app assistant («Помощник»). The browser sends the conversation; this function checks the person's
 // sign-in and daily limit in Supabase, adds the owner's instructions and knowledge, and asks Claude.
 // The Claude API key (ANTHROPIC_API_KEY) lives only here, in Vercel settings, never in the browser.
-// Nothing of the conversation is stored on the server.
+// The conversation is not stored on the server. After an answer only its topic and whether it was good are counted for
+// Хадиджа's report (api/_asst.js); a question about the app that was answered badly is kept retold in one line, without a name.
 import { tasksPatch, tasksWrite } from './_tasks_db.js';
 import { fbTaskNew, fbTaskOf } from '../src/fbTaskRules.js';
 import { sectionIds, sectionMap } from './_sections.js';
@@ -11,6 +12,7 @@ import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { TOOLS, TOOLS_PROMPT, cleanMessages } from './_tools.js';
 import { HAIKU, SONNET, logUsage, pickModel } from './_route.js';
 import { guest } from './_guest.js';
+import { counted, failed, later } from './_asst.js';
 import { bookChapter } from './_book.js';
 import { mentor, MENTOR_LIMIT } from './_mentor.js';
 import { TEAM, hakimAnswer, hakimChat, teamAnswer, teamChat } from './_hakim.js';
@@ -427,7 +429,7 @@ export default async function handler(req, res) {
   b = b || {};
 
   // A visitor on the landing or /investors: no sign-in, no tools (api/_guest.js).
-  if (b.guest === true) return guest(req, res, b, AI.guest, HAIKU, logUsage);
+  if (b.guest === true) return guest(req, res, b, AI.guest, HAIKU, logUsage, AI.hq);
 
   // A post «для всех» was just sent (the author may have no Supabase sign-in, so before the sign-in check; only waiting posts are read): Мухтасиб reads it now (api/_upostAuto.js); clean → for everyone in seconds.
   if (b.op === 'upost_auto') {
@@ -641,12 +643,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ text, calls, content: r.content, left: take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null });
     }
     if (!text) return res.status(200).json({ text: '', refused: true });
+    // Counted once per question: at its last answer, not at the tool rounds. Not the advice the app itself asked for, not the voice meeting (only the team has it).
+    if (!b.isOwner && b.advise !== true && b.voice !== true) later(counted(AI.hq, { uid: user.id, token, me: b.me, msgs: msgs.filter((m) => !isToolTurn(m)), text }));
     return res.status(200).json({ text, left: take.body?.owner ? null : take.body?.limit ? Math.max(0, take.body.limit - take.body.n) : null });
   } catch (e) {
     // «Доли бюджета» → «ИИ в приложении: Ограничить» (only when the owner chose it)
     if (e?.budget === 'app') return res.status(200).json({ text: 'Сегодня я уже много ответил. Давай продолжим завтра, ин шаа Аллах.' });
     const status = e?.status || 500;
     console.error('ask failed', status, e?.message);
+    later(failed(e));
     return res.status(status === 429 || status === 529 ? 503 : 502).json({ error: 'model' });
   }
 }

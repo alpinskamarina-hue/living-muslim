@@ -1,10 +1,12 @@
 // The assistant on the public pages (the main landing and /investors), for visitors who are not signed in.
 // It lives inside api/ask.js (Vercel Hobby allows only 12 functions). No sign-in, no tools, no person data:
-// Haiku, a short conversation, a small daily limit per visitor. Nothing of the conversation is stored.
+// Haiku, a short conversation, a small daily limit per visitor. The conversation is not stored; its topic and
+// whether the answer was good are counted for Хадиджа (api/_asst.js, supabase/assistants-report.sql).
 import { APP_GUIDE, CLOSED } from './_appguide.js';
 import { whatsNew } from './_whatsnew.js';
 import { svcGuide, SVC_RULE } from './_svcguide.js';
 import { take, ipOf } from './_rl.js';
+import { counted, failed, later } from './_asst.js';
 
 const DAY_LIMIT = 20; // per IP per server instance; the page itself stops at 15
 const MAX_TURNS = 12;
@@ -89,12 +91,20 @@ function allowed(req) {
   return r.n <= DAY_LIMIT;
 }
 
-export async function guest(req, res, b, client, model, logUsage) {
+const shared = () => ({ type: 'text', text: `${RULES}\n\n${FORMAT}\n\n<app_guide>\n${APP_GUIDE}\n\n${CLOSED}\n</app_guide>\n\n${whatsNew()}\n\n${MAIN}\n\n${INVEST}`, cache_control: { type: 'ephemeral', ttl: '1h' } });
+
+/** Хадиджа asks a question again after Claude has added to the guide (api/_asst.js). */
+export async function guestSay(client, model, q, me) {
+  const r = await client.messages.create({ model, max_tokens: 900, output_config: { effort: 'low' }, system: [shared(), { type: 'text', text: who({ me, lang: 'ru' }) }], messages: [{ role: 'user', content: q }] });
+  return r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
+}
+
+export async function guest(req, res, b, client, model, logUsage, checker) {
   if (!allowed(req) || !(await take('guest', ipOf(req)))) return res.status(429).json({ error: 'limit' });
   const msgs = clean(b.messages);
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'empty' });
   const system = [
-    { type: 'text', text: `${RULES}\n\n${FORMAT}\n\n<app_guide>\n${APP_GUIDE}\n\n${CLOSED}\n</app_guide>\n\n${whatsNew()}\n\n${MAIN}\n\n${INVEST}`, cache_control: { type: 'ephemeral', ttl: '1h' } },
+    shared(),
     { type: 'text', text: `${b.page === 'investors' ? 'The visitor is on the /investors page: follow the /investors part above.' : b.page === 'ask' ? ASK_PAGE : b.page === 'service' ? `The visitor is on the own page of the service «${String(b.svc || '').slice(0, 60)}» (a free tool of Living Muslim that works in the browser without the app). Help with this service first: how to use it, what it shows, what to do next, naming its buttons. Then, when it fits, show how the full app helps more (follow the main landing part above).${svcGuide(b.svc_key) ? `\n<service_guide>\n${svcGuide(b.svc_key)}\n${SVC_RULE}\n</service_guide>` : ''}` : 'The visitor is on the main landing: follow the main landing part above; investors are on /investors.'}\n${who(b)}` },
   ];
   try {
@@ -102,9 +112,11 @@ export async function guest(req, res, b, client, model, logUsage) {
     logUsage('guest', model, r.usage);
     const text = r.content.filter((c) => c.type === 'text').map((c) => c.text).join('').trim();
     if (r.stop_reason === 'refusal' || !text) return res.status(200).json({ text: '', refused: true });
+    later(counted(checker, { vid: b.vid, ip: ipOf(req), me: b.me, page: b.page, msgs, text }));
     return res.status(200).json({ text });
   } catch (e) {
     console.error('guest failed', e?.status, e?.message);
+    later(failed(e));
     return res.status(502).json({ error: 'model' });
   }
 }

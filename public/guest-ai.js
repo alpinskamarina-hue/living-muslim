@@ -1,7 +1,7 @@
 // The assistant on the public pages (main landing and /investors). Include with
 // <script src="/guest-ai.js" data-page="landing|investors" defer></script>
 // First it asks: brother or sister → Юсуф or Марьям answers. Questions go to /api/ask in guest mode.
-// The conversation stays in this tab (sessionStorage); nothing is stored on the server.
+// The conversation stays in this tab (sessionStorage); the server keeps no talk, only counts topics (api/_asst.js).
 (function () {
   if (window.__lmGuestAi || window.__lmOwnAi) return;
   window.__lmGuestAi = true;
@@ -308,7 +308,7 @@
     var hist = msgs.filter(function (m) { return !m.hi; }).slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
     fetch('/api/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guest: true, page: INV ? 'investors' : SVC ? 'service' : 'landing', svc: SVC || undefined, svc_key: SVCK || undefined, lang: lang(), me: me, messages: hist }),
+      body: JSON.stringify({ guest: true, vid: ls('lm.vid') || undefined, page: INV ? 'investors' : SVC ? 'service' : 'landing', svc: SVC || undefined, svc_key: SVCK || undefined, lang: lang(), me: me, messages: hist }),
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         busy = false;
