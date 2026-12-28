@@ -88,7 +88,7 @@ export function tkCounts(xs: RsTask[]): TkCounts {
 /** The face of who gave it, when it is one of the team (null = the owner himself). */
 export function tkFromFace(from?: string): string | null {
   const f = String(from || '');
-  if (f === 'board' || f === 'mine' || f === FB_FROM || f === 'stale' || f.startsWith('chat:')) return null;
+  if (f === 'board' || f === 'mine' || f === 'strategy' || f === FB_FROM || f === 'stale' || f.startsWith('chat:')) return null;
   if (f === 'amin:mail') return 'amin';
   if (f.endsWith(':auto') || f.endsWith(':code') || f.endsWith(':note') || f.endsWith(':rest')) return f.slice(0, -5);
   return 'rashid';
@@ -150,6 +150,7 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
 function starter(from: string) {
   if (from === 'board') return 'Ты поставил с доски задач';
   if (from === 'mine') return 'Ты отдал из «Моих задач»';
+  if (from === 'strategy') return 'Ты отдал из «Стратегии»';
   if (from === FB_FROM) return 'Ты нажал «Сделать» в «Обращениях»';
   if (from === 'stale') return 'Ты отдал из «Старых заготовок»';
   if (from.startsWith('chat:')) return `Ты поставил ${rsFrom(from).replace(/^ты, /, '')}`;

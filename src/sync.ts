@@ -11,8 +11,23 @@ export type Clock = Record<string, number>;
 const SEP = '\u001f';
 /** Objects are opened this deep: log → day → habit, prayers → day → prayer, settings → offsets → fajr. */
 const DEPTH = 3;
-/** Pieces that belong to the device, not the person: where the phone is now, text size, colours. */
-const LOCAL = new Set(['version', '__sync', ['settings', 'place'], ['settings', 'lat'], ['settings', 'lng'], ['settings', 'placeBy'], ['settings', 'textScale'], ['settings', 'theme']].map((p) => (Array.isArray(p) ? p.join(SEP) : p)));
+/** Pieces that belong to the device, not the person: where the phone is now, text size, colours. And «Мой цикл» with the days
+ *  without prayer (sis): the app promises that it never leaves the phone. */
+const LOCAL = new Set(['version', '__sync', 'sis', ['settings', 'place'], ['settings', 'lat'], ['settings', 'lng'], ['settings', 'placeBy'], ['settings', 'textScale'], ['settings', 'theme']].map((p) => (Array.isArray(p) ? p.join(SEP) : p)));
+
+/** What may leave this device. Without «Мой цикл»; a missed fast says only «other» instead of the period; plans not at all when the
+ *  person chose «Только на этом телефоне». */
+export function forCloud(s: AppState): AppState {
+  const { sis: _sis, ...out } = s;
+  if (Object.values(s.ramadan?.fasts ?? {}).includes('period')) out.ramadan = { ...s.ramadan!, fasts: Object.fromEntries(Object.entries(s.ramadan!.fasts).map(([d, m]) => [d, m === 'period' ? 'other' : m])) };
+  if (s.plansSet?.store === 'phone') delete out.plans;
+  return out;
+}
+/** The times of what stays here do not go either. */
+export function clockForCloud(c: Clock, s: AppState): Clock {
+  const plans = s.plansSet?.store === 'phone';
+  return Object.fromEntries(Object.entries(c).filter(([k]) => !/^sis(\u001f|#|$)/.test(k) && !(plans && /^plans(#|$)/.test(k))));
+}
 
 type Kind = 'obj' | 'ids' | 'leaf' | 'none';
 const isObj = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && !Array.isArray(x);

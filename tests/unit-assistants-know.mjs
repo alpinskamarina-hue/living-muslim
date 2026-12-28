@@ -41,7 +41,9 @@ const EXAM = [
   ['Как отправить халяль-сканер подруге?', ['Халяль-сканер', 'barcode'], 'halal'],
   ['Вошла через Google, а мои круги и приглашение пропали?', ['TWO accounts', '«Войти в прежний аккаунт»', '«Выйти»'], null],
   ['Открыл старую ссылку из Телеграма, а приложение пустое. Где мой аккаунт?', ['keeps its own sign-in', 'hello@living-muslim.app'], null],
+  ['Мне не приходит код на почту, что делать?', ['«Почта приняла письмо»', 'Spam', '«Письмо не дошло»', '«Продолжить с Google»'], null],
   ['Как сделать, чтобы почта и Google открывали один аккаунт?', ['«Привязать»', '«Этот Google уже занят»'], null],
+  ['Как сидеть в одном аккаунте и с телефона, и с ноутбука?', ['the phone and the laptop work at the same time', '«Уже есть аккаунт? Войти»', 'within half a minute'], null],
   ['Как поставить приложение на айфон?', ['Safari', 'three lines', '«Поделиться»', '«На экран „Домой“»', '«Добавить»'], null],
   ['Открыла из Инстаграма, а установить не получается?', ['Instagram', '«Открыть в Safari»'], null],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
@@ -63,6 +65,7 @@ ok(NEWS.some((x) => x.who === 'closed' && ['golden coins', 'cannot be bought', '
 ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
+ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', import.meta.url), 'utf8')) && NEWS.some((x) => !x.who && ['«Посты»', '«Комментарии»'].every((w) => x.t.includes(w))), 'Что за цифра на «Постах» в круге? New posts and new comments');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;

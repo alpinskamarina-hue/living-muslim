@@ -46,6 +46,7 @@ export function rsFrom(from?: string) {
   if (f.startsWith('chat:')) return `ты, в чате с ${AG_GEN[f.slice(5)] ?? f.slice(5)}`;
   if (f === 'board') return 'ты, с доски задач';
   if (f === 'mine') return 'ты, из «Моих задач»';
+  if (f === 'strategy') return 'ты, из «Стратегии»';
   if (f === FB_FROM) return 'ты, из «Обращений»';
   if (f === 'stale') return 'ты, из «Старых заготовок»';
   return 'Рашид';
@@ -79,7 +80,7 @@ export interface RsAdvice { t: string; why: string; to: RsTo; url: string }
 export interface RsDay { at: string; gsc: RsGsc; bing?: RsBing | null; fresh: Partial<Record<RsSec, { n: number; yes: number; no: number; sent: number }>>; stuck: { url: string; note: string }[]; known: number; summary?: string; advice?: RsAdvice[] }
 /** new = his draft, waits for the owner's «Отправить»; ok = sent, waits for the one it is for («Ждёт»); took = «Взял»; done; no. */
 export type RsTaskSt = 'new' | 'ok' | 'took' | 'done' | 'no';
-export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number; /** «Ждёт тебя» (14.12.2026): a question to the owner (Claude or Хаким) and his answer */ ask?: RsAsk; /** «Руки» (20.12.2026): the steps the assistant did itself before answering */ steps?: TaskStep[]; /** «Готово = проверено» (20.12.2026, api/_task_check.js): the date, the check, the deadline ladder */ due?: string; proof?: RsProof; lad?: number; lad_at?: string; redo?: number; /** «Хадиджа решила сама» (26.12.2026, api/_task_check.js): how many times the date moved, what she decided, «Забрать себе» */ ext?: number; kd?: { k: 'ext' | 'drop' | 'once' | 'give' | 'tidy'; at: string; was?: { st?: RsTaskSt } }; own?: boolean; /** «Понятные карточки» (28.12.2026, api/_plain.js): the words of his card */ hum?: RsHum; /** «Связи» (08.12): the occasion key; шаг 6: what came out of it (Катиба's draft) */ link?: string; made?: { kind: 'draft'; id: number; at: string }; /** «Добавить замечание» (21.12.2026, issue #368): notes of the owner or an assistant to an open task, Claude reads them in the review */ notes?: RsNote[] }
+export interface RsTask { id: string; to: RsTo; t: string; why: string; st: RsTaskSt; at: string; from: string; url?: string; sent?: string; took?: string; done?: string; by?: string; res?: string; later?: string; rem?: string; ans?: string; ans_at?: string; code?: boolean; /** «Стратегия»: the prepared material goes on to Claude by itself */ then?: 'claude'; pr?: RsPr; parent?: string; hakim?: string; dup?: string; /** Сафир's plan item made for this task by himself (10.12.2026) */ item?: number; /** «Хозяева каналов» (14.12.2026): the letter of Амин and its channel */ mail?: number; chan?: string; nudge?: number; /** «Ждёт тебя» (14.12.2026): a question to the owner (Claude or Хаким) and his answer */ ask?: RsAsk; /** «Руки» (20.12.2026): the steps the assistant did itself before answering */ steps?: TaskStep[]; /** «Готово = проверено» (20.12.2026, api/_task_check.js): the date, the check, the deadline ladder */ due?: string; proof?: RsProof; lad?: number; lad_at?: string; redo?: number; /** «Хадиджа решила сама» (26.12.2026, api/_task_check.js): how many times the date moved, what she decided, «Забрать себе» */ ext?: number; kd?: { k: 'ext' | 'drop' | 'once' | 'give' | 'tidy'; at: string; was?: { st?: RsTaskSt } }; own?: boolean; /** «Понятные карточки» (28.12.2026, api/_plain.js): the words of his card */ hum?: RsHum; /** «Связи» (08.12): the occasion key; шаг 6: what came out of it (Катиба's draft) */ link?: string; made?: { kind: 'draft'; id: number; at: string }; /** «Добавить замечание» (21.12.2026, issue #368): notes of the owner or an assistant to an open task, Claude reads them in the review */ notes?: RsNote[] }
 /** The plain words of a card to the owner. of = plainKey of the text they are for; closes = the tasks «Сделал» closes too. */
 export interface RsHum { q: string; p: string; no: string; done?: string[]; yes?: string; nope?: string; link?: { t: string; url: string }; first?: 'link' | 'yes' | 'nope'; closes?: string[]; of: string }
 export interface RsNote { t: string; by: string; at: string }
@@ -186,6 +187,28 @@ export async function rsTasksAdd(xs: { to: RsTo; t: string; why?: string; url?: 
   const add = xs.filter((x) => !list.some((y) => y.t === x.t)).map((x, i): RsTask => ({ id: `t${Date.now().toString(36)}${i}`, to: x.to, t: x.t, why: x.why || '', st: 'ok', at: now, sent: now, from, ...(x.url ? { url: x.url } : {}) }));
   if (add.length && !(await rsTasksDb({}, add))) await rashidKvSet('tasks', { list: rsTrim([...add, ...list]) });
   return add;
+}
+/** «Начать» on a point of «Стратегия» (28.12.2026): one task for each of its people, all at once. `code` = Claude's own part,
+ * already given to him (the next hourly review takes it); `then: 'claude'` = the answer goes on to Claude (api/_task_run.js).
+ * The same task is opened again, not doubled. */
+export interface RsPart { to: RsTo; t: string; why: string; code?: boolean; then?: 'claude' }
+export async function rsTasksStart(xs: RsPart[], from: string): Promise<RsTask[]> {
+  const s = await rashidLoad(1);
+  if (!s) throw new Error('no access');
+  const list = s.tasks?.list || [];
+  const now = new Date().toISOString();
+  const add: RsTask[] = [], patch: Record<string, Record<string, unknown>> = {}, out: RsTask[] = [];
+  xs.forEach((x, i) => {
+    const p = { to: x.to, t: x.t, why: x.why, from, st: (x.code ? 'took' : 'ok') as RsTaskSt, sent: now, ...(x.code ? { code: true, took: now, by: 'ты нажал «Начать» в «Стратегии»' } : {}), ...(x.then ? { then: x.then } : {}) };
+    const old = list.find((y) => y.t === x.t && y.to === x.to);
+    if (old && (old.st === 'ok' || old.st === 'took')) { out.push(old); return; }
+    if (!old) { const y: RsTask = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}${i}`, at: now, ...p }; add.push(y); out.push(y); return; }
+    const gone = Object.fromEntries(['took', 'done', 'by', 'res', 'ans', 'ans_at', 'code', 'then', 'pr', 'ask', 'proof', 'hakim', 'dup', 'steps', 'made', 'due', 'ext', 'lad', 'redo', 'later', 'try_at', 'nudge', 'nudge_at'].map((k) => [k, null]));
+    patch[old.id] = { ...gone, ...p };
+    out.push({ id: old.id, at: old.at, ...p });
+  });
+  if ((add.length || Object.keys(patch).length) && !(await rsTasksDb(patch, add))) await rashidKvSet('tasks', { list: rsTrim([...add, ...list.map((y) => (patch[y.id] ? out.find((z) => z.id === y.id)! : y))]) });
+  return out;
 }
 /** «Сделать» on an idea of «Обращения» (24.12.2026): a task for Claude; a second tap finds the first one. */
 export async function rsIdeaTask(x: FbItem): Promise<RsTask> {

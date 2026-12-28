@@ -1,4 +1,5 @@
 import { type Letter, type Letters, letters, lettersTest, type LetterText, NICK_PLACES, nickPlaces, reachNow, sectionActs, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
+import { amsDay, codeLine, mailCodes, type CodeDay } from '../mailCodes';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
 import { countryName, flag } from '../team';
@@ -192,6 +193,7 @@ function Overview({ sup, mine }: { sup: boolean; mine?: string[] }) {
         {all && <StepsCard days={Math.max(days, 7)} />}
         {all && <MeetCard days={Math.max(days, 7)} />}
         {all && <ReachCard days={Math.max(days, 7)} />}
+        {all && sup && <CodesCard />}
         {all && sup && <LettersCard />}
 
         <div className="hqx-st-grid">
@@ -269,6 +271,33 @@ function ReachCard({ days }: { days: number }) {
       <b>Кто вернулся по нажатию</b>
       {back.map(([k, t]) => <div key={k} className="hqx-nd-row"><span>{t}</span><b>{n(k)}{n(k.replace('tap_', 'tap_tg_')) > 0 && <small> (и из Telegram: {n(k.replace('tap_', 'tap_tg_'))})</small>}{n(k.replace('tap_', 'tap_mail_')) > 0 && <small> (и из письма: {n(k.replace('tap_', 'tap_mail_'))})</small>}</b></div>)}
       <p className="tiny">Считаются люди, а не нажатия.</p>
+    </div>
+  );
+}
+
+/** «Письма с кодом» (28.12.2026, макет mail-safe, экран 5): who asked for a code, did the letter arrive, did they come in.
+ *  With addresses, so only the super-admin sees it (lm_admin_mail_codes answers nobody else). */
+function CodesCard() {
+  const [back, setBack] = useState(1);
+  const [d, setD] = useState<CodeDay | null>(null);
+  const [off, setOff] = useState(false);
+  useEffect(() => { let live = true; mailCodes(amsDay(back)).then((x) => { if (live) { if (x) setD(x); else setOff(true); } }).catch(() => { if (live) setOff(true); }); return () => { live = false; }; }, [back]);
+  if (off && !d) return null; // mail-watch.sql is not run yet
+  const inn = d?.list.filter((x) => x.came).length ?? 0;
+  return (
+    <div className="hqx-st-card hqx-mc">
+      <b>Письма с кодом</b>
+      <div className="seg3" role="radiogroup" aria-label="День">{([[1, 'Вчера'], [0, 'Сегодня']] as const).map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={back === k} onClick={() => setBack(k)}>{t}</button>)}</div>
+      {!d ? <p className="tiny">Загружаю…</p> : <>
+        <div className="hqx-mc-n">
+          <div className="hqx-st-tile"><b>{d.list.length}</b><span>запросили код</span></div>
+          <div className="hqx-st-tile"><b>{inn}</b><span>вошли</span></div>
+          <div className={`hqx-st-tile${d.list.length > inn ? ' bad' : ''}`}><b>{d.list.length - inn}</b><span>не вошли</span></div>
+        </div>
+        {!d.list.length && <p className="tiny">{back ? 'Вчера' : 'Сегодня'} никто не просил код.</p>}
+        {d.list.map((x) => <div key={x.email} className="hqx-mc-r"><div><b>{x.email}</b><em className={x.came ? 'y' : ''}>{x.came ? 'есть вход' : 'нет входа'}</em></div><small>{codeLine(x)}</small></div>)}
+        <p className="tiny">За 7 дней: доставлено {d.week.ok} из {d.week.n}. Видишь только ты.</p>
+      </>}
     </div>
   );
 }

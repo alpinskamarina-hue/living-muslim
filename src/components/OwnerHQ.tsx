@@ -1,3 +1,5 @@
+import { mailMissed, type Missed } from '../mailCodes';
+import { missedNeed } from './NeedMail';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { accessToken } from '../auth';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
@@ -94,20 +96,20 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
   hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
-  manual: Partial<Record<ManualKey, number>>; at: number;
+  mail: Missed[] | null; manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, kh: null, pz: null, hands: null, age: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 type Key = keyof Part;
 const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
   hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
   fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mh: () => mhLoad(7),
-  desk: deskInbox, uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), age: nkAgeList, manual: manualCounts,
+  desk: deskInbox, uposts: upostQueue, soc: socQueue, hands: () => handsLoad(7), age: nkAgeList, mail: mailMissed, manual: manualCounts,
 };
 /** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
 const PARTS: Record<AgentId, Key[]> = {
-  hakim: ['hakim'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
+  hakim: ['hakim', 'mail'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
   kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'manual', 'age'], khadija: ['kh'],
 };
 
@@ -225,6 +227,8 @@ const manualWaiting = (d: Data) => (Object.entries(d.manual) as [ManualKey, numb
 /** The questions to him: the cards in plain words, a person of the team who asks, the screens with no assistant yet. */
 function inboxNeeds(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void, openManual: (k: ManualKey) => void): Need[] {
   const extra: Need[] = [];
+  const miss = missedNeed(d.mail, reload);
+  if (miss) extra.push(miss);
   const asks = d.desk?.asks ?? [];
   if (asks.length) {
     const who = [...new Set(asks.map((x) => x.name))].join(', ');

@@ -19,6 +19,7 @@ import { cmHook } from './_safir_comments.js';
 import { HOOK as TG_HOOK, hookSecret, kutubiCron, kutubiHook } from './_kutubi.js';
 import { epHash, hookAlive, isAssist, remindHook, remindStranger, remindTg, tgList } from './_remind_tg.js';
 import { lettersCron, lettersTest, mailPage } from './_letters.js';
+import { mailPoll } from './_mailwatch.js';
 import { nkGrowCron } from './_nkgrow.js';
 import { muallimTick } from './_muallim.js';
 import { rashidCron } from './_rashid.js';
@@ -722,6 +723,7 @@ export default async function handler(req, res) {
     run('media', () => mediaClean(secret)),
     run('tg', () => remindTg(secret, tgs, new Set(subs.map((s) => epHash(s.endpoint))), now, courses, { events, quietText })),
     new Date(now).getUTCMinutes() % 5 === 3 ? run('letters', () => lettersCron(secret, now)) : null,
+    new Date(now).getUTCMinutes() % 5 === 1 ? run('mail', () => mailPoll(secret, now)) : null, // did the letters with codes arrive
     new Date(now).getUTCMinutes() === 7 && process.env.TG_BOT_TOKEN ? run('tghook', () => hookAlive(TG_HOOK, hookSecret(secret))) : null,
   ]);
   // Пауза помощников (Штаб → Команда, api/_pause.js): returns from pauses, the automatic rules, and who sleeps this minute.

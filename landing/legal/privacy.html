@@ -5,7 +5,7 @@
 
 <div class="toc"><b>Содержание</b><ol>
 <li><a href="#who">Кто отвечает за данные</a></li>
-<li><a href="#device">Что хранится только на устройстве</a></li>
+<li><a href="#device">Что хранится на твоём устройстве</a></li>
 <li><a href="#server">Что хранится на сервере и зачем</a></li>
 <li><a href="#faith">Данные о вере и особые данные</a></li>
 <li><a href="#ai">Помощник и другие функции ИИ</a></li>
@@ -24,12 +24,13 @@
 <p>Приложение и сайт Living Muslim (living-muslim.app) ведёт компания {{CO_RU}}, ЕИК {{EIK}}, Болгария, адрес: {{ADDR_RU}}. По GDPR она «контролёр» твоих данных.</p>
 <p>По вопросам данных пиши на <a href="mailto:{{ADMIN}}">{{ADMIN}}</a>. Общие вопросы: <a href="mailto:{{HELLO}}">{{HELLO}}</a>. Все реквизиты: <a href="/contacts">Контакты</a>.</p>
 
-<h2 id="device">2. Что хранится только на твоём устройстве</h2>
+<h2 id="device">2. Что хранится на твоём устройстве</h2>
 <ul>
 <li>Привычки, отметки намазов и сунны, мухасаба и заметки</li>
 <li>Цели, книги, прогресс в Коране, курсах и языках</li>
-<li>«Мой цикл» у сестёр (с замком по желанию)</li>
-<li>Переписка с помощником</li>
+<li>«Мой цикл» у сестёр (с замком по желанию): только на устройстве, на сервер не уходит никогда</li>
+<li>Файлы книг и документов умры, записи твоего голоса в курсах: только на устройстве</li>
+<li>Переписка с помощником и Наставником</li>
 <li>Настройки: город, метод расчёта, тема, язык</li>
 </ul>
 <p>Эти данные не уходят на наш сервер, если ты сам не включил «Копию в облаке» или уведомления (что именно, см. ниже). Если удалишь данные браузера или приложение без копии, они пропадут.</p>
@@ -42,7 +43,7 @@
 <tr><td>Коротко об аккаунте: страна (без города), откуда ты пришёл (только вид: друг, поиск, соцсеть, блог), телефон или компьютер, установлено ли приложение, язык, брат или сестра (если ты указал), включены ли напоминания, последний день в приложении</td><td>если ты вошёл, раз в день, когда открываешь приложение</td><td>Понимать, кому помогает приложение и на каком шаге людям трудно. Законный интерес (ст. 6(1)(f)). Какие разделы открываешь именно ты, здесь не хранится. Удаляется вместе с аккаунтом; возразить можно письмом.</td></tr>
 <tr><td>Шаги настройки: случайный номер браузера, аккаунт (если ты вошёл), какие шаги сделаны (вход, город, ник, рассылка, установка), язык, первый день</td><td>когда открываешь приложение</td><td>Чтобы помощник напомнил о забытом шаге и передал ответ команды. Законный интерес (ст. 6(1)(f)).</td></tr>
 <tr><td>Согласие на рассылку</td><td>если ты поставил галочку</td><td>Новости приложения. Согласие (ст. 6(1)(a)). Отписаться можно в любой момент.</td></tr>
-<tr><td>Копия в облаке: привычки, отметки, заметки, настройки</td><td>только если ты её включил</td><td>Чтобы перенести данные на новый телефон. Договор. Выключение копии удаляет её с сервера.</td></tr>
+<tr><td>Копия в облаке: привычки, отметки, цели, заметки, питание и тренировки, закят, дневник умры, планы, прогресс в курсах и играх, переписка с помощником и Наставником, настройки. Без «Моего цикла» и файлов</td><td>только если ты её включил</td><td>Чтобы всё было одинаково на твоих устройствах и вернулось на новом телефоне. Договор. Выключение копии удаляет её с сервера.</td></tr>
 <tr><td>Круги: имя, итог дня (сколько отмечено), цель недели, просьбы о дуа</td><td>если ты вступил в круг</td><td>Работа кругов. Договор. Названия привычек и заметки в круг не попадают.</td></tr>
 <tr><td>Чаты кругов и личные сообщения: текст, голосовые, фото, файлы, реакции, отметки о прочтении</td><td>когда ты пишешь</td><td>Доставка сообщений. Договор.</td></tr>
 <tr><td>Голосовые звонки в личных чатах и разговоры в кругах: кто участвовал, время, длительность. Сам разговор зашифрован и не записывается. Обычно он идёт напрямую между телефонами, и тогда они видят сетевые адреса (IP) друг друга; если сеть не пускает, через сервер-посредник Cloudflare</td><td>когда ты звонишь, отвечаешь или входишь в разговор</td><td>Соединить вас и показать звонок или разговор в чате. Договор.</td></tr>
@@ -65,10 +66,10 @@
 
 <h2 id="faith">4. Данные о вере и особые данные</h2>
 <p>Living Muslim создан для мусульман, поэтому сам факт пользования приложением и многие данные в нём (намазы, круги, анкета никаха) говорят о твоей религии. По GDPR это «особые категории» данных. Поэтому мы храним на сервере только то, без чего функция не работает, и обрабатываем это на основании твоего явного согласия, которое ты даёшь, когда сам включаешь функцию (вступаешь в круг, создаёшь анкету, пишешь в чат). Отозвать согласие можно в Профиль → Аккаунт и вход → «Мои согласия», выйдя из круга, удалив анкету или аккаунт.</p>
-<p>Данные о здоровье (питание, тренировки, «Мой цикл») хранятся только на устройстве. Если ты фотографируешь еду для подсчёта калорий, фото уходит в ИИ для анализа и у нас не сохраняется.</p>
+<p>«Мой цикл» хранится только на устройстве. Питание и тренировки тоже на устройстве, а если включена «Копия в облаке», то и в ней. Если ты фотографируешь еду для подсчёта калорий, фото уходит в ИИ для анализа и у нас не сохраняется.</p>
 
 <h2 id="ai">5. Помощник и другие функции ИИ</h2>
-<p>Помощник (Юсуф или Марьям), пересказы книг, фото еды, перевод и расшифровка голосовых, подсказки в кругах работают на моделях ИИ. Когда ты ими пользуешься, твой вопрос, приложенные файлы и короткая сводка нужных данных (например, твои цели и привычки) отправляются поставщику ИИ, получают ответ и у нас не сохраняются. Переписка с помощником хранится только на телефоне.</p>
+<p>Помощник (Юсуф или Марьям), пересказы книг, фото еды, перевод и расшифровка голосовых, подсказки в кругах работают на моделях ИИ. Когда ты ими пользуешься, твой вопрос, приложенные файлы и короткая сводка нужных данных (например, твои цели и привычки) отправляются поставщику ИИ, получают ответ и у нас не сохраняются. Переписка с помощником хранится на твоём устройстве, а если включена «Копия в облаке», то и в ней.</p>
 <p>Поставщики: Anthropic (модели Claude) и, для расшифровки голосовых, OpenAI через Vercel AI Gateway. Живой разговор голосом работает на модели Google (Gemini) через тот же Vercel AI Gateway: ей уходит звук разговора, а если попросить прочитать или написать сообщение в чате, то и текст этих сообщений. По их условиям для API они не используют эти данные для обучения моделей. Серверы находятся в США (передача по стандартным договорным условиям ЕС).</p>
 <p>Посты «Для всех» и новости перед публикацией ИИ помечает на спорное, решение принимает человек из команды.</p>
 <p>Ответы ИИ могут быть неточными. Это не фетва, не медицинский и не финансовый совет.</p>
@@ -109,6 +110,7 @@
 <li>Сторис: 24 часа. Живое место: до конца выбранного времени.</li>
 <li>Документы гидов: до решения, не дольше 30 дней.</li>
 <li>Обращения к команде: пока нужно для ответа, не дольше 2 лет.</li>
+<li>Доставка письма с кодом (адрес, время, дошло ли письмо и был ли вход, без самого кода): 30 дней. Если вход не удался, мы можем один раз написать тебе и помочь.</li>
 <li>Платежи: сроки бухгалтерского и налогового закона Болгарии.</li>
 <li>Резервные копии базы перезаписываются в течение нескольких недель.</li>
 </ul>
@@ -145,7 +147,7 @@
 
 <div class="toc"><b>Contents</b><ol>
 <li><a href="#who-en">Who is responsible</a></li>
-<li><a href="#device-en">Stored only on your device</a></li>
+<li><a href="#device-en">Stored on your device</a></li>
 <li><a href="#server-en">Stored on our server and why</a></li>
 <li><a href="#faith-en">Faith and other special data</a></li>
 <li><a href="#ai-en">The assistant and other AI features</a></li>
@@ -164,12 +166,13 @@
 <p>The Living Muslim app and website (living-muslim.app) are run by {{CO_EN}}, company no. (EIK) {{EIK}}, Bulgaria, address: {{ADDR_EN}}. Under the GDPR it is the controller of your data.</p>
 <p>For data questions write to <a href="mailto:{{ADMIN}}">{{ADMIN}}</a>. General questions: <a href="mailto:{{HELLO}}">{{HELLO}}</a>. All details: <a href="/contacts">Contacts</a>.</p>
 
-<h2 id="device-en">2. Stored only on your device</h2>
+<h2 id="device-en">2. Stored on your device</h2>
 <ul>
 <li>Habits, prayer and sunnah check-ins, muhasabah and notes</li>
 <li>Goals, books, Quran, course and language progress</li>
-<li>«My cycle» for sisters (with an optional lock)</li>
-<li>Your chat with the assistant</li>
+<li>«My cycle» for sisters (with an optional lock): only on the device, never sent to the server</li>
+<li>Files of books and umrah documents, recordings of your voice in courses: only on the device</li>
+<li>Your chats with the assistant and the Mentor</li>
 <li>Settings: city, calculation method, theme, language</li>
 </ul>
 <p>This data is not sent to our server unless you turn on «Cloud copy» (see below). If you clear your browser data or remove the app without a copy, it is gone.</p>
@@ -182,7 +185,7 @@
 <tr><td>A few facts about the account: country (not the city), where you came from (only the kind: a friend, search, social network, blog), phone or computer, whether the app is installed, language, brother or sister (if you told us), whether reminders are on, the last day in the app</td><td>if you signed in, once a day when you open the app</td><td>To understand whom the app helps and at which step people struggle. Legitimate interest (Art. 6(1)(f)). Which sections you open is not kept here. Deleted together with the account; you can object by email.</td></tr>
 <tr><td>Setup steps: a random browser id, the account (if you signed in), which steps are done (sign-in, city, nickname, newsletter, install), language, the first day</td><td>when you open the app</td><td>So the assistant can remind you of a forgotten step and pass on the team's answer. Legitimate interest (Art. 6(1)(f)).</td></tr>
 <tr><td>Newsletter consent</td><td>if you ticked the box</td><td>App news. Consent (Art. 6(1)(a)). Unsubscribe at any time.</td></tr>
-<tr><td>Cloud copy: habits, check-ins, notes, settings</td><td>only if you turned it on</td><td>Moving your data to a new phone. Contract. Turning the copy off deletes it from the server.</td></tr>
+<tr><td>Cloud copy: habits, check-ins, goals, notes, food and workouts, zakat, umrah diary, plans, progress in courses and games, chats with the assistant and the Mentor, settings. Without «My cycle» and files</td><td>only if you turned it on</td><td>To keep everything the same on your devices and bring it back on a new phone. Contract. Turning the copy off deletes it from the server.</td></tr>
 <tr><td>Circles: name, daily total (how much you checked), weekly goal, dua requests</td><td>if you joined a Circle</td><td>Running Circles. Contract. Habit names and notes never go to a Circle.</td></tr>
 <tr><td>Circle chats and direct messages: text, voice, photos, files, reactions, read receipts</td><td>when you write</td><td>Delivering messages. Contract.</td></tr>
 <tr><td>Voice calls in private chats and conversations in Circles: who took part, time, length. The talk itself is encrypted and never recorded. It usually goes straight between the phones, which then see each other's network (IP) addresses; if the network does not allow it, through a Cloudflare relay</td><td>when you call, answer or join a conversation</td><td>Connecting you and showing the call or conversation in the chat. Contract.</td></tr>
@@ -205,10 +208,10 @@
 
 <h2 id="faith-en">4. Faith and other special data</h2>
 <p>Living Muslim is made for Muslims, so using it at all, and much of what is in it (prayers, Circles, a nikah profile), reveals your religion. Under the GDPR that is a special category of data. So we keep on the server only what a feature cannot work without, and process it on the basis of your explicit consent, which you give when you turn the feature on yourself (join a Circle, create a profile, write in a chat). You can withdraw it in Profile → Account and sign-in → «My consents», by leaving the Circle, deleting the profile or your account.</p>
-<p>Health data (food, workouts, «My cycle») stays on your device. If you photograph food to count calories, the photo goes to the AI for analysis and is not kept by us.</p>
+<p>«My cycle» stays on your device only. Food and workouts are on your device too and, if «Cloud copy» is on, also in the copy. If you photograph food to count calories, the photo goes to the AI for analysis and is not kept by us.</p>
 
 <h2 id="ai-en">5. The assistant and other AI features</h2>
-<p>The assistant (Yusuf or Maryam), book summaries, food photos, translation and voice transcription, and Circle tips run on AI models. When you use them, your question, attached files and a short summary of the data needed (for example your goals and habits) are sent to the AI provider, an answer comes back, and nothing is kept by us. Your chat with the assistant stays on your phone.</p>
+<p>The assistant (Yusuf or Maryam), book summaries, food photos, translation and voice transcription, and Circle tips run on AI models. When you use them, your question, attached files and a short summary of the data needed (for example your goals and habits) are sent to the AI provider, an answer comes back, and nothing is kept by us. Your chat with the assistant is kept on your device and, if «Cloud copy» is on, also in the copy.</p>
 <p>Providers: Anthropic (Claude models) and, for voice transcription, OpenAI via Vercel AI Gateway. The live voice talk runs on a Google model (Gemini) via the same Vercel AI Gateway: it receives the sound of the talk and, if you ask it to read or write a chat message, the text of those messages. Under their API terms they do not use this data to train models. Their servers are in the USA (transfer under the EU Standard Contractual Clauses).</p>
 <p>«For everyone» posts and news are flagged by AI for anything questionable before publishing; a person from the team decides.</p>
 <p>AI answers can be wrong. They are not a fatwa, nor medical or financial advice.</p>
@@ -249,6 +252,7 @@
 <li>Stories: 24 hours. Live location: until the chosen time ends.</li>
 <li>Guide documents: until the decision, 30 days at most.</li>
 <li>Messages to the team: as long as needed to reply, 2 years at most.</li>
+<li>Delivery of the letter with the code (address, time, whether it arrived and whether you signed in, never the code itself): 30 days. If signing in failed, we may write to you once and help.</li>
 <li>Payments: as Bulgarian accounting and tax law requires.</li>
 <li>Database backups are overwritten within a few weeks.</li>
 </ul>

@@ -51,6 +51,7 @@ import { typingLine, useTypers } from '../typing';
 import { useDmReady, dmOf } from '../dm';
 import { useOpenReady, openMe } from '../openCircles';
 import { usePostsReady, usePosts, postSeen } from '../posts';
+import { cmSum, useCmNew } from '../cmNew';
 import { PostFeed, PinBar } from './Posts';
 import { openPerson, personOk, usePersonReady, useAsks } from '../person';
 import { useRef, type ReactNode } from 'react';
@@ -237,6 +238,9 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const postsOn = usePostsReady();
   const postCircle = Boolean(postsOn && joined && chatCode && !isDm(chatCode) && !bizOn && currentCircle()?.kind === 'other');
   const posts = usePosts(postCircle && !listShown, postCircle ? chatCode! : null);
+  const cmNew = useCmNew();
+  const cmHere = postCircle ? cmSum(cmNew, chatCode!) : 0;
+  useEffect(() => { if (cmHere) void posts.load(); }, [cmHere]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ptab, setPtab] = useState<'chat' | 'posts'>('chat');
   const [ocOpen, setOcOpen] = useState(false);
   useEffect(() => { setPtab('chat'); }, [chatCode]);
@@ -754,11 +758,14 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
           path: isSt && stApi.data ? (stApi.data.me.teacher || !stApi.data.state.teachers.length ? stApi.data.subs.filter((x) => x.status === 'wait' && x.uid !== me).length : 0) + (stApi.data.quiz && !stApi.data.quiz.mine ? 1 : 0) : 0 }} />}
         {postCircle && posts.d && (posts.d.can || posts.d.posts.length > 0) && (() => {
           const seen = postSeen(chatCode!);
-          const n = posts.d.posts.filter((p) => p.at > seen && p.uid !== me && !p.later).length;
+          const fresh = posts.d.posts.filter((p) => p.at > seen && p.uid !== me && !p.later).length;
+          const n = fresh + cmHere;
+          // only comments are new: straight to the post they are under
+          const cmPost = fresh ? undefined : posts.d.posts.find((p) => cmNew[chatCode!]?.[p.id])?.id;
           return (
             <div className="bw-tabs ps-ctabs" role="tablist">
               <button type="button" role="tab" aria-selected={ptab === 'chat'} onClick={() => setPtab('chat')}>{_t("Чат")}</button>
-              <button type="button" role="tab" aria-selected={ptab === 'posts'} onClick={() => goPost()}>{_t("Посты")}{n > 0 && ptab !== 'posts' && <em>{n}</em>}</button>
+              <button type="button" role="tab" aria-selected={ptab === 'posts'} onClick={() => goPost(ptab === 'posts' ? undefined : cmPost)}>{_t("Посты")}{(ptab === 'posts' ? cmHere : n) > 0 && <em>{ptab === 'posts' ? cmHere : n}</em>}</button>
             </div>
           );
         })()}

@@ -26,7 +26,7 @@ export interface NeedData { blog: BlogData | null; safir: SafirState | null; ras
 interface Act { t: string; run: () => Promise<string> }
 export interface NeedLink { t: string; url: string; main?: boolean }
 export interface Need {
-  key: string; agent: AgentId; who: string; q: string; p?: string; no: string; min: number; pts: number; urgent: boolean; n: number;
+  key: string; agent: AgentId; who: string; q: string; p?: string; /** people by name: who, what happened */ rows?: [string, string][]; no: string; min: number; pts: number; urgent: boolean; n: number;
   main?: Act; alt?: Act; /** a page to open, on a button */ link?: NeedLink; /** nothing to decide now: shown, not counted */ idle?: boolean; /** the button that opens the full card(s) */ open: string; body: ReactNode;
 }
 
@@ -203,6 +203,7 @@ function NeedBox({ x, reload, later }: { x: Need; reload: () => void; later: () 
     <div className={`need-box${x.urgent ? ' urg' : ''}`} data-need={x.key}>
       <div className="need-who"><TeamFace id={x.agent} size={24} />{x.who}{x.urgent && <em>срочно</em>}</div>
       <h4>{x.q}</h4>
+      {x.rows?.map(([a, b]) => <p key={a} className="need-row"><b>{a}</b>{b}</p>)}
       {x.p && <p>{x.p}</p>}
       {x.no && <p className="need-no">Не ответишь: {x.no}</p>}
       <div className="need-b">

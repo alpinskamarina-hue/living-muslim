@@ -26,8 +26,8 @@ function tapped(m: Mine, e: string): Mine {
   return { ...m, rx, w, hm };
 }
 
-export function SocRow({ s, kind, cmn, names, more, onWho, off, onReact, onTalk, onShare }: {
-  s: RxState; kind: RxKind; cmn: number; /** who answered my post (the first two names) and how many more */ names?: string[] | null; more?: number; onWho?: () => void; off?: boolean;
+export function SocRow({ s, kind, cmn, fresh = 0, names, more, onWho, off, onReact, onTalk, onShare }: {
+  s: RxState; kind: RxKind; cmn: number; /** comments I have not seen (src/cmNew.ts) */ fresh?: number; /** who answered my post (the first two names) and how many more */ names?: string[] | null; more?: number; onWho?: () => void; off?: boolean;
   onReact: (e: string) => Promise<unknown>; onTalk?: () => void; onShare?: () => void;
 }) {
   const [now, setNow] = useState<Mine | null>(null);
@@ -39,7 +39,7 @@ export function SocRow({ s, kind, cmn, names, more, onWho, off, onReact, onTalk,
       <RxTiles kind={kind} rx={m.rx} my={m.w} likes={m.rx[LIKE] ?? 0} liked={m.hm} off={off} onReact={(e) => void react(e)} onLike={() => void react(LIKE)} />
       {line && (onWho ? <button type="button" className="soc-who" onClick={onWho}><Ic e="heart" cls="rx" /><span>{line}</span><b>{_t("Кто ответил")} ›</b></button> : <p className="soc-who"><Ic e="heart" cls="rx" />{line}</p>)}
       <div className="soc-row">
-        {onTalk && <button type="button" className="soc-talk" aria-label={_t("Комментарии")} onClick={onTalk}><Ic e="speak" /><i>{_t("Комментарии")}</i>{cmn > 0 && <span>{nf(cmn)}</span>}</button>}
+        {onTalk && <button type="button" className="soc-talk" aria-label={_t("Комментарии")} onClick={onTalk}><Ic e="speak" /><i>{_t("Комментарии")}</i>{cmn > 0 && <span>{nf(cmn)}</span>}{fresh > 0 && <em className="soc-new" aria-label={_t("Новые комментарии: {0}", fresh)}>+{fresh > 99 ? 99 : fresh}</em>}</button>}
         {onShare && <button type="button" className="soc-share" onClick={onShare}><Ic e="share" />{_t("Поделиться")}</button>}
       </div>
     </>

@@ -19,6 +19,7 @@ import { LiveTalk } from './components/LiveTalk';
 import { askTab } from './askedTab';
 import { IcT } from './components/LIcon';
 import { shown, useChatMen, useChatUnread } from './chat';
+import { cmSum, useCmNew, useCmPoll } from './cmNew';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
@@ -98,7 +99,8 @@ import { useIsAdmin } from './isAdmin';
 import { inTeamCached } from './team';
 import { _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
-import { OnboardCard, useOnb } from './components/Onboard';
+import { OnboardCard, onbState, useOnb } from './components/Onboard';
+import { syncAwaited } from './dataSafe';
 import { useMeetNew } from './meetNew';
 import { npOf } from './newpath';
 import { lazyNamed } from './lazy';
@@ -183,6 +185,8 @@ export function App() {
   const [umFrom, setUmFrom] = useState<'group' | undefined>();
   const chatUnread = useChatUnread();
   useChatMen(chatUnread);
+  useCmPoll();
+  const cmTotal = cmSum(useCmNew());
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
   // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
   const openChatOf = useRef<(code: string) => void>(() => {});
@@ -401,6 +405,18 @@ export function App() {
   const onb = useOnb();
   const [onbFor, setOnbFor] = useState(() => onb !== 'done' && onb !== 'skip' && (onb !== '' || (active.length === 0 && !state.settings.path)));
   useEffect(() => { if (onb === 'again') setOnbFor(true); }, [onb]);
+  // A second device of the same person (28.12.2026): what they have comes from the cloud first, and then they are no newcomer here.
+  const [awaited, setAwaited] = useState(syncAwaited);
+  const newHere = useRef(false);
+  newHere.current = active.length === 0 && !state.settings.path;
+  useEffect(() => {
+    if (!onbFor) return;
+    const was = newHere.current;
+    const f = () => { setAwaited(false); setTimeout(() => { if (was && !newHere.current && onbState() === '') setOnbFor(false); }, 50); };
+    window.addEventListener('lm-synced', f, { once: true });
+    const t = setTimeout(() => setAwaited(false), 8000);
+    return () => { window.removeEventListener('lm-synced', f); clearTimeout(t); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useMeetNew({ state, update, today, fresh: onb === '' && onbFor, toCircle: () => setTab('circle') });
   // The live talk by voice (27.12.2026): only for the two people the server names. The app works as usual until she is called by
   // her name (components/Ears.tsx) or by the button in the chat; then she sits in her round picture over the app.
@@ -699,7 +715,7 @@ export function App() {
   const choice = !state.settings.path && active.length === 0 ? <PathChoice state={state} update={update} today={today} /> : null;
   const onbOver = onb === 'done' || onb === 'skip';
   const pathCard = npOn ? <PathToday state={state} update={update} today={today} prayer={teachA} />
-    : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'privacy' }) : setAiOpen(true))} />{onbOver && choice}</>
+    : awaited && onb === '' ? null : onbFor ? <><OnboardCard state={state} update={update} times={times} today={today} onGo={(t) => (t === 'circle' ? go({ tab: 'circle' }) : t === 'privacy' ? go({ profile: 'privacy' }) : setAiOpen(true))} />{onbOver && choice}</>
     : choice;
   const pathGo = (g: OutGo) => {
     setPathOpen(null);
@@ -782,7 +798,7 @@ export function App() {
         {wide !== 'phone' && <button type="button" className="nav-logo" onClick={toToday} aria-label="Living Muslim"><LogoMark size={26} /><b>Living Muslim</b></button>}
         {tabs.map((t) => (
           <button key={t} type="button" className={shownTab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={shownTab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'practice' || t === 'services') { setPracticeStart((x) => ({ n: x.n + 1 })); window.scrollTo(0, 0); } setTab(t); }}>
-            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
+            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal + cmTotal > 0 && <i className="nav-badge">{invites.length + chatTotal + cmTotal > 9 ? '9+' : invites.length + chatTotal + cmTotal}</i>}</span>
             <small>{LABELS[t]}</small>
           </button>
         ))}

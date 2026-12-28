@@ -23,6 +23,7 @@ import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
 import { useOpenReady, openPending, savedGender } from '../openCircles';
 import { usePostsReady } from '../posts';
+import { cmSum, useCmNew } from '../cmNew';
 import { FindCircle, CommonCircle, CommonRow, NewsRow } from './OpenCircles';
 import { useDmReady, useDms } from '../dm';
 import { DmRow, NewDm } from './Dm';
@@ -138,12 +139,16 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
 }) {
   useGone(); // draws the list again when a circle was deleted or came back
   usePicsFresh();
+  const [, redraw] = useState(0); // another device of mine joined, renamed or left a circle (src/circlesSync.ts)
+  useEffect(() => { const f = () => redraw((n) => n + 1); window.addEventListener('lm-circles', f); return () => window.removeEventListener('lm-circles', f); }, []);
   const all = myCircles();
   // «Личные»: chats of two (supabase/dm.sql)
   const dmOn = useDmReady();
   const dms = useDms(dmOn);
   const dmSet = new Set([...dms.list.map((d) => d.code), ...all.filter((c) => isDm(c.code)).map((c) => c.code)]);
   const circles = dmOn ? all.filter((c) => !dmSet.has(c.code)) : all;
+  const cmNew = useCmNew();
+  const cmOf = (code: string) => cmSum(cmNew, code);
   const byCode = new Map(all.map((c) => [c.code, c]));
   const [q, setQ] = useState('');
   const personOn = usePersonReady();
@@ -212,9 +217,9 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const items: Item[] = [
     ...circles.filter((c) => !s || c.title.toLowerCase().includes(s)).map((c) => ({ code: c.code, dm: false, last: rows[c.code]?.last?.id ?? 0 })),
     ...dmShown.filter((d) => (s ? `${d.name} ${d.nick ?? ''}`.toLowerCase().includes(s) : !d.hidden || (unread[d.code] ?? 0) > 0)).map((d) => ({ code: d.code, dm: true, last: rows[d.code]?.last?.id ?? 0 })),
-  ].filter((x) => f === 'all' || (f === 'unread' ? (unread[x.code] ?? 0) > 0 : f === 'dm' ? x.dm : !x.dm))
+  ].filter((x) => f === 'all' || (f === 'unread' ? (unread[x.code] ?? 0) + cmOf(x.code) > 0 : f === 'dm' ? x.dm : !x.dm))
     .sort((a, b) => b.last - a.last);
-  const unreadN = [...circles.map((c) => c.code), ...dmShown.map((d) => d.code)].filter((c) => (unread[c] ?? 0) > 0).length;
+  const unreadN = [...circles.map((c) => c.code), ...dmShown.map((d) => d.code)].filter((c) => (unread[c] ?? 0) + cmOf(c) > 0).length;
   const chatsBadge = unreadN + asks.list.length + invites.length;
 
   const ringOf = (m: Member) => (m.day !== today ? 0 : Math.min(1, (m.prayers / 5) * 0.6 + (m.total ? (m.done / m.total) * 0.4 : 0)));
@@ -314,7 +319,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
                 <CircleFace code={c.code} kind={c.kind} cls="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }} />
                 <span className="wa-rt">
                   <span className="wa-l1"><b>{c.title}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
-                  <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && menOf(c.code).length > 0 && <em className="men-at" title={_t("Тебя упомянули")} aria-label={_t("Тебя упомянули")}>@</em>}{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
+                  <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && menOf(c.code).length > 0 && <em className="men-at" title={_t("Тебя упомянули")} aria-label={_t("Тебя упомянули")}>@</em>}{cmOf(c.code) > 0 && <em className="cm-n" title={_t("Новые комментарии: {0}", cmOf(c.code))} aria-label={_t("Новые комментарии: {0}", cmOf(c.code))}><Ic e="speak" />{cmOf(c.code)}</em>}{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
                 </span>
               </button>
             );
