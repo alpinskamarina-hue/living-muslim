@@ -169,7 +169,14 @@
     }, 1300);
     return true;
   }
+  // Somebody writing their email or the code from the letter is not covered by the bubble.
+  function atForm() {
+    var a = document.activeElement;
+    return Boolean(a && a.closest && a.closest('.js-signup')) || Boolean(document.querySelector('.li-sheet'))
+      || [].some.call(document.querySelectorAll('.js-signup [name=email]'), function (e) { return e.value; }); // begun: also while the letter is being sent
+  }
   function sayA() {
+    if (atForm()) { setTimeout(sayA, 20000); return; }
     if (window.__lmMeet && window.__lmMeet.wait()) return; // the meeting screen speaks first
     if (ss('lm.gai.sawA') || ls('lm.gai.no') || ls('lm.gai.used')) return;
     var ok = me
@@ -179,7 +186,7 @@
   }
   function sayC() {
     if (ss('lm.gai.sawC')) return;
-    if (nudge) { setTimeout(sayC, 20000); return; } // A is still on the screen: wait
+    if (nudge || atForm()) { setTimeout(sayC, 20000); return; } // A is still on the screen: wait
     var ok = say(t('cText'), t('cBtn').map(function (o) { return [o[0], function () { ask(o[1]); }]; }));
     if (ok) ss('lm.gai.sawC', '1');
   }

@@ -47,7 +47,7 @@ const dayStr = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 /** When the assistant last brought up a step (feedback.ts counts these with its own questions). */
 export const stepAsks = (): number[] => get().asked;
 
-async function rpc<T>(fn: string, args: Record<string, unknown>, signed = true): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>, signed = true): Promise<T> {
   const t = signed ? await accessToken() : null;
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(String(r.status));

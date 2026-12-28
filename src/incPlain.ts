@@ -11,6 +11,7 @@ const WHAT: Record<string, string> = {
 export function incPlain(i: Pick<Inc, 'k' | 'level' | 'info'>): Words | null {
   if (i.k === 'owner_push') return { q: 'Включи уведомления Штаба на телефоне', p: 'Сейчас они не приходят ни на один твой телефон. Открой Штаб на телефоне и нажми «Включить пуши здесь».', no: 'срочное на телефон не придёт', own: true };
   if (i.k === 'ai_money') return { q: 'Пополни счёт Claude', p: 'Деньги на нём кончаются. Без них замолчат Марьям, Юсуф и вся команда.', no: 'помощники перестанут отвечать', own: true };
+  if (i.k === 'mail_codes') return { q: String(i.info?.head || 'Письма с кодом не доходят'), p: `${String(i.info?.say || '')} Чинить тебе не нужно: внутри готов отчёт, перешли его Claude.`.trim(), no: 'Хаким проверяет дальше и напишет, когда починится' };
   const slow = i.k.startsWith('slow:');
   const w = WHAT[slow ? i.k.slice(5) : i.k];
   if (!w) return null;
