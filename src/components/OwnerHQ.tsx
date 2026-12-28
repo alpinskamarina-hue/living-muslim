@@ -149,11 +149,12 @@ function allCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string
   const sw = d.hakim?.settings?.ship_watch;
   if (sw?.st === 'bad') out.push({ key: `ship${sw.at}`, agent: 'hakim', tag: ['после выкладки', 'bug'], rank: 0, node: <ShipBadCard w={sw} reload={reload} /> });
   // Шаг 7: everything Claude made, one card, one link, «Выложить все N».
-  const ready = tkAll(d.rashid).filter(tkReady);
+  // What is in «Старые заготовки» has its own card and is not asked twice.
+  const stale = d.hakim?.settings?.stale_prs || [];
+  const ready = tkAll(d.rashid).filter((x) => tkReady(x) && !stale.some((y) => y.n === x.pr!.n));
   if (ready.length) out.push({ key: 'claude-ready', agent: 'hakim', tag: [`Claude сделал ${ready.length}`, 'look'], rank: 2, node: <ReadyBlock xs={ready} reload={reload} open={() => openRoom('hakim', 'tasks')} /> });
   // Шаг 7: once a week Claude's pull requests older than 7 days.
-  const stale = d.hakim?.settings?.stale_prs || [];
-  if (stale.length) out.push({ key: 'claude-stale', agent: 'hakim', tag: ['старые PR', 'look'], rank: 6, node: <StalePrCard xs={stale} reload={reload} /> });
+  if (stale.length) out.push({ key: 'claude-stale', agent: 'hakim', tag: ['старые заготовки', 'look'], rank: 6, node: <StalePrCard xs={stale} reload={reload} /> });
   // Шаг 6: a link that ran idle (5 in a row, nothing out) waits for «Выключить» / «Ещё неделю».
   for (const [k, e] of Object.entries(d.hakim?.settings?.links_idle || {})) {
     if (e && !e.keep && LINK_KEYS.has(k)) out.push({ key: `idle${k}`, agent: 'khadija', tag: ['вхолостую', 'bug'], rank: 3, node: <LinkIdleCard st={d.hakim} k={k} reload={reload} /> });

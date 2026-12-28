@@ -14,8 +14,8 @@
 // other than the task list (rashid_kv 'tasks'). Not a Vercel function (the «_»).
 import { notify } from './_hakim.js';
 import { teamTasksSave } from './_rashid_tasks.js';
-import { tasksWrite } from './_tasks_db.js';
-import { shipWatchStart } from './_ship.js';
+import { tasksPatch, tasksWrite } from './_tasks_db.js';
+import { shipWatchStart, stalePrep } from './_ship.js';
 
 const REPO = 'alpinskamarina-hue/living-muslim';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -84,7 +84,7 @@ export async function vDeploy(ref, production = false) {
  * The test link of a commit: its Vercel preview. '' while building or not there yet, 'fail' when the build broke.
  * Claude usually makes it right after the pull request; if there is none after 10 minutes, the cron asks Vercel once.
  */
-async function previewOf(sha, ref, opened, asked) {
+export async function previewOf(sha, ref, opened, asked) {
   if (!vtok()) return { url: '' };
   const r = await vc(`/v6/deployments?projectId=${PROJECT}&sha=${sha}&limit=5`).catch(() => null);
   const ds = r?.ok ? (await r.json()).deployments || [] : null;
@@ -212,34 +212,69 @@ export async function taskPrCron(secret, mm) {
   return `tasks ${ch.size}${fresh.length ? `, ready ${fresh.length}` : ''}${asks.size ? `, asks ${asks.size}` : ''}${remind.length ? `, remind ${remind.length}` : ''}`;
 }
 
+/** GitHub answers 405 both to a conflict and while it still counts after the previous merge: ask again before saying it. */
+async function mergeable(n, tries = 4, ms = 1500) {
+  let p = null;
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => setTimeout(r, ms));
+    p = await ghJson(`pulls/${n}`).catch(() => null);
+    if (typeof p?.mergeable === 'boolean') break;
+  }
+  return p;
+}
+/** The note a task gets when its pull request no longer fits the site: the hourly review takes it as a remark. */
+export const CONF_NOTE = 'Соединить с сайтом: ветка конфликтует с main. Слить main в неё, прогнать проверки, собрать тестовую ссылку.';
+const CONF_WHY = 'сайт с тех пор изменился. Передал Claude, вернётся сюда, когда будет готово';
+
 /**
  * POST /api/ask { op: 'task_ship', prs: [n, …] }: «Выложить» in the Штаб. Only the owner, only pull requests that carry
  * the hidden lm-tasks line and come from a claude/ branch. → { ok, merged: [n], failed: [{ n, why }] } or { error }.
+ * A conflict with the site is given to Claude here (28.12.2026): a task for an old one, a remark on the card of a new one.
  */
 export async function taskShip(res, b, token) {
   if (!(await rpc('lm_is_admin', {}, token).catch(() => false))) return res.status(403).json({ error: 'owner' });
   if (!process.env.GITHUB_TOKEN) return res.status(409).json({ error: 'notoken' });
   const nums = [...new Set((Array.isArray(b.prs) ? b.prs : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 6);
   if (!nums.length) return res.status(400).json({ error: 'none' });
-  const merged = [], failed = [];
+  const merged = [], failed = [], conf = [];
   // Шаг 7: old pull requests of Claude from the weekly card (api/_ship.js) may go without the hidden line.
   const hs = await rpc('lm_admin_hakim_set', { p_settings: {} }, token).catch(() => null);
   const stale = new Set((hs?.stale_prs || []).map((x) => x.n));
   for (const n of nums) {
-    const p = await ghJson(`pulls/${n}`);
+    let p = await mergeable(n);
     if (!p) { failed.push({ n, why: 'не найден' }); continue; }
     if (p.merged) { merged.push(n); continue; }
     if (p.state !== 'open' || !String(p.head?.ref || '').startsWith('claude/') || !(Object.keys(prTasks(p.body)).length || stale.has(n))) { failed.push({ n, why: 'не задача Claude' }); continue; }
     // GitHub knows a conflict before the merge: say «конфликт», not «нет права» (09.12, #259 had both).
-    if (p.mergeable === false) { failed.push({ n, why: 'конфликт с main, Claude поправит' }); continue; }
-    const r = await gh(`pulls/${n}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: p.head.sha }) });
+    if (p.mergeable === false) { conf.push(n); continue; }
+    const merge = () => gh(`pulls/${n}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: p.head.sha }) });
+    let r = await merge();
+    if (r.status === 405 || r.status === 409) {
+      p = (await mergeable(n)) || p;
+      if (p.mergeable === true) r = await merge();
+    }
     if (r.ok) { merged.push(n); continue; }
     const msg = String((await r.json().catch(() => null))?.message || '').slice(0, 160);
     console.error('[task-pr] merge', n, r.status, msg);
-    failed.push({ n, why: r.status === 405 || r.status === 409 ? 'конфликт с main, Claude поправит'
-      : r.status === 401 ? 'ключ GitHub не подходит (истёк или вставлен не целиком)'
+    if (p.mergeable === false) { conf.push(n); continue; }
+    failed.push({ n, why: r.status === 401 ? 'ключ GitHub не подходит (истёк или вставлен не целиком)'
       : r.status === 403 || r.status === 404 ? 'у ключа GitHub нет права Pull requests: Read and write или не выбран репозиторий living-muslim'
       : `GitHub ${r.status}${msg ? ': ' + msg : ''}` });
+  }
+  let left = (hs?.stale_prs || []).filter((x) => !merged.includes(x.n));
+  if (conf.length) {
+    const old = conf.filter((n) => stale.has(n));
+    const next = old.length ? await stalePrep(left, old, token) : null;
+    if (next) left = next;
+    const rest = conf.filter((n) => !stale.has(n));
+    const list = rest.length ? (await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null))?.tasks?.list || [] : [];
+    const at = new Date().toISOString();
+    const back = list.filter((x) => x.pr && rest.includes(x.pr.n));
+    const noted = back.length ? await tasksPatch(Object.fromEntries(back.map((x) => [x.id, { pr: { ...x.pr, note: CONF_NOTE, note_at: at } }])), { by: 'Выложить', token }).then(() => true, () => false) : false;
+    for (const n of conf) {
+      const ok = stale.has(n) ? !!next : noted && back.some((x) => x.pr.n === n);
+      failed.push({ n, why: ok ? CONF_WHY : 'конфликт с сайтом, передать Claude не получилось: напиши ему «соедини»', ...(ok ? { prep: true } : {}) });
+    }
   }
   // The site is built from main through the Vercel API (the project is not connected to Git).
   // Шаг 7: Хаким remembers what was live, to check the site in 10 minutes and offer «Откатить сайт».
@@ -250,7 +285,7 @@ export async function taskShip(res, b, token) {
     await shipWatchStart(token, { prs: merged, paths }).catch(() => null);
   }
   const built = merged.length ? await vDeploy('main', true) : false;
-  if (merged.some((n) => stale.has(n))) await rpc('lm_admin_hakim_set', { p_settings: { stale_prs: (hs.stale_prs || []).filter((x) => !merged.includes(x.n)) } }, token).catch(() => null);
+  if ([...merged, ...conf].some((n) => stale.has(n))) await rpc('lm_admin_hakim_set', { p_settings: { stale_prs: left } }, token).catch(() => null);
   // The cards move to «Выкладывается» at once; «На сайте ✓» comes with the cron when the site has the commit.
   if (merged.length) {
     const view = await rpc('lm_rashid_state', { p_days: 1 }, token).catch(() => null);
