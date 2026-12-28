@@ -20,6 +20,7 @@ import { svcRpc, svcUse } from './_svc_owner.js';
 import { pausedEntry, pauseSettings } from './_pause.js';
 import { LINKS, linksIdle, linksReset } from './_link_task.js';
 import { IDLE_N, linksToPause } from './_link_use.js';
+import { PLAIN_RULE, plainPass } from './_plain.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -181,7 +182,7 @@ const WHO = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 
 export async function splitPartial(client, x) {
   const r = await client.messages.create({
     model: 'claude-haiku-5-5', max_tokens: 400,
-    system: 'Ты разбираешь ответ помощника команды Living Muslim на задачу. Ответ «частично» или «не умею». Раздели: что уже сделано (коротко, одной строкой) и что осталось сделать (одной задачей, повелительно, по-русски). who: кто сделает остаток. hakim — если нужно встроить новую возможность в код («не умею», «нужно встроить»); owner — ТОЛЬКО если это может один Ильгиз: его пароль или код, оплата, правка руками в Instagram или YouTube Studio, его решение. Техника никогда не owner: Vercel, Search Console, логи, ключи, индексация, проверка мест, где что лежит в приложении — это hakim. Если Ильгизу делать ничего не обязательно («если это был ты, ничего не нужно»), rest пустой; иначе id помощника. Если ничего не осталось, rest пустой.',
+    system: 'Ты разбираешь ответ помощника команды Living Muslim на задачу. Ответ «частично» или «не умею». Раздели: что уже сделано (коротко, одной строкой) и что осталось сделать (одной задачей, повелительно, по-русски). who: кто сделает остаток. hakim — если нужно встроить новую возможность в код («не умею», «нужно встроить»); owner — ТОЛЬКО если это может один Ильгиз: его пароль или код, оплата, правка руками в Instagram или YouTube Studio, его решение. Техника никогда не owner: Vercel, Search Console, логи, ключи, индексация, проверка мест, где что лежит в приложении — это hakim. Если Ильгизу делать ничего не обязательно («если это был ты, ничего не нужно»), rest пустой; иначе id помощника. Если ничего не осталось, rest пустой. ' + PLAIN_RULE,
     messages: [{ role: 'user', content: `Задача (${x.to}): ${clip(x.t, 800)}\n\nОтвет: ${clip(x.ans || x.res, 2500)}` }],
     tools: [{ name: 'split', description: 'Сделанное и остаток', input_schema: { type: 'object', additionalProperties: false, required: ['done', 'rest', 'who'], properties: { done: { type: 'string' }, rest: { type: 'string' }, who: { type: 'string', enum: WHO } } } }],
     tool_choice: { type: 'tool', name: 'split' },
@@ -296,6 +297,8 @@ export async function taskCheckTick(secret, client) {
       }
     }
   }
+  // «Понятные карточки» (28.12.2026, api/_plain.js): what reaches Ильгиз gets plain words in the same pass it was made.
+  list = await plainPass(list, { client, now, arts: async () => { if (ctx.arts === undefined) ctx.arts = (await rpc('lm_blog_cron', { p_secret: secret }).catch(() => null))?.list || null; return ctx.arts; } }).catch((e) => { console.error('[plain]', e?.message); return list; });
   const changed = JSON.stringify(list) !== JSON.stringify(list0);
   if (changed) {
     // Only the fields this pass changed go to the base, task by task (api/_tasks_db.js; an answer may have come meanwhile).

@@ -26,6 +26,7 @@ import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } fro
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { techWork } from './_task_check.js';
+import { PLAIN_RULE } from './_plain.js';
 import { linkOn, links } from './_link_task.js';
 import { aiRefs, refQuestions } from './_ai_refs.js';
 import { bingBatch, openCount, BING_ORDER } from '../src/bingOpen.js';
@@ -377,7 +378,7 @@ const WEEK = {
     head: { type: 'string', description: 'The week in one or two sentences, with the main numbers' },
     best: { type: 'string' }, worst: { type: 'string' },
     steps: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['to', 't', 'why'], properties: { to: { type: 'string', enum: ['hakim', 'blog', 'khabar', 'bashir', 'owner'] }, t: { type: 'string' }, why: { type: 'string' } } } },
-    props: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['t', 'why'], properties: { t: { type: 'string', description: 'A new lasting rule (skill) for Рашид, «всегда …» / «не …»' }, why: { type: 'string' } } } },
+    props: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['t', 'why', 'q'], properties: { q: { type: 'string', description: 'The same as a short question to Ильгиз in plain Russian, up to 70 characters' }, t: { type: 'string', description: 'A new lasting rule (skill) for Рашид, «всегда …» / «не …»' }, why: { type: 'string' } } } },
     task_check: { type: 'array', description: 'For each open task given: is it done, judging by the data (new pages in Google, articles, numbers)', items: { type: 'object', additionalProperties: false, required: ['id', 'done', 'res'], properties: { id: { type: 'string' }, done: { type: 'boolean' }, res: { type: 'string', description: 'One short line in Russian: what it gave, or what is still missing' } } } },
   },
 };
@@ -410,7 +411,7 @@ async function daySummary(client, cfg, oidc, a, data) {
 Главные запросы (q, клики, показы, место, место неделю назад): ${JSON.stringify(g.queries.slice(0, 30))}.
 ${bingLine(bing)} (Через Bing ищут ChatGPT и Copilot, поэтому Bing важен для ИИ-поиска.)
 ${yandexOn() ? yandexLine(data.st?.yandex || null) : ''}
-Напиши summary (1–2 предложения) и до 4 советов на сегодня: только то, что реально сдвинет поиск. Кому: hakim (техника, текст на странице сервиса, ссылки), blog (тема или правка для проекта SEO Geo), khabar (новости), bashir (упоминания на других сайтах), owner (решает сам). Если сказать нечего, советов нет.`,
+Напиши summary (1–2 предложения) и до 4 советов на сегодня: только то, что реально сдвинет поиск. Кому: hakim (техника, текст на странице сервиса, ссылки), blog (тема или правка для проекта SEO Geo), khabar (новости), bashir (упоминания на других сайтах), owner (решает сам). ${PLAIN_RULE} Если сказать нечего, советов нет.`,
     });
     ai = { summary: clip(json.summary, 400), advice: (json.advice || []).slice(0, 4).map((x) => ({ t: clip(x.t, 1500), why: clip(x.why, 800), to: x.to, url: clip(x.url, 200) })) };
   }
@@ -452,7 +453,7 @@ ${yandexOn() ? yandexLine((await rpc('lm_rashid_data', { p_secret: secret }).cat
 Советы прошлых дней: ${JSON.stringify((view?.days || []).slice(0, 7).map((d) => d.v?.advice || []).flat().slice(0, 12).map((x) => x.t))}.
 Задачи команде, которые уже отправлены и ещё не сделаны (id, кому, что, статус, дней прошло): ${JSON.stringify(open.map((x) => ({ id: x.id, to: x.to, t: x.t, st: x.st === 'took' ? 'взял' : 'ждёт', days: Math.floor(hours(x.sent || x.at) / 24) })))}.
 Статьи, которые недавно вышли: ${JSON.stringify(revs.map((x) => x.title))}.
-task_check: по каждой отправленной задаче выше — сделана ли она, судя по данным, и что это дало (или чего не хватает); не придумывай: если данных нет, done=false и res «пока не видно». head: неделя в 1–2 предложениях с главными цифрами. best и worst: по одной строке. steps: 3 (максимум 5) шага на неделю, каждый кому (hakim, blog, khabar, bashir, owner), что сделать и зачем; не повторяй задачи, которые уже есть. props: 0–2 новых навыка для тебя самого (правило «всегда/не…»), только если неделя чему-то научила; Ильгиз включит их сам.`,
+task_check: по каждой отправленной задаче выше — сделана ли она, судя по данным, и что это дало (или чего не хватает); не придумывай: если данных нет, done=false и res «пока не видно». head: неделя в 1–2 предложениях с главными цифрами. best и worst: по одной строке. steps: 3 (максимум 5) шага на неделю, каждый кому (hakim, blog, khabar, bashir, owner), что сделать и зачем; не повторяй задачи, которые уже есть. ${PLAIN_RULE} props: 0–2 новых навыка для тебя самого (правило «всегда/не…»), только если неделя чему-то научила; Ильгиз включит их сам, поэтому q: тот же навык коротким вопросом ему, до 70 знаков, простыми словами («Не сравнивать недели, если данных мало?»), а why без технических слов.`,
   });
   const iso = new Date().toISOString();
   // «Связи» (08.12): a step for Хабар (a topic people search and we have no news about) goes to him at once, if the
@@ -475,7 +476,7 @@ task_check: по каждой отправленной задаче выше —
   const sum = { done: lastWeek.filter((x) => x.st === 'done').length, ok: lastWeek.filter((x) => x.st === 'done' && (x.proof?.st === 'ok' || x.pr?.st === 'live' || /Google видит|проверено/.test(x.by || x.res || ''))).length, total: lastWeek.length, lines: lastWeek.slice(0, 10).map((x) => ({ to: x.to, t: clip(x.t, 140), st: x.st, res: x.res || '' })) };
   const v = { at: iso, numbers, head: clip(json.head, 500), best: clip(json.best, 300), worst: clip(json.worst, 300), steps, tasks: sum };
   const tasks = { list: tasksTrim([...steps, ...old]) };
-  const props = [...(Array.isArray(cfg.props) ? cfg.props : []), ...(json.props || []).slice(0, 2).map((x, i) => ({ id: `p${a.monday}-${i}`, t: clip(x.t, 300), why: clip(x.why, 300), at: new Date().toISOString() }))].slice(-6);
+  const props = [...(Array.isArray(cfg.props) ? cfg.props : []), ...(json.props || []).slice(0, 2).map((x, i) => ({ id: `p${a.monday}-${i}`, t: clip(x.t, 300), why: clip(x.why, 300), q: clip(x.q, 90), at: new Date().toISOString() }))].slice(-6);
   await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k: `week:${a.monday}`, v }], p_st: { week: a.monday }, p_cfg: { props } });
   await teamTasksSave(secret, view?.tasks?.list || [], tasks.list, 'Рашид · неделя');
   await notify(secret, 'Рашид', `Неделя в поиске: ${v.head}${sum.total ? ` Задачи прошлой недели: сделано ${sum.done} из ${sum.total}.` : ''}${remind ? ` Ждут больше недели: ${remind}.` : ''}${steps.length ? ` Новых задач: ${steps.length}, ждут твоего «Отправить».` : ''}`, { agent: 'rashid', kind: 'ask', url: '/app/?go=rashid&tab=rep' }).catch(() => 0);
@@ -501,7 +502,7 @@ async function geoFinish(client, cfg, g) {
 По движкам: ${JSON.stringify(by_engine)}. Кого называют вместо нас (сколько раз): ${JSON.stringify(top)}.
 Ответы (вопрос → по каждому движку: назвали ли нас, процитировали ли сайт, кого назвали, какие сайты в источниках): ${JSON.stringify(res.map((r) => ({ q: r.q, ...(r.ref ? { ref: r.ref.p } : {}), by: Object.fromEntries(Object.entries(r.by || {}).map(([k, x]) => [k, x.error ? 'ошибка' : { named: x.named, cited: x.cited, brands: x.brands, hosts: x.hosts }])) })))}.
 ${g.refs ? `Настоящие переходы из ИИ-помощников за 7 дней по Google Analytics (${g.refs.from}…${g.refs.to}): всего ${g.refs.total}, по источникам ${JSON.stringify(g.refs.by)}, по страницам входа ${JSON.stringify(g.refs.pages.slice(0, 30))}. Вопросы с пометкой ref в ответах построены из этих страниц. Сверь: где ИИ реально присылает людей, а наша проверка нас не находит (люди спрашивают другими словами или из другой страны), и наоборот. Поле noindex у страницы: 'google' = закрыта только для Google и Яндекса, а для Bing (и значит ChatGPT) открыта по плану с 26.12, по 40 городов в день, это нормально и не проблема; 'all' = закрыта для всех, откроется для Bing позже по тому же плану. НЕ предлагай открывать или закрывать страницы (правило Ильгиза).
-` : ''}summary: 2–3 предложения, честно${g.refs ? ', одним предложением про реальные переходы из ИИ' : ''}. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner).`,
+` : ''}summary: 2–3 предложения, честно${g.refs ? ', одним предложением про реальные переходы из ИИ' : ''}. actions: 3–5 действий, чтобы нас чаще называли и цитировали (кому: hakim, blog, khabar, bashir, owner). ${PLAIN_RULE}`,
     });
     ai = { summary: clip(json.summary, 600), actions: (json.actions || []).slice(0, 5).map((x) => ({ to: x.to, t: clip(x.t, 1500) })) };
   }

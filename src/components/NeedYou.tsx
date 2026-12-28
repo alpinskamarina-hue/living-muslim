@@ -7,24 +7,27 @@ import { TeamFace } from './TeamFace';
 import { agentOf, type AgentId } from '../hq';
 import { blogApprove, blogMinutes, blogWaiting, blogWhen, type BlogData } from './AdminBlogReview';
 import { safirAct, sfIsIg, type SafirState } from '../safir';
-import { rsTasksPatch, RS_GEN, type RashidState, type RsTask } from '../rashid';
-import { tkAll, tkAskNo, tkAskOpts, tkReady } from '../teamTasks';
+import { rsPropsNew, rsTasksPatch, RS_GEN, type RashidState, type RsTask } from '../rashid';
+import { ownDone, tkAll, tkAskNo, tkAskOpts, tkReady } from '../teamTasks';
+import { humOf, named } from '../plainRules.js';
+import { incPlain } from '../incPlain';
+import type { HakimState } from './AdminHakim';
 import { rashidAccept } from '../rashidAccept';
 import { needSnooze, needSnoozed, onePoints } from '../dayOne';
 import { SELF_RULES, selfRows } from '../khSelf';
 import { kzAlertDone, kzBudSet, type KhazinState, type KzAlert } from '../khazin';
 import { BUD_NAME } from '../kzbudget';
 import { pausedOf, whenRu, type PauseData } from '../teamPause';
-import type { HakimState } from './AdminHakim';
 import { stalePrepping } from './TeamShip';
 
 export interface NeedCard { key: string; agent: AgentId; tag: [string, string]; rank: number; node: ReactNode }
-export interface NeedData { hakim?: HakimState | null; blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null }
+export interface NeedData { blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null; hakim?: HakimState | null }
 /** A button of the question. run → '' when it is done, or the words to show (then the full card opens). */
 interface Act { t: string; run: () => Promise<string> }
+export interface NeedLink { t: string; url: string; main?: boolean }
 export interface Need {
   key: string; agent: AgentId; who: string; q: string; p?: string; no: string; min: number; pts: number; urgent: boolean; n: number;
-  main?: Act; alt?: Act; /** nothing to decide now: shown, not counted */ idle?: boolean; /** the button that opens the full card(s) */ open: string; body: ReactNode;
+  main?: Act; alt?: Act; /** a page to open, on a button */ link?: NeedLink; /** nothing to decide now: shown, not counted */ idle?: boolean; /** the button that opens the full card(s) */ open: string; body: ReactNode;
 }
 
 const pl = (n: number, a: string, b: string, c: string) => { const m10 = n % 10, m100 = n % 100; return `${n} ${m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c}`; };
@@ -44,7 +47,7 @@ export function askTitle(q: string): { q: string; p: string } {
 
 const patch = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); return ''; } catch { return 'Не сохранилось. Проверь интернет.'; } };
 
-type Def = Pick<Need, 'who' | 'q' | 'p' | 'no' | 'min' | 'main' | 'alt' | 'idle'> & { open?: string; w?: string };
+type Def = Pick<Need, 'who' | 'q' | 'p' | 'no' | 'min' | 'main' | 'alt' | 'link' | 'idle'> & { open?: string; w?: string };
 /** Which cards make one question: the plan and the posts of Сафир together, all letters together; an article, a question
  *  of Claude and his own task each apart. */
 function groupOf(k: string, agent: AgentId): string {
@@ -100,11 +103,11 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
   if (g.startsWith('rs-q-')) {
     const x = tkAll(d.rashid).find((y) => `rs-q-${y.id}` === g);
     if (x?.ask) {
-      const ask = x.ask, opts = tkAskOpts(x), t = askTitle(ask.q);
+      const ask = x.ask, opts = tkAskOpts(x), h = humOf(x), t = h ?? askTitle(named(ask.q, tkAll(d.rashid)));
       const answer = (ans: string) => patch(x.id, { ask: { ...ask, ans, ans_at: new Date().toISOString() }, ...(tkAskNo(ans) ? { st: 'no', by: 'ты: не надо' } : { code: true }) });
       const short = opts.every((o) => o.length <= 26);
       return {
-        who: `${ask.by || 'Claude'} · ${x.to === 'owner' ? 'вопрос' : x.to === 'blog' ? 'для авторов блога' : `для ${RS_GEN[x.to] ?? 'команды'}`}`, q: t.q, p: t.p || clip(x.t, 160), no: 'ничего не делаем', min: 1, w: 'claude', open: opts.length > 2 || !short ? 'Другие ответы' : 'Подробнее',
+        who: `${ask.by || 'Claude'} · ${x.to === 'owner' ? 'вопрос' : x.to === 'blog' ? 'для авторов блога' : `для ${RS_GEN[x.to] ?? 'команды'}`}`, q: t.q, p: t.p || clip(named(x.t, tkAll(d.rashid)), 160), no: h?.no || 'ничего не делаем', min: 1, w: 'claude', open: opts.length > 2 || !short ? 'Другие ответы' : 'Подробнее',
         ...(short ? { main: { t: opts[0], run: () => answer(opts[0]) }, ...(opts[1] ? { alt: { t: opts[opts.length > 2 ? opts.length - 1 : 1], run: () => answer(opts[opts.length > 2 ? opts.length - 1 : 1]) } } : {}) } : {}),
       };
     }
@@ -112,21 +115,33 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
   if (g.startsWith('rs-o-')) {
     const x = tkAll(d.rashid).find((y) => `rs-o-${y.id}` === g);
     if (x) {
-      const t = one(x.t), title = t.length > 110 ? clip(t, 110) : t;
+      // plain words (28.12.2026, api/_plain.js); in the first minutes, before they are written, names instead of ids
+      const h = humOf(x), t = named(x.t, tkAll(d.rashid));
+      const yes: Act = { t: h?.yes || 'Сделал', run: async () => { try { await rsTasksPatch(ownDone(x, h?.yes && h.yes !== 'Сделал' ? `ты: ${h.yes}` : 'ты сделал')); return ''; } catch { return 'Не сохранилось. Проверь интернет.'; } } };
+      const nope: Act = { t: h?.nope || 'Не надо', run: () => patch(x.id, { st: 'no', by: h?.nope && h.nope !== 'Не надо' ? `ты: ${h.nope}` : 'ты: не нужно' }) };
+      const swap = h?.first === 'nope';
       return {
-        who: `${a.name} · это можешь только ты`, q: title, p: title === t ? clip(String(x.why || '').replace(/^Остаток задачи [^:]+: /, ''), 160) : '', no: 'дело подождёт здесь', min: 3, w: 'own', open: 'Подробнее',
-        main: { t: 'Сделал', run: () => patch(x.id, { st: 'done', by: 'ты сделал' }) }, alt: { t: 'Не надо', run: () => patch(x.id, { st: 'no', by: 'ты: не нужно' }) },
+        who: `${a.name} · ${h?.closes?.length ? 'нажать одну кнопку' : 'можешь только ты'}`, q: h?.q || clip(t, 80), p: h ? h.p : '', no: h?.no || 'дело подождёт здесь', min: h?.closes?.length ? 1 : 3, w: 'own', open: 'Подробнее',
+        main: swap ? nope : yes, alt: swap ? yes : nope, ...(h?.link ? { link: { ...h.link, main: h.first === 'link' } } : {}),
       };
     }
   }
   if (g.startsWith('ship')) return { who: role('сайт'), q: 'Откатить сайт к прошлой версии?', p: 'После выкладки Хаким нашёл проблему.', no: 'проблема останется на сайте', min: 1 };
   if (g === 'claude-ready') {
     const xs = d.rashid ? tkAll(d.rashid).filter(tkReady) : [];
-    return { who: 'Claude · готово к выкладке', q: xs.length > 1 ? `Выложить на сайт ${pl(xs.length, 'работу', 'работы', 'работ')} Claude?` : 'Выложить на сайт то, что сделал Claude?', p: `${xs.map((x) => `«${clip(x.t, xs.length > 1 ? 70 : 140)}»`).join(', ')}${xs.length ? '. ' : ''}Сначала посмотри тестовую ссылку.`, no: 'на сайте ничего не изменится', min: 3 };
+    const all = tkAll(d.rashid);
+    return { who: 'Claude · готово к выкладке', q: xs.length > 1 ? `Выложить на сайт ${pl(xs.length, 'работу', 'работы', 'работ')} Claude?` : 'Выложить на сайт то, что сделал Claude?', p: `${xs.map((x) => `«${clip(named(x.t, all).replace(/[«»]/g, ''), xs.length > 1 ? 70 : 140)}»`).join(', ')}${xs.length ? '. ' : ''}Сначала посмотри тестовую ссылку.`, no: 'на сайте ничего не изменится', min: 3 };
   }
   if (g === 'claude-stale' && d.hakim?.settings?.stale_prs?.every(stalePrepping)) return { who: 'Claude · старая работа', q: 'Claude готовит старые заготовки', p: 'От тебя пока ничего не нужно: готовое вернётся сюда само.', no: '', min: 0, idle: true, open: 'Показать' };
-  if (g === 'claude-stale') return { who: 'Claude · старая работа', q: 'Что делать со старыми заготовками Claude?', p: 'Они ждут больше недели.', no: 'они просто лежат', min: 2 };
+  if (g === 'claude-stale') {
+    const xs = d.hakim?.settings?.stale_prs?.filter((x) => !stalePrepping(x)) ?? [];
+    const days = Math.max(0, ...xs.map((x) => Math.floor((Date.now() - Date.parse(x.at)) / 86400000) || 0));
+    return { who: 'Claude · старая работа', q: xs.length > 1 ? `Нужны ли ещё ${pl(xs.length, 'старая заготовка', 'старые заготовки', 'старых заготовок')}?` : 'Нужна ли ещё старая заготовка?', p: `${xs.slice(0, 2).map((x) => `«${clip(named(x.t).replace(/[«»]/g, ''), 60)}»`).join(', ')}${xs.length > 2 ? ' и другие' : ''}. ${days > 7 ? `Самая старая ждёт ${pl(days, 'день', 'дня', 'дней')}.` : 'Ждут больше недели.'}`, no: 'они просто лежат', min: 2, open: 'Выбрать' };
+  }
   if (g.startsWith('idle')) return { who: 'Хадиджа · команда', q: 'Выключить связь помощников, от которой нет пользы?', p: 'Пять задач подряд ничего не дали.', no: 'связь остаётся на паузе', min: 1 };
+  const inc = g.startsWith('inc') ? d.hakim?.open.find((i) => `inc${i.id}` === g) : null;
+  const ip = inc ? incPlain(inc) : null;
+  if (ip) return { who: role(inc!.level === 'red' ? 'поломка' : 'сайт'), q: ip.q, p: ip.p, no: ip.no, min: 2, open: 'Подробнее', ...(ip.own ? { main: { t: 'Сделал', run: async () => { needSnooze(g); return ''; } } } : {}) };
   if (g.startsWith('inc')) return c.tag[1] === 'bug' ? { who: role('поломка'), q: 'Что-то не работает: посмотришь?', p: 'Хаким нашёл поломку и пишет, что именно.', no: 'Хаким проверяет дальше и напишет, когда починится', min: 2 } : { who: role('сайт'), q: 'Посмотреть, что заметил Хаким?', p: 'Сайт работает, это не срочно.', no: 'Хаким проверяет дальше', min: 1 };
   if (g === 'kt') return { who: 'Катиба · главный круг', q: `Опубликовать ${pl(n, 'пост', 'поста', 'постов')} в главном круге?`, no: n > 1 ? 'посты не выйдут' : 'пост не выйдет', min: n };
   if (g === 'katiba-up') return { who: 'Катиба · посты людей', q: `Пропустить ${pl(n, 'пост', 'поста', 'постов')} людей?`, no: 'посты останутся скрытыми', min: n };
@@ -148,6 +163,11 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
     return { who: 'Обращения · пишут люди', q: `Что ответить людям: ${pl(n, 'обращение', 'обращения', 'обращений')}?`, p: [bug && `ошибок ${bug}`, idea && `идей ${idea}`, n - bug - idea > 0 && `вопросов ${n - bug - idea}`].filter(Boolean).join(', ').replace(/^./, (s) => s.toUpperCase()), no: 'люди ждут ответа', min: n };
   }
   if (g === 'rs-tasks') return { who: role('план недели'), q: 'Отправить команде задачи на неделю?', p: 'Рашид составил их по цифрам сайта.', no: 'команда их не начнёт', min: 2 };
+  const pr = rsPropsNew(d.rashid).find((x) => `rs-${x.id}` === g);
+  if (pr) {
+    const q = pr.q || (one(pr.t).match(/^.{16,80}?(?=[.!?,;:]|$)/)?.[0] ?? clip(pr.t, 80));
+    return { who: role('новое правило'), q: `${q.replace(/[.?!]+$/, '')}?`, p: clip(pr.why || pr.t, 200), no: 'останется как сейчас', min: 1, open: 'Решить' };
+  }
   if (g.startsWith('rs-')) return { who: role('навык'), q: 'Включить Рашиду новый навык?', no: 'останется как сейчас', min: 1 };
   return { who: a.name, q: 'Нужно твоё решение', no: 'подождёт здесь', min: n };
 }
@@ -186,7 +206,8 @@ function NeedBox({ x, reload, later }: { x: Need; reload: () => void; later: () 
       {x.p && <p>{x.p}</p>}
       {x.no && <p className="need-no">Не ответишь: {x.no}</p>}
       <div className="need-b">
-        {x.main && <button type="button" className="p" disabled={busy} onClick={() => void run(x.main!)}>{busy ? '…' : x.main.t}</button>}
+        {x.link && <a className={x.link.main ? 'p' : ''} href={x.link.url} target="_blank" rel="noreferrer">{x.link.t} ↗</a>}
+        {x.main && <button type="button" className={x.link?.main ? '' : 'p'} disabled={busy} onClick={() => void run(x.main!)}>{busy ? '…' : x.main.t}</button>}
         {x.alt ? <button type="button" disabled={busy} onClick={() => void run(x.alt!)}>{x.alt.t}</button> : show}
       </div>
       {x.alt && <button type="button" className="need-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Свернуть' : x.open}</button>}

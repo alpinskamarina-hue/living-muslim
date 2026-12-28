@@ -3,6 +3,7 @@
 // here only the lines for the screen and how to turn one back.
 import { RS_GEN, RS_TO, type RashidState, type RsTask } from './rashid';
 import { tkAll } from './teamTasks';
+import { humOf, named } from './plainRules.js';
 
 const DAY = 86400000;
 export interface SelfRow { key: string; face: string; text: string; undo: string; task: RsTask; patch?: Partial<RsTask>; rule?: boolean }
@@ -11,9 +12,11 @@ const name = (x: RsTask) => (x.to === 'blog' ? 'Авторы блога' : RS_TO
 
 /** Her decisions of the last 24 hours, the newest first; the ones he turned back are gone (kd is cleared). */
 export function selfRows(s: RashidState | null, now = Date.now()): SelfRow[] {
-  return tkAll(s).filter((x) => x.kd && now - Date.parse(x.kd.at) < DAY).sort((a, b) => b.kd!.at.localeCompare(a.kd!.at)).map((x): SelfRow => {
+  const list = tkAll(s);
+  return list.filter((x) => x.kd && now - Date.parse(x.kd.at) < DAY).sort((a, b) => b.kd!.at.localeCompare(a.kd!.at)).map((x): SelfRow => {
     const face = x.to === 'blog' ? 'katiba' : x.to;
     const base = { key: x.id, face, task: x };
+    if (x.kd!.k === 'tidy') return { ...base, face: 'khadija', text: `Закрыла уже сделанное: «${short(humOf(x)?.q ?? named(x.t, list))}»`, undo: 'Вернуть мне', patch: { st: 'ok', own: true, done: undefined, by: undefined, kd: undefined } };
     if (x.kd!.k === 'ext') return { ...base, text: `${name(x)}: «${short(x.t)}» опаздывает, дала ещё 2 дня`, undo: 'Снять', patch: { st: 'no', by: 'ты снял', kd: undefined } };
     if (x.kd!.k === 'drop') return { ...base, text: `${name(x)}: «${short(x.t)}» не сделано за два срока, сняла`, undo: 'Вернуть', patch: { st: x.kd!.was?.st === 'took' ? 'took' : 'ok', by: 'ты вернул', done: undefined, lad: 0, ext: undefined, kd: undefined, due: new Date(now + 2 * DAY).toISOString() } };
     if (x.kd!.k === 'give') return { ...base, text: `«${short(x.t)}»: отдала Хакиму, это не твоя работа`, undo: 'Вернуть мне', patch: { to: 'owner', st: 'ok', own: true, kd: undefined } };
@@ -22,6 +25,7 @@ export function selfRows(s: RashidState | null, now = Date.now()): SelfRow[] {
 }
 export const SELF_RULES = [
   'Задача опоздала: продлеваю один раз на 2 дня. Опять не сделана: снимаю и пишу тебе в вечернем итоге. Задачи, которые поставил ты сам, не снимаю.',
+  'Просьбу закрыть задачи, которые уже закрыты, тебе не показываю, убираю сама.',
   'Помощник на паузе: его карточки не показываю, задачи ждут вместе с ним. Срочное показываю всегда.',
   'Советы помощников друг другу решаю сама: они учитываются один раз, правилом навсегда становятся только по твоей кнопке.',
   'Кончился бюджет помощника на день: он продолжит завтра.',
