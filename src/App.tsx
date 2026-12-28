@@ -19,6 +19,7 @@ import { LiveTalk } from './components/LiveTalk';
 import { askTab } from './askedTab';
 import { IcT } from './components/LIcon';
 import { shown, useChatMen, useChatUnread } from './chat';
+import { cmSum, useCmNew, useCmPoll } from './cmNew';
 import { markFajrOnce } from './openCircles';
 import type { Anchor, AppState, Habit } from './types';
 import { useAppState } from './store';
@@ -183,6 +184,8 @@ export function App() {
   const [umFrom, setUmFrom] = useState<'group' | undefined>();
   const chatUnread = useChatUnread();
   useChatMen(chatUnread);
+  useCmPoll();
+  const cmTotal = cmSum(useCmNew());
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
   // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
   const openChatOf = useRef<(code: string) => void>(() => {});
@@ -782,7 +785,7 @@ export function App() {
         {wide !== 'phone' && <button type="button" className="nav-logo" onClick={toToday} aria-label="Living Muslim"><LogoMark size={26} /><b>Living Muslim</b></button>}
         {tabs.map((t) => (
           <button key={t} type="button" className={shownTab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={shownTab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'practice' || t === 'services') { setPracticeStart((x) => ({ n: x.n + 1 })); window.scrollTo(0, 0); } setTab(t); }}>
-            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal > 0 && <i className="nav-badge">{invites.length + chatTotal > 9 ? '9+' : invites.length + chatTotal}</i>}</span>
+            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal + cmTotal > 0 && <i className="nav-badge">{invites.length + chatTotal + cmTotal > 9 ? '9+' : invites.length + chatTotal + cmTotal}</i>}</span>
             <small>{LABELS[t]}</small>
           </button>
         ))}

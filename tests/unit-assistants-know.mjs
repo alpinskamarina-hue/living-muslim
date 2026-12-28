@@ -58,6 +58,7 @@ ok(NEWS.some((x) => x.who === 'closed' && ['«Сира»', '«Начать пу�
 ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
+ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', import.meta.url), 'utf8')) && NEWS.some((x) => !x.who && ['«Посты»', '«Комментарии»'].every((w) => x.t.includes(w))), 'Что за цифра на «Постах» в круге? New posts and new comments');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
