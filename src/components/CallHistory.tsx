@@ -8,7 +8,8 @@ import { Arr } from './Calls';
 import { RoomAsk } from './Room';
 import { callCan, startCall } from '../calls';
 import { lookRoom, useRoomLook } from '../room';
-import { kindOf, type CircleKind, type CircleRef } from '../cloud';
+import type { CircleKind, CircleRef } from '../cloud';
+import { CircleFace } from './CirclePic';
 import type { Dm } from '../dm';
 import { plural } from '../dates';
 import { _t, LOC } from '../i18n';
@@ -34,8 +35,8 @@ function lineOf(x: HistItem) {
   return `${x.out ? _t("Исходящий") : _t("Входящий")} · ${talked(x) ? lenOf(x.sec) : noTalk(x.k)}`;
 }
 
-function RoomAva({ kind, size = 46 }: { kind: string; size?: number }) {
-  return <span className="chist-rav" style={{ width: size, height: size, fontSize: size * 0.46 }}><Ic e={kindOf(kind as CircleKind)?.ic ?? '👥'} /></span>;
+function RoomAva({ code, kind, size = 46 }: { code: string; kind: string; size?: number }) {
+  return <span className="chist-rav" style={{ width: size, height: size, fontSize: size * 0.46 }}><CircleFace code={code} kind={kind as CircleKind} cls="chist-rface" /></span>;
 }
 
 /** What the tab showed last, so that coming back to it draws at once. */
@@ -128,7 +129,7 @@ function Row({ r, chat, onDetail, onOpen, onHide }: { r: HistRow; chat?: CircleR
     <div className="chist-sw">
       <div className="chist-row">
         <button type="button" className="chist-main" onClick={() => onDetail(x)}>
-          {x.t === 'room' ? <RoomAva kind={x.kind} /> : <Ava pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={46} />}
+          {x.t === 'room' ? <RoomAva code={x.code} kind={x.kind} /> : <Ava pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={46} />}
           <span><b className={x.miss ? 'miss' : ''}>{nameOf(x)}{n > 1 ? ` (${n})` : ''}</b><small>{x.t === 'room' ? <Ic e="👥" /> : <Arr k={dirOf(x)} />}<span>{lineOf(x)}</span></small></span>
           <time dateTime={x.at}>{hm(x.at)}</time>
         </button>
@@ -240,7 +241,7 @@ function RoomDetail({ x, chat, me, onOpen }: { x: HistItem; chat?: CircleRef; me
   };
   return (
     <div className="page wa-list chist-page">
-      <Head title={_t("Разговор")} name={nameOf(x)} ava={<RoomAva kind={x.kind} size={84} />} sub={`${dayName(x.at)}, ${hm(x.at)} · ${lenOf(x.sec)}`}>
+      <Head title={_t("Разговор")} name={nameOf(x)} ava={<RoomAva code={x.code} kind={x.kind} size={84} />} sub={`${dayName(x.at)}, ${hm(x.at)} · ${lenOf(x.sec)}`}>
         {look?.room ? <button type="button" onClick={() => lookRoom(nameOf(x), look.room!)}><Ic e="📞" />{_t("Идёт разговор")}</button>
           : look?.may === 'ok' && <button type="button" onClick={() => setAsk(true)}><Ic e="📞" />{_t("Начать снова")}</button>}
         {chat && <button type="button" onClick={() => onOpen(chat)}><Ic e="💬" />{_t("Чат")}</button>}

@@ -11,6 +11,8 @@ import { authMe, signInUrl } from '../auth';
 import { ShareRow } from './ShareRow';
 import { Ava, cachedProfile, InviteInbox } from './Nick';
 import { circleSize } from '../circleInvite';
+import { setNewPic, useFacePic, usePicsReady, type Pic } from '../circlePic';
+import { CircleFace, PicBlock } from './CirclePic';
 import { dayKey, plural } from '../dates';
 import { useNickMissing } from '../nickPick';
 import type { AppState } from '../types';
@@ -47,6 +49,8 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const [month, setMonth] = useState('');
   const [kind, setKind] = useState<CircleKind>(sex === 'f' ? 'sisters' : 'brothers');
   const [pick, setPick] = useState<number[]>(BIZ_DEFAULT);
+  const picsOn = usePicsReady();
+  const [pic, setPic] = useState<Pic>('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const ok = name.trim().length >= 2;
@@ -63,6 +67,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const noNick = useNickMissing() && invited;
   const [size, setSize] = useState(0);
   useEffect(() => { if (invited) void circleSize(code).then(setSize); }, [invited, code]);
+  const face = useFacePic(invited ? code : '');
   const inviteTg = invited ? pendingTogether() : null;
   const umrahCall = (() => { try { return Boolean(sessionStorage.getItem('lm.umrahGo')); } catch { return false; } })();
   const run = async (fn: () => Promise<boolean | string>, joining = true) => {
@@ -115,13 +120,13 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
       <div className="page cinv cinv-link">
         {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={mineCodes.length ? _t("← Мои круги") : _t("← Круг")} /></button>}
         <div className="cinv-by">
-          {by ? <Ava name={by} size={84} /> : <div className="cinv-ok" aria-hidden="true"><Ic e={kd?.ic ?? '👥'} /></div>}
+          {by ? <Ava name={by} size={84} /> : <CircleFace pic={face} kind={kd?.id} cls="cinv-ok" />}
           <h1>{by ? _t("{0} зовёт тебя", by) : umrahCall ? _t("Тебя зовут на умру") : _t("Тебя зовут в круг")}</h1>
           {by && <p>{umrahCall ? _t("на умру") : _t("в круг")}</p>}
         </div>
         {inviteTg && <TgInvite t={inviteTg} />}
         <div className="cl-inv">
-          <i><Ic e={kd?.ic ?? '👥'} /></i>
+          <CircleFace pic={face} kind={kd?.id} cls="cl-face" />
           <span><b>{meta.title || _t("Круг друзей")}</b><small>{[kd?.ru, size ? `${size} ${plural(size, _t("человек"), _t("человека"), _t("человек"))}` : ''].filter(Boolean).join(' · ') || _t("Круг")}</small></span>
         </div>
         {umrahCall && <p className="page-sub">{_tj("Поездка собирается в круге «{0}». Вступи в круг, и сразу откроется поездка: даты, задачи и общий чат.", meta.title || _t("Круг друзей"))}</p>}
@@ -172,6 +177,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
               <input value={title} maxLength={SUFFIX_MAX(kind)} placeholder={OWN_HINT[kind] ?? k.ru} onChange={(e) => setTitle(e.target.value)} />
             </span>
           </label>
+          {picsOn && <PicBlock kind={kind} title={circleTitle(kind, title)} own={title} pic={pic} setPic={setPic} name={name} />}
           {kind === 'biz' && <BizPick pick={pick} setPick={setPick} />}
           {kind === 'umrah' && (
             <label className="cl-f">
@@ -198,6 +204,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
         {errBox}
         {!full && <button type="button" className="pri-btn big-btn" disabled={busy} onClick={() => run(async () => {
           const c = await createCircle(name, circleTitle(kind, title), kind);
+          if (c && picsOn && pic) await setNewPic(c, pic);
           // An umrah circle: after the reload the trip is made and the umrah screen opens on «Позвать».
           if (c && kind === 'umrah') { try { sessionStorage.setItem('lm.umNew', JSON.stringify({ title: circleTitle(kind, title), month: month.trim() })); sessionStorage.setItem('lm.umrahGo', '1'); } catch { /* */ } }
           return c;

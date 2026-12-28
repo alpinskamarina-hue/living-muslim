@@ -13,6 +13,7 @@ export const WHATS_NEW_DAYS = 21;
 const MAX = 30;
 
 export const NEWS = [
+  { at: '2026-12-28', t: 'A picture for a circle: Круг → «Чаты» → «＋» → «Новый круг» offers three pictures that fit the name, «Ещё картинки» opens the whole collection, «Своё фото» takes one from the phone. For a circle that exists: ⋮ «Данные круга» → tap the round picture → «Выбрать картинку», «Своё фото» or «Нарисовать под название» (only the owner).' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes, 4 «Сирота», 5 «Юность и торговля», 6 «Хадиджа и Чёрный камень»: the whole part «До откровения» is ready. Сервисы → «Сира» → «Путь» → tap the episode. Open now: 1–6 and 18–23.' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: the story now starts from the beginning: episodes 1 «Аравия до ислама», 2 «Год Слона и рождение», 3 «Детство в пустыне». Сервисы → «Сира» → «Начать путь», or «Путь» → tap the episode. ' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes about Medina, 21 «Город выходит встречать», 22 «Мечеть и братство», 23 «Договор города». Сервисы → «Сира» → «Путь» → tap the episode.' },

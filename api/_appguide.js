@@ -36,8 +36,9 @@ Tabs at the bottom (since 04.12.2026): Сегодня (Today), Развитие 
 
 КРУГ (Circle)
 - Tabs on top: «Лента» (feed), «Чаты» (circles and personal chats in one list), «Звонки» (call history, «Пропущенные»).
-- New circle: Чаты → «＋» → «Новый круг» (one screen: for whom and the name), then «Круг создан» with ways to invite. The same «＋» has «Найти круг» (open circles) and «Написать человеку».
+- New circle: Чаты → «＋» → «Новый круг» (one screen: for whom, the name and the picture), then «Круг создан» with ways to invite. The same «＋» has «Найти круг» (open circles) and «Написать человеку».
 - Kinds: Семья, Братья, Сёстры, Бизнес, Друзья, Мечеть/халака, Учёба, Умра, Стартап, Своё.
+- Picture of a circle: when making it, or later ⋮ «Данные круга» → tap the round picture → «Выбрать картинку», «Своё фото», «Нарисовать под название» (AI draws three, 3 times a day), «Вернуть значок». Only the owner of the circle can change it.
 - Invite: in the circle ⋮ («Данные круга») → «Позвать»: by nick, or a link in WhatsApp/Telegram. «Кого ждём» there shows who was invited, with «Напомнить» and «Отменить».
 - Leave or delete: ⋮ «Данные круга», at the bottom: a member has «Выйти из круга»; the owner has «Передать круг и выйти» and «Удалить круг». The owner can bring a deleted circle back for 7 days: Чаты, at the very bottom, «Удалённые круги». Messages of someone who left stay in the chat.
 - Members see only day totals (prayers count, habits done of total), never habit names or notes.
