@@ -5,6 +5,7 @@ import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
 import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic } from '../posts';
+import { useCmNew } from '../cmNew';
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
 import { SocRow } from './SocRow';
@@ -107,6 +108,8 @@ export function postShareItem(p: Post): ShareItem {
 export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   p: Post; boss: boolean; react: boolean; onChange: (p?: Post) => void; share?: boolean; guest?: boolean; talk?: () => void;
 }) {
+  const cmNew = useCmNew();
+  const fresh = p.code && !talk && !guest ? cmNew[p.code]?.[p.id] ?? 0 : 0;
   const soc = useSocReady() && p.cmn !== undefined && !guest;
   useSocChanges('p', (id, x) => { if (id === p.id && !talk && !guest) onChange((x as Post) ?? undefined); });
   const [menu, setMenu] = useState(false);
@@ -176,7 +179,7 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
       {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
-      {soc ? <SocRow s={p} kind={rxKind(p)} cmn={p.cmn ?? 0} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
+      {soc ? <SocRow s={p} kind={rxKind(p)} cmn={Math.max(p.cmn ?? 0, fresh)} fresh={fresh} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
         : <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
           {doShare && <button type="button" onClick={doShare}>{_t("Поделиться")}</button>}
         </RxRow>}
