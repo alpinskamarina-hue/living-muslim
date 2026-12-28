@@ -24,7 +24,7 @@ import { ANCHOR_LABEL, type Anchor } from '../types';
 import { cityName, ipSpot, phoneSpot, placeUnset } from '../autoPlace';
 import { authMe } from '../auth';
 import { LANG, LOC, _t, _tj, nw } from '../i18n';
-import { friendSignedIn, fromFriend, track } from '../usage';
+import { deviceId, friendSignedIn, fromFriend, track } from '../usage';
 import { refNameOf, refOpened, refStarted } from '../refLink';
 import { EmailSheet } from './EmailSheet';
 import { CityPicker } from './CityPicker';
@@ -786,7 +786,7 @@ function AskBody({ state, update, gate }: { state: St; update: Upd; gate: () => 
     track('assistant', 'ask_page');
     try {
       const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guest: true, page: 'ask', lang: LANG, me: me || '', messages: next.map((m) => ({ role: m.role, content: m.content })) }) });
+        body: JSON.stringify({ guest: true, vid: deviceId(), page: 'ask', lang: LANG, me: me || '', messages: next.map((m) => ({ role: m.role, content: m.content })) }) });
       const j = await r.json().catch(() => ({}));
       if (r.status === 429) { setErr(_t("На сегодня вопросы без входа закончились. Войди, и можно спрашивать дальше.")); return; }
       if (!r.ok || !j.text) { setErr(j.refused ? _t("На это я не могу ответить. Спроси, пожалуйста, по-другому.") : _t("Не получилось ответить. Попробуй ещё раз через минуту.")); return; }
