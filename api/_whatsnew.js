@@ -13,6 +13,8 @@ export const WHATS_NEW_DAYS = 21;
 const MAX = 30;
 
 export const NEWS = [
+  { at: '2026-12-28', t: 'Google can be added to an account made by email, also with another address, so both open one account: Профиль → «Аккаунт и вход» → Google → «Привязать» → «Выбрать аккаунт Google»; «Отвязать» in the same place. «Этот Google уже занят» means that Google already has a separate account here and cannot be linked.' },
+  { at: '2026-12-28', t: 'Came back by an old link and the app is empty? Each browser keeps its own sign-in (Telegram, Safari and Chrome are different ones), the account is safe. On the first screen «Уже есть аккаунт? Войти», or Профиль → «Аккаунт и вход» → the same email and a code. Inside Telegram a strip on top offers «Открыть в Safari» (Android: «Открыть в браузере»).' },
   { at: '2026-12-28', t: 'One person, one account. Signed in with Google or another email and the circles, nick and invitations are gone? This is a new second account, the first one is safe. Right after signing in: «Уже заходил сюда раньше?» → «Войти в прежний аккаунт» → the earlier email and a code, or «Другой аккаунт Google». Later: Профиль → «Аккаунт и вход» → «Выйти» and sign in the earlier way.' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: three new episodes, 4 «Сирота», 5 «Юность и торговля», 6 «Хадиджа и Чёрный камень»: the whole part «До откровения» is ready. Сервисы → «Сира» → «Путь» → tap the episode. Open now: 1–6 and 18–23.' },
   { at: '2026-12-28', who: 'closed', t: '«Сира»: the story now starts from the beginning: episodes 1 «Аравия до ислама», 2 «Год Слона и рождение», 3 «Детство в пустыне». Сервисы → «Сира» → «Начать путь», or «Путь» → tap the episode. ' },

@@ -6912,6 +6912,8 @@ button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; h
 .g-btn:disabled { opacity: .6; }
 .g-logo { flex: none; }
 .em-links { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+.em-tip { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--gold-soft); color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.em-make { display: block; margin: 0 auto 10px; }
 .em-note { font-size: 11.5px; color: var(--ink-2); text-align: center; margin: 8px 0 0; }
 .acct-news { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .acct-news span { flex: 1; }

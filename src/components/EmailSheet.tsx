@@ -10,6 +10,7 @@ import { activeDays } from '../cweek';
 import { askEmail, registerEmailSheet, type AskResult, type Why } from '../emailAsk';
 import { humanToken, warmHuman } from '../human';
 import { prevIn, welcomeHere } from '../regStatus';
+import { inTg, tgFree, tgIos, tgOut } from '../inTg';
 
 const okMail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 
@@ -44,8 +45,12 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
   const codeIn = useRef<HTMLInputElement>(null);
   const pay = why === 'pay';
   const prev = why === 'prev'; // «Уже заходил сюда раньше?»: out of the account just made, into the older one
+  const back = why === 'back';  // «Уже есть аккаунт? Войти» (28.12.2026): an old link opened in another browser
+  const old = prev || back;
+  const [none, setNone] = useState(false); // no account with this email: a new one only by a tap
+  const tg = inTg() && !pay;
 
-  const head = head0 ? head0 : prev ? _t("Войти в прежний аккаунт") : pay ? _t("Куда прислать чек?")
+  const head = head0 ? head0 : prev ? _t("Войти в прежний аккаунт") : back ? _t("Войти в свой аккаунт") : pay ? _t("Куда прислать чек?")
     : why === 'streak' ? _t("Сохрани свой путь")
     : why === 'circle' ? _t("Круг с тобой на любом телефоне")
     : why === 'install' ? _t("Приложение на экране, теперь сохрани данные")
@@ -54,7 +59,7 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
     : why === 'remind' ? _t("На какую почту писать?")
     : why === 'peek' || why === 'onboard' ? _t("Сохрани аккаунт")
     : _t("Вход по почте");
-  const text = text0 ? text0 : prev ? _t("Напиши почту, с которой ты уже входишь в Living Muslim. Пришлём код, пароль не нужен.") : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
+  const text = text0 ? text0 : old ? _t("Напиши почту, с которой ты уже входишь в Living Muslim. Пришлём код, пароль не нужен.") : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
     : why === 'streak' ? _t("Сейчас всё лежит только на этом телефоне. Привяжи почту, и серия, привычки и круги не потеряются при смене телефона.")
     : why === 'install' ? _t("Привяжи почту, и привычки, серия и круги будут с тобой, даже если сменишь телефон.")
     : why === 'halal' ? _t("Войди одним нажатием, и сканер запомнит историю проверок и твои отметки «вижу знак халяль» на любом телефоне. Это бесплатно.")
@@ -63,16 +68,17 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
     : why === 'backup' ? _t("Войди один раз, и привычки, отметки и заметки будут сами сохраняться в облако. На новом телефоне просто войди снова, и всё вернётся.")
     : why === 'circle' ? '' : _t("Без пароля: пришлём код на почту. Так твои данные сохранятся на любом телефоне.");
 
-  const send = async () => {
+  const send = async (make = false) => {
     const e = email.trim().toLowerCase();
     if (!okMail(e)) { setErr(_t("Похоже, в почте опечатка.")); return; }
     if (prev && e === authMe()?.email?.toLowerCase()) { setErr(_t("Это почта нового аккаунта, ты уже в нём. Напиши прежнюю.")); return; }
-    setErr('');
+    setErr(''); setNone(false);
     if (pay) { if (news) void mailConsentByEmail(e, 'pay'); onClose({ email: e, signedIn: false }); return; }
     setBusy(true);
     const ts = await humanToken(box.current);
-    const r = await sendCode(e, name, LANG, ts, prev);
+    const r = await sendCode(e, name, LANG, ts, old && !make);
     setBusy(false);
+    if (r === 'none' && back) setNone(true);
     if (r === 'ok' || r === 'wait') { setStep('code'); if (r === 'wait') setErr(_t("Письмо уже в пути. Новое можно запросить через минуту.")); setTimeout(() => codeIn.current?.focus(), 50); return; }
     setErr(r === 'none' ? _t("С этой почтой аккаунта нет. Проверь, нет ли опечатки, или попробуй другую.") : r === 'email' ? _t("Похоже, в почте опечатка.") : r === 'net' ? _t("Нет связи. Проверь интернет.") : _t("Не получилось отправить письмо. Попробуй ещё раз чуть позже."));
   };
@@ -104,14 +110,21 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
               ? <ul className="em-why"><li>{_t("Откроешь круг на новом телефоне или планшете")}</li><li>{_t("Не потеряешь чат и общие цели")}</li><li>{_t("Близкие смогут найти тебя")}</li></ul>
               : <p className="em-p">{text}</p>}
             <input className="em-in" type="email" inputMode="email" autoComplete="email" maxLength={120} placeholder={prev ? _t("Прежняя почта") : _t("Твоя почта")} aria-label={prev ? _t("Прежняя почта") : _t("Твоя почта")}
-              value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => { if (!pay) warmHuman(box.current); }} />
-            {why !== 'remind' && !prev && <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>}
+              value={email} onChange={(e) => { setEmail(e.target.value); setNone(false); }} onFocus={() => { if (!pay) warmHuman(box.current); }} />
+            {why !== 'remind' && !old && <label className="em-chk"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>{_t("Присылать полезное раз в месяц: новые курсы, Рамадан, обновления (необязательно)")}</span></label>}
+            {back && !none && <p className="em-tip">{_t("Не помнишь, какая почта? Поищи в своих ящиках письмо от hello@living-muslim.app.")}</p>}
             <div ref={box} className="em-ts" />
             {err && <p className="em-err" role="alert">{err}</p>}
+            {none && <button type="button" className="link-btn em-make" disabled={busy} onClick={() => void send(true)}>{_t("Создать новый аккаунт с этой почтой")}</button>}
             <button type="submit" className={`pri-btn big-btn${pay ? ' em-gold' : ''}`} disabled={busy}>{busy ? _t("Отправляю код…") : pay ? _t("Перейти к оплате") : _t("Получить код")}</button>
-            {!pay && <>
+            {tg && <>
+              {tgFree() && <><div className="em-or"><span>{_t("или")}</span></div>
+              <button type="button" className="g-btn" onClick={tgOut}><GoogleG />{tgIos() ? _t("Google: открыть в Safari") : _t("Google: открыть в браузере")}</button></>}
+              <p className="em-note">{_t("Внутри Telegram вход через Google часто не срабатывает.")}</p>
+            </>}
+            {!pay && !tg && <>
               <div className="em-or"><span>{_t("или")}</span></div>
-              <button type="button" className="g-btn" disabled={busy} onClick={() => signInWithGoogle(why, news, LANG, prev)}><GoogleG />{prev ? _t("Другой аккаунт Google") : _t("Продолжить с Google")}</button>
+              <button type="button" className="g-btn" disabled={busy} onClick={() => signInWithGoogle(why, news, LANG, old)}><GoogleG />{prev ? _t("Другой аккаунт Google") : _t("Продолжить с Google")}</button>
             </>}
             <button type="button" className="link-btn em-later" onClick={() => onClose(null)}>{pay ? _t("Отмена") : prev ? _t("Остаться в новом") : why === 'circle' ? _t("Пропустить") : _t("Позже")}</button>
             {pay && <p className="em-note">{_t("Оплата через Stripe. Данные карты мы не видим.")}</p>}

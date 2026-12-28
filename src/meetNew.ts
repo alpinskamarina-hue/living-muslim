@@ -8,6 +8,7 @@ import { askEmail } from './emailAsk';
 import { onbDone } from './components/Onboard';
 import { startPath } from './components/NewPath';
 import { uid } from './store';
+import { inTg, tgFree, tgOut } from './inTg';
 import { track } from './usage';
 import { LANG, _t } from './i18n';
 
@@ -15,7 +16,7 @@ type Near = 'pray' | 'quran' | 'habits' | 'path' | 'circle';
 type Update = (fn: (s: AppState) => AppState) => void;
 interface Opts {
   lang: string; track: (act: string) => void; onMe: (me: 'm' | 'f') => void;
-  onNear: (near: Near, me: 'm' | 'f') => Promise<[string, string?][]>; onEnd: (how: 'google' | 'mail' | 'no', near: Near) => void;
+  onNear: (near: Near, me: 'm' | 'f') => Promise<[string, string?][]>; onLogin: () => void; onEnd: (how: 'google' | 'mail' | 'no', near: Near) => void;
 }
 interface Meet { wait(): boolean; force: boolean; open(o: Opts): boolean; none(): void }
 declare global { interface Window { __lmMeet?: Meet } }
@@ -66,10 +67,12 @@ export function useMeetNew(a: { state: AppState; update: Update; today: string; 
           if (!demo && city) onbDone();
           return out;
         },
+        onLogin: () => { if (!demo) void askEmail('back'); },
         onEnd: (how, near) => {
           if (demo) return;
           if (near === 'circle') now.current.toCircle();
-          if (how === 'google') signInWithGoogle('onboard', false, LANG);
+          if (how === 'google' && inTg()) { if (tgFree()) tgOut(); else void askEmail('onboard'); } // Google refuses inside Telegram
+          else if (how === 'google') signInWithGoogle('onboard', false, LANG);
           else if (how === 'mail') void askEmail('onboard');
         },
       });
