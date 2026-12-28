@@ -57,16 +57,20 @@
       "size": 1182597
     },
     "page": {
-      "file": "city-page-3920291901.bin",
-      "size": 426336
+      "file": "city-page-fa88f6752c.bin",
+      "size": 439228
     },
     "pier": {
       "file": "city-pier-581e06d5cb.bin",
       "size": 1318405
     },
     "quarter": {
-      "file": "city-quarter-60f5357067.bin",
-      "size": 269733
+      "file": "city-quarter-96bde32e99.bin",
+      "size": 289493
+    },
+    "ramadan": {
+      "file": "city-ramadan-e957284a54.bin",
+      "size": 1751779
     },
     "square": {
       "file": "city-square-ea39e950ce.bin",
@@ -91,8 +95,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-e66ad97fda.bin",
-      "size": 410320
+      "file": "city-free-page-84cc00e676.bin",
+      "size": 423107
     }
   }
 }
