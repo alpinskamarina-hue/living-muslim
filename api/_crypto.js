@@ -3,6 +3,7 @@
 //   POST /api/invest?op=crypto-new              {uid, token, plan, coin, email, lang} → address, amount, QR data
 //        kind founder: {kind, tier, name, email, country, wall}; kind sadaqa: {kind, skind gift|support, eur, sign, wall}
 //        (one more way to pay next to the card: the pending row is made as for Stripe, supabase/crypto-more.sql)
+//   GET  /api/invest?op=crypto-where            {ru}: the person is in Russia, where crypto is not offered (28.12.2026)
 //   POST /api/invest?op=crypto-check            {uid, token, id} → asks NOWPayments for the status, saves it
 //   POST /api/invest?op=crypto-ipn              NOWPayments' instant payment notification (signed with the IPN secret)
 //   GET  /api/invest?op=crypto-stop&s=&k=       «Остановить» from the monthly letter (supabase/crypto-monthly.sql)
@@ -94,8 +95,13 @@ async function estimate(eur, coin) {
   return v;
 }
 
+/** Not offered in Russia (28.12.2026, Ильгиз): no coins and no new payments. A payment already sent is still checked and given. */
+const inRussia = (req) => String(req.headers?.['x-vercel-ip-country'] || '').toUpperCase() === 'RU';
+const refuse = (res) => { res.setHeader('Cache-Control', 'no-store'); return res.status(451).json({ error: 'region' }); };
+
 async function coinsOp(req, res) {
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  if (inRussia(req)) return refuse(res);
+  res.setHeader('Cache-Control', 'private, max-age=300');
   const asked = Number(req.query?.eur);
   const plan = AMOUNTS.includes(asked) || Object.values(STORE).includes(asked) ? '' : PLANS[req.query?.plan] ? req.query.plan : 'year';
   const price = plan ? PLANS[plan] : asked;
@@ -111,6 +117,7 @@ async function coinsOp(req, res) {
 async function newOp(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  if (inRussia(req)) return refuse(res);
   const b = await body(req);
   const uid0 = str(b.uid, 40), token0 = str(b.token, 80);
   // The next month of a monthly one: what to pay comes from its row, not from the app.
@@ -291,6 +298,7 @@ async function stopOp(req, res) {
 
 export default async function cryptoOp(op, req, res) {
   if (op === 'crypto-stop') return stopOp(req, res);
+  if (op === 'crypto-where') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ ru: inRussia(req) }); }
   if (op === 'crypto-coins') return coinsOp(req, res);
   if (op === 'crypto-new') return newOp(req, res);
   if (op === 'crypto-check') return checkOp(req, res);

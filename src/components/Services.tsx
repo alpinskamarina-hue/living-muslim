@@ -11,7 +11,8 @@ import { askAbout, askedNo, noteDid, useSvcStats } from '../svcReviews';
 import { useSvcPeople } from '../svcPeople';
 import { PickStars, SvcReviewsBox } from './SvcReviews';
 import { SvcFacts, SvcLine } from './SvcPeople';
-import { CryptoPay } from './CryptoPay';
+import { CryptoPay, NoPay } from './CryptoPay';
+import { useCryptoOk } from '../region';
 import { DaysStrip, SpendDays } from './Rewards';
 import type { CryptoOrder } from '../cryptoPay';
 import type { AppState } from '../types';
@@ -519,6 +520,7 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
   const isMentor = id === 'mentor';
   const [pick, setPick] = useState<Pick>(isAll ? 'all' : 'm');
   const [crypto, setCrypto] = useState<CryptoOrder | null>(null);
+  const cryptoOk = useCryptoOk();
   const [soon, setSoon] = useState(false);
   const [byDays, setByDays] = useState(false);
   const fresh = !isAll && trialLeft(id) === undefined;
@@ -549,12 +551,14 @@ export function PaySheet({ id, title, onTry, onClose, onPaid }: { id: string; ti
         {!isMentor && opt('all', isAll ? _t("Месяц") : _t("Всё включено"), ALL_IN.m ?? 0, isAll ? _t("Все премиум-сервисы") : _tj("{0} + все премиум-сервисы, в месяц", title), true)}
         {isAll && ALL_IN.y ? opt('ally', _t("Год"), ALL_IN.y, _tj("{0} в месяц", eur(Math.round((ALL_IN.y / 12) * 100) / 100)), true) : null}
         {!isMentor && opt('fam', _t("Family"), FAMILY.m ?? 0, _tj("Всё включено на {0} человек, в месяц", FAMILY_N), true)}
+        {!cryptoOk ? <>{cryptoOk === false && <NoPay />}{fresh && <button type="button" className="svs-b1 w" onClick={onTry}>{_tj("Начать {0} дня бесплатно", TRIAL_DAYS)}</button>}</> : <>
         <div className="svs-ways"><span className="on">{_t("Крипто")}</span><span className="off" onClick={() => setSoon(true)}>{_t("Карта · скоро")}</span><span className="off" onClick={() => setSoon(true)}>{_t("Apple / Google Pay · скоро")}</span></div>
         {soon && <p className="tiny svs-c">{_t("Карта и Apple / Google Pay появятся совсем скоро. Сейчас можно оплатить криптой.")}</p>}
         {fresh
           ? <><button type="button" className="svs-b1 w" onClick={onTry}>{_tj("Начать {0} дня бесплатно", TRIAL_DAYS)}</button>
             <button type="button" className="svs-b2 w" onClick={buy}>{_t("Оплатить сразу криптой")}</button></>
           : <button type="button" className="svs-b1 w" onClick={buy}>{_t("Оплатить криптой")}</button>}
+        </>}
         <p className="tiny svs-c">{_t("Ничего не продлится само: оплачиваешь срок и решаешь дальше сам.")}</p></>}
       </div>
       {crypto && <CryptoPay order={crypto} onClose={() => setCrypto(null)} onPaid={onPaid} />}
