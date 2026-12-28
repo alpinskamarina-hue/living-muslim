@@ -149,7 +149,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'adhan') return <Sub title={_t("Азан")} onBack={back} label={bl}><AdhanSettings s={s} set={set} times={times} onTry={tryAdhan} /></Sub>;
   if (page === 'remind') return <Sub title={_t("Уведомления")} onBack={back} label={bl}><RemindPage s={s} set={set} times={times} /></Sub>;
   if (page === 'words') return <Sub title={_t("Фразы и напоминания")} onBack={back} label={bl}><WordsSettings s={s} set={set} /></Sub>;
-  if (page === 'lang') return <Sub title="Язык · Language" onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
+  if (page === 'lang') return <Sub title={isEn ? 'Language' : 'Язык · Language'} onBack={back} label={bl}><LangSettings s={s} set={set} /></Sub>;
   if (page === 'look') return <Sub title={_t("Вид и тон")} onBack={back} label={bl}><LookSettings s={s} set={set} /><h3 className="pf-sub">{_t("Фразы и тон")}</h3><WordsSettings s={s} set={set} /></Sub>;
   if (page === 'refs') return <Sub title={_t("Твои ссылки")} onBack={back} label={bl}><RefLinks onShare={onGo ? () => onGo({ tab: 'services' }) : undefined} /></Sub>;
   if (page === 'days') return <Sub title={_t("Мои часы")} onBack={back} label={bl}><DaysPage onGo={(t) => onGo?.(t)} /></Sub>;
@@ -212,7 +212,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
         ...(isCloud ? [{ icon: '🔔', title: _t("Уведомления"), sub: s.reminders?.on ? (s.reminders.freq === 'day' ? _t("Включены · раз в день") : s.reminders.freq === 'fri' ? _t("Включены · по пятницам") : _t("Включены · {0} из 5 намазов", s.reminders.prayers.length)) : (isStandalone() ? _t("Выключены") : _t("Установить на телефон, напоминания")), go: () => go('remind'), keys: 'пуш уведомления push установить' }] : []),
       ]],
       [_t("Приложение"), [
-        { icon: '🌐', title: 'Язык · Language', sub: LANG === 'en' ? 'English' : 'Русский', go: () => go('lang'), keys: 'english' },
+        { icon: '🌐', title: isEn ? 'Language' : 'Язык · Language', sub: LANG === 'en' ? 'English' : 'Русский', go: () => go('lang'), keys: 'english' },
         { icon: '🎨', title: _t("Вид и тон"), sub: _t("Тема {0} · фразы {1}", theme, (s.words ?? 'calm') === 'normal' ? _t("обычно") : (s.words ?? 'calm') === 'calm' ? _t("спокойно") : _t("только фразы")), go: () => go('look'), keys: 'тема тёмная шрифт текст фразы брат сестра внешний вид' },
         { icon: '✨', title: _tj("Помощник {0}", aiName(s)), sub: _t("Аватар и настройки помощника"), go: () => go('assistant'), keys: 'юсуф марьям голос память' },
       ]],
@@ -561,7 +561,7 @@ function LangSettings({ s, set }: { s: AppState['settings']; set: SetFn }) {
   };
   return (
     <>
-      <div className="seg3" role="radiogroup" aria-label="Язык · Language" style={{ gridTemplateColumns: '1fr 1fr' }}>
+      <div className="seg3" role="radiogroup" aria-label={isEn ? 'Language' : 'Язык · Language'} style={{ gridTemplateColumns: '1fr 1fr' }}>
         {([['ru', 'Русский'], ['en', 'English']] as const).map(([v, l]) => (
           <button key={v} type="button" role="radio" aria-checked={LANG === v} onClick={() => pick(v)}>{l}</button>
         ))}
@@ -751,7 +751,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
           <>
             <h2 className="sub-h">{_t("Рамадан")}</h2>
             <p className="tiny">{_t("Приходят только в Рамадан, на языке приложения (Профиль → Язык).")}</p>
-            <RamadanPushFields l={s.lang ?? 'ru'} prefs={r} onChange={(x) => setR({ ramadan: x })} />
+            <RamadanPushFields l={LANG} prefs={r} onChange={(x) => setR({ ramadan: x })} />
           </>
         )}
       </details>
@@ -866,7 +866,7 @@ function MyConsents() {
     if (me) {
       await setCloud(false).catch(() => {});
       await sendFeedback({ kind: 'question', trig: 'withdraw', sec: 'account', title: _t("Отозвано согласие о вере"), notify: true,
-        body: `Отозвано согласие по ст. 9 GDPR. Убрать человека из кругов и скрыть анкету никаха. Почта: ${me.email}. ID: ${me.id}` });
+        body: _t("Отозвано согласие по ст. 9 GDPR. Убрать человека из кругов и скрыть анкету никаха. Почта: {0}. ID: {1}", me.email, me.id) });
     }
     setNote(_t("Согласие отозвано. Копия в облаке выключена, из кругов и никаха уберём в течение 30 дней. Всё на телефоне осталось."));
   };
@@ -904,7 +904,7 @@ function DeleteAccount() {
     setState('busy');
     const id = await sendFeedback({
       kind: 'question', trig: 'delete', sec: 'account', title: _t("Удалить аккаунт"), notify: true,
-      body: `Прошу удалить мой аккаунт Living Muslim и все мои данные на сервере (GDPR, ст. 17). Почта входа: ${me.email}. ID: ${me.id}`,
+      body: _t("Прошу удалить мой аккаунт Living Muslim и все мои данные на сервере (GDPR, ст. 17). Почта входа: {0}. ID: {1}", me.email, me.id),
     });
     setState(id ? 'sent' : 'fail');
   };

@@ -13,7 +13,7 @@ import { activeLimit, slotsUsed, uid } from '../store';
 import { dayKey, fromKey } from '../dates';
 import { drawCard, shareCard, type CardSpec } from '../share';
 import { cachedProfile } from './Nick';
-import { _t, _tj, LOC } from '../i18n';
+import { _t, _tj, LANG, LOC } from '../i18n';
 import { canRate, lockedBy, opensAfter, rate, reviewsOf, starsText, suggestCourse, useStats, type CStat, type Review } from '../courseSocial';
 import { currentCircle, isCloud, kindOf, myCircles, switchCircle } from '../cloud';
 import { addDays, plural } from '../dates';
@@ -732,7 +732,7 @@ function Player({ item, idx, vs, setVs, habitName, onBack, onIdx, onQuiz, onHabi
       player.current = new YT.Player(el, {
         host: 'https://www.youtube-nocookie.com',
         videoId: vid,
-        playerVars: { start, rel: 0, modestbranding: 1, playsinline: 1, hl: 'ru', cc_lang_pref: 'ru' },
+        playerVars: { start, rel: 0, modestbranding: 1, playsinline: 1, hl: LANG, cc_lang_pref: LANG },
         events: {
           onStateChange: (e: any) => {
             if (e.data === 1) { clearInterval(timer); timer = window.setInterval(save, 5000); }

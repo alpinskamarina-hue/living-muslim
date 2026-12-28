@@ -19,7 +19,7 @@ import {
 import { askAssistant } from './Assistant';
 import { Voice } from './CircleChat';
 import { clockOf, useRecorder } from './recorder';
-import { _t, _tj, LOC } from '../i18n';
+import { _t, _tj, LOC, isEn } from '../i18n';
 import { useSec } from '../usage';
 
 type Names = Record<string, { name: string } | undefined>;
@@ -687,7 +687,7 @@ function FocusView({ st, me, names, today, onClose, post }: StudyProps & { onClo
       )}
       <div className="bw-card">
         <span className="bw-k">{_t("Круг на этой неделе")}</span>
-        <div className="sy-days">{days.map((k) => { const m = minOf(k); return <span key={k} className={k === today ? 'now' : m ? 'ok' : ''}>{D(k).toLocaleDateString(LOC, { weekday: 'short' })}<br />{m ? (m >= 60 ? `${Math.floor(m / 60)}ч${m % 60 ? ` ${m % 60}м` : ''}` : `${m}м`) : '·'}</span>; })}</div>
+        <div className="sy-days">{days.map((k) => { const m = minOf(k); return <span key={k} className={k === today ? 'now' : m ? 'ok' : ''}>{D(k).toLocaleDateString(LOC, { weekday: 'short' })}<br />{m ? (m >= 60 ? isEn ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${Math.floor(m / 60)}ч${m % 60 ? ` ${m % 60}м` : ''}` : isEn ? `${m}m` : `${m}м`) : '·'}</span>; })}</div>
         <small className="bw-sm">{d.state.goal_min ? _tj("Вместе {0} · цель недели {1}", hhmm(weekMin), hhmm(d.state.goal_min)) : _tj("Вместе {0}", hhmm(weekMin))}{_tj(" · ты всего {0}", hhmm(d.mine_min))}</small>
       </div>
       {mine ? <button type="button" className="pri-btn sy-wide" onClick={() => st.focus('stop')}>{_t("Закончить")}</button>

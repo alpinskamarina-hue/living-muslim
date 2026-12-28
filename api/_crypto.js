@@ -40,7 +40,8 @@ const STORE_NAME_EN = { all: 'All inclusive', family: 'Family · All inclusive',
 const STORE_TERM = { m: ['месяц', '1 month'], y: ['год', '1 year'], q: ['3 месяца', '3 months'], 5: ['пополнить €5', 'top up €5'] };
 /** 'arabic:m' → «Арабский · месяц». */
 const storeName = (plan, en = false) => { const [s, t] = String(plan || '').split(':'); return `${(en ? STORE_NAME_EN : STORE_NAME)[s] || s} · ${(STORE_TERM[t] || ['', ''])[en ? 1 : 0]}`; };
-const nameOf = (plan) => (String(plan || '').includes(':') ? storeName(plan) : NAME[plan] || plan);
+const NAME_EN = { month: 'Pro · 1 month', year: 'Pro · 1 year', family: 'Family · 1 year', gift: 'Pro as a gift', support: 'Supporter package', f100: 'Founders Circle · Founder', f250: 'Founders Circle · Ansar', f500: 'Founders Circle · Muhsin', f1000: 'Founders Circle · Partner' };
+const nameOf = (plan, en = false) => (String(plan || '').includes(':') ? storeName(plan, en) : (en ? NAME_EN : NAME)[plan] || plan);
 // Shown first, in this order; the rest come from the account's coin list (search «Другая монета»).
 const TOP = [
   { code: 'usdttrc20', name: 'USDT · Tron (TRC20)', note: 'fee1', tk: 'USDT', net: 'Tron (TRC20)' },
@@ -165,7 +166,7 @@ async function newOp(req, res) {
       method: 'POST',
       body: JSON.stringify({
         price_amount: price, price_currency: 'eur', pay_currency: coin, order_id: p.id,
-        order_description: `Living Muslim ${nameOf(plan)}${sub ? ' · каждый месяц' : ''}`, ipn_callback_url: `${site}/api/invest?op=crypto-ipn`, is_fee_paid_by_user: false,
+        order_description: `Living Muslim ${nameOf(plan, lang === 'en')}${sub ? (lang === 'en' ? ' · every month' : ' · каждый месяц') : ''}`, ipn_callback_url: `${site}/api/invest?op=crypto-ipn`, is_fee_paid_by_user: false,
       }),
     });
     // The buyer's country for the accountant (EU VAT on digital services goes by it); khazin.sql, best-effort.
@@ -209,7 +210,7 @@ async function receipt(p) {
   const sender = process.env.BREVO_SENDER;
   if (!sender || !process.env.BREVO_API_KEY || !isEmail(String(p.email || ''))) return;
   const en = p.lang === 'en';
-  const plan = p.kind === 'svc' ? storeName(p.plan, en) : en ? { month: 'Pro · 1 month', year: 'Pro · 1 year', family: 'Family · 1 year', gift: 'Pro as a gift', support: 'Supporter package' }[p.plan] : NAME[p.plan];
+  const plan = p.kind === 'svc' ? storeName(p.plan, en) : (en ? NAME_EN : NAME)[p.plan];
   const sq = p.kind === 'sadaqa';
   const ms = p.sub && typeof p.sub === 'object' ? p.sub : null;
   const next = ms?.next_due ? new Date(ms.next_due).toLocaleDateString(en ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long' }) : '';
@@ -284,7 +285,7 @@ async function stopOp(req, res) {
   const en = r?.lang === 'en';
   const what = r ? (r.kind === 'pro' ? 'Pro' : r.plan === 'gift' ? (en ? 'Pro as a gift' : 'Подари Pro') : (en ? 'support' : 'поддержка проекта')) : '';
   const msg = r ? (en ? `Stopped: ${what}, €${r.eur} a month. No more letters about it. Thank you for everything you gave!` : `Остановлено: ${what}, €${r.eur} в месяц. Писем об этом больше не будет. Спасибо за всё, что ты сделал(а)!`)
-    : 'Ссылка не подошла. Остановить можно в приложении: Профиль → Поддержать → «Мои ежемесячные».';
+    : 'Ссылка не подошла. Остановить можно в приложении: Профиль → Поддержать → «Мои ежемесячные». · This link did not work. You can stop it in the app: Profile → Support → “My monthly”.';
   return res.status(r ? 200 : 404).send(`<!doctype html><html lang="${en ? 'en' : 'ru'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Living Muslim</title><body style="font-family:Arial,sans-serif;background:#f6efe3;color:#2b2219;display:grid;place-items:center;min-height:90vh;margin:0"><div style="max-width:420px;padding:24px;text-align:center"><h2 style="font-family:Georgia,serif;color:#11553a">Living Muslim</h2><p>${esc(msg)}</p><p><a href="https://living-muslim.app/app/" style="color:#11553a">${en ? 'Open the app' : 'Открыть приложение'}</a></p></div></body></html>`);
 }
 

@@ -63,8 +63,8 @@ writeFileSync('dist/index.html', fillLanding(readFileSync('landing/index.html', 
     const docs = `<div class="docs">${PAGES.map(([s, r, e]) => `<a href="/${s}"${s === slug ? ' class="on"' : ''}><span lang="ru">${r}</span><span lang="en">${e}</span></a>`).join('')}</div>`;
     const foot = `<div class="foot"><p lang="ru">Living Muslim ведёт ${CO.CO_RU}, ЕИК ${CO.EIK}, Болгария.</p><p lang="en">Living Muslim is run by ${CO.CO_EN}, company no. ${CO.EIK}, Bulgaria.</p><p><a href="mailto:${CO.HELLO}">${CO.HELLO}</a> · <a href="mailto:${CO.ADMIN}">${CO.ADMIN}</a></p></div>`;
     const body = readFileSync(`landing/legal/${slug}.html`, 'utf8');
-    let page = shell.replace('{{TITLE}}', `${ru} · ${en}`).replace('{{DESC}}', desc).replace('{{SLUG}}', slug).replace('{{DOCS}}', docs);
-    page += `\n${body}\n${foot}\n</main>\n<script>var l='';try{l=localStorage.getItem('lm.lang')}catch(e){}if(/[?&]lang=en/.test(location.search))l='en';if(/[?&]lang=ru/.test(location.search))l='ru';document.documentElement.dataset.l = (l || (/^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en'));</script>\n<script src="/hit.js" data-page="${slug}" defer></script>\n<script src="/ga.js" defer></script>\n</body>\n</html>\n`;
+    let page = shell.replace('{{TITLE}}', ru).replace('{{DESC}}', desc).replace('{{SLUG}}', slug).replace('{{DOCS}}', docs);
+    page += `\n${body}\n${foot}\n</main>\n<script>var l='';try{l=localStorage.getItem('lm.lang')}catch(e){}if(/[?&]lang=en/.test(location.search))l='en';if(/[?&]lang=ru/.test(location.search))l='ru';document.documentElement.dataset.l = (l || (/^ru|^uk|^be|^kk/i.test(navigator.language) ? 'ru' : 'en'));if(document.documentElement.dataset.l==='en'){document.documentElement.lang='en';document.title='${en} · Living Muslim';document.querySelector('.lflags').setAttribute('aria-label','Language')}</script>\n<script src="/hit.js" data-page="${slug}" defer></script>\n<script src="/ga.js" defer></script>\n</body>\n</html>\n`;
     page = fill(page);
     writeFileSync(`dist/${slug}.html`, page);
   }
@@ -214,7 +214,10 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     // A Russian-only page stays Russian whatever the browser says.
     if (!both) tail = rep(tail, "var q = new URLSearchParams(location.search).get('lang');", "var q = 'ru';");
     mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
-    writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${readFileSync(`landing/${svc}-section.html`, 'utf8')}</main>\n${tail}`));
+    let section = readFileSync(`landing/${svc}-section.html`, 'utf8');
+    // Labels for screen readers: aria-label in Russian, data-al-en with the same in English.
+    section = section.replace(/aria-label="([^"]*)" data-al-en="([^"]*)"/g, (m, r, e) => `aria-label="${l === 'en' ? e : r}"`);
+    writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${section}</main>\n${tail}`));
   }
 }
 console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout');

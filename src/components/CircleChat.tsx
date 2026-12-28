@@ -296,7 +296,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
           : <><span className={`cc-tr${long && !open ? ' cut' : ''}`} onClick={long ? () => setOpen((o) => !o) : undefined}><TrText id={m.id} text={text} code={chat.code} mine={mine} cls="cc-tr-in" go={tapped || vAuto} /></span>{long && <button type="button" className="cc-tr-more" onClick={() => setOpen((o) => !o)}>{open ? _t("свернуть") : _t("читать дальше")}</button>}</>
       ) : trOn && m.voice && (
         tr === 'load' ? <span className="cc-tr-btn wait">{vAuto ? _t("Расшифровываю и перевожу…") : _t("Расшифровываю…")}</span>
-          : <button type="button" className="cc-tr-btn" onClick={() => void doTr()}><span aria-hidden="true">Аа</span> {tr || _t("Расшифровать")}</button>
+          : <button type="button" className="cc-tr-btn" onClick={() => void doTr()}><span aria-hidden="true">{isEn ? 'Aa' : 'Аа'}</span> {tr || _t("Расшифровать")}</button>
       )}
     </span>
   );

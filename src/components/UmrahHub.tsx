@@ -37,7 +37,7 @@ import { openMine, useUmrahAsks } from '../umrahOpen';
 import { GroupRadar, useStopSharingAfter } from './UmrahGroup';
 import { plural } from '../dates';
 import { UMRAH_VIDEOS, embed, mins } from '../umrah/videos';
-import { _t, _tj } from '../i18n';
+import { _t, _tj, LANG } from '../i18n';
 
 type PView = 'mine' | 'guides' | 'open';
 
@@ -227,7 +227,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
     </button>
   ) : null;
 
-  const vCourse = UMRAH_VIDEOS.find((x) => x.lang === (u.vlang ?? 'ru')) ?? UMRAH_VIDEOS[0];
+  const vCourse = UMRAH_VIDEOS.find((x) => x.lang === (u.vlang ?? LANG)) ?? UMRAH_VIDEOS[0];
   const tAll = TALBIYA_LINES.length;
   // The programme: one small task a day, the most pressing first; a tick on the card or a done item marks the day.
   const tasks = openTasks({ u, model, lessons: vCourse.lessons, talbiyaAll: tAll });
@@ -1045,7 +1045,7 @@ function PeopleTab({ away, becomeFirst, code, onAccepted, view, setView, api, me
 
 /** Video lessons: how to perform umrah, in Russian or English, played right here. */
 function UmrahVideos({ u, update }: { u: UmrahState; update: Props['update'] }) {
-  const [lang, setLang] = useState<'ru' | 'en'>(u.vlang ?? 'ru');
+  const [lang, setLang] = useState<'ru' | 'en'>(u.vlang ?? LANG);
   const [play, setPlay] = useState<string | null>(null);
   const c = UMRAH_VIDEOS.find((x) => x.lang === lang)!;
   const seen = u.watched ?? [];

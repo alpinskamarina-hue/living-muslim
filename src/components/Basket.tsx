@@ -147,7 +147,7 @@ function Start({ b, set, today }: { b: BasketState; set: (fn: (x: BasketState) =
         )}
         <div className="meal-h bk-sw"><span><b>{_t("Валюта")}</b></span>
           <select value={b.cur} onChange={(e) => set(() => ({ cur: e.target.value }))}>
-            {['€', '$', '£', '₽', '₸', _t("сум"), '₺', 'AED', 'SAR', 'zł', 'лв'].map((c) => <option key={c}>{c}</option>)}
+            {['€', '$', '£', '₽', '₸', _t("сум"), '₺', 'AED', 'SAR', 'zł', 'лв'].map((c) => <option key={c} value={c}>{isEn && c === 'лв' ? 'BGN' : c}</option>)}
           </select>
         </div>
       </div>

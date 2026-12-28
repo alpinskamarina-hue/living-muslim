@@ -8,7 +8,7 @@ import type { AppState, SadaqaDay, SadaqaState } from '../types';
 import { askedTab } from '../askedTab';
 import { addDays, fromKey } from '../dates';
 import { hijri } from '../health';
-import { _t, _tj, LOC } from '../i18n';
+import { _t, _tj, LOC, LANG } from '../i18n';
 import { track } from '../usage';
 
 interface Props { state: AppState; update: (fn: (s: AppState) => AppState) => void; today: string; onExit: () => void; startSub?: 'gift' | 'zakat' }
@@ -214,7 +214,7 @@ export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
 
         {tab === 'ramadan' && <Ramadan q={q} update={update} today={today} />}
         {tab === 'jariya' && <Jariya q={q} update={update} today={today} />}
-        {tab === 'zakat' && <Zakat state={state} update={update} l={state.settings.lang ?? 'ru'} />}
+        {tab === 'zakat' && <Zakat state={state} update={update} l={LANG} />}
       </div>
     </div>
   );

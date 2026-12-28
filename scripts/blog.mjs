@@ -119,7 +119,7 @@ const T = {
   en: {
     blog: 'Blog', home: 'Home', open: 'Open app', min: 'min', all: 'All', find: 'Find an article', nothing: 'Nothing found. Try another word.', soon: 'The first articles are coming very soon.',
     h1: 'Faith that lives every day', lead: 'Practical articles on prayer, Quran, Ramadan, habits and family. Short, to the point, with sources.',
-    opinion: "Author's view", opinionSub: ', from his own experience', listen: '▶ Listen to his voice', inRussian: '(in Russian)', translated: 'Translated from Russian.', short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'Эта статья на русском →', otherIdx: 'Блог на русском →',
+    opinion: "Author's view", opinionSub: ', from his own experience', listen: '▶ Listen to his voice', inRussian: '(in Russian)', translated: 'Translated from Russian.', short: 'In short', toc: 'Contents', faq: 'Frequently asked questions', also: 'Read next', allPosts: '← All articles', forAll: 'A platform for everyone', findMe: 'You can find me in Living Muslim:', openApp: 'Open Living Muslim', shareLm: 'Share', copied2: 'Link copied', other: 'This article in Russian →', otherIdx: 'Blog in Russian →',
     updated: 'updated', team: 'Living Muslim editorial team', tryE: 'Try it in Living Muslim', free: 'for free',
     fromBlog: 'From the blog', fromH: 'Read while the habit grows', allLink: 'All articles →', guide: 'How to use', app: 'Open the app', privacy: 'Privacy', terms: 'Terms', contacts: 'Contacts',
     desc: 'Living Muslim blog: practical articles on prayer, Quran, Ramadan, Umrah, habits and family.',
@@ -355,7 +355,7 @@ function langFlags(lang, other) {
   const item = (l, name) => l === lang
     ? `<span class="lf on" data-lf="${l}" aria-current="true" title="${name}">${FLAG[l]}</span>`
     : `<a class="lf" data-lf="${l}" href="${other}" hreflang="${l}" aria-label="${name}" title="${name}">${FLAG[l]}</a>`;
-  return `<span class="lflags" role="group" aria-label="Язык · Language">${item('ru', 'Русский')}${item('en', 'English')}</span>`;
+  return `<span class="lflags" role="group" aria-label="${lang === 'en' ? 'Language' : 'Язык'}">${item('ru', 'Русский')}${item('en', 'English')}</span>`;
 }
 
 function header(lang, other) {

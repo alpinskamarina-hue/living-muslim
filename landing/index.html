@@ -937,9 +937,9 @@ section { padding: 56px 0; }
             <div class="screen">
               <div class="h"><b lang="ru">Круг</b><b lang="en">Circle</b><small lang="ru">🔥 12 дней подряд</small><small lang="en">🔥 12 days in a row</small></div>
               <div class="gbox"><small lang="ru">Цель недели · Сб–Пт</small><small lang="en">Weekly goal · Sat–Fri</small><b lang="ru">150 намазов вовремя</b><b lang="en">150 prayers on time</b><div class="sbar"><i style="width:78%"></i></div><small lang="ru">117 из 150 · вместе</small><small lang="en">117 of 150 · together</small></div>
-              <div class="sl"><span class="av" style="background:#1f7a4d">О</span><div><b lang="ru">Омар</b><b lang="en">Omar</b><small lang="ru">5 из 5 намазов</small><small lang="en">5 of 5 prayers</small></div><em>🤲 2</em></div>
-              <div class="sl"><span class="av" style="background:#b88a2c">Ю</span><div><b lang="ru">Юсуф · амир недели</b><b lang="en">Yusuf · amir of the week</b><small lang="ru">«Каждый вечер Аль-Мульк»</small><small lang="en">“Al-Mulk every night”</small></div></div>
-              <div class="sl"><span class="av" style="background:#2f6f9f">Б</span><div><b lang="ru">Билял просит дуа</b><b lang="en">Bilal asks for dua</b><small lang="ru">«Завтра экзамен»</small><small lang="en">“Exam tomorrow”</small></div><em lang="ru">Сделал</em><em lang="en">Done</em></div>
+              <div class="sl"><span class="av" style="background:#1f7a4d"><span lang="ru">О</span><span lang="en">O</span></span><div><b lang="ru">Омар</b><b lang="en">Omar</b><small lang="ru">5 из 5 намазов</small><small lang="en">5 of 5 prayers</small></div><em>🤲 2</em></div>
+              <div class="sl"><span class="av" style="background:#b88a2c"><span lang="ru">Ю</span><span lang="en">Y</span></span><div><b lang="ru">Юсуф · амир недели</b><b lang="en">Yusuf · amir of the week</b><small lang="ru">«Каждый вечер Аль-Мульк»</small><small lang="en">“Al-Mulk every night”</small></div></div>
+              <div class="sl"><span class="av" style="background:#2f6f9f"><span lang="ru">Б</span><span lang="en">B</span></span><div><b lang="ru">Билял просит дуа</b><b lang="en">Bilal asks for dua</b><small lang="ru">«Завтра экзамен»</small><small lang="en">“Exam tomorrow”</small></div><em lang="ru">Сделал</em><em lang="en">Done</em></div>
               <div class="sl"><span class="av" style="background:#7a4fb0">⚔</span><div><b lang="ru">Вызов: Фаджр вовремя</b><b lang="en">Challenge: Fajr on time</b><small lang="ru">ты 5 из 7 · Омар 4 из 7</small><small lang="en">you 5 of 7 · Omar 4 of 7</small></div></div>
             </div>
             <div class="screen">
@@ -1274,6 +1274,7 @@ window.lmHuman = (function () {
     var mf = document.querySelector('link[rel=manifest]'); if (mf) mf.href = l === 'en' ? '/manifest.en.webmanifest' : '/manifest.webmanifest';
     document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';
     btn.querySelectorAll('.lf').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lf === l ? 'true' : 'false'); });
+    btn.setAttribute('aria-label', l === 'en' ? 'Language' : 'Язык');
     document.querySelectorAll('input[data-ph-en]').forEach(function (i) {
       if (!i.dataset.phRu) i.dataset.phRu = i.placeholder;
       i.placeholder = l === 'en' ? i.dataset.phEn : i.dataset.phRu;

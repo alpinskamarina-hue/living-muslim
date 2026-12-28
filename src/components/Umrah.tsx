@@ -5,7 +5,7 @@ import { IHRAM_RULES, PREP, ROUND_IDEAS, STEPS, type Step } from '../umrah/guide
 import { uid } from '../store';
 import { UMRAH_VIDEOS, embed } from '../umrah/videos';
 import { SaeeScene, TawafScene } from './LapScene';
-import { _t, _tj } from '../i18n';
+import { _t, _tj, LANG } from '../i18n';
 import { AiFace } from '../aiLook';
 import { askAssistant } from './Assistant';
 
@@ -166,7 +166,7 @@ export function StepView({ step, state, update, onBack, onNext, asks = [] }: { s
         <div><b>{idx + 1}. {step.title}</b><small>{step.short}</small></div>
       </div>
       <div className="h-wrap">
-        {!step.counter && <StepVideo stepId={step.id} lang={u.vlang ?? 'ru'} />}
+        {!step.counter && <StepVideo stepId={step.id} lang={u.vlang ?? LANG} />}
         {step.counter && (
           <div className="lap-wrap">
             <button type="button" className={`scene-btn${sure ? ' sure' : ''}`} onClick={tap} aria-label={_t("Отметить круг")}>
@@ -220,7 +220,7 @@ export function StepView({ step, state, update, onBack, onNext, asks = [] }: { s
           <div className="h-card lap-now"><b>{_tj("Ты сделал {0} из {1} дуа из списка", madeAll, items.length)}</b>{madeAll < items.length && <p className="tiny">{_t("Остальные можно сделать на Сафе и Марве, у Замзама или в любой момент в Хараме.")}</p>}</div>
         )}
 
-        {step.counter && <StepVideo stepId={step.id} lang={u.vlang ?? 'ru'} />}
+        {step.counter && <StepVideo stepId={step.id} lang={u.vlang ?? LANG} />}
         <div className="md">{step.body.map((b) => <p key={b}>{b}</p>)}</div>
         <AskAi state={state} label={_tj("Спросить помощника про «{0}»", step.title)} q={_tj("Расскажи подробнее про шаг умры «{0}»: как правильно, частые ошибки и что делать, если что-то пошло не так.", step.title)} />
         {step.dua?.map((d) => (

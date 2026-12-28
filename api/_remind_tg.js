@@ -149,7 +149,7 @@ export async function remindHook(secret, u, { events, now = Date.now() }) {
     const chat = cq.message?.chat?.id;
     const done = (text) => tg('answerCallbackQuery', { callback_query_id: cq.id, ...(text ? { text } : {}) }).catch(() => {});
     const row = chat && cq.message.chat.type === 'private' ? await hook(act === 'f' && FREQ[v] ? 'set' : act === 'stop' ? 'stop' : act === 'on' ? 'on' : 'get', chat, act === 'f' && FREQ[v] ? { p_patch: { freq: v } } : {}) : null;
-    if (!row) { await done('Открой приложение и подключи Telegram ещё раз'); return 'rm no row'; }
+    if (!row) { await done(/^en/.test(cq.from?.language_code || '') ? 'Open the app and connect Telegram again' : 'Открой приложение и подключи Telegram ещё раз'); return 'rm no row'; }
     const en = row.prefs.lang === 'en', id = cq.message.message_id;
     const plain = (kb) => tg('editMessageReplyMarkup', { chat_id: chat, message_id: id, reply_markup: { inline_keyboard: kb } }).catch(() => {});
     if (act === 'f') {
