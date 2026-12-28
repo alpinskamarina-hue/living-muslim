@@ -1,13 +1,14 @@
 // «Сира» (27.12.2026): the plan of 40 episodes in 5 parts and the places of the map. DRAFT: the order, the dates and the surahs
 // are confirmed by a person of knowledge before an episode comes out. What stands inside an episode lies encrypted (public/sira-data).
 export interface View { to: readonly [number, number]; d: number; az: number; p: number }
-export type PlaceId = 'mecca' | 'thawr' | 'usfan' | 'juhfa' | 'quba' | 'medina' | 'uhud';
+export type PlaceId = 'mecca' | 'thawr' | 'usfan' | 'juhfa' | 'abwa' | 'quba' | 'medina' | 'uhud';
 export interface Place { name: string; at: readonly [number, number]; ep?: number; text: string; near: number; left?: boolean }
 export const PLACES: Record<PlaceId, Place> = {
   mecca: { name: 'Мекка', at: [25.6, 160.87], ep: 1, near: 62, text: 'Город, где он ﷺ родился и где стоит Кааба. Отсюда начинается путь.' },
   thawr: { name: 'Гора Савр', at: [28.17, 165.89], ep: 19, near: 62, text: 'Гора к югу от Мекки. В пещере наверху они провели три ночи.' },
   usfan: { name: 'Усфан', at: [-23.85, 105.99], ep: 20, near: 95, text: 'Место на обычной дороге из Мекки на север. Проводник вёл в обход, ближе к морю.' },
   juhfa: { name: 'Аль-Джухфа', at: [-44.59, 19.68], ep: 20, near: 110, left: true, text: 'Место недалеко от Красного моря, примерно на середине пути.' },
+  abwa: { name: 'Аль-Абва', at: [-50.37, -25.73], ep: 4, near: 60, left: true, text: 'Селение на полпути. Здесь умерла Амина, мать Пророка ﷺ, когда ему было шесть лет.' },
   quba: { name: 'Куба', at: [2.54, -172.97], ep: 21, near: 44, text: 'Селение перед Мединой. Здесь он ﷺ остановился сначала, и здесь заложили мечеть.' },
   medina: { name: 'Медина', at: [1.92, -176.12], ep: 22, near: 62, text: 'Город, который ждал. Здесь построили мечеть Пророка ﷺ.' },
   uhud: { name: 'Гора Ухуд', at: [1.8, -180.83], near: 62, text: 'Гора к северу от Медины. О ней расскажет серия 27.' },
@@ -31,6 +32,9 @@ export interface Sura { ep: number; s: number; a: number; b: number; name: strin
 export const MECCAN: Sura[] = [
   { ep: 2, s: 105, a: 1, b: 5, name: 'Слон', ar: 'الفيل', sub: 'войско Абрахи' },
   { ep: 3, s: 93, a: 6, b: 8, name: 'Утро, 6–8', ar: 'الضحى', sub: 'напоминание о детстве' },
+  { ep: 4, s: 93, a: 9, b: 11, name: 'Утро, 9–11', ar: 'الضحى', sub: 'не обижай сироту' },
+  { ep: 5, s: 106, a: 1, b: 4, name: 'Курайш', ar: 'قريش', sub: 'караваны зимой и летом' },
+  { ep: 6, s: 68, a: 4, b: 4, name: 'Письменная трость, 4', ar: 'القلم', sub: 'его нрав' },
   { ep: 7, s: 96, a: 1, b: 5, name: 'Сгусток, 1–5', ar: 'العلق', sub: 'пещера Хира' },
   { ep: 8, s: 74, a: 1, b: 7, name: 'Завернувшийся, 1–7', ar: 'المدثر', sub: 'первые верующие' },
   { ep: 9, s: 111, a: 1, b: 5, name: 'Пальмовые волокна', ar: 'المسد', sub: 'призыв с горы Сафа' },

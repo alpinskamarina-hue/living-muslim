@@ -14,6 +14,21 @@
   "voice": "3-27944c2092.bin",
   "extra": "3-eae62daac5.bin"
  },
+ "4": {
+  "page": "4-5cece61586.bin",
+  "voice": "4-8a0f5a8e33.bin",
+  "extra": "4-3d1444086a.bin"
+ },
+ "5": {
+  "page": "5-dbbb987cd3.bin",
+  "voice": "5-fea5d0c542.bin",
+  "extra": "5-5082e3c4cb.bin"
+ },
+ "6": {
+  "page": "6-0a524fa3df.bin",
+  "voice": "6-03d4fca5c9.bin",
+  "extra": "6-b3950b2259.bin"
+ },
  "18": {
   "page": "18-3df1247c3d.bin",
   "voice": "18-d89550c8d6.bin",
@@ -60,6 +75,10 @@
   "saad.jpg": "saad-d03b691331.jpg",
   "saad_h.png": "saad_h-245ba7260f.png",
   "mugh.jpg": "mugh-c7a67397a1.jpg",
-  "mugh_h.png": "mugh_h-7a75b63e50.png"
+  "mugh_h.png": "mugh_h-7a75b63e50.png",
+  "abwa.jpg": "abwa-b5a987f6c7.jpg",
+  "abwa_h.png": "abwa_h-e691223858.png",
+  "sham.jpg": "sham-c832fb3641.jpg",
+  "sham_h.png": "sham_h-a5861d8d49.png"
  }
 }
