@@ -12,6 +12,8 @@ import { _t } from './i18n';
 const NEW = 'lm.authNew';   // id of a sign-in that has not been welcomed yet (set in auth.ts)
 const REG = 'lm.reg';       // { u: user id, at: account created (ms), seen: welcome shown }
 
+const PREV = 'lm.prevIn';   // id of the older account the person has just come back to by «Войти в прежний аккаунт»
+
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const put = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* */ } };
 
@@ -64,11 +66,15 @@ export async function welcomeCall(lang: string): Promise<WelcomeInfo | null> {
   } catch { return null; }
 }
 
+/** «Войти в прежний аккаунт» worked: whatever its age, this account is not a new one. */
+export const prevIn = (id: string) => put(PREV, id);
+export const cameBack = () => { const me = authMe(); return Boolean(me) && get(PREV) === me!.id; };
+
 export function welcomeSeen() {
   const me = authMe();
   if (!me) return;
   put(REG, JSON.stringify({ ...(reg() ?? {}), u: me.id, seen: true }));
-  put(NEW, null);
+  put(NEW, null); put(PREV, null);
 }
 
 /** For signed-in people from before 06.12: learn the registration date once, quietly (no screen, no letter). */

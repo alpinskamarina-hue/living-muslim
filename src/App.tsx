@@ -10,7 +10,7 @@ import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
 import { callGuard, isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
-import { authMe } from './auth';
+import { authMe, linkEnd } from './auth';
 import { askMeet, meetWho } from './meet';
 import type { Called } from './ears';
 import { Ears } from './components/Ears';
@@ -201,6 +201,7 @@ export function App() {
       const c = u.searchParams.get('chat');
       if (c) { u.searchParams.delete('chat'); history.replaceState(null, '', u.toString()); open(c); }
     } catch { /* */ }
+    if (linkEnd) go({ profile: 'account' }); // back from Google after «Привязать»: the answer is on that page
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') open(new URL(e.data.url, location.origin).searchParams.get('chat') || ''); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
     return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
@@ -656,6 +657,8 @@ export function App() {
       if (g === 'me') { go({ tab: 'profile' }); return true; }
       // «Детские игры»: the button in the invitation (components/KidsGames.tsx).
       if (g === 'games') { go({ practice: 'games' }); return true; }
+      // the sign-in asked for inside Telegram goes on here, in the real browser (public/tg-bar.js)
+      if (g === 'login') { if (!authMe()) void askEmail('back'); return true; }
       if (g === 'services') { go({ tab: 'services' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
@@ -808,7 +811,7 @@ export function App() {
       <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
       <RewardHost state={state} ready={onb === 'done' || onb === 'skip'} onGo={go} />
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
-      <WelcomeHost name={myName} she={state.settings.me === 'f'} />
+      <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} set={setSettings} />
       <DataGuard state={state} today={today} replace={replace} hold={Boolean(backInfo || backMore)} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan key={voiceN} state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}

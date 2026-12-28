@@ -5,7 +5,7 @@
 // On the landing the answers go to the app through localStorage (lm.meet.new). In the app src/meetNew.ts decides who is new,
 // opens it and does the work (city, first habit, sign-in). ?meet=1 shows it again to anybody, for a check.
 // The voice: fixed phrases from /api/transcribe?clip=… (api/_meet.js), only after a tap; everything said is on the screen too.
-// Counted like sections (no content): sec «meet», acts seen, bro, sis, near_…, google, mail, noacct, skip1…skip4.
+// Counted like sections (no content): sec «meet», acts seen, bro, sis, near_…, google, mail, noacct, login, skip1…skip4.
 (function () {
   if (window.__lmMeet) return;
   var script = document.currentScript;
@@ -22,7 +22,7 @@
   var S = {
     ru: {
       m: 'Юсуф', f: 'Марьям', h: 'Ас-саляму алейкум!', p: 'Мы твои помощники. Всё покажем и расскажем, не бойся. Ты брат или сестра?', bro: 'Я брат', sis: 'Я сестра',
-      skip: 'Посмотрю сначала сам', skipF: 'Посмотрю сначала сама', legal: ['Продолжая, ты принимаешь ', 'Условия', ' и ', 'Политику конфиденциальности'],
+      skip: 'Посмотрю сначала сам', skipF: 'Посмотрю сначала сама', have: 'Уже есть аккаунт? ', login: 'Войти', legal: ['Продолжая, ты принимаешь ', 'Условия', ' и ', 'Политику конфиденциальности'],
       hi: { m: 'Ва-алейкуму с-салям, брат! Я Юсуф, рад, что ты здесь. Я помогу тебе с намазом, Кораном и добрыми привычками. Давай начнём с одного маленького шага.', f: 'Ва-алейкуму с-салям, сестра! Я Марьям, рада, что ты здесь. Я помогу тебе с намазом, Кораном и добрыми привычками. Давай начнём с одного маленького шага.' },
       go: 'Давай, ', mute: 'Без звука', loud: 'Со звуком', step: 'Шаг {0} из 2', q: 'Что тебе сейчас ближе?',
       near: { pray: 'Молиться вовремя', quran: 'Читать Коран каждый день', habits: 'Полезные привычки', path: 'Я недавно в исламе', circle: ['Общаться с братьями', 'Общаться с сёстрами'] },
@@ -30,7 +30,7 @@
     },
     en: {
       m: 'Yusuf', f: 'Maryam', h: 'Assalamu alaykum!', p: 'We are your helpers. We will show you everything, do not worry. Are you a brother or a sister?', bro: 'I am a brother', sis: 'I am a sister',
-      skip: 'I will look around first', skipF: 'I will look around first', legal: ['By continuing you accept the ', 'Terms', ' and the ', 'Privacy policy'],
+      skip: 'I will look around first', skipF: 'I will look around first', have: 'Already have an account? ', login: 'Sign in', legal: ['By continuing you accept the ', 'Terms', ' and the ', 'Privacy policy'],
       hi: { m: 'Wa alaykum assalam, brother! I am Yusuf, glad you are here. I will help you with prayer, Quran and good habits. Let us start with one small step.', f: 'Wa alaykum assalam, sister! I am Maryam, glad you are here. I will help you with prayer, Quran and good habits. Let us start with one small step.' },
       go: 'Let us go, ', mute: 'No sound', loud: 'With sound', step: 'Step {0} of 2', q: 'What is closest to you now?',
       near: { pray: 'Praying on time', quran: 'Reading Quran every day', habits: 'Good habits', path: 'I am new to Islam', circle: ['Talking with brothers', 'Talking with sisters'] },
@@ -91,6 +91,7 @@
       + '.lmm button{font:inherit;cursor:pointer}.lmm button:focus-visible{outline:3px solid #d9ad55;outline-offset:2px}'
       + '.lmm-go{display:block;width:100%;min-height:56px;padding:10px 16px;border:0;border-radius:18px;background:#0f5132;color:#fff;font-weight:800!important}.lmm-go.gold{background:#d9ad55;color:#1d1705}.lmm-go.line{background:#fff;color:#0f5132;border:1.5px solid #cfd9cf;margin-top:10px}'
       + '.lmm-no{display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:#5b6a61;font-weight:700!important}'
+      + '.lmm-in{display:block;width:100%;min-height:44px;margin:0 0 4px;border:0;background:none;color:#5b6a61}.lmm-in b{color:#0f5132;text-decoration:underline;text-underline-offset:3px}'
       + '.lmm-lg{margin:4px 0 0;text-align:center;font-size:12.5px;color:#6b7a70}.lmm-lg a{color:inherit}'
       + '.lmm-hd{display:flex;align-items:center;gap:14px;margin-bottom:16px}.lmm-hd b{display:block;font-size:19px;color:#0f5132}.lmm-hd small{font-size:14px;color:#5b6a61}.lmm-hd .t{flex:1;min-width:0}'
       + '.lmm-mu{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #d9ad55;background:#fff4dc;color:#6d4f12;font-weight:700!important;font-size:14px!important}'
@@ -124,6 +125,7 @@
       var r = h('div', 'lmm-r');
       [['m', 'bro'], ['f', 'sis']].forEach(function (o) { r.appendChild(btn('lmm-go', T()[o[1]], function () { me = o[0]; count(o[1]); ls('lm.gai.me', me); if (opts.onMe) opts.onMe(me); say('hi'); draw(2); if (!mute) clip('near-' + me + '-' + L); })); });
       sheet.appendChild(r); sheet.appendChild(btn('lmm-no', T().skip, skip));
+      var have = btn('lmm-in', T().have, login); have.appendChild(h('b', '', T().login)); sheet.appendChild(have);
       var p = h('p', 'lmm-lg'), g = T().legal;
       p.appendChild(document.createTextNode(g[0]));
       [['/terms', g[1]], ['/privacy', g[3]]].forEach(function (x, i) { if (i) p.appendChild(document.createTextNode(g[2])); var a = h('a', '', x[1]); a.href = x[0]; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); });
@@ -165,6 +167,8 @@
   }
   function seen() { if (!FORCE) ls('lm.meet.seen', '1'); try { sessionStorage.setItem('lm.gai.sawA', '1'); } catch (e) { /* */ } }
   function skip() { count('skip' + at); close(); if (opts.onSkip) opts.onSkip(); }
+  /** «Уже есть аккаунт? Войти»: an old link opened in another browser. The app and the landing have their own sign-in. */
+  function login() { count('login'); close(); if (opts.onLogin) { opts.onLogin(); return; } var a = document.querySelector('.js-login'); if (a) a.click(); else location.href = '/app/?go=login'; }
   function keys(e) {
     if (!box) return;
     if (e.key === 'Escape') { e.stopPropagation(); if (at < 4) skip(); else { close(); if (opts.onEnd) opts.onEnd('no', near); } return; }

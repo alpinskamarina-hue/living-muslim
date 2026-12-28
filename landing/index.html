@@ -1308,6 +1308,7 @@ window.lmHuman = (function () {
       var l = root.getAttribute('data-l');
       try {
         localStorage.setItem('lm.lang', l);
+        if (window.__lmTg && window.__lmTg.in()) { window.__lmTg.out('/app/?go=login'); return; } // Google refuses inside Telegram
         localStorage.setItem('lm.gpend', JSON.stringify({ why: 'landing', news: !!(f.news && f.news.checked), lang: l, at: Date.now() }));
       } catch (x) {}
       location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
@@ -1504,6 +1505,7 @@ window.lmHuman = (function () {
     $('.again').addEventListener('click', function () { sendLoginCode(); });
     $('.new').addEventListener('click', function (e) { close(); if (!document.getElementById('join')) { e.preventDefault(); location.href = '/?home#join'; } });
     $('.g-btn').addEventListener('click', function () {
+      if (window.__lmTg && window.__lmTg.in()) { window.__lmTg.out('/app/?go=login'); return; } // Google refuses inside Telegram
       try { localStorage.setItem('lm.lang', en() ? 'en' : 'ru'); localStorage.setItem('lm.gpend', JSON.stringify({ why: 'login', news: false, lang: en() ? 'en' : 'ru', at: Date.now() })); } catch (x) {}
       location.href = SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + APP);
     });
@@ -2079,6 +2081,7 @@ window.lmHuman = (function () {
 })();
 </script>
 <script src="/hit.js" data-page="landing" defer></script>
+<script src="/tg-bar.js" defer></script>
 <script src="/meet-new.js" data-page="landing" defer></script>
 <script src="/ga.js" defer></script>
 

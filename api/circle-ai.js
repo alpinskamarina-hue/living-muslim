@@ -7,6 +7,7 @@ import { aiClient } from './_aicost.js';
 import { HAIKU, SONNET, logUsage } from './_route.js';
 import adhan from 'adhan';
 import { zoned } from './plans-ics.js';
+import { drawForCircle } from './_circlepic.js';
 
 const { Coordinates, CalculationMethod, PrayerTimes, Madhab, HighLatitudeRule } = adhan;
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -71,6 +72,7 @@ export default async function handler(req, res) {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   b = b || {};
+  if (b.op === 'draw') return drawForCircle(b, req, res, secret, rpc); // a picture for the name of a circle
   const uid = str(b.uid, 40), token = str(b.token, 200), code = str(b.code, 40), text = str(b.text, 1000).trim();
   if (!uid || !token || !code || !text) return res.status(400).json({ error: 'empty' });
 
