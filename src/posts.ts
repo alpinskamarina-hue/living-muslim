@@ -12,7 +12,7 @@ export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' 
 export interface Post {
   id: number; code: string | null; body: string; link: { l: string; u: string } | null; photo: boolean; vis: 'public' | 'members';
   who: 'all' | 'brothers' | 'sisters'; pinned: boolean; at: string; edited: boolean; hidden: boolean; later: boolean; push: boolean;
-  uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper'; rx: Partial<Record<string, number>>; my: string | null; mine: boolean;
+  uid: string | null; by: string | null; role: 'team' | 'owner' | 'helper' | 'member'; rx: Partial<Record<string, number>>; my: string | null; mine: boolean;
   // supabase/katiba.sql: English text, a picture card, 'katiba' = written by Марьям Катиба, counters of the common circle
   en?: string | null; card?: PostCardPic | null; byk?: string | null; views?: number; opens?: number;
   // supabase/post-social.sql: number of comments; nid = the news item's page on the open site (/news/<nid>)
@@ -23,7 +23,10 @@ export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: strin
 export interface PostNews { tag: string; kind: 'news' | 'digest'; t: string; t_en?: string; mean?: string; mean_en?: string; dua?: { ar: string; ru?: string; en?: string } | null; src?: { n: string; u: string }[]; u?: PostUseful | null; look?: { size?: string; color?: string; cover?: string; icon?: string; label?: string; space?: string } | null }
 /** «Новости с пользой» (api/_khabar.js usefulOf): the fact and «Что делать». */
 export interface PostUseful { topic: string; country: string | null; city: string | null; fact: string; fact_en?: string; todo?: string[]; todo_en?: string[] }
-export interface PostList { can: boolean; posts: Post[] }
+/** can = I lead here (pin, change and delete any post); supabase/post-writers.sql: write = I may write a post, owner = I choose who writes. */
+export interface PostList { can: boolean; write?: boolean; owner?: boolean; posts: Post[] }
+export type WritersMode = 'boss' | 'some' | 'all';
+export interface PostWriters { mode: WritersMode; uids: string[]; members: { uid: string; name: string; color: string | null; helper: boolean }[] }
 export interface PostDraft { body: string; link?: { l: string; u: string } | null; vis?: 'public' | 'members'; who?: 'all' | 'brothers' | 'sisters'; pin?: boolean; push?: boolean; at?: string | null; photo?: { mime: string; b64: string } | null }
 
 /** Every call goes as me (uid + token) and, when signed in by email, with the session too: the team is checked by email. */
@@ -60,6 +63,10 @@ export const postAdd = (code: string | null, d: PostDraft) => call<{ r: string; 
 export const postSet = (id: number, act: 'pin' | 'unpin' | 'edit' | 'del', body = '') => call<boolean>('lm_post_set', { p_id: id, p_act: act, p_body: body }).then((ok) => { if (ok && act === 'del') picDrop('post', [id]); return ok; }, () => false);
 export const postReact = (id: number, e: string) => call<Post | null>('lm_post_react', { p_id: id, p_emoji: e }).catch(() => null);
 export const postReport = (id: number) => call<boolean>('lm_post_report', { p_id: id }).catch(() => false);
+
+/** «Кто может писать посты» in my circle: only its owner gets an answer. */
+export const writersGet = (code: string) => call<PostWriters | null>('lm_post_writers', { p_code: code }).catch(() => null);
+export const writersSet = (code: string, mode: WritersMode, uids: string[]) => call<PostWriters | null>('lm_post_writers_set', { p_code: code, p_mode: mode, p_uids: uids }).catch(() => null);
 
 const photos = new Map<number, Promise<string | null>>();
 export const postPhoto = (id: number) => {
