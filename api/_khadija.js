@@ -12,6 +12,7 @@ import { deskDay, deskLines } from './_desk.js';
 import { svcRpc, svcUse } from './_svc_owner.js';
 import { asstMorning } from './_asst.js';
 import { circleMorning } from './_circle_watch.js';
+import { appMorning } from './_app_watch.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -297,6 +298,9 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   const first = slot === (mins(cfg.am) === null || (cfg.fri && a.dow === 'Fri') ? 'pm' : 'am');
   if (first) {
     // «Круг» (29.12.2026, api/_circle_watch.js): what Хаким's check of 06:30 found.
+    // «Приложение» (29.12.2026, api/_app_watch.js): whether the sections and services open.
+    const aw = await appMorning(secret).catch(() => []);
+    if (aw.length) g.text += `\n${aw.join('\n')}`;
     const cw = await circleMorning(secret).catch(() => []);
     if (cw.length) g.text += `\n${cw.join('\n')}`;
     const asst = await asstMorning(secret, { monday: a.dow === 'Mon', tasks }).catch(() => []);

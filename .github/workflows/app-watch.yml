@@ -1,0 +1,48 @@
+# Хаким следит за приложением (29.12.2026): a real browser opens the app like the phone of a new person and looks at the screens
+# (scripts/app-watch.mjs). The server starts it (api/_app_watch.js: 06:30 Amsterdam all of it, every hour the two main screens, a
+# quarter after a failure what failed) and takes result.json from the separate branch «app-watch». No secrets, no account, main is never touched.
+# On a pull request that changes the robot or the shelves of «Сервисы» it only tries itself out on the test link of the branch.
+name: app-watch
+run-name: app-watch ${{ github.event.client_payload.mode || github.event_name }}
+on:
+  repository_dispatch:
+    types: [app-watch]
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/app-watch.mjs', '.github/workflows/app-watch.yml', 'src/svcStore.ts', 'src/components/Services.tsx']
+permissions:
+  contents: read
+concurrency:
+  group: app-watch-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright (the Chrome of the machine is used, nothing is downloaded)
+        run: npm i --no-save --no-package-lock --ignore-scripts --prefix /tmp/pw playwright-core@1.56.1 && mkdir -p node_modules && cp -r /tmp/pw/node_modules/playwright-core node_modules/
+      - name: Open the app
+        env:
+          AW_CHANNEL: chrome
+          AW_STRICT: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+          SITE: ${{ github.event_name == 'pull_request' && format('https://living-muslim-git-{0}-habibi9.vercel.app', github.head_ref) || 'https://living-muslim.app' }}
+        run: mkdir -p /tmp/out && node scripts/app-watch.mjs /tmp/out/result.json "$(echo "$SITE" | sed 's#//\(.*\)/\(.*\)#//\1-\2#')"
+      - name: Give the result to the server
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/out && git init -q
+          git config user.name 'Living Muslim robot' && git config user.email 'robot@living-muslim.app'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git checkout -q --orphan app-watch
+          printf '# app-watch\n\nWhat the robot of Хаким saw last. Written by .github/workflows/app-watch.yml on main.\n' > README.md
+          git add -A && git commit -q -m "app-watch $(date -u +%Y-%m-%dT%H:%MZ)" && git push -q -f origin app-watch

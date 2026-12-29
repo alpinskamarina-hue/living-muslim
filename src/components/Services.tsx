@@ -276,7 +276,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const t = all[id];
     if (!t) return null;
     return (
-      <div key={id} className="svs-row" role="button" tabIndex={0} onClick={() => openPage(id)} onKeyDown={(e) => { if (e.key === 'Enter') openPage(id); }}>
+      <div key={id} data-svc={id} className="svs-row" role="button" tabIndex={0} onClick={() => openPage(id)} onKeyDown={(e) => { if (e.key === 'Enter') openPage(id); }}>
         {place ? <b className="sp-no">{place}</b> : null}
         <SvcIcon k={ik(id)} size={46} />
         <span className="svs-rt"><b>{t.title}</b><small>{t.live || t.sub}</small><SvcLine id={id} s={stats[id]} p={ppl} />{note(id)}</span>
@@ -420,8 +420,10 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const fit = (id: string) => `${all[id].title} ${all[id].sub} ${META[id]?.tags ?? ''}`.toLowerCase().includes(needle);
   const found = needle ? ids.filter(fit) : [];
   const courses = needle && isCloud ? videoCatalog().filter((v) => v.title.toLowerCase().includes(needle)).slice(0, 4) : [];
+  // For Хаким's robot (scripts/app-watch.mjs): what is here now, so that a new service is checked from its first day.
+  const forRobot = navigator.webdriver === true ? JSON.stringify(CATS.map((c) => ({ id: c.id, t: c.title(), l: on(c).map((id) => [id, all[id].title]) }))) : undefined;
   return (
-    <div className="page svt-page">
+    <div className="page svt-page" data-svcs={forRobot}>
       <div className="svt-hrow"><h1 className="page-h">{_t("Сервисы")}</h1>{avatar}</div>
       <Hint id="services" />
       <input className="svt-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={_t("Найти сервис: арабский, кибла, никах…")} aria-label={_t("Найти сервис")} />

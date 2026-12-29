@@ -35,7 +35,9 @@ const RULES: { k: KhRuleKey; who: string; sec: string; t: string; s?: string }[]
 const AR = 'Юсуф и Марьям:';
 /** Хаким's line about the circle (api/_circle_watch.js circleLine). */
 const CW = 'Круг:';
-const head = (l: string) => [AR, CW].find((h) => l.startsWith(h));
+/** Хаким's line about the sections and services (api/_app_watch.js appLine). */
+const AW = 'Приложение:';
+const head = (l: string) => [AR, CW, AW].find((h) => l.startsWith(h));
 
 function Toggle({ on, set, label, sub, face }: { on: boolean; set: (v: boolean) => void; label: string; sub?: string; face?: string }) {
   return (
@@ -94,7 +96,7 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
               {d.text.split('\n').map((l, i) => { const h = head(l); return h ? (
                 <div key={i}>
                   <p><b>{h}</b>{l.slice(h.length)}</p>
-                  {h === CW ? <a className="ghost-btn cw-open" href="/hq?agent=hakim&tab=circle">Открыть отчёт</a> : <button type="button" className="ghost-btn" onClick={() => setView('asst')}>Открыть отчёт</button>}
+                  {h === CW || h === AW ? <a className="ghost-btn cw-open" href={`/hq?agent=hakim&tab=${h === CW ? 'circle' : 'app'}`}>Открыть отчёт</a> : <button type="button" className="ghost-btn" onClick={() => setView('asst')}>Открыть отчёт</button>}
                 </div>
               ) : <p key={i}>{l}</p>; })}
               <small>{d.pushed ? 'пуш отправлен' : 'без пуша: ждать было нечего'}</small>
