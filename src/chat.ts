@@ -1,6 +1,6 @@
 // Circle chat on the standalone site: text, voice (up to 60 s) and event cards (dua requests, challenges).
 // Server: supabase/chat.sql. Until it is run, chatReady() is false and nothing about the chat is shown.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isCloud, meRpc, meRpcProg, serverHas, cloudMe, type Prog, did } from './cloud';
 import { currentSubscription } from './push';
 import { _t } from './i18n';
@@ -9,6 +9,7 @@ import { isVideo } from './chatVideo';
 import { mediaDrop, mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl, shrinkOnce } from './media';
 import { b64Blob, picDrop, picKeep, picPut } from './picCache';
 import { snapGet, snapPut } from './snap';
+import { outDone, outFail, outFind, outGo, outGoing, outHas, outId, outOf, outSettle, type OutMsg } from './outbox';
 import { useTypingHere } from './typing';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
@@ -125,6 +126,8 @@ export interface ChatApi {
   sendVoice: (blob: Blob, sec: number, bars: number[], ref?: MsgRef | null, prog?: Prog) => Promise<string>;
   react: (id: number, e: string) => void;
   retry: (m: Msg) => void;
+  /** Throws away a message that did not go. */
+  drop: (m: Msg) => void;
   remove: (id: number) => Promise<boolean>;
   report: (id: number, reason: string) => Promise<boolean>;
   older: () => Promise<void>;
@@ -153,6 +156,14 @@ export interface ChatApi {
   setAi: (on: boolean, all: 'owner' | 'all') => Promise<boolean>;
 }
 
+/** No answer from the server, not a refusal: the message may be there all the same. */
+const unsure = (e: unknown) => !/^rpc \w+ [45]\d\d/.test(String((e as Error)?.message)) && (e as Error)?.name !== 'AbortError';
+/** A chat is asked every few seconds: a request that got stuck (lift, metro, from Wi-Fi to mobile) must not hold the next ones. */
+const STUCK = 10_000;
+const listNow = (code: string, after = 0, before = 0) => meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: after, p_before: before }, STUCK);
+/** Voice messages and files whose answer got lost, with the last message known then: asked about before they go again. */
+const lost = new WeakMap<Blob, number>();
+
 const voiceCache = new Map<number, Blob>();
 /** The photo, video or document of a message, from this phone when it was opened before. '' when it is gone. */
 export async function chatFileUrl(id: number, down?: (f: number) => void, expect?: number): Promise<string> {
@@ -180,6 +191,8 @@ export const shown = { code: '' };
 export function useChat(code: string | undefined, open: boolean): ChatApi {
   const [ready, setReady] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [outs, setOuts] = useState<OutMsg[]>([]);
+  const wideMsgs = useMemo(() => (outs.length ? [...msgs, ...outs] : msgs), [msgs, outs]);
   const [seen, setSeen] = useState(0);
   const [seenAtOpen, setSeenAtOpen] = useState<number | null>(null);
   const lastVoice = useRef(0);
@@ -196,10 +209,24 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   /** The server has answered for this chat. Before that the last messages this phone saw are shown (src/snap.ts), nothing counts as read. */
   const [loaded, setLoaded] = useState(false);
   const live = useRef(false);
+  /** The newest message of the server on this phone, also from the copy. */
+  const known = useRef(0);
+  useEffect(() => {
+    const f = (e: Event) => {
+      const d = (e as CustomEvent<{ code: string; got?: Msg }>).detail;
+      if (d.code !== code) return;
+      setOuts(outOf(code));
+      if (d.got) { const g = d.got; known.current = Math.max(known.current, g.id); setMsgs((m) => merge(m, [g])); }
+    };
+    window.addEventListener('lm-chat-out', f);
+    return () => window.removeEventListener('lm-chat-out', f);
+  }, [code]);
   useLayoutEffect(() => {
-    live.current = false; last.current = 0; setLoaded(false);
+    live.current = false; setLoaded(false);
     const c = code ? snapGet<ChatCopy>(`chat.${code}`) : null;
     setMsgs(c?.msgs ?? []);
+    setOuts(outOf(code));
+    last.current = 0; known.current = c?.msgs[c.msgs.length - 1]?.id ?? 0;
     if (c) { setVoiceOn(c.voice); setOwner(c.owner); setMore(c.more); }
   }, [code]);
   const me = cloudMe()?.uid ?? '';
@@ -234,7 +261,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   const pull = useCallback(async (full = false) => {
     if (!code) return;
     try {
-      const r = await meRpc<ListRes | null>('lm_chat_list', { p_code: code, p_after: full ? 0 : last.current, p_before: 0 });
+      const r = await listNow(code, full ? 0 : last.current);
       if (!r) return;
       if (open && readsOn.current) meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: code }).then((x) => { if (x) setReads(x); }).catch(() => {});
       setVoiceOn(r.voice !== false); setOwner(r.owner || ''); setSeen((s) => Math.max(s, r.seen || 0)); setError((e) => (DM_ERRS().includes(e) ? e : ''));
@@ -251,6 +278,8 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
           last.current = next.filter((m) => !m.pending).reduce((a, m) => Math.max(a, m.id), 0);
           return next;
         });
+        known.current = r.msgs.reduce((a, m) => Math.max(a, m.id), known.current);
+        outSettle(code, r.msgs);
       }
     } catch { setError(_t("Нет связи, сообщения обновятся сами")); }
   }, [code, open, loadAi, loadPins]);
@@ -268,7 +297,8 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     tick();
     const vis = () => { if (document.visibilityState === 'visible') pull(true); };
     document.addEventListener('visibilitychange', vis);
-    return () => { alive = false; clearTimeout(t); document.removeEventListener('visibilitychange', vis); };
+    window.addEventListener('online', vis); // the connection is back: at once
+    return () => { alive = false; clearTimeout(t); document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', vis); };
   }, [ready, code, open, pull]);
 
   // somebody has just sent a message (typing.ts): it is here at once, without waiting for the next tick
@@ -303,29 +333,57 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return { state: readStateOf(by.length, to.length), by, tot: to.length };
   }, [reads]);
 
-  const tmp = useRef(-1);
-  const send = async (body: string, ref: MsgRef | null = null, kind: 'text' | 'event' = 'text') => {
-    const b = body.trim().slice(0, 2000);
-    if (!b || !code) return false;
-    const id = tmp.current--;
-    const local: Msg = { id: 1e15 + -id, uid: me, kind, body: b, ref, sec: null, bars: null, reacts: {}, deleted: false, at: new Date().toISOString(), voice: false, pending: true };
-    setMsgs((m) => [...m, local]);
+  /** What the server got from me after `after`, if anything fits. Throws when there is no connection. */
+  const arrived = async (after: number, fits: (m: Msg) => boolean) => {
+    if (!code) return undefined;
+    const r = await listNow(code, after);
+    return r?.msgs.find((m) => m.uid === me && !m.deleted && fits(m));
+  };
+  /** A voice message or a file: when no answer came, looks whether it is there; if that is not known either, asks before the next try. */
+  const once = async (key: Blob, fits: (m: Msg) => boolean, go: () => Promise<Msg & { error?: string }>): Promise<Msg & { error?: string }> => {
+    const after = lost.get(key) ?? known.current;
+    let r: (Msg & { error?: string }) | undefined;
+    if (lost.has(key)) r = await arrived(after, fits);
+    r ??= await go().catch(async (e) => {
+      const cut = (e as Error)?.name === 'AbortError';
+      if (cut || unsure(e)) lost.set(key, after);
+      const f = !cut && unsure(e) ? await arrived(after, fits).catch(() => undefined) : undefined;
+      if (f) return f;
+      throw e;
+    });
+    if (!r.error) { lost.delete(key); known.current = Math.max(known.current, r.id); }
+    return r;
+  };
+  const deliver = async (o: OutMsg, again: boolean) => {
+    if (!code) return false;
+    outGo(code, { ...o, failed: false });
+    const got = (r: Msg) => { did(); known.current = Math.max(known.current, r.id); outDone(code, o.id, r); last.current = Math.max(last.current, live.current ? r.id : 0); lastSent.current = r.id; setError((e) => (DM_ERRS().includes(e) ? '' : e)); return true; };
+    const find = async () => { const r = await listNow(code, o.after); return r ? outFind(o, r.msgs) : undefined; };
     try {
-      const r = await meRpc<Msg & { error?: string }>('lm_chat_send', { p_code: code, p_body: b, p_ref: ref, p_kind: kind });
-      if (r?.error) throw new Error(r.error);
-      did();
-      setMsgs((m) => merge(m.filter((x) => x !== local), [r]));
-      last.current = Math.max(last.current, r.id);
-      lastSent.current = r.id;
-      setError((e) => (DM_ERRS().includes(e) ? '' : e));
-      return true;
+      if (again) { const f = await find(); if (f) return got(f); }
+      const r = await meRpc<Msg & { error?: string }>('lm_chat_send', { p_code: code, p_body: o.body, p_ref: o.ref, p_kind: o.kind }).catch(async (e) => {
+        if (!unsure(e)) throw e;
+        const f = await find().catch(() => undefined);
+        if (f) return f as Msg & { error?: string };
+        throw e;
+      });
+      if (r?.error) throw new Error(`rpc lm_chat_send 400 ${r.error}`);
+      return got(r);
     } catch (e) {
-      setMsgs((m) => m.map((x) => (x === local ? { ...x, failed: true } : x)));
+      if (!outHas(code, o.id)) return true; // the chat has already shown it
+      outFail(code, o.id);
       const em = String((e as Error).message);
-      setError(em === 'slow' ? _t("Слишком часто. Подожди минуту") : dmErr(em) || _t("Не отправилось. Нажми на сообщение, чтобы повторить"));
+      setError(/ slow$/.test(em) ? _t("Слишком часто. Подожди минуту") : dmErr(em) || _t("Не отправилось. Нажми на сообщение, чтобы повторить"));
       return false;
     }
   };
+  const send = async (body: string, ref: MsgRef | null = null, kind: 'text' | 'event' = 'text') => {
+    const b = body.trim().slice(0, 2000).trim();
+    if (!b || !code) return false;
+    return deliver({ id: outId(), uid: me, kind, body: b, ref, sec: null, bars: null, reacts: {}, deleted: false, at: new Date().toISOString(), voice: false, pending: true, after: known.current, ...(live.current ? {} : { loose: true }) }, false);
+  };
+  const retry = (m: Msg) => { const o = outOf(code).find((x) => x.id === m.id); if (o && !outGoing(o.id)) void deliver(o, true); };
+  const drop = (m: Msg) => { if (code && !outGoing(m.id)) outDone(code, m.id); };
 
   const sendVoice = async (blob: Blob, sec: number, bars: number[], ref: MsgRef | null = null, prog: Prog = {}) => {
     if (!code) return 'error';
@@ -336,7 +394,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       fr.readAsDataURL(blob);
     });
     try {
-      const r = await meRpcProg<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref }, { up: prog.up, signal: prog.signal });
+      const r = await once(blob, (m) => m.kind === 'voice' && m.sec === Math.max(1, Math.round(sec)), () => meRpcProg<Msg & { error?: string }>('lm_chat_voice_send', { p_code: code, p_mime: blob.type || 'audio/webm', p_b64: b64, p_sec: Math.round(sec), p_bars: bars, p_ref: ref }, { up: prog.up, signal: prog.signal }));
       if (r?.error) return r.error;
       voiceCache.set(r.id, blob);
       picPut('voice', r.id, blob);
@@ -418,8 +476,6 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     return blob;
   };
 
-  const retry = (m: Msg) => { setMsgs((x) => x.filter((y) => y !== m)); send(m.body, m.ref, m.kind === 'event' ? 'event' : 'text'); };
-
   const sendFile = async (f: File, caption: string, ref: MsgRef | null = null, prog: Prog & { prep?: (x: number) => void } = {}, ready?: (b: Blob, thumb?: string) => void) => {
     if (!code) return 'error';
     try {
@@ -440,6 +496,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       if (blob.size > FILE_MAX) return 'big';
       ready?.(blob, meta.thumb as string | undefined);
       const words = { p_code: code, p_meta: meta, p_body: caption.trim().slice(0, 1000), p_ref: ref };
+      const fits = (m: Msg) => (m.kind === 'photo' || m.kind === 'file') && m.file?.name === meta.name;
       let r: Msg & { error?: string };
       if (film && mediaFits(blob) && (await mediaReady())) {
         const stop = () => mediaDrop(blob);
@@ -447,9 +504,9 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
         prog.signal?.addEventListener('abort', stop, { once: true });
         const u = await mediaUp(blob, prog.up).finally(() => prog.signal?.removeEventListener('abort', stop));
         if (u.r !== 'ok') return u.r === 'often' ? 'day' : u.r === 'size' ? 'big' : u.r === 'cancel' ? 'cancel' : 'error';
-        r = await meRpc<Msg & { error?: string }>('lm_chat_video', { ...words, p_path: u.path });
+        r = await once(f, fits, () => meRpc<Msg & { error?: string }>('lm_chat_video', { ...words, p_path: u.path }));
         if (!r?.error || r.error === 'file') mediaForget(blob);
-      } else r = await meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { ...words, p_kind: photo ? 'photo' : 'file', p_b64: await toB64(blob) }, { up: prog.up, signal: prog.signal });
+      } else { const b64 = await toB64(blob); r = await once(f, fits, () => meRpcProg<Msg & { error?: string }>('lm_chat_file_send', { ...words, p_kind: photo ? 'photo' : 'file', p_b64: b64 }, { up: prog.up, signal: prog.signal })); }
       if (r?.error) return r.error;
       fileCache.set(r.id, URL.createObjectURL(blob));
       if (photo || film) picPut('chat', r.id, blob);
@@ -498,7 +555,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   };
 
   const mineP = pinned.code === code;
-  return { loaded, voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl: chatFileUrl, transcribe };
+  return { loaded, voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs: wideMsgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, drop, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl: chatFileUrl, transcribe };
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */
