@@ -104,6 +104,14 @@ export function picPut(kind: Kind, id: number, blob: Blob) {
   if (k) void put(k, blob, TTL, gen).catch(() => {});
 }
 
+/** The numbers of everything of one kind that is kept here for this person. */
+export async function picIds(kind: Kind): Promise<number[]> {
+  const pre = keyOf(kind, 0).slice(0, -1);
+  if (!pre) return [];
+  const ks = await run<IDBValidKey[]>('readonly', (meta, _data, out) => { const q = meta.getAllKeys(); q.onsuccess = () => out(q.result); });
+  return (ks ?? []).map(String).filter((k) => k.startsWith(pre)).map((k) => Number(k.slice(pre.length))).filter((n) => n > 0);
+}
+
 /** Deleted in the app: the copy goes too. */
 export function picDrop(kind: Kind, ids: number[]) {
   const ks = ids.map((id) => keyOf(kind, id)).filter(Boolean);
