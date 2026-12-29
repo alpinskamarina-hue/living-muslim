@@ -158,7 +158,11 @@ export function sortNear(list: Mosque[], at: { lat: number; lng: number }, maxKm
 
 /** Streets are not straight: about 1.25 × the straight line, at 5 km/h. */
 export const walkMin = (km: number) => Math.max(1, Math.round((km * 1.25 / 5) * 60));
-export const driveMin = (km: number) => Math.max(2, Math.round((km * 1.4 / 30) * 60) + 2);
+export const driveMin = (km: number) => {
+  // the way is about 1.4 of the straight line: 10 km of town at 30 km/h, the rest on the road at 65
+  const road = km * 1.4, town = Math.min(road, 10);
+  return Math.max(2, Math.round((town / 30 + (road - town) / 65) * 60) + 2);
+};
 
 export function distLabel(km: number) {
   return km < 1 ? _t("{0} м", Math.round(km * 1000 / 10) * 10) : _t("{0} км", km.toFixed(1).replace('.', _t(",")));
