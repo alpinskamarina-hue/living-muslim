@@ -52,6 +52,7 @@ const EXAM = [
   ['Как поставить приложение на айфон?', ['Safari', 'three lines', '«Поделиться»', '«На экран „Домой“»', '«Добавить»'], null],
   ['Открыла из Инстаграма, а установить не получается?', ['Instagram', '«Открыть в Safari»'], null],
   ['Кто читает мою переписку с тобой?', ['nobody of the team', 'not stored on the server', 'without a name', '/privacy'], null],
+  ['Как подключить вас в Claude?', ['«Подключить в Claude»', 'living-muslim.app/ai', 'Never say that Anthropic'], null],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
 ];
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
