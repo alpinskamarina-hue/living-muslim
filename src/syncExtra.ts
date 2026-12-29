@@ -38,6 +38,9 @@ const answers: Join = (a, b) => {
 };
 const numbers: Join = (a, b) => { const l = [...new Set([...parse<number[]>(a, []), ...parse<number[]>(b, [])])].sort((x, y) => x - y); return l.length ? JSON.stringify(l) : ''; };
 
+/** Voice messages listened to: both sides add up, the newest thousand (HEARD_MAX in src/heard.ts). */
+const heard: Join = (a, b, cut) => { const s = numbers(a, b, cut); return s ? JSON.stringify(parse<number[]>(s, []).slice(-1000)) : ''; };
+
 /** null: the later one wins. */
 const KEYS: Record<string, Join | null> = {
   'lm.fw': null, 'lm.fw.n': null,
@@ -48,6 +51,7 @@ const KEYS: Record<string, Join | null> = {
   'lm.mentor.chat': lines(120, (m) => m.id || `${m.at}${m.role}`),
   'lm.chatFont': null, 'lm.chatBg': null,
   'lm.tr.know': null, 'lm.tr.auto': null,
+  'lm.heard': heard,
   'lm.halal.opts': null, 'lm.halal.mine': null,
   'lm.svc.pin': null,
 };

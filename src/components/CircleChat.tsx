@@ -17,6 +17,7 @@ import { currentCircle, blockUser, circlePeople, isDm, type CirclePerson } from 
 import { menCalls, menRef, menSplit } from '../mentions';
 import { MenJump, MenPick, useMenPick } from './Mentions';
 import { playVoice, unlock } from '../voicePlay';
+import { HEARD_AT, markHeard, useHeard } from '../heard';
 import { clockOf, useRecorder } from './recorder';
 import { openArticle, openPostParam, openStory } from '../social';
 import { useBlog } from '../blogFeed';
@@ -209,6 +210,29 @@ function Ava({ id, names }: { id: string; names: Names }) {
   return p?.avatarUrl ? <img className="cc-ava" src={p.avatarUrl} alt="" onClick={open} /> : <span className="cc-ava" style={{ background: p?.color || '#1f7a4d' }} onClick={open}>{(p?.name || '?').slice(0, 1).toUpperCase()}</span>;
 }
 
+/** Messages whose light has gone out since the app was opened: it does not come back when the chat is drawn again. */
+const wasRead = new Set<number>();
+/** The light on a new message of somebody else. It goes out by itself after the message was on the screen long enough to read it. */
+function Fresh({ id, len }: { id: number; len: number }) {
+  const [on, setOn] = useState(() => !wasRead.has(id));
+  const el = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const box = el.current;
+    if (!on || !box || typeof IntersectionObserver === 'undefined') return;
+    let here = false, ms = 0;
+    const need = Math.min(6000, 1500 + len * 30);
+    // a long message never fits as a whole: half of the screen filled by it is enough
+    const io = new IntersectionObserver((l) => { const e = l[l.length - 1]!; here = e.intersectionRatio > 0.6 || e.intersectionRect.height > window.innerHeight / 2; }, { threshold: [0, 0.2, 0.4, 0.61, 0.8, 1] });
+    io.observe(box);
+    const t = setInterval(() => {
+      if (!here || document.hidden || (ms += 300) < need) return;
+      wasRead.add(id); setOn(false);
+    }, 300);
+    return () => { io.disconnect(); clearInterval(t); };
+  }, [on, id, len]);
+  return <i ref={el} className={`cc-fresh${on ? '' : ' off'}`} aria-hidden="true" />;
+}
+
 /** Speed of voice messages, the same for all of them until the app is closed. */
 let voiceRate = 1;
 export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean }) {
@@ -218,6 +242,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
   const [bad, setBad] = useState('');
   const [rate, setRate] = useState(voiceRate);
   const total = m.sec || 1;
+  const heard = useHeard(m);
   useEffect(() => () => { const el = a.current; a.current = null; el?.pause(); }, []);
   const toggle = async () => {
     if (state === 'load') return;
@@ -242,10 +267,11 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
       return;
     }
     el.playbackRate = voiceRate;
-    const at = () => setPos(Math.min(1, el.currentTime / (el.duration && isFinite(el.duration) ? el.duration : total)));
+    const done = () => { if (!mine) markHeard(m.id); };
+    const at = () => { const f = Math.min(1, el.currentTime / (el.duration && isFinite(el.duration) ? el.duration : total)); setPos(f); if (f >= HEARD_AT) done(); };
     el.ontimeupdate = at;
-    el.onended = () => { setState('idle'); setPos(0); };
-    if (el.ended) { setState('idle'); setPos(0); return; }
+    el.onended = () => { done(); setState('idle'); setPos(0); };
+    if (el.ended) { done(); setState('idle'); setPos(0); return; }
     at();
     setState(el.paused ? 'idle' : 'play');
   };
@@ -277,7 +303,7 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
     if (!auto) setTapped(true);
     const r = await (auto ? autoTranscribe(chat, m.id) : chat.transcribe(m.id));
     setTr(r.err ? (TR_ERR[r.err] ?? TR_ERR.busy)() : '');
-    if (!r.err && !auto) setOpen(true);
+    if (!r.err && !auto) { setOpen(true); if (!mine) markHeard(m.id); } // read instead of heard
   };
   // «Голосовые в текст»: voice messages of others from the last week are transcribed by themselves, one after another
   useEffect(() => {
@@ -289,10 +315,11 @@ export function Voice({ m, chat, mine }: { m: Msg; chat: ChatApi; mine: boolean 
   return (
     <span className="cc-vwrap">
       {m.voice ? (
-        <span className={`cc-voice${mine ? ' mine' : ''}`}>
-          <button type="button" className="cc-play" onClick={toggle} aria-label={state === 'play' ? _t("Пауза") : _t("Слушать")}>{state === 'play' ? '❚❚' : state === 'load' ? '…' : '▶'}</button>
+        <span className={`cc-voice${mine ? ' mine' : !heard ? ' new' : state === 'idle' ? ' heard' : ''}`}>
+          <button type="button" className="cc-play" onClick={toggle} aria-label={state === 'play' ? _t("Пауза") : mine ? _t("Слушать") : heard ? _t("Слушать, уже прослушано") : _t("Слушать, ещё не прослушано")}>{state === 'play' ? '❚❚' : state === 'load' ? '…' : '▶'}</button>
           <span className="cc-wave" aria-hidden="true" onClick={seek}>{bars.map((b, i) => <i key={i} className={i / bars.length < pos ? 'on' : ''} style={{ height: `${4 + b * 2.2}px` }} />)}</span>
           <small>{clockOf(pos > 0 ? pos * total : m.sec || 0)}</small>
+          {!mine && !heard && <i className="cc-vdot" aria-hidden="true" />}
           {state === 'play' && total >= 20 && <button type="button" className="cc-rate" onClick={faster} aria-label={_t("Скорость")}>{String(rate).replace('.', ',')}×</button>}
         </span>
       ) : <span className="cc-gone"><IcT t={_t("🎙 Голосовое удалено через 30 дней, текст остался")} /></span>}
@@ -1066,6 +1093,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               {mine && quickF}
               {!mine && <Ava id={m.uid} names={names} />}
               <div className={`cc-m${mine ? ' mine' : ''}${m.failed ? ' failed' : ''}`} {...holdProps(m)} onClick={m.failed ? () => { if (!press.current.held) chat.retry(m); } : undefined}>
+                {!mine && !m.deleted && m.kind !== 'voice' && chat.seenAtOpen != null && m.id > chat.seenAtOpen && <Fresh id={m.id} len={m.body.length} />}
                 {!mine && <b className="cc-who" onClick={personOk() ? (e) => { e.stopPropagation(); openPerson(m.uid); } : undefined}>{nm(m.uid)}<FounderMark uid={m.uid} /><FirstMark uid={m.uid} /></b>}
                 {!m.deleted && (m.fwd ?? 0) > 0 && <span className="fwd-lb"><Ic e="forward" cls="lead" />{(m.fwd ?? 0) >= FWD_MANY ? _t("Пересылали много раз") : _t("Переслано")}</span>}
                 {(q || far) && (

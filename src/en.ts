@@ -4476,6 +4476,8 @@ export const EN: Record<string, string> = {
   "Сложить роль": "Step down",
   "Слот в Равду": "Rawdah slot",
   "Слушать": "Listen",
+  "Слушать, уже прослушано": "Listen, already heard",
+  "Слушать, ещё не прослушано": "Listen, not heard yet",
   "Слушать Коран в дороге": "Listen to the Quran on the way",
   "Смотри не на звёзды, а на минуты пешком до мечети: 5–10 минут меняют всю поездку, особенно к фаджру.": "Look not at the stars but at the minutes on foot to the mosque: 5–10 minutes change the whole trip, especially for Fajr.",
   "Сначала в Медину": "Medina first",

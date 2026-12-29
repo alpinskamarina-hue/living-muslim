@@ -2203,6 +2203,18 @@ button:disabled { opacity: .5; cursor: default; }
 .cc-wave i { width: 3px; border-radius: 2px; background: var(--green-2); opacity: .35; }
 .cc-wave i.on { opacity: 1; }
 .cc-voice small { color: var(--ink-2); font-size: 11.5px; }
+/* a voice message of somebody else: bright with a gold dot until it was heard, then it fades (src/heard.ts) */
+.cc-voice.new .cc-wave i { opacity: .8; }
+.cc-voice.new .cc-wave i.on { opacity: 1; background: var(--gold); }
+.cc-voice.new small { color: var(--ink); font-weight: 700; }
+.cc-vdot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); flex: none; }
+.cc-voice.heard .cc-play { background: none; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--ink-2); opacity: .6; }
+.cc-voice.heard .cc-wave i { background: var(--ink-2); opacity: .3; }
+.cc-m:has(.cc-voice.heard) { background: color-mix(in srgb, var(--wa-in, var(--surface)) 55%, var(--wa-wall, var(--bg))); }
+/* the light on a new message; it goes out when the message was read */
+.cc-m:has(> .cc-fresh) { position: relative; }
+.cc-fresh { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 4px 0 0 var(--gold), 0 0 0 1.5px var(--gold); background: color-mix(in srgb, var(--gold) 11%, transparent); transition: opacity 1.2s ease; }
+.cc-fresh.off { opacity: 0; }
 .cc-ev { background: var(--gold-soft); border: 1px solid rgba(184,138,44,.25); border-radius: 16px; padding: 10px 12px; margin: 4px 0; -webkit-user-select: none; user-select: none; }
 .cc-ev p { margin: 0 0 4px; font-size: 13.5px; }
 .cc-ev q { display: block; font-family: var(--f-display); font-size: 19px; font-weight: 700; line-height: 1.2; quotes: '«' '»'; }
