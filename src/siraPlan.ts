@@ -1,10 +1,11 @@
 // «Сира» (27.12.2026): the plan of 40 episodes in 5 parts and the places of the map. DRAFT: the order, the dates and the surahs
 // are confirmed by a person of knowledge before an episode comes out. What stands inside an episode lies encrypted (public/sira-data).
 export interface View { to: readonly [number, number]; d: number; az: number; p: number }
-export type PlaceId = 'mecca' | 'thawr' | 'usfan' | 'juhfa' | 'abwa' | 'quba' | 'medina' | 'uhud';
+export type PlaceId = 'mecca' | 'hira' | 'thawr' | 'usfan' | 'juhfa' | 'abwa' | 'quba' | 'medina' | 'uhud';
 export interface Place { name: string; at: readonly [number, number]; ep?: number; text: string; near: number; left?: boolean }
 export const PLACES: Record<PlaceId, Place> = {
   mecca: { name: 'Мекка', at: [25.6, 160.87], ep: 1, near: 62, text: 'Город, где он ﷺ родился и где стоит Кааба. Отсюда начинается путь.' },
+  hira: { name: 'Гора Хира', at: [29, 156.97], ep: 7, near: 50, text: 'Гора к северо-востоку от Мекки. В пещере наверху к нему ﷺ пришли первые слова Корана.' },
   thawr: { name: 'Гора Савр', at: [28.17, 165.89], ep: 19, near: 62, text: 'Гора к югу от Мекки. В пещере наверху они провели три ночи.' },
   usfan: { name: 'Усфан', at: [-23.85, 105.99], ep: 20, near: 95, text: 'Место на обычной дороге из Мекки на север. Проводник вёл в обход, ближе к морю.' },
   juhfa: { name: 'Аль-Джухфа', at: [-44.59, 19.68], ep: 20, near: 110, left: true, text: 'Место недалеко от Красного моря, примерно на середине пути.' },

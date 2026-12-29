@@ -64,6 +64,34 @@
    "sham"
   ]
  },
+ "7": {
+  "page": "7-4a50ba411d.bin",
+  "voice": "7-3b77e08ae0.bin",
+  "extra": "7-655141e1c5.bin",
+  "maps": [
+   "base",
+   "thawr"
+  ]
+ },
+ "8": {
+  "page": "8-40c2fb0e2c.bin",
+  "voice": "8-6c45a28a0f.bin",
+  "extra": "8-f28b729dc7.bin",
+  "maps": [
+   "base",
+   "thawr"
+  ]
+ },
+ "9": {
+  "page": "9-c4098b6114.bin",
+  "voice": "9-df90f5fec3.bin",
+  "extra": "9-fd51a82318.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "mugh"
+  ]
+ },
  "18": {
   "page": "18-f56644f807.bin",
   "voice": "18-d89550c8d6.bin",
@@ -186,6 +214,15 @@
   "6-dd0d01c5b7.bin": 157592,
   "6-03d4fca5c9.bin": 4096491,
   "6-b3950b2259.bin": 8658,
+  "7-4a50ba411d.bin": 153286,
+  "7-3b77e08ae0.bin": 3977686,
+  "7-655141e1c5.bin": 7172,
+  "8-40c2fb0e2c.bin": 155693,
+  "8-6c45a28a0f.bin": 4842861,
+  "8-f28b729dc7.bin": 8800,
+  "9-c4098b6114.bin": 155092,
+  "9-df90f5fec3.bin": 4186456,
+  "9-fd51a82318.bin": 7960,
   "18-f56644f807.bin": 152223,
   "18-d89550c8d6.bin": 3356076,
   "18-e989a3081d.bin": 5914,
