@@ -20,6 +20,10 @@
       "file": "city-bridge-aa7a8bc0d6.bin",
       "size": 1901630
     },
+    "ep1": {
+      "file": "city-ep1-746c13bda1.bin",
+      "size": 1183715
+    },
     "garden": {
       "file": "city-garden-75c75dee84.bin",
       "size": 2268702
@@ -57,8 +61,8 @@
       "size": 1182597
     },
     "page": {
-      "file": "city-page-8bad328eff.bin",
-      "size": 453078
+      "file": "city-page-ca6950fd58.bin",
+      "size": 465958
     },
     "pier": {
       "file": "city-pier-581e06d5cb.bin",
@@ -107,8 +111,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-a0a652d96a.bin",
-      "size": 436855
+      "file": "city-free-page-28869988c0.bin",
+      "size": 449763
     }
   }
 }

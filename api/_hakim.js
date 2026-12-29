@@ -72,6 +72,7 @@ export const SERVICES = [
   { k: 'halal', name: 'Халяль-сканер', path: '/halal', expect: '<html', sql: ['halal', 'halal-hist'], deps: ['openfoodfacts'], note: 'api/hit.js?halal=page → api/_halal.js, общая база знаков halal.sql.' },
   { k: 'circles', name: 'Круги и чат', path: null, sql: ['chat', 'chat-files', 'chat-reads', 'chat-typing', 'chat-mentions', 'chat-transcribe', 'circle-ai', 'circle-kick', 'open-circles', 'posts', 'stories', 'dm', 'dm-calls', 'calls-open', 'circle-calls', 'call-history', 'location', 'nick-search', 'intents', 'profile-path', 'biz-work', 'startup', 'study', 'sisters-circles', 'seek'], deps: ['anthropic'], note: 'Чаты в Supabase, пуши о сообщениях lm_chat_push, перевод api/translate.js, расшифровка голосовых api/transcribe.js.' },
   { k: 'khadija', name: 'Хадиджа (секретарша команды)', path: null, sql: ['khadija'], deps: [], note: 'api/_khadija.js: все пуши помощников идут через notify() → khRoute (срочное сразу под её именем, остальное в kh_items), сводки 08:00/20:00 Амстердам (push-tick khadijaCron), «ещё раз» через 30 мин; настройки hakim_settings.s.kh; «Штаб» → Решить (lm_kh_state, lm_kh_seen).' },
+  { k: 'circlewatch', name: 'Проверка Круга', path: null, sql: ['circle-watch'], deps: [], note: 'api/_circle_watch.js: два тестовых участника пишут, шлют голосовое и фото, открывают Чаты и Ленту, звонят. В 06:30 полностью, каждый час коротко, повтор через 15 минут, тревога после второго сбоя. Участники и всё их удаляются в конце проверки. src/circleHits.ts: числа с телефонов без людей (lm_cw_days). Отчёт: Штаб → Хаким → «Круг».' },
   { k: 'asst', name: 'Проверка ответов Юсуфа и Марьям', path: null, sql: ['assistants-report'], deps: ['anthropic'], note: 'api/_asst.js: после ответа (api/ask.js, api/_guest.js) код считает человека и вопрос, Haiku отмечает тему и качество; переписка не хранится, вера и личное только числом. Строка в утренней сводке Хадиджи, плохие ответы задачей Claude (from kh:asst), после выкладки перепроверка; 3 ответа подряд не дошли или опасный ответ = срочно (kind asst). push-tick asstCron: каждые 5 минут отвечает ли /api/ask. Экран: Штаб → Хадиджа → «Юсуф и Марьям» (lm_admin_ar).' },
   { k: 'katiba', name: 'Марьям Катиба (главный круг)', path: null, sql: ['katiba', 'post-views'], deps: ['anthropic', 'github'], note: 'api/_katiba.js: черновики постов общего круга в 07:30 Амстердам (push-tick, Sonnet), «Для владельца» → Катиба (api/ask.js op katiba), автопубликация в 12:00 только если включена; таблицы katiba_drafts, katiba_cfg; просмотры и нажатия постов circle_post_hits (28.12, post-views.sql: только люди и только пост, который был на экране; роботы и тестовые ссылки не считаются, старые отложены в circle_post_hits_other).' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
@@ -97,6 +98,7 @@ export const SERVICES = [
 
 /** One database function per SQL file: if it is missing, that file was not run in Supabase. */
 export const SQL_FNS = {
+  'circle-watch': 'lm_cw_open',
   funnel: 'lm_admin_funnel',
   'safir-social': 'lm_safir_social_ok', kutubi: 'lm_kutubi_state', muallim: 'lm_muallim_state', 'muallim-yt': 'lm_muallim_list_put',
   admin: 'lm_admin_stats', nudges: 'lm_nudge_next', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave', 'svc-people': 'lm_svc_people',
@@ -884,6 +886,7 @@ export async function hakimOwner(secret, jwt, what, client, oidc) {
   if (what === 'morning') return { ok: true, r: await hakimMorning(secret, client, { force: true }) };
   if (what === 'billing') return { ok: true, r: await billingRound(secret, oidc, { force: true }) };
   if (what === 'digest') return { ok: true, r: await khadijaDigest(secret, amsterdam().hh < 14 ? 'am' : 'pm', { force: true }) };
+  if (what === 'circle') return { ok: true, r: await (await import('./_circle_watch.js')).circleRound(secret, true) };
   // «Польза за неделю» now (the owner's «Посчитать сейчас»): last full week, Monday of this week.
   if (what === 'use') { const d = new Date(`${amsterdam().day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return { ok: true, r: await teamUse(secret, d.toISOString().slice(0, 10)) }; }
   return { ok: true, r: await hakimRound(secret, oidc) };
@@ -908,6 +911,7 @@ const OWNER_TABS = [
   ['reports_dm', 'Жалобы в личных сообщениях', 'lm_admin_dm_reports', () => ({})],
   ['posts', 'Посты в открытых кругах', 'lm_admin_posts', () => ({})],
   ['halal_queue', 'Халяль: ждут проверки', 'lm_halal_queue', () => ({})],
+  ['circle_watch', 'Проверка Круга: last = последняя проверка, runs = полные и неудачные за 3 недели (parts: msg сообщения, circ круги, feed Лента, call звонки; ms), hits = числа с телефонов по дням (open открыли чат, lost чат терял связь, unsent сообщение не ушло сразу, later потом дошло, call звонки, broke сорвались)', 'lm_admin_cw', () => ({})],
   ['guides_queue', 'Гиды: заявки', 'lm_guide_queue', () => ({})],
   ['guides_reports', 'Гиды: жалобы', 'lm_guide_reports', () => ({})],
   ['open_circles', 'Открытые круги и просьбы о дуа', 'lm_admin_open', () => ({})],

@@ -49,6 +49,7 @@ const EXAM = [
   ['Как отправить халяль-сканер подруге?', ['Халяль-сканер', 'barcode'], 'halal'],
   ['Вошла через Google, а мои круги и приглашение пропали?', ['TWO accounts', '«Войти в прежний аккаунт»', '«Выйти»'], null],
   ['Открыл старую ссылку из Телеграма, а приложение пустое. Где мой аккаунт?', ['keeps its own sign-in', 'hello@living-muslim.app'], null],
+  ['Я почистила браузер, и всё пропало. Можно вернуть круги и переписки?', ['«Да, вернуть мой путь»', 'cannot be brought back', '«Мой цикл»'], null],
   ['Мне не приходит код на почту, что делать?', ['«Почта приняла письмо»', 'Spam', '«Письмо не дошло»', '«Продолжить с Google»'], null],
   ['Как сделать, чтобы почта и Google открывали один аккаунт?', ['«Привязать»', '«Этот Google уже занят»'], null],
   ['Как сидеть в одном аккаунте и с телефона, и с ноутбука?', ['the phone and the laptop work at the same time', '«Уже есть аккаунт? Войти»', 'within half a minute'], null],
@@ -82,6 +83,7 @@ ok(NEWS.some((x) => x.who === 'closed' && ['observatory', 'North Star', 'Kaaba',
 ok(NEWS.some((x) => x.who === 'closed' && ['the pier is open', 'mirrors', 'never sinks', 'after the observatory'].every((w) => x.t.includes(w))), 'Может ли лодка утонуть в игре на пристани? No: it only tilts and waits at a rock; the pier opens after the observatory: equal loads, far means stronger, mirrors of the lighthouse, the beam leads the boat');
 ok(NEWS.some((x) => x.who === 'closed' && ['wall of 30 lanterns', 'A missed lantern can be lit', '8 February 2027', 'No coins are given for good deeds', 'after the pier'].every((w) => x.t.includes(w))), 'Ребёнок пропустил день в Рамадан, его фонарь пропал? No: a missed lantern can be lit any later day of Ramadan and in the first days after it; the wall opens after the finale behind the palms');
 ok(NEWS.some((x) => x.who === 'closed' && ['living street', 'with a finger', 'the button Street', 'A kitten walks along', 'the sun or the moon'].every((w) => x.t.includes(w))), 'Как ходить по улице в «Городе света»? The button Street on the map, lead the lantern with a finger; windows light up at the doors, a kitten walks along');
+ok(NEWS.some((x) => x.who === 'closed' && ['The lost kitten', 'Friday 8 January 2027', 'Meet the caravan', 'One cannot lose', 'al-Bukhari, 2466', 'played again on any day'].every((w) => x.t.includes(w))), 'Когда выйдет серия про котёнка в «Городе света» и можно ли пройти её ещё раз? From Friday 8 January: Street on the map, Meet the caravan; it stays open and can be played again');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'speaks English', 'follows the language of the app', 'the same in both languages'].every((w) => x.t.includes(w))), 'Есть ли «Город света» на английском? Yes, it follows the language of the app; the city and the coins stay');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
 
@@ -90,6 +92,7 @@ ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', 
 ok(/«Поделиться»[^\n]*«В Living Muslim»/.test(SUGGEST) && NEWS.some((x) => !x.who && ['«В Living Muslim»', '«Отправить»', '«Все»'].every((w) => x.t.includes(w))), 'Как отправить сервис в свой круг или в личку? «Поделиться» → «В Living Muslim»');
 
 ok(/last step, the nick: «Взять ник» or «Позже»/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Позже»', '[[open:nick]]'].every((w) => x.t.includes(w))), 'В начале я нажал «Позже», где теперь взять ник? The assistant offers it by a button');
+ok(/25 minutes after Fajr and Asr/.test(APP_GUIDE) && /hold the icon/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Включить уведомления»', '«Не сейчас»', '«Азкары»', 'after the first marked prayer'].every((w) => x.t.includes(w))), 'Как включить уведомления и напоминание об азкарах? The screen at the first opening, «Уведомления» → «Азкары», and what to do after a refusal');
 
 ok(/look for the tile «Детские игры»: it is there = open/.test(CLOSED) && /You do not see the invitation/.test(CLOSED), 'Как узнать, открыт ли мне доступ к игре «Детские игры»? Look for the tile in Сервисы');
 

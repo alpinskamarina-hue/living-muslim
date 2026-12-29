@@ -34,7 +34,7 @@ const say = (chat, text, kb) => tg('sendMessage', { chat_id: chat, text, parse_m
 export const epHash = (endpoint) => createHash('sha256').update(String(endpoint)).digest('hex').slice(0, 32);
 const kindOf = (e) => e.key.slice(11);
 /** What the assistant writes (not prayer times, Ramadan times, the person's own reminders). */
-export const isAssist = (e) => /^(h-|c-|sadaqa$|friday$|back$|tip$)/.test(kindOf(e));
+export const isAssist = (e) => /^(h-|z-|c-|sadaqa$|friday$|back$|tip$)/.test(kindOf(e));
 /** What goes to Telegram. Workouts are about health: they stay on the phone. */
 export const forTg = (list, phoneToo) => list.filter((e) => (phoneToo ? isAssist(e) : !/^w-/.test(kindOf(e))));
 
@@ -95,6 +95,7 @@ const freqKb = (en, now, stop = true) => [
 ];
 const TOPICS = [
   [/привычк|habit/i, { habits: false }, 'о привычках после намаза', 'about habits after a prayer'],
+  [/азкар|зикр|a[dz]h?kar/i, { azkar: false }, 'об азкарах', 'about adhkar'],
   [/курс|урок|course|lesson/i, { courses: false }, 'о новых курсах', 'about new courses'],
   [/пятниц|friday|садак|sadaqa/i, { friday: false, sadaqa: 'off' }, 'по пятницам', 'on Fridays'],
   [/намаз|молитв|prayer/i, { prayers: [] }, 'о времени намаза', 'about prayer times'],

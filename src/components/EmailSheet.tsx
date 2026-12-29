@@ -7,7 +7,9 @@ import { LANG } from '../i18n';
 import { accessToken, authMe, mailConsentByEmail, mailSet, sendCode, signInWithGoogle, verifyCode } from '../auth';
 import { claimByEmail, signupName } from '../cloud';
 import { activeDays } from '../cweek';
-import { askEmail, registerEmailSheet, type AskResult, type Why } from '../emailAsk';
+import { askEmail, isOffer, registerEmailSheet, type AskResult, type Why } from '../emailAsk';
+import { needConsent } from '../consent';
+import { SaveOffer, savingPath } from './SavePath';
 import { humanToken, warmHuman } from '../human';
 import { mailAsk, mailEv, mailLost, mailTypo, mailWatch, type MailSt } from '../mailHelp';
 import { MailLostBox, MailResend, MailStatus, MailTypo } from './MailHelp';
@@ -33,13 +35,14 @@ export function EmailHost({ state, today }: { state: AppState; today: string }) 
   }, [streak3]);
   if (!open) return null;
   const close = (r: AskResult | null) => { open.done(r); setOpen(null); };
-  return <EmailSheet key={open.why} why={open.why} name={state.settings.name?.trim() || signupName() || authMe()?.name || ''} onClose={close} />;
+  return <EmailSheet key={open.why} why={open.why} state={state} today={today} name={state.settings.name?.trim() || signupName() || authMe()?.name || ''} onClose={close} />;
 }
 
-export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { why: Why; name: string; onClose: (r: AskResult | null) => void; head?: string; text?: string }) {
+export function EmailSheet({ why, name, onClose, state, today = '', head: head0, text: text0 }: { why: Why; name: string; state?: AppState; today?: string; onClose: (r: AskResult | null) => void; head?: string; text?: string }) {
   const [email, setEmail] = useState('');
   const [news, setNews] = useState(false);
-  const [step, setStep] = useState<'mail' | 'code' | 'lost' | 'done'>('mail');
+  const offer = isOffer(why) && Boolean(state);
+  const [step, setStep] = useState<'offer' | 'wait' | 'mail' | 'code' | 'lost' | 'done'>(offer ? 'offer' : 'mail');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -51,6 +54,8 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
   const old = prev || back;
   const [none, setNone] = useState(false); // no account with this email: a new one only by a tap
   const tg = inTg() && !pay;
+  /** GDPR: the consent once, after the tap and before anything goes to the server. */
+  const agreed = async (go: () => void) => { setStep('wait'); if (await needConsent('signin')) { savingPath(); go(); } else setStep('offer'); };
   const [hint, setHint] = useState(''); // «Похоже на опечатку»: the address they probably meant
   const mine = useRef('');              // «Оставить мой»: this one is not asked about again
   const [key, setKey] = useState('');   // the ticket of the last letter
@@ -67,15 +72,15 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
   const head = head0 ? head0 : prev ? _t("Войти в прежний аккаунт") : back ? _t("Войти в свой аккаунт") : pay ? _t("Куда прислать чек?")
     : why === 'streak' ? _t("Сохрани свой путь")
     : why === 'circle' ? _t("Круг с тобой на любом телефоне")
-    : why === 'install' ? _t("Приложение на экране, теперь сохрани данные")
+    : why === 'install' ? _t("Сохрани свой путь")
     : why === 'halal' ? _t("Проверяй дальше бесплатно")
     : why === 'backup' ? _t("Копия в облаке")
     : why === 'remind' ? _t("На какую почту писать?")
     : why === 'peek' || why === 'onboard' ? _t("Сохрани аккаунт")
     : _t("Вход по почте");
   const text = text0 ? text0 : old ? _t("Напиши почту, с которой ты уже входишь в Living Muslim. Пришлём код, пароль не нужен.") : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
-    : why === 'streak' ? _t("Сейчас всё лежит только на этом телефоне. Привяжи почту, и серия, привычки и круги не потеряются при смене телефона.")
-    : why === 'install' ? _t("Привяжи почту, и привычки, серия и круги будут с тобой, даже если сменишь телефон.")
+    : why === 'streak' ? _t("Без пароля: пришлём код на почту. Отметки, круги и переписки вернутся на любом телефоне.")
+    : why === 'install' ? _t("Без пароля: пришлём код на почту. Отметки, круги и переписки вернутся на любом телефоне.")
     : why === 'halal' ? _t("Войди одним нажатием, и сканер запомнит историю проверок и твои отметки «вижу знак халяль» на любом телефоне. Это бесплатно.")
     : why === 'remind' ? _t("Письмо по пятницам и если тебя давно нет. Без пароля: пришлём код, и твой путь тоже сохранится. Отписаться можно в каждом письме.")
     : why === 'peek' || why === 'onboard' ? _t("Без пароля: пришлём код на почту. После этого ты зарегистрирован, и твой путь не потеряется на другом телефоне.")
@@ -120,14 +125,17 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
     if (t) await claimByEmail(t, s.user.id, name || s.user.name || ''); // reloads if this email already had a profile
   };
 
+  if (step === 'wait') return null; // the consent sheet takes this place
   return (
     <>
       <div className="dim" onClick={() => step !== 'code' && step !== 'lost' && onClose(null)} />
       <div className={`sheet em-sheet${prev ? ' em-prev' : ''}`} role="dialog" aria-modal="true" aria-label={head}>
         <span className="em-grab" aria-hidden="true" />
+        {step === 'offer' && state && <SaveOffer why={why} state={state} today={today}
+          onGoogle={() => { if (tg) { if (tgFree()) tgOut(); else void agreed(() => setStep('mail')); } else void agreed(() => signInWithGoogle(why, false, LANG)); }}
+          onMail={() => void agreed(() => setStep('mail'))} onLater={() => onClose(null)} />}
         {step === 'mail' && (
           <form onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            {why === 'streak' && <div className="em-hero"><b className="em-big">3</b><span><b>{_t("дня подряд, МашаАллах!")}</b><small>{_t("Твой путь уже начался")}</small></span></div>}
             <h3 className="em-h">{head}</h3>
             {why === 'circle'
               ? <ul className="em-why"><li>{_t("Откроешь круг на новом телефоне или планшете")}</li><li>{_t("Не потеряешь чат и общие цели")}</li><li>{_t("Близкие смогут найти тебя")}</li></ul>
@@ -146,11 +154,11 @@ export function EmailSheet({ why, name, onClose, head: head0, text: text0 }: { w
               <button type="button" className="g-btn" onClick={tgOut}><GoogleG />{tgIos() ? _t("Google: открыть в Safari") : _t("Google: открыть в браузере")}</button></>}
               <p className="em-note">{_t("Внутри Telegram вход через Google часто не срабатывает.")}</p>
             </>}
-            {!pay && !tg && <>
+            {!pay && !tg && !offer && <>
               <div className="em-or"><span>{_t("или")}</span></div>
               <button type="button" className="g-btn" disabled={busy} onClick={() => signInWithGoogle(why, news, LANG, old)}><GoogleG />{prev ? _t("Другой аккаунт Google") : _t("Продолжить с Google")}</button>
             </>}
-            <button type="button" className="link-btn em-later" onClick={() => onClose(null)}>{pay ? _t("Отмена") : prev ? _t("Остаться в новом") : why === 'circle' ? _t("Пропустить") : _t("Позже")}</button>
+            <button type="button" className="link-btn em-later" onClick={() => (offer ? setStep('offer') : onClose(null))}>{offer ? _t("Назад") : pay ? _t("Отмена") : prev ? _t("Остаться в новом") : why === 'circle' ? _t("Пропустить") : _t("Позже")}</button>
             {pay && <p className="em-note">{_t("Оплата через Stripe. Данные карты мы не видим.")}</p>}
           </form>
         )}

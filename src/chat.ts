@@ -9,6 +9,7 @@ import { isVideo } from './chatVideo';
 import { mediaDrop, mediaFits, mediaForget, mediaReady, mediaUp, mediaUrl, shrinkOnce } from './media';
 import { b64Blob, picDrop, picKeep, picPut } from './picCache';
 import { snapGet, snapPut } from './snap';
+import { circleHit } from './circleHits';
 import { outDone, outFail, outFind, outGo, outGoing, outHas, outId, outOf, outSettle, type OutMsg } from './outbox';
 import { useTypingHere } from './typing';
 
@@ -258,10 +259,13 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   useEffect(() => { chatReady().then(setReady); }, []);
   useEffect(() => { if (ready) serverHas('lm_chat_file', { p_uid: null, p_token: null, p_id: 0 }).then(setFilesOn); }, [ready]);
 
+  const cutOff = useRef(false);
+  useEffect(() => { if (open && code && ready) circleHit('open'); }, [open, code, ready]);
   const pull = useCallback(async (full = false) => {
     if (!code) return;
     try {
       const r = await listNow(code, full ? 0 : last.current);
+      cutOff.current = false;
       if (!r) return;
       if (open && readsOn.current) meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: code }).then((x) => { if (x) setReads(x); }).catch(() => {});
       setVoiceOn(r.voice !== false); setOwner(r.owner || ''); setSeen((s) => Math.max(s, r.seen || 0)); setError((e) => (DM_ERRS().includes(e) ? e : ''));
@@ -281,7 +285,10 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
         known.current = r.msgs.reduce((a, m) => Math.max(a, m.id), known.current);
         outSettle(code, r.msgs);
       }
-    } catch { setError(_t("Нет связи, сообщения обновятся сами")); }
+    } catch {
+      setError(_t("Нет связи, сообщения обновятся сами"));
+      if (open && !cutOff.current) { cutOff.current = true; circleHit('lost'); } // once for each time it was lost
+    }
   }, [code, open, loadAi, loadPins]);
 
   // full reload now and then picks up reactions and deletions on older messages
@@ -371,7 +378,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       return got(r);
     } catch (e) {
       if (!outHas(code, o.id)) return true; // the chat has already shown it
-      outFail(code, o.id);
+      outFail(code, o.id, unsure(e));
       const em = String((e as Error).message);
       setError(/ slow$/.test(em) ? _t("Слишком часто. Подожди минуту") : dmErr(em) || _t("Не отправилось. Нажми на сообщение, чтобы повторить"));
       return false;

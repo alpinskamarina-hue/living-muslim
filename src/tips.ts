@@ -36,14 +36,15 @@ export function tipCodes(st: AppState, today: string): string[] {
 }
 
 // ───── «Куда тебе напомнить?»: when the app may ask on its own ─────
-// After the second marked prayer or the first done habit. «Не сейчас» → once more after 7 days, then never.
+// After the second marked prayer or the first done habit. The first-run screen of the installed app counts as the first time.
+// «Не сейчас» → once more after 3 days, then never.
 const KEY = 'lm.remask';
 interface Asked { n: number; at: number }
 const load = (): Asked => { try { return { n: 0, at: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { n: 0, at: 0 }; } };
 export function mayAskRemind(r?: ReminderPrefs): boolean {
   if (r?.on || tgOn()) return false;
   const a = load();
-  return a.n < 2 && Date.now() - a.at > 7 * DAY;
+  return a.n < 2 && Date.now() - a.at > 3 * DAY;
 }
 export function remindAsked() { const a = load(); try { localStorage.setItem(KEY, JSON.stringify({ n: a.n + 1, at: Date.now() })); } catch { /* private mode */ } }
 

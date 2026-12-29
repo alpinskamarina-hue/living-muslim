@@ -618,7 +618,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
   const turnOn = async () => {
     setBusy(true); setMsg('');
     try {
-      const next = { on: true, since: new Date().toISOString() };
+      const next = { on: true, since: new Date().toISOString(), azkar: r.azkar ?? true };
       const e = await enablePush(s, { ...r, ...next });
       if (!e) { setLost(false); setR(next); setMsg(freq === 'all' ? _t("Готово. Первое напоминание придёт к ближайшему намазу.") : _t("Готово.")); }
       else if (e === 'ios-install') setMsg(_t("На iPhone напоминания работают только после установки на экран «Домой». Сначала установи приложение, как написано ниже."));
@@ -709,6 +709,7 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
       <div className="rmd-box">
         {row(_t("Время намаза"), every ? '' : notNow, every && r.prayers.length > 0, (v) => setR({ prayers: v ? [...ANCHORS] : [] }), !every)}
         {row(_t("Мои привычки"), every ? _t("после намаза, если дело ещё не отмечено") : notNow, every && r.habits !== false, (v) => setR({ habits: v }), !every)}
+        {row(_t("Азкары"), every ? _t("утром и вечером") : notNow, every && r.azkar === true, (v) => setR({ azkar: v }), !every)}
         {row(_t("{0} пишет раз в день", who), freq === 'fri' ? notNow : _t("привычки, Коран, цели, книги, уроки, круг"), freq !== 'fri' && r.tips !== false, (v) => setR({ tips: v }), freq === 'fri')}
         {row(_t("Если меня давно нет"), freq === 'fri' ? notNow : _t("на 2-й и 7-й день, потом тишина"), freq !== 'fri' && r.back !== false, (v) => setR({ back: v }), freq === 'fri')}
         {row(_t("Польза в пятницу"), _t("утром, вместо обычного сообщения"), r.friday !== false, (v) => setR({ friday: v, ...(!v && (r.sadaqa ?? 'fri') === 'fri' ? { sadaqa: 'off' as const } : {}) }))}

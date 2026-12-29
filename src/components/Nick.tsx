@@ -1,3 +1,4 @@
+import { setBadge } from '../appBadge';
 import { say } from '../words';
 import { dmSettings, dmSettingsSet, type DmSettings } from '../dm';
 import { openSignIn } from '../emailAsk';
@@ -382,7 +383,7 @@ const invSubs = new Set<(l: Invite[]) => void>();
 function setInvites(l: Invite[]) {
   invList = l;
   invSubs.forEach((f) => f(l));
-  try { const n = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }; if (l.length) n.setAppBadge?.(l.length)?.catch(() => {}); else n.clearAppBadge?.()?.catch(() => {}); } catch { /* */ }
+  setBadge('inv', l.length);
 }
 export function refreshInvites(force = false) {
   if (!force && Date.now() - invAt < 15000) return;

@@ -42,7 +42,6 @@ export async function promptInstall() {
   deferred.prompt();
   const r = await deferred.userChoice.catch(() => null);
   deferred = null; (window as any).__lmInstall = null; listeners.forEach((f) => f());
-  if (r?.outcome === 'accepted') setTimeout(() => { void import('./emailAsk').then((m) => m.askEmail('install')); }, 1500);
   return r?.outcome === 'accepted';
 }
 
@@ -86,6 +85,9 @@ export function nudgeOf(st: AppState, today: string): Nudge {
   return { d: today, b, p };
 }
 let nudge: Nudge | null = null;
+/** Today's adhkar already read (src/App.tsx): no reminder about them. */
+let az: { d: string; m: 0 | 1; e: 0 | 1 } | null = null;
+export const setAzkarPush = (x: typeof az) => { az = x; };
 let tips: string[] = [];
 /** Topic codes for the assistant's message of the day (src/tips.ts); they go to the server with the next save. */
 export const setTips = (list: string[]) => { tips = list; };
@@ -124,6 +126,7 @@ export function serverPrefs(s: Settings, p: ReminderPrefs) {
     adhan: adhanServer(s),
     freq: p.freq ?? 'all', tips: p.tips !== false ? tips : [], back: p.back !== false, friday: p.friday !== false,
     seen: nudge?.d ?? '', she: s.me === 'f', city: s.placeBy && s.place !== _t("Моё место") ? (s.place ?? '').slice(0, 40) : '', ok: p.since ?? '',
+    azkar: p.azkar === true, az: p.azkar === true ? az : null,
     habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, pings, days, ainame: aiName(s).slice(0, 30),
   };
 }
@@ -181,6 +184,22 @@ export async function enablePush(s: Settings, p: ReminderPrefs): Promise<string>
   if (!sub) return 'unsupported';
   await saveSub(sub, serverPrefs(s, p));
   return '';
+}
+
+/** «Включить» of the first-run screen and of «Напомнить тебе?»: the ready set, nothing to configure. What the person chose before stays. */
+export function baseSet(r?: ReminderPrefs): ReminderPrefs {
+  if (r?.on) return r; // on already on another device: only this phone joins
+  // Садака can leave an empty list of prayers behind without the person ever having switched them off.
+  const old = r && (r.since || r.prayers.length) ? r : { ...r, prayers: DEFAULT_PREFS.prayers };
+  return { ...DEFAULT_PREFS, azkar: true, ...old, on: true, since: new Date().toISOString() };
+}
+
+/** The first notification, right after «Разрешить»: the phone shows it itself, so it comes at once. */
+export async function welcomePush(title: string, body: string) {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    await reg?.showNotification(title, { body, icon: '/icon-192.png', badge: '/badge-96.png', tag: 'welcome', data: { url: '/app/' } });
+  } catch { /* the reminders work without it */ }
 }
 
 /** Re-sends preferences after a settings change (city, offsets, toggles). A lost subscription is made again on the way. */

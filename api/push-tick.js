@@ -28,6 +28,7 @@ import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
 import { svcReviewsAuto } from './_svcReviews.js';
 import { khadijaCron } from './_khadija.js';
 import { asstCron } from './_asst.js';
+import { circleCron } from './_circle_watch.js';
 import { ideasCron } from './_desk.js';
 import { pauseCron, pausedNow, pauseText } from './_pause.js';
 import { linksCron } from './_links.js';
@@ -158,6 +159,31 @@ export function nudgeEvents(prefs, day, t) {
   return out;
 }
 
+/**
+ * Morning and evening adhkar, 25 minutes after Fajr and Asr, unless already read today (the phone says so in prefs.az).
+ * After one prayer comes one reminder: the habits of that prayer go into the same message.
+ */
+export function withAzkar(prefs, day, t, nudges) {
+  if (prefs.azkar !== true || prefs.quiet || freqOf(prefs) !== 'all' || quietDays(prefs, day.key) >= 2) return nudges;
+  const en = prefs.lang === 'en', N = prefs.nudge || {}, read = prefs.az && prefs.az.d === day.key ? prefs.az : {};
+  const out = nudges.slice();
+  for (const [a, k] of [['fajr', 'm'], ['asr', 'e']]) {
+    if (!t[a] || read[k]) continue;
+    const i = out.findIndex((e) => e.key === `${day.key}:h-${a}`);
+    let more = '';
+    if (i >= 0) {
+      out.splice(i, 1);
+      const v = (N.d === day.key ? N.p : N.b)[a], n = v.n;
+      more = en ? ` Then ${v.q ? (n > 1 ? `Quran and ${n - 1} more` : 'Quran') : n > 1 ? `${n} small deeds` : 'one small deed'}: even the minimum counts.`
+        : ` Потом ${v.q ? (n > 1 ? `Коран и ещё ${n - 1} ${ruDeeds(n - 1)}` : 'Коран') : n > 1 ? `${n} ${ruDeeds(n)}` : 'одно маленькое дело'}, хватит и минимума.`;
+    }
+    out.push({ key: `${day.key}:z-${a}`, at: t[a].getTime() + NUDGE_AFTER_MS,
+      title: k === 'm' ? (en ? 'Morning adhkar' : 'Утренние азкары') : en ? 'Evening adhkar' : 'Вечерние азкары',
+      body: (en ? `A couple of minutes after ${NAMES_EN[a]}.` : `Пара минут после ${AFTER[a]}.`) + more, tag: `azkar-${k}`, url: '/app/?go=to&s=azkar&from=azkar' });
+  }
+  return out;
+}
+
 /** The person's own assistant (Юсуф / Марьям or the name they gave), who signs what is not a prayer time. */
 const who = (prefs) => (typeof prefs.ainame === 'string' ? prefs.ainame.trim().slice(0, 30) : '');
 /** The first of these local times that is not close to a prayer (20 min before … 35 min after), always 9:00–21:00. */
@@ -271,7 +297,7 @@ export function events(prefs, now, courses = []) {
     });
   }
   if (freq === 'all') out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
-  out.push(...nudgeEvents(prefs, day, t));
+  out.push(...withAzkar(prefs, day, t, nudgeEvents(prefs, day, t)));
   out.push(...courseEvents(prefs, day, tz, courses));
   out.push(...sadaqaEvents(prefs, day, tz));
   out.push(...backEvents(prefs, day, tz, t));
@@ -357,7 +383,7 @@ async function chatPush(secret, subs, now) {
     const title = prefs.quiet ? (en ? 'New message' : 'Новое сообщение') : c.title || (en ? 'Your circle' : 'Круг');
     const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : c.men ? menLine(c, en) : joined ? `👋 ${c.from} ${en ? 'joined the circle' : c.body}` : left ? `${c.from} ${en ? 'left the circle' : c.body}` : owner ? `${c.from} ${en ? `handed the circle over. New owner: ${owner[2]}` : c.body}` : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}` }), { TTL: 3600 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}`, n: c.n }), { TTL: 3600 });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) { await dropSub(secret, s.endpoint, err.statusCode, 'chat'); continue; }
@@ -607,7 +633,7 @@ export default async function handler(req, res) {
     }
   }
   // The owner's «Проверить сейчас» / «Собрать сводку» in «Для владельца» → Хаким (api/_hakim.js).
-  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning' || req.query?.hakim === 'billing') {
+  if (req.query?.hakim === 'check' || req.query?.hakim === 'morning' || req.query?.hakim === 'billing' || req.query?.hakim === 'circle') {
     const jwt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     const hp = await pausedNow('hakim');
     if (hp) return res.status(423).json({ error: 'paused', text: `Хаким ${pauseText(hp)}. Включи его в Штабе → Команда.` });
@@ -766,6 +792,8 @@ export default async function handler(req, res) {
   const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
   // Хадиджа следит за Юсуфом и Марьям (28.12): do they answer, the questions given to Claude, asked again after the release (api/_asst.js).
   const asst = await part('asst', 'khadija', () => asstCron(secret, ai, { minute: new Date(now).getUTCMinutes() }));
+  // Хаким отвечает за Круг (29.12): two test members write and call each other, full at 06:30, short every hour (api/_circle_watch.js).
+  const circle = await part('circle', 'hakim', () => circleCron(secret));
   // Рашид (SEO и GEO): sitemap → IndexNow, Search Console status of new pages, daily numbers, article review, weekly SERP/report, Sunday AI-search round (api/_rashid.js).
   const rashid = await part('rashid', 'rashid', () => rashidCron(secret, ai('rashid'), req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN));
   // «Связи» (08.12): the assistants' tasks to each other are answered every 15 minutes without the owner (api/_links.js).
@@ -783,5 +811,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, nkgrow, links, prs, fblive, ship, runs });
+  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, circle, nkgrow, links, prs, fblive, ship, runs });
 }
