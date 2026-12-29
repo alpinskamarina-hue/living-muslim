@@ -36,6 +36,7 @@ const PAGES = {
   '/food': ['food.html', ['халяль'], ['halal']],
   '/arabic': ['arabic.html', ['араб'], ['Arabic']],
   '/english': ['english.html', ['англий'], null],
+  '/sira': ['sira.html', ['Пророка Мухаммада ﷺ', 'Аравия до ислама', 'Хадиджа', 'Медин'], null],
   '/nikah': ['nikah.html', ['никах'], ['nikah']],
   '/blog': ['blog', ['Рамадан'], ['Ramadan']],
 };

@@ -39,7 +39,7 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
   ok((await call(O, `lm_sira_invite('${uid(6)}')`)).sent === false, 'a sister who closed messages from brothers is not written to');
   await q('delete from lm_sira_people');
 
-  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/app/index.html'; });
+  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/sira.html'; });
   const br = await L.chromium.launch();
   const open = async (n, email, url, size) => {
     const p = await L.phone(br, 'p' + n); if (size) await p.setViewportSize(size); p.setDefaultTimeout(15000);
@@ -54,7 +54,7 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
   };
   const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
   try {
-    let g = await open(2, null, '/sira'); await g.locator('text=Раздел пока закрыт').waitFor(); ok(true, 'the guest before: closed'); await g.context().close();
+    let g = await open(2, null, '/sira'); await g.locator('.sra-card').waitFor(); ok(true, 'open before the invitation too'); await g.context().close();
     const o = await open(1, O, '/sira'); await o.locator('.sra-nav button', { hasText: 'Вместе' }).click(); await o.locator('.sira-nick input').fill('@Rus'); await o.locator('.sira-hits li').first().waitFor();
     await o.locator('.sira-nick').scrollIntoViewIfNeeded(); await o.evaluate(() => document.querySelector('.sira-guests').scrollIntoView()); await shot(o, 'n1-search');
     await o.locator('.sira-hits button', { hasText: '@rustam' }).click(); await o.locator('text=приглашение уже в личных сообщениях').waitFor(); await o.locator('.sira-people li').waitFor(); await shot(o, 'n2-sent');

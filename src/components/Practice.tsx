@@ -8,7 +8,6 @@ import { history as halalHistory, mineHalal } from '../halal';
 import { say, type Trigger } from '../words';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Mentor } from './Mentor';
-import { useSira } from '../siraTile';
 import { useGames } from '../kidsGames';
 import { Services, PrayerTimes, buildTiles, ik, noteUse, type SvcMode } from './Services';
 import { SvcIcon } from './SvcIcon';
@@ -98,7 +97,6 @@ const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хи�
 
 export function Practice({ state, update, today, suggestedId, onSafar, onHalal, onKhutba, onRamadan, start, umrah, onQuit, circle, joined, umrahStart, view, avatar, times, onQibla, onAsk, umPinned, umBadge, onUmrah, onTab, onDays }: Props) {
   const [mode, setMode] = useState<Mode>((start?.mode as Mode) ?? 'home');
-  useSira();
   useGames();
   const [sref, setSref] = useState<string | undefined>(start?.ref);
   // The service was opened from any place of the app: then its page takes a review (src/svcReviews.ts).

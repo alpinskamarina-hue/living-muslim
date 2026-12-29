@@ -29,7 +29,7 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
   ok((await prog(3, '')).done.join() === '18,19', 'another device gets the same path');
   const w = await prog(1, '20', 't1', O); ok(w.done.join() === '20' && w.host === null && w.people.map((x) => `${x.name}${x.n}`).join() === 'Марат2,Рустам0', 'the owner sees the people he invited'); await q('delete from lm_sira_done where uid = $1', [uid(1)]);
 
-  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/app/index.html'; });
+  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/sira.html'; });
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const open = async (n, email, size) => {
     const p = await L.phone(br, 'p' + n); if (size) await p.setViewportSize(size); p.setDefaultTimeout(20000); await p.emulateMedia({ reducedMotion: 'reduce' });
@@ -88,7 +88,7 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
       await tab(p, 'Вместе'); await p.locator('.sra-men li', { hasText: 'Ильгиз' }).waitFor(); await shot(p, 'b5-together'); ok(await p.locator('.sira-guests').count() === 0 && await p.locator('.sra-men li').count() === 2, 'a guest sees only the owner and himself'); await p.context().close();
       const o = await open(1, O); await tab(o, 'Вместе'); await o.locator('.sra-men li', { hasText: 'Марат' }).waitFor(); await o.locator('.sira-people li').first().waitFor(); await o.screenshot({ path: `${OUT}b6-owner.png`, fullPage: true }); ok(await o.locator('.sra-men li').count() === 3 && await wide(o) <= 0, 'the owner sees who has gone how far, and the access by nick'); await o.context().close();
       const d = await open(1, O, { width: 1360, height: 820 }); await mapOk(d); await d.waitForTimeout(1000); await shot(d, 'c1-desktop'); await tab(d, 'Путь'); await d.waitForTimeout(400); await shot(d, 'c2-desktop-path'); await d.context().close();
-      const x = await open(7, S); await x.locator('text=доступ пока не открыт').waitFor(); ok(await x.locator('.sra').count() === 0, 'a stranger does not enter');
+      const x = await open(7, S); await x.locator('.sra-card').waitFor(); ok(true, 'a stranger enters too');
     }
   } catch (e) { ok(false, e.message.slice(0, 900)); const pg = br.contexts().at(-1)?.pages()[0]; if (pg) await shot(pg, 'fail').catch(() => {}); }
   const bad = L.errors.filter((e) => !/permission denied|ERR_FAILED/.test(e)); ok(bad.length === 0, 'no errors on the page ' + bad.slice(0, 5).join(' | '));

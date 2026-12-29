@@ -74,9 +74,9 @@ ok(['«Откуда это число»', 'never by name', 'from 50 people on', 
 
 ok(svcGuide('halal').includes('«Поделиться сканером с друзьями»'), 'the halal section says how to send the scanner itself');
 
-ok(['«Сира»', 'by invitation', 'Сервисы'].every((w) => CLOSED.includes(w)), 'Как послушать новые серии «Сиры»? By invitation, the tile stands in «Сервисы»');
+ok(!CLOSED.includes('Сира') && ['Open to everybody', 'without signing in', '«Сира»', '«Слушать на карте»', '«Читать»'].every((w) => svcGuide('sira').includes(w)) && SUGGEST.includes('open sira'), 'Как послушать «Сиру», нужно ли приглашение? No: Сервисы → «Сира», open to everybody');
 
-ok(NEWS.some((x) => x.who === 'closed' && ['«Сира»', '«Начать путь»'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
+ok(NEWS.some((x) => !x.who && ['«Сира»', '«Начать путь»', 'episode 1'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'every day', 'a missed day puts nothing out', '«Играть»'].every((w) => x.t.includes(w))), 'Что нового в «Городе света»? A short task every day, a lantern for each');
 ok(NEWS.some((x) => x.who === 'closed' && ['golden coins', 'cannot be bought', 'sadaqa box', 'no coins are given for prayer'].every((w) => x.t.includes(w))), 'Можно ли купить монетки в «Городе света»? Play coins only: earned in the game, spent on the city or given as sadaqa');
 ok(NEWS.some((x) => x.who === 'closed' && ['bakery', 'Behind the palms', 'cannot be spoiled', 'a third and a quarter'].every((w) => x.t.includes(w))), 'Где пекарня в «Городе света» и чему она учит? Behind the palms on the map of the city; halves, thirds, quarters and sharing');
@@ -90,7 +90,7 @@ ok(NEWS.some((x) => x.who === 'closed' && ['The honest merchant', 'Friday 22 Jan
 ok(NEWS.some((x) => x.who === 'closed' && ['The dry well', 'Friday 15 January 2027', 'play the first later', 'make 7 together (3 and 4)', 'One cannot lose', 'al-Bukhari, 2989'].every((w) => x.t.includes(w))), 'Можно ли начать со второй серии «Города света», про сухой колодец? Yes, from Friday 15 January: Street on the map, buttons Episode 1 and Episode 2; the first can be played later');
 ok(NEWS.some((x) => x.who === 'closed' && ['The lost kitten', 'Friday 8 January 2027', 'Meet the caravan', 'One cannot lose', 'al-Bukhari, 2466', 'played again on any day'].every((w) => x.t.includes(w))), 'Когда выйдет серия про котёнка в «Городе света» и можно ли пройти её ещё раз? From Friday 8 January: Street on the map, Meet the caravan; it stays open and can be played again');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'speaks English', 'follows the language of the app', 'the same in both languages'].every((w) => x.t.includes(w))), 'Есть ли «Город света» на английском? Yes, it follows the language of the app; the city and the coins stay');
-ok(NEWS.some((x) => x.who === 'closed' && ['«Три года в ущелье»', '«Таиф»', '«Путь»', '1–15 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–15 and 18–23');
+ok(NEWS.some((x) => !x.who && ['«Сира»', '«Путь»', '1–15 and 18–23'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('1–15 and 18–23'), 'Какие серии «Сиры» уже открыты? 1–15 and 18–23');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
 ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', import.meta.url), 'utf8')) && NEWS.some((x) => !x.who && ['«Посты»', '«Комментарии»'].every((w) => x.t.includes(w))), 'Что за цифра на «Постах» в круге? New posts and new comments');

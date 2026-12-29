@@ -7,7 +7,7 @@ export type GoTo = { in?: [string, string] } & (
   | { tab: 'today' | 'practice' | 'services' | 'circle' | 'progress' | 'profile' }
   | { practice: 'quran' | 'tasbih' | 'focus' | 'books' | 'videos' | 'langs' | 'health' | 'workout' | 'food' | 'sadaqa' | 'umrah' | 'azkar' | 'tests' | 'mentor' | 'basket' | 'dua' | 'sunnah' | 'games' | 'meaning' | 'prayer' | 'test-umrah' | 'test-salah'; /** a part of it: 'ar' of the languages, 'zakat', the number of a surah */ ref?: string }
   | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'privacy' | 'adhan' | 'refs' | 'days' | 'admin' | 'settings' | 'look' | 'lang' | 'guide' | 'help' | 'support' | 'founders' }
-  | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' }
+  | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' | 'sira' }
   | { add: true }
   | { ramadan: true }
   | { safar: true }
