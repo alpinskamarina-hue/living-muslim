@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 /** id: [the words of its first screen for a new person, what Хаким writes under its name]. */
 export const WANT = {
   prayer: [/Фаджр[\s\S]*Зухр[\s\S]*Магриб/, 'Время пяти намазов на месте'], quran: [/Al-Fatihah/, 'Список сур на месте'], azkar: [/(Утренние|Вечерние) азкары|Утро[\s\S]*Вечер/, 'Утренние и вечерние на месте'],
-  dua: [/Дом и семья|Дуа на каждый случай/, 'Дуа по случаям на месте'], qibla: [/от севера|компас/i, 'Направление показано'], mosques: [/Мечети рядом/, 'Карта и список на месте'],
+  dua: [/Дом и семья|Дуа на каждый случай/, 'Дуа по случаям на месте'], qibla: [/от севера|компас/i, 'Направление показано'], mosques: [/\d\s?мин\s(пешком|на машине)/, 'Мечети найдены, расстояние есть'],
   tasbih: [/0 \/ 33/, 'Счётчик на месте'], khutba: [/Язык хутбы/, 'Выбор языка на месте'],
   ramadan: [/До Рамадана|День \d+|Рамадан[\s\S]*Пост/, 'Дни до Рамадана на месте'], umrah: [/Где ты сейчас на пути к умре|Умра[\s\S]*Путь/, 'Выбор пути на месте'], sadaqa: [/Понемногу, но постоянно/, 'Дни садаки на месте'],
   zakat: [/Закят к выплате|Нисаб/, 'Калькулятор на месте'], safar: [/Укажи, куда едешь/, 'Выбор города на месте'],
@@ -29,7 +29,7 @@ export const ADDR = {
   arabic: '/arabic/app', english: '/english/app', videos: '/courses', books: '/books/app', new: '/new', tests: '/test/hard', nikah: '/nikah/app', basket: '/basket', halal: '/halal', food: '/food/app', workout: '/workout/app',
 };
 /** Where the page of the address says it in other words than the app. */
-export const WANT_ADDR = { umrah: /Ихрам и намерение/, food: /Калории по фото/, workout: /Тренировка дня/, nikah: /Путь к никаху по сунне/ };
+export const WANT_ADDR = { mosques: /Мечети рядом/, umrah: /Ихрам и намерение/, food: /Калории по фото/, workout: /Тренировка дня/, nikah: /Путь к никаху по сунне/ };
 /** Closed to a guest: only the page and the files. The names come from the repository, which may be a few minutes ahead of the site, so half of them is enough. */
 const CLOSED = [['sira', 'Сира', '/sira', '/sira-data/', '../src/siraList.json'], ['games', 'Детские игры', '/app/', '/games-data/', '../src/gamesList.json']];
 const MAIN = { today: 'Сегодня', growth: 'Развитие', goals: 'Цели', services: 'Страница «Сервисы»' };
@@ -60,6 +60,7 @@ export function instead(text, url, dead = '') {
   if (text.replace(/\s/g, '').length < 25) return 'Пустой экран';
   if (/Найти сервис|Начни с этого[\s\S]*Мечети рядом/.test(text) && !/^\/(?!app)/.test(path)) return 'Осталась страница «Сервисы»';
   if (TODAY.test(text) && /Развитие/.test(text) && /Цели/.test(text)) return 'Открылась главная';
+  if (/Сервис карт сейчас не отвечает/.test(text)) return 'Сервис карт не отвечает';
   if (/не открылось|что-то пошло не так|не загрузил/i.test(text)) return 'На экране сообщение об ошибке';
   return ODD;
 }
