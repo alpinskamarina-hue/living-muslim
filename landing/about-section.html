@@ -1,0 +1,89 @@
+<!-- /about and /en/about (strategy 5.4): who makes Living Muslim and why, languages, what is free, data, how to write to us.
+     Built by scripts/landing.mjs from the landing's head, header and footer plus this file. The description is the approved one (5.1):
+     the same words everywhere. The structured data at the end repeats what the page says; change both together. -->
+<style>
+.ab-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.ab-dk .eyebrow, .ab-dk h1 i, .ab-dk h2 i { color: var(--gold-2); }
+.ab h1 i, .ab h2 i { font-style: italic; } .ab h2 i { color: var(--gold); }
+.ab-dk .lead { color: rgba(246,236,212,.86); }
+.ab section { padding: 56px 0; }
+.ab-hero { padding: 38px 0 46px !important; }
+.ab-hero .wrap, .ab-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: center; }
+.ab-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.ab-hero .btn { margin-top: 22px; min-width: 240px; }
+.ab-f { margin: 0; background: var(--bg); color: var(--ink); border-radius: 24px; padding: 8px 22px; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.ab-f > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; line-height: 1.4; }
+.ab-f > div:last-child { border: 0; }
+.ab-f dt { color: var(--ink-2); font-size: 14px; } .ab-f dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.ab a:not(.btn):not(.ab-c) { color: var(--green-2); font-weight: 700; }
+.ab-who { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 36px; align-items: center; }
+.ab-who img { width: 100%; height: auto; border-radius: 24px; display: block; }
+.ab p.t { font-size: 16.5px; line-height: 1.6; margin: 14px 0 0; max-width: 680px; }
+.ab-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.ab-c { text-decoration: none; align-content: start; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; color: var(--ink); display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 13px; }
+.ab-c svg { width: 44px; height: 44px; grid-row: span 2; } .ab-c b { font-size: 17.5px; } .ab-c small { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.ab-two { align-items: start; gap: 16px; margin-top: 24px; }
+.ab-b { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px; height: 100%; box-sizing: border-box; }
+.ab-b h3 { font-family: var(--f-serif); font-size: 27px; line-height: 1.1; margin: 0 0 10px; } .ab-b p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.55; } .ab-b p:last-child { margin: 0; }
+.ab-dk .lead a { color: var(--gold-2) !important; }
+.ab-co { margin: 18px 0 0; font-size: 14.5px; line-height: 1.55; color: rgba(246,236,212,.75); } .ab-co a { color: var(--gold-2) !important; }
+.ab-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; } .ab-acts .btn { min-width: 240px; }
+@media (max-width: 860px) {
+  .ab-hero .wrap, .ab-two, .ab-in { grid-template-columns: minmax(0, 1fr); } .ab-hero .wrap { gap: 26px; } .ab-in { gap: 10px; }
+  .ab section { padding: 42px 0; } .ab-who { grid-template-columns: minmax(0, 1fr); gap: 20px; } .ab-who img { width: 132px; }
+  .ab-f { padding: 4px 16px; } .ab-f > div { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; }
+  .ab-hero .btn, .ab-acts .btn { width: 100%; min-width: 0; }
+}
+</style>
+<div class="ab">
+
+<section class="ab-dk ab-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">О приложении</span><span lang="en">About the app</span></p>
+      <h1><span lang="ru">О Living <i>Muslim</i></span><span lang="en">About Living <i>Muslim</i></span></h1>
+      <p class="lead"><span lang="ru">Living Muslim: бесплатное приложение для мусульман на русском и английском. Время намаза, кибла, Коран, азкары, привычки, Рамадан, умра, круги с друзьями и знакомства для никаха.</span><span lang="en">Living Muslim is a free app for Muslims in English and Russian: prayer times, qibla, Quran, adhkar, habits, Ramadan, Umrah, circles with friends and meeting for marriage.</span></p>
+      <a class="btn gold" href="/app/"><span lang="ru">Открыть приложение</span><span lang="en">Open the app</span></a>
+    </div>
+    <dl class="ab-f"><div><dt><span lang="ru">Что это</span><span lang="en">What it is</span></dt><dd><span lang="ru">Приложение для мусульман</span><span lang="en">An app for Muslims</span></dd></div><div><dt><span lang="ru">Кто делает</span><span lang="en">Who makes it</span></dt><dd><a href="/blog/author/ilgiz-yusupov/" data-en="/en/blog/author/ilgiz-yusupov/"><span lang="ru">Ильгиз Юсупов</span><span lang="en">Ilgiz Yusupov</span></a><span lang="ru">, основатель</span><span lang="en">, founder</span></dd></div><div><dt><span lang="ru">Языки</span><span lang="en">Languages</span></dt><dd><span lang="ru">Русский и английский</span><span lang="en">English and Russian</span></dd></div><div><dt><span lang="ru">Где работает</span><span lang="en">Where it works</span></dt><dd><span lang="ru">В браузере телефона и компьютера, можно добавить на главный экран</span><span lang="en">In the browser on phone and computer, and you can add it to the home screen</span></dd></div><div><dt><span lang="ru">Цена</span><span lang="en">Price</span></dt><dd><span lang="ru">Сейчас всё бесплатно</span><span lang="en">Everything is free now</span></dd></div><div><dt><span lang="ru">Почта</span><span lang="en">Email</span></dt><dd><a href="mailto:hello@living-muslim.app">hello@living-muslim.app</a></dd></div></dl>
+  </div>
+</section>
+
+<section id="who">
+  <div class="wrap ab-who">
+    <img src="/blog/img/authors/ilgiz-yusupov.webp" width="400" height="400" alt="Ilgiz Yusupov, Ильгиз Юсупов">
+    <div>
+      <p class="eyebrow"><span lang="ru">Кто делает и зачем</span><span lang="en">Who makes it and why</span></p>
+      <h2><span lang="ru">Ильгиз Юсупов, <i>основатель</i></span><span lang="en">Ilgiz Yusupov, <i>founder</i></span></h2>
+      <p class="t"><span lang="ru">Учитель по образованию. Принял ислам в 27 лет, с 2015 года живёт в разных странах. Living Muslim для него дело всей жизни.</span><span lang="en">A teacher by training. He embraced Islam at 27 and has lived in different countries since 2015. Living Muslim is his life’s work.</span></p>
+      <p class="t"><span lang="ru">Соцсети и бесконечные ленты легко отнимают время и внимание. Ильгиз сделал отдельное, спокойное место, где вера, здоровье, семья и учёба растут вместе, а технологии помогают, а не отвлекают.</span><span lang="en">Social media and endless feeds easily take our time and attention. Ilgiz made a separate, calm place where faith, health, family and learning grow together, and where technology helps instead of distracting.</span></p>
+      <p class="t"><a href="/blog/author/ilgiz-yusupov/" data-en="/en/blog/author/ilgiz-yusupov/"><span lang="ru">Подробнее об Ильгизе и его статьи</span><span lang="en">More about Ilgiz and his articles</span></a></p>
+    </div>
+  </div>
+</section>
+
+<section id="inside" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что внутри</span><span lang="en">What is inside</span></p>
+    <h2><span lang="ru">Намаз в центре дня, <i>остальное вокруг него</i></span><span lang="en">Prayer at the centre of the day, <i>the rest around it</i></span></h2>
+    <div class="ab-in"><a class="ab-c" href="/prayer" data-en="/en/prayer">{{ICON:prayer}}<b><span lang="ru">Намаз и кибла</span><span lang="en">Prayer and qibla</span></b><small><span lang="ru">Время намаза для твоего города, азан и направление на Каабу.</span><span lang="en">Prayer times for your city, the adhan and the direction of the Kaaba.</span></small></a><a class="ab-c" href="/quran" data-en="/en/quran">{{ICON:quran}}<b><span lang="ru">Коран и азкары</span><span lang="en">Quran and adhkar</span></b><small><span lang="ru">Перевод, 240 чтецов, утренние и вечерние азкары с источниками.</span><span lang="en">Translation, 240 reciters, morning and evening adhkar with their sources.</span></small></a><a class="ab-c" href="/ramadan" data-en="/en/ramadan">{{ICON:ramadan}}<b><span lang="ru">Рамадан и умра</span><span lang="en">Ramadan and Umrah</span></b><small><span lang="ru">Сухур и ифтар по дням, подготовка к умре шаг за шагом.</span><span lang="en">Suhoor and iftar day by day, and Umrah step by step.</span></small></a></div>
+    <p class="t"><span lang="ru">Ещё в приложении есть привычки и цели, круги с близкими, арабский и английский, книги, питание, тренировки и Никах.</span><span lang="en">The app also has habits and goals, circles with the people close to you, Arabic and English lessons, books, food, workouts and Nikah.</span> <a href="/services" data-en="/en/services"><span lang="ru">Все сервисы</span><span lang="en">All services</span></a></p>
+    <div class="ab-two">
+      <div class="ab-b"><h3><span lang="ru">Что бесплатно</span><span lang="en">What is free</span></h3><p><span lang="ru">Сейчас бесплатно всё, карта не нужна.</span><span lang="en">Right now everything is free and no card is needed.</span></p><p><span lang="ru">Всё для веры останется бесплатным навсегда: намаз, кибла, Коран, азкары, Рамадан, закят. В других разделах платные функции могут появиться позже, и мы скажем об этом заранее.</span><span lang="en">Everything for your faith stays free forever: prayer, qibla, Quran, adhkar, Ramadan, zakat. Other sections may get paid functions later, and we will tell you in advance.</span></p></div>
+      <div class="ab-b"><h3><span lang="ru">Что с твоими данными</span><span lang="en">What happens to your data</span></h3><p><span lang="ru">Рекламы нет, данные мы не продаём.</span><span lang="en">There are no ads, and we do not sell data.</span></p><p><span lang="ru">Привычки, отметки намазов и заметки хранятся на твоём устройстве, пока ты сам не включишь копию в облаке. На сервер уходит только то, без чего не работают вход, круги и выбранные сервисы.</span><span lang="en">Habits, prayer marks and notes stay on your device unless you turn on the cloud copy. Our server gets only what sign-in, circles and the services you choose need to work.</span> <a href="/privacy"><span lang="ru">Политика конфиденциальности</span><span lang="en">Privacy policy</span></a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ab-dk" id="contact">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как связаться</span><span lang="en">How to reach us</span></p>
+    <h2><span lang="ru">Напиши нам, <i>отвечает человек</i></span><span lang="en">Write to us, <i>a person replies</i></span></h2>
+    <p class="lead"><span lang="ru">Вопросы, идеи и партнёрство: <a href="mailto:hello@living-muslim.app">hello@living-muslim.app</a>. Пиши на русском или английском, ответим в течение нескольких дней.</span><span lang="en">Questions, ideas and partnerships: <a href="mailto:hello@living-muslim.app">hello@living-muslim.app</a>. Write in English or Russian, and we will reply within a few days.</span></p>
+    <div class="ab-acts"><a class="btn gold" href="mailto:hello@living-muslim.app"><span lang="ru">Написать письмо</span><span lang="en">Send an email</span></a></div>
+    <p class="ab-co"><span lang="ru">За приложение отвечает компания «НАВО МОТЪРС БЪЛГАРИЯ» ЕООД, ЕИК 200117125, Болгария.</span><span lang="en">The company behind the app is NAVO MOTORS BULGARIA EOOD, EIK 200117125, Bulgaria.</span> <a href="/contacts"><span lang="ru">Все контакты</span><span lang="en">All contacts</span></a></p>
+  </div>
+</section>
+
+</div>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"AboutPage","@id":"https://living-muslim.app/about#page","url":"https://living-muslim.app/about","name":"О Living Muslim / About Living Muslim","inLanguage":["ru","en"],"about":{"@id":"https://living-muslim.app/#app"},"publisher":{"@id":"https://living-muslim.app/#org"}},{"@type":"Organization","@id":"https://living-muslim.app/#org","name":"Living Muslim","legalName":"NAVO MOTORS BULGARIA EOOD","url":"https://living-muslim.app/","logo":"https://living-muslim.app/icon-512.png","email":"hello@living-muslim.app","founder":{"@id":"https://living-muslim.app/#founder"},"contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"hello@living-muslim.app","availableLanguage":["ru","en"]},"sameAs":["https://www.youtube.com/@livingmuslimapp","https://t.me/living_muslim","https://www.instagram.com/livingmuslimapp/","https://www.facebook.com/profile.php?id=61597538844398","https://www.producthunt.com/products/living-muslim"]},{"@type":"Person","@id":"https://living-muslim.app/#founder","name":"Ilgiz Yusupov","alternateName":"Ильгиз Юсупов","jobTitle":"Founder of Living Muslim","url":"https://living-muslim.app/en/blog/author/ilgiz-yusupov/","image":"https://living-muslim.app/blog/img/authors/ilgiz-yusupov.webp","worksFor":{"@id":"https://living-muslim.app/#org"}},{"@type":"WebApplication","@id":"https://living-muslim.app/#app","name":"Living Muslim","url":"https://living-muslim.app/app/","applicationCategory":"LifestyleApplication","operatingSystem":"Any (web, Android, iOS)","inLanguage":["ru","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Living Muslim is a free app for Muslims in English and Russian: prayer times, qibla, Quran, adhkar, habits, Ramadan, Umrah, circles with friends and meeting for marriage.","publisher":{"@id":"https://living-muslim.app/#org"}}]}</script>
