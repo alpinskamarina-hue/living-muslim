@@ -92,6 +92,37 @@
    "mugh"
   ]
  },
+ "10": {
+  "page": "10-76852d7927.bin",
+  "voice": "10-9c85c8522a.bin",
+  "extra": "10-8cde75f23a.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide"
+  ]
+ },
+ "11": {
+  "page": "11-8f7d653667.bin",
+  "voice": "11-720e3cfe7d.bin",
+  "extra": "11-0cc2bafa04.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide",
+   "mid",
+   "aksum"
+  ]
+ },
+ "12": {
+  "page": "12-12fb731a32.bin",
+  "voice": "12-d012008ce7.bin",
+  "extra": "12-fa14572b06.bin",
+  "maps": [
+   "base",
+   "thawr"
+  ]
+ },
  "18": {
   "page": "18-f56644f807.bin",
   "voice": "18-d89550c8d6.bin",
@@ -171,7 +202,9 @@
   "abwa.jpg": "abwa-4ce3b63970.webp",
   "abwa_h.png": "abwa_h-86f24c9d25.webp",
   "sham.jpg": "sham-6daae7a32c.webp",
-  "sham_h.png": "sham_h-f6c1263286.webp"
+  "sham_h.png": "sham_h-f6c1263286.webp",
+  "aksum.jpg": "aksum-22ff808f73.webp",
+  "aksum_h.png": "aksum_h-054e149826.webp"
  },
  "first": "map-4620658290.webp",
  "size": {
@@ -195,6 +228,8 @@
   "abwa_h-86f24c9d25.webp": 79558,
   "sham-6daae7a32c.webp": 369960,
   "sham_h-f6c1263286.webp": 220734,
+  "aksum-22ff808f73.webp": 410188,
+  "aksum_h-054e149826.webp": 277504,
   "map-4620658290.webp": 334416,
   "1-83bdc4a6fd.bin": 153256,
   "1-e9f5a1db55.bin": 3617509,
@@ -223,6 +258,15 @@
   "9-c4098b6114.bin": 155092,
   "9-df90f5fec3.bin": 4186456,
   "9-fd51a82318.bin": 7960,
+  "10-76852d7927.bin": 156149,
+  "10-9c85c8522a.bin": 4794900,
+  "10-8cde75f23a.bin": 9452,
+  "11-8f7d653667.bin": 157486,
+  "11-720e3cfe7d.bin": 5339710,
+  "11-0cc2bafa04.bin": 10299,
+  "12-12fb731a32.bin": 156524,
+  "12-d012008ce7.bin": 4948500,
+  "12-fa14572b06.bin": 9685,
   "18-f56644f807.bin": 152223,
   "18-d89550c8d6.bin": 3356076,
   "18-e989a3081d.bin": 5914,
