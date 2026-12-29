@@ -13,6 +13,7 @@ import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
 import { bingOpen, amsDay, openCount, BING_ORDER, BING_START, PER_DAY } from '../src/bingOpen.js';
 import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
+import { AZKAR_ROWS } from '../src/azkarData.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
 import { surahTr } from './_quranTr.js';
@@ -962,8 +963,20 @@ function duaText(L) {
   return `<noscript><h1>${esc(d.t[i])}</h1><p lang="ar" dir="rtl">${esc(d.ar).replace(/\n/g, '<br>')}</p><p>${esc(d.tr[i])}</p><p>${esc(d.m[i])}</p><p>${esc(x.src)}: ${esc(d.src[i])}</p>${d.note ? `<h2>${esc(x.note)}</h2><p>${esc(d.note[i])}</p>` : ''}<h2>${esc(fill(x.more, cat ? (en ? cat[3] : cat[2]) : ''))}</h2><p>${more}</p><p><a href="${pre}${DUA_PATH}">${esc(x.all)}</a></p></noscript>\n`;
 }
 
+/** /azkar: the adhkar themselves, not only about them (29.12.2026, «Стратегия» 4.8): Arabic, how it sounds, the meaning, how many times. */
+function azkarText(L) {
+  const en = L.lang === 'en', i = en ? 1 : 0;
+  const words = (ar, tr, m) => `<p lang="ar" dir="rtl">${esc(ar).replace(/\n/g, '<br>')}</p><p>${esc(tr[i])}</p><p>${esc(m[i])}</p>`;
+  const one = (d, part) => { const e = part === 'e';
+    const name = e && d.arE ? (en ? `In place of “${d.title[i]}”` : `Вместо «${d.title[i]}»`) : d.title[i];
+    return `<h3>${esc(name)} (${en ? `${d.n}×` : `${d.n} раз${d.n % 10 >= 2 && d.n % 10 <= 4 && (d.n % 100 < 10 || d.n % 100 >= 20) ? 'а' : ''}`})</h3>${words(e && d.arE ? d.arE : d.ar, e && d.trE ? d.trE : d.tr, e && d.meanE ? d.meanE : d.mean)}<p>${en ? 'Source' : 'Источник'}: ${esc(d.src[i])}</p>`; };
+  // What is said the same way morning and evening is written once; the evening list has only what differs.
+  const m = AZKAR_ROWS.filter((d) => d.when !== 'e'), ev = AZKAR_ROWS.filter((d) => d.when === 'e' || (d.when === 'b' && d.arE)), same = AZKAR_ROWS.filter((d) => d.when === 'b' && !d.arE);
+  return `<noscript><h2>${en ? 'Morning adhkar: text, transliteration and translation' : 'Утренние азкары: текст, транскрипция и перевод'}</h2>${m.map((d) => one(d, 'm')).join('')}<h2>${en ? 'Evening adhkar: text, transliteration and translation' : 'Вечерние азкары: текст, транскрипция и перевод'}</h2><p>${en ? 'The same as in the morning' : 'Так же, как утром'}: ${same.map((d) => esc(d.title[i])).join('; ')}.</p>${ev.map((d) => one(d, 'e')).join('')}</noscript>\n`;
+}
 async function seoText(L) {
   const ab = aboutText(L);
+  if (ab && L.s === 'azkar') return ab + azkarText(L);
   if (ab && !(L.s === 'quran')) return ab;
   if (L.cityQ) return cityText(L);
   if (L.duaQ) return duaText(L);

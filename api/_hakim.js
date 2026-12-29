@@ -180,6 +180,7 @@ export const CHECKS = {
   'sec:signups': { name: 'Много новых входов', who: 'похоже на роботов-регистраторов', todo: 'Хаким → Безопасность → «Режим атаки»; Штаб → Пользователи.' },
   'sec:db': { name: 'Место в базе', who: 'при 500 МБ бесплатная база перестаёт сохранять у всех', todo: 'Supabase → Database → размер таблиц.' },
   'sec:ai': { name: 'Попытка обойти лимит помощника', who: 'расход на ИИ', todo: 'Хаким → Безопасность.' },
+  'sec:aibots': { name: 'Роботы ИИ закрыты', who: 'ChatGPT, Claude и другие не читают сайт и не советуют нас', todo: 'Vercel → Firewall: «AI Bots» = «Allow».' },
 };
 const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
 // Хадиджа sends these as «безопасность» (07.12): the robot shield, the domain and its certificate, the mail records.

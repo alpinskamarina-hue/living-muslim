@@ -5,6 +5,35 @@
 // - secOwner (api/ask.js op 'sec', owner only): the numbers for the tab, the state of Vercel Firewall, and two buttons:
 //   «Режим атаки» on for an hour / off, and «Заблокировать адрес» (a deny rule in Vercel Firewall, removable there).
 //   Uses the owner's Vercel token (VERCEL_TOKEN / VERSEL_TOKEN, the same as api/_task_pr.js).
+//
+// THE RULE (29.12.2026, «Стратегия» 4.4): robots of AI go through. ChatGPT, Claude, Perplexity and others name us only when
+// their robots can read the site, so whoever switches any protection on checks this first:
+//   - Vercel Firewall → «AI Bots» stays «Allow» (it is a separate switch from «Bot Protection»);
+//   - «Bot Protection» may be «Challenge»: Vercel itself lets verified robots through; «Режим атаки» too;
+//   - no rule of our own (deny, challenge, limit) names their User-Agent; robots.txt opens the site to all;
+//   - a check of ours (Turnstile) stands only on forms, never on a page.
+// Hakim looks every round (aiShut) and raises «sec:aibots»; scripts/check-nojs.mjs guards robots.txt and vercel.json in the build.
+export const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Bingbot', 'Applebot', 'meta-externalagent', 'meta-webindexer', 'ExaSearchBot'];
+const SHUT = new Set(['deny', 'challenge', 'rate_limit']);
+/** What in the Firewall's settings closes the site to robots of AI: names for people, [] when nothing does. */
+export function aiShut(c) {
+  const out = [];
+  const ai = c?.managedRules?.ai_bots;
+  if (ai && ai.active !== false && /"(deny|challenge)"/.test(JSON.stringify(ai))) out.push('AI Bots');
+  if (c?.managedRules?.bot_protection?.active && c.managedRules.bot_protection.action === 'deny') out.push('Bot Protection: блок');
+  const names = AI_BOTS.map((x) => x.toLowerCase());
+  for (const r of c?.rules || []) {
+    if (!r.active || !SHUT.has(r.action?.mitigate?.action)) continue;
+    const hit = (r.conditionGroup || []).some((g) => (g.conditions || []).some((x) => {
+      if (x.neg || !/^(user_agent|bot_name|bot_category)$/.test(x.type)) return false;
+      const v = [x.value].flat().join(' ').toLowerCase();
+      return names.some((n) => v.includes(n)) || (x.type === 'bot_category' && /(^|\W|_)ai(\W|_|$)/.test(v));
+    }));
+    if (hit) out.push(`правило «${r.name}»`);
+  }
+  return out;
+}
+
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const TEAM = 'team_5AeV5NIiQQNi3idPkPxlcqCU';
@@ -59,6 +88,13 @@ export async function secRound(secret, raise, settle) {
   if (s.ai_tool_max > L.aiTool) {
     await raise('sec:ai', 'yellow', null, { title: `Помощник: у одного человека ${s.ai_tool_max} ходов инструментов за день`, todo: 'Похоже на попытку обойти лимит. Хаким → Безопасность.' });
   } else await settle('sec:ai');
+  // Robots of AI must go through (the rule at the top of this file). No answer from Vercel: nothing is said either way.
+  const c = await vercel(`/v1/security/firewall/config/active?projectId=${PROJECT}`).catch((e) => ({ na: String(e?.message || e) }));
+  if (!c.na) {
+    const shut = aiShut(c);
+    if (shut.length) await raise('sec:aibots', 'yellow', null, { title: 'Роботы ИИ не могут зайти на сайт', sample: `Закрывает: ${shut.join(', ')}`, todo: 'Vercel → Firewall: вернуть «AI Bots» в «Allow» или убрать правило. Иначе ChatGPT и Claude перестанут нас советовать.' });
+    else await settle('sec:aibots');
+  }
   return s;
 }
 
@@ -85,6 +121,7 @@ async function firewall() {
   const am = p?.security?.attackModeEnabled && (!p.security.attackModeActiveUntil || p.security.attackModeActiveUntil > Date.now());
   return {
     bot: c.managedRules?.bot_protection?.active ? c.managedRules.bot_protection.action : 'off',
+    ai: aiShut(c),
     rules: (c.rules || []).filter((r) => r.active).map((r) => r.name),
     blocked: (c.rules || []).filter((r) => r.active && String(r.name).startsWith('Блок: ')).length,
     attack: am ? { until: p.security.attackModeActiveUntil || null } : null,

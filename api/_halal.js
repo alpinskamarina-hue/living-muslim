@@ -84,6 +84,40 @@ export async function appShell(host) {
   return null;
 }
 
+// What a reader without JavaScript gets (29.12.2026, «Стратегия» 4.8): most AI robots read only the ready text of a page, and this
+// one was empty for them. The groups are the ones of src/halalRules.js; when a rule changes, change the words here too.
+export const HALAL_TEXT = {
+  ru: {
+    h: 'Халяль-сканер: проверка продукта по штрихкоду',
+    p: ['Наведи камеру телефона на штрихкод, и сканер проверит состав: нет ли в нём свинины, алкоголя, желатина и сомнительных добавок. Можно ввести цифры штрихкода руками. Бесплатно.',
+      'Состав берётся из открытой базы Open Food Facts и общей базы Living Muslim. Это подсказка по составу, а не фетва. Мясу нужен сертификат, которому ты доверяешь.'],
+    lists: [['Что сканер считает запрещённым', ['свинина, сало и бекон', 'кровь', 'алкоголь в составе']],
+      ['Что сомнительно и зависит от источника', ['желатин (E441), если это не рыбный желатин', 'мясо и птица без сертификата халяль', 'животный жир', 'E471, E472, E422, E570, E631, E635: бывают из растительного и из животного сырья', 'E120 (кармин)', 'E904 (шеллак)', 'E542 (костный фосфат)', 'E920 (L-цистеин)', 'сычужный фермент, если он не микробный', 'ванильный экстракт и ароматизаторы на спирту', 'креветки, кальмары, мидии и другие морепродукты: мазхабы расходятся']],
+      ['Какие бывают ответы', ['Халяль: есть сертификат. На упаковке стоит знак халяль.', 'Запрещённого в составе нет. Сертификата нет, но и запрещённого не нашли.', 'Сомнительно, проверь. Есть вещество, источник которого неизвестен.', 'Харам по составу. Есть запрещённое.', 'Состава в базе нет. Можно сфотографировать состав с упаковки.']]],
+    q: [['Желатин халяль или харам?', 'Зависит от того, из чего он сделан. Рыбный желатин и желатин с сертификатом халяль подходят, свиной запрещён. Если источник не указан, сканер отвечает «сомнительно».'],
+      ['E471 халяль?', 'E471 делают из растительных или из животных жиров, на упаковке это обычно не пишут. Поэтому без знака халяль ответ «сомнительно»: спроси производителя или выбери продукт с сертификатом.'],
+      ['Что делать, если товара нет в базе?', 'Сфотографировать состав на упаковке: сканер прочитает его и проверит по тем же правилам. Для этого нужен вход.']],
+    all: 'Халяль-сканер',
+  },
+  en: {
+    h: 'Halal scanner: check a product by its barcode',
+    p: ['Point your phone camera at a barcode and the scanner checks the ingredients for pork, alcohol, gelatin and doubtful additives. You can also type the digits. Free.',
+      'The ingredients come from the open database Open Food Facts and the shared Living Muslim database. It is a hint from the ingredients, not a fatwa. Meat needs a certificate you trust.'],
+    lists: [['What the scanner counts as forbidden', ['pork, lard and bacon', 'blood', 'alcohol among the ingredients']],
+      ['What is doubtful and depends on the source', ['gelatin (E441), unless it is fish gelatin', 'meat and poultry without a halal certificate', 'animal fat', 'E471, E472, E422, E570, E631, E635: made from plants or from animals', 'E120 (carmine)', 'E904 (shellac)', 'E542 (bone phosphate)', 'E920 (L-cysteine)', 'rennet, unless it is microbial', 'vanilla extract and flavourings in alcohol', 'shrimp, squid, mussels and other seafood: the schools differ']],
+      ['The answers it gives', ['Halal: certified. There is a halal sign on the pack.', 'Nothing forbidden in the ingredients. No certificate, but nothing forbidden found.', 'Doubtful, check. There is an ingredient whose source is unknown.', 'Haram by ingredients. Something forbidden is there.', 'No ingredients in the database. You can take a photo of the ingredients on the pack.']]],
+    q: [['Is gelatin halal or haram?', 'It depends on what it is made from. Fish gelatin and halal-certified gelatin are fine, pork gelatin is forbidden. When the source is not named, the scanner answers “doubtful”.'],
+      ['Is E471 halal?', 'E471 is made from plant or animal fats, and packs usually do not say which. So without a halal sign the answer is “doubtful”: ask the producer or choose a certified product.'],
+      ['What if the product is not in the database?', 'Take a photo of the ingredients on the pack: the scanner reads them and checks them by the same rules. This needs signing in.']],
+    all: 'Halal scanner',
+  },
+};
+function halalText(lang, code, look) {
+  const x = HALAL_TEXT[lang], t = T[lang];
+  if (code) return `<noscript><h1>${esc(look ? look.p.n : t.unknown)}</h1><p>${esc(code)}</p>${look ? `<p>${esc(look.title)}. ${esc(look.why)}</p>` : ''}<p>${esc(t.note)}.</p><p><a href="${lang === 'en' ? '/en' : ''}/halal">${esc(x.all)}</a></p></noscript>\n`;
+  return `<noscript><h1>${esc(x.h)}</h1>${x.p.map((s) => `<p>${esc(s)}</p>`).join('')}${x.lists.map(([h, l]) => `<h2>${esc(h)}</h2><ul>${l.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`).join('')}${x.q.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</noscript>\n`;
+}
+
 /** GET ?halal=page[&code=][&en=1]: the scanner page with its own title and link preview. */
 export async function halalPage(req, res) {
   const lang = req.query.en ? 'en' : 'ru';
@@ -117,7 +151,8 @@ export async function halalPage(req, res) {
     html = base.replace(/<meta name="apple-mobile-web-app-title"[^>]*>\n?/, '')
       .replace(/<title>[^<]*<\/title>/, meta)
       .replace('<html lang="ru">', `<html lang="${lang}">`)
-      .replace('data-page="app"', 'data-page="halal"');
+      .replace('data-page="app"', 'data-page="halal"')
+      .replace('<div id="root">', () => `${halalText(lang, code, look)}<div id="root">`);
   } else {
     // The app's page could not be read: a tiny page with the same preview that opens the app's scanner.
     const to = `/app/?halal=${code || '1'}${lang === 'en' ? '&lang=en' : ''}`;

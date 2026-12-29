@@ -14,3 +14,10 @@ Not for them: the rooms of the team (Штаб); never write secrets, keys or any
 `npm run build` runs `scripts/check-guide.mjs`: it stops when words on the screens changed but their knowledge did not, and when they name a button that is not in the app. If there is truly nothing for them to know (a typo, an error text, a repair), put a line `Guide: nothing new` into the commit message.
 
 The owner's Хаким learns separately: see «Хаким» in `README.md`.
+
+## Robots of AI go through, and can read the answer
+
+ChatGPT, Claude and Perplexity name us only if their robots can open and read our pages («Стратегия», 4.4 and 4.8).
+
+- Before switching on any protection against robots, read THE RULE at the top of `api/_security.js`: «AI Bots» in Vercel Firewall stays «Allow», no rule of ours names their User-Agent, a human check stands only on forms, never on a page.
+- Most of these robots do not run JavaScript. A new public page has its answer in the HTML the server sends, not only in the app. Add it to `PAGES` in `scripts/check-nojs.mjs`; `npm run build` stops when a main page loses its text or `robots.txt` closes the site.
