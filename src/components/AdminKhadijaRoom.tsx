@@ -33,6 +33,9 @@ const RULES: { k: KhRuleKey; who: string; sec: string; t: string; s?: string }[]
 
 /** Her line about the assistants in the morning digest (api/_asst.js morningLines). */
 const AR = 'Юсуф и Марьям:';
+/** Хаким's line about the circle (api/_circle_watch.js circleLine). */
+const CW = 'Круг:';
+const head = (l: string) => [AR, CW].find((h) => l.startsWith(h));
 
 function Toggle({ on, set, label, sub, face }: { on: boolean; set: (v: boolean) => void; label: string; sub?: string; face?: string }) {
   return (
@@ -88,8 +91,12 @@ export function AdminKhadija({ onChange }: { onChange?: () => void }) {
           {kh.digests.map((d) => (
             <div key={d.id} className="kh-dig">
               <b>{d.slot === 'am' ? 'Утро' : 'Вечер'} · {new Date(d.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, {hmAms(d.at)}</b>
-              {d.text.split('\n').map((l, i) => (l.startsWith(AR) ? <p key={i}><b>{AR}</b>{l.slice(AR.length)}</p> : <p key={i}>{l}</p>))}
-              {d.text.includes(`\n${AR}`) && <button type="button" className="ghost-btn" onClick={() => setView('asst')}>Открыть отчёт</button>}
+              {d.text.split('\n').map((l, i) => { const h = head(l); return h ? (
+                <div key={i}>
+                  <p><b>{h}</b>{l.slice(h.length)}</p>
+                  {h === CW ? <a className="ghost-btn cw-open" href="/hq?agent=hakim&tab=circle">Открыть отчёт</a> : <button type="button" className="ghost-btn" onClick={() => setView('asst')}>Открыть отчёт</button>}
+                </div>
+              ) : <p key={i}>{l}</p>; })}
               <small>{d.pushed ? 'пуш отправлен' : 'без пуша: ждать было нечего'}</small>
             </div>
           ))}
