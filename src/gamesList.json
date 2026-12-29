@@ -9,8 +9,8 @@
       "size": 1048355
     },
     "bakery": {
-      "file": "city-bakery-c704775b06.bin",
-      "size": 1068726
+      "file": "city-bakery-391d746377.bin",
+      "size": 1832697
     },
     "bank": {
       "file": "city-bank-b8ff43ebd1.bin",
@@ -21,24 +21,24 @@
       "size": 1901630
     },
     "ep1": {
-      "file": "city-ep1-746c13bda1.bin",
-      "size": 1183715
+      "file": "city-ep1-6878cf616a.bin",
+      "size": 2079994
     },
     "ep2": {
-      "file": "city-ep2-c04cd4140f.bin",
-      "size": 1361902
+      "file": "city-ep2-c15ac37c20.bin",
+      "size": 2281415
     },
     "ep3": {
-      "file": "city-ep3-ddb48bb4d8.bin",
-      "size": 1162363
+      "file": "city-ep3-1f7195e854.bin",
+      "size": 2153036
     },
     "garden": {
       "file": "city-garden-75c75dee84.bin",
       "size": 2268702
     },
     "library": {
-      "file": "city-library-f7112e364e.bin",
-      "size": 1098198
+      "file": "city-library-9fe91ec2d2.bin",
+      "size": 2419394
     },
     "m1": {
       "file": "city-m1-4256071d63.bin",
@@ -57,40 +57,40 @@
       "size": 1436926
     },
     "map": {
-      "file": "city-map-35127fc946.bin",
-      "size": 1379802
+      "file": "city-map-117fb47280.bin",
+      "size": 1483073
     },
     "market": {
       "file": "city-market-64bc171b10.bin",
       "size": 1259415
     },
     "observ": {
-      "file": "city-observ-3265ec77ea.bin",
-      "size": 1182597
+      "file": "city-observ-495d680330.bin",
+      "size": 2181887
     },
     "page": {
-      "file": "city-page-b7df9ece57.bin",
-      "size": 488765
+      "file": "city-page-27f561bdaa.bin",
+      "size": 488999
     },
     "pier": {
-      "file": "city-pier-581e06d5cb.bin",
-      "size": 1318405
+      "file": "city-pier-09886e7f4f.bin",
+      "size": 2182554
     },
     "quarter": {
-      "file": "city-quarter-96bde32e99.bin",
-      "size": 289493
+      "file": "city-quarter-b9c3283846.bin",
+      "size": 668943
     },
     "ramadan": {
-      "file": "city-ramadan-e957284a54.bin",
-      "size": 1751779
+      "file": "city-ramadan-bfd5abaea8.bin",
+      "size": 3226117
     },
     "square": {
       "file": "city-square-ea39e950ce.bin",
       "size": 787714
     },
     "street": {
-      "file": "city-street-86e23ecab7.bin",
-      "size": 2868345
+      "file": "city-street-f4a137ea2e.bin",
+      "size": 3446212
     },
     "streetD": {
       "file": "city-streetD-da879ac13b.bin",
@@ -119,8 +119,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-5e458b70e4.bin",
-      "size": 472432
+      "file": "city-free-page-a64d0f80fe.bin",
+      "size": 472667
     }
   }
 }
