@@ -15,7 +15,7 @@ await ok('technical work is told from what only the owner can do', () => {
   for (const t of ['Зайди в Brevo: смени пароль и включи двойную защиту', 'Проверить, запрашивал ли код ты сам, на https://github.com/settings/security-log', 'Посмотреть сумму и решить, стоит ли платить', 'Поправить подпись в Instagram вручную', 'Найти аналоги приложения', 'Утвердить план недели']) assert.ok(!techWork(t), t);
 });
 await ok('the rest of «частично»: technical → Хаким even when the model says owner', async () => {
-  const client = (rest) => ({ messages: { create: async () => ({ content: [{ type: 'tool_use', input: { done: 'x', rest, who: 'owner' } }] }) } });
+  const client = (rest) => ({ messages: { create: async () => ({ content: [{ type: 'tool_use', name: 'split', input: { done: 'x', rest, who: 'owner' } }] }) } });
   assert.equal((await splitPartial(client('Открыть Vercel и проверить ключи'), { to: 'hakim', t: 'a', ans: 'Частично' })).who, 'hakim');
   assert.equal((await splitPartial(client('Сменить пароль GitHub'), { to: 'hakim', t: 'a', ans: 'Частично' })).who, 'owner');
 });

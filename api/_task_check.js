@@ -21,6 +21,7 @@ import { pausedEntry, pauseSettings } from './_pause.js';
 import { LINKS, linksIdle, linksReset } from './_link_task.js';
 import { IDLE_N, linksToPause } from './_link_use.js';
 import { PLAIN_RULE, plainPass } from './_plain.js';
+import { askTool } from './_tool.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -180,13 +181,12 @@ export async function checkOne(x, ctx) {
 /** «Частично» → { done, rest, who } by a short Haiku call; who = an assistant id, 'hakim' for «нужно встроить», 'owner'. */
 const WHO = ['hakim', 'rashid', 'katiba', 'khazin', 'amin', 'khabar', 'bashir', 'muhtasib', 'safir', 'kutubi', 'muallim', 'owner'];
 export async function splitPartial(client, x) {
-  const r = await client.messages.create({
+  const r = await askTool(client, {
     model: 'claude-haiku-5-5', max_tokens: 400,
     system: 'Ты разбираешь ответ помощника команды Living Muslim на задачу. Ответ «частично» или «не умею». Раздели: что уже сделано (коротко, одной строкой) и что осталось сделать (одной задачей, повелительно, по-русски). who: кто сделает остаток. hakim — если нужно встроить новую возможность в код («не умею», «нужно встроить»); owner — ТОЛЬКО если это может один Ильгиз: его пароль или код, оплата, правка руками в Instagram или YouTube Studio, его решение. Техника никогда не owner: Vercel, Search Console, логи, ключи, индексация, проверка мест, где что лежит в приложении — это hakim. Если Ильгизу делать ничего не обязательно («если это был ты, ничего не нужно»), rest пустой; иначе id помощника. Если ничего не осталось, rest пустой. ' + PLAIN_RULE,
     messages: [{ role: 'user', content: `Задача (${x.to}): ${clip(x.t, 800)}\n\nОтвет: ${clip(x.ans || x.res, 2500)}` }],
     tools: [{ name: 'split', description: 'Сделанное и остаток', input_schema: { type: 'object', additionalProperties: false, required: ['done', 'rest', 'who'], properties: { done: { type: 'string' }, rest: { type: 'string' }, who: { type: 'string', enum: WHO } } } }],
-    tool_choice: { type: 'tool', name: 'split' },
-  });
+  }, 'split');
   const u = (r.content || []).find((c) => c.type === 'tool_use')?.input;
   const who = u && WHO.includes(u.who) && !(u.who === 'owner' && (techWork(u.rest) || checkWork(u.rest))) ? u.who : 'hakim';
   return u ? { done: clip(u.done, 200), rest: clip(u.rest, 600), who } : null;

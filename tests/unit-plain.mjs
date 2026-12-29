@@ -12,7 +12,7 @@ const dua = { id: 'w2026-12-14-0', to: 'blog', st: 'done', t: 'Статья «Д
 const abc = { id: 'hmxvunuaysxg', to: 'hakim', st: 'done', t: 'Проверить движки', at: iso };
 const card = { id: 'c1', to: 'owner', from: 'week:2026-12-28', st: 'ok', at: iso, t: 'Закрыть задачи w2026-12-14-0 и r53nkev. Пятую тему из r53nkev («how to start praying salah as a beginner») не писать заново, а закрыть усилением /blog/kak-chitat-namaz/ (совет уже был).' };
 const good = { q: 'Закрой две задачи для блога, нажми «Сделал»', p: '«Дуа за умершего» готова, «5 тем для статей» почти вся.', no: 'задачи повисят в списке', done: ['«Дуа за умершего» готова'], yes: 'Сделал', nope: 'Не надо', link: 'none', link_text: '', first: 'yes' };
-const client = (...answers) => { const calls = []; return { calls, messages: { create: async (p) => { calls.push(p); const a = answers[Math.min(calls.length, answers.length) - 1]; if (a instanceof Error) throw a; return { content: [{ type: 'tool_use', id: 't', input: a }] }; } } }; };
+const client = (...answers) => { const calls = []; return { calls, messages: { create: async (p) => { calls.push(p); const a = answers[Math.min(calls.length, answers.length) - 1]; if (a instanceof Error) throw a; return { content: [{ type: 'tool_use', name: 'card', id: 't', input: a }] }; } } }; };
 const run = (list, c) => plainPass(list, { client: c, arts: async () => arts });
 
 await ok('ids and addresses become names, also an id without digits', () => {

@@ -98,7 +98,7 @@ export const SERVICES = [
 export const SQL_FNS = {
   funnel: 'lm_admin_funnel',
   'safir-social': 'lm_safir_social_ok', kutubi: 'lm_kutubi_state', muallim: 'lm_muallim_state', 'muallim-yt': 'lm_muallim_list_put',
-  admin: 'lm_admin_stats', nudges: 'lm_nudge_next', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave',
+  admin: 'lm_admin_stats', nudges: 'lm_nudge_next', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave', 'svc-people': 'lm_svc_people',
   'biz-work': 'lm_biz_decision_set', 'blog-comments': 'lm_blog_comment_set', 'chat-files': 'lm_chat_file', 'chat-transcribe': 'lm_chat_tr_save',
   chat: 'lm_chat_reports', 'circle-ai': 'lm_chat_ai_sent_mark', 'circle-kick': 'lm_kicked', 'course-reviews': 'lm_course_review_hide',
   courses: 'lm_course_delete', dm: 'lm_admin_dm_report', 'dm-calls': 'lm_call_push', 'chat-typing': 'lm_chat_typing', 'calls-open': 'lm_call_can', 'circle-calls': 'lm_room_push', 'call-history': 'lm_calls_hide', 'food-photo': 'lm_photo_give', 'founders-badges': 'lm_founder_tiers', founders: 'lm_admin_founders',

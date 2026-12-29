@@ -88,7 +88,7 @@ export async function meet(res, b, token, user) {
       const hit = await called(audio, who);
       console.log(`[name] ${who} ${hit ? 'yes' : 'no'}`); // never what was said
       return res.status(200).json({ hit });
-    } catch { return res.status(502).json({ error: 'busy' }); }
+    } catch (e) { console.error('[name] no ear', String(e?.message || e).slice(0, 160)); return res.status(502).json({ error: 'busy' }); }
   }
 
   if (b.act === 'say') {
