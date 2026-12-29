@@ -60,7 +60,7 @@ let had = false, no = false, told = false;
 /** Listens for the name until the returned function is called. `touch`: called inside a tap. */
 export function ears(h: EarsHost, touch0 = false): () => void {
   let gone = false, given = false, early = false, opening = false, tired = false, stream: MediaStream | null = null, tap: Tap | null = null;
-  let frames: ArrayBuffer[] = [], first = 0, asking = 0, asked: number[] = [];
+  let frames: ArrayBuffer[] = [], first = 0, asking = 0, miss = 0, asked: number[] = [];
   const busy = new Set<() => boolean>(); // what holds the microphone or the loudspeaker now
   const free = () => { busy.forEach((f) => { if (!f()) busy.delete(f); }); return !busy.size; };
 
@@ -73,7 +73,9 @@ export function ears(h: EarsHost, touch0 = false): () => void {
     const r = await sayName(wav64(frames.slice(from - first, to - first), 24000));
     asking--;
     if (!asking && stream && tap === mine && !given) h.at('on');
-    if (r === null && !told) { told = true; logError('name: no answer', 'ears'); }
+    // one lost answer in hundreds is the network; three in a row mean that she cannot hear
+    miss = r === null ? miss + 1 : 0;
+    if (miss >= 3 && !told) { told = true; logError('name: no answer', 'ears'); }
     if (r === 'limit') { tired = true; if (!given) close(); return; }
     if (r !== true || gone || given || !stream || tap !== mine) return;
     given = true;

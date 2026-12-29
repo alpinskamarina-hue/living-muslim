@@ -16,9 +16,22 @@
 // level 'quiet'), 'yellow' = only yellow, no urgent push, 'note' = knowledge for his answers only.
 
 import { SONNET, logUsage } from './_route.js';
+import { askTool } from './_tool.js';
 
 /** What Claude taught Hakim (newest first). Claude adds a line after each morning review; the owner sees it in «Навыки». */
 export const KNOW = [
+  {
+    at: '2026-12-29',
+    t: 'Новая часть базы: svc-people (lm_svc_people, lm_svc_opened): сколько людей пользуются сервисом. Точное число показывается с 50 человек, до этого только порядок «Чаще всего открывают»; «В твоём круге» с 3 человек и без имён. Маленький сервис без числа не поломка.',
+  },
+  {
+    at: '2026-12-29',
+    t: 'Sonnet 5.5 не принимает принудительный вызов инструмента (tool_choice tool или any): ответ 400. Из-за этого не писались понятные слова карточек («[plain] 400» каждые 5 минут) и не разбирались «частично». Правильно через api/_tool.js askTool; сборка (scripts/check-api.mjs) теперь останавливается, если такой вызов появится снова.',
+  },
+  {
+    at: '2026-12-29',
+    t: '«name: no answer» из ears: один ответ на имя «Хадиджа» не пришёл за 8 секунд, остальные приходят. Теперь записывается только после трёх подряд, тогда это настоящая поломка слуха.',
+  },
   {
     at: '2026-12-28',
     t: 'Страница /ai и /en/ai «Living Muslim в ChatGPT и Claude» (landing/ai-section.html): что умеет сервер /mcp, как его добавить, какие данные он видит. Названия кнопок ChatGPT и Claude на ней проверены 28.12.2026; если человек пишет, что кнопки нет, они могли её переименовать, или она закрыта в его тарифе.',
@@ -220,7 +233,7 @@ export async function proposeRule(client, { inc, why, free, keys, rules }) {
     ? `The owner wrote a new rule for you in his own words: «${clip(free, 400)}».`
     : `The owner says this alarm of yours was FALSE. Alarm key k=${inc?.k}; title: «${clip(inc?.title, 200)}»; example: «${clip(inc?.sample, 200)}»; what was checked: «${clip(inc?.checked, 160)}». His reason: «${clip(REASONS[why] || why, 300)}».`;
   try {
-    const r = await client.messages.create({
+    const r = await askTool(client, {
       task: 'hakim.learn', model: SONNET, max_tokens: 500,
       system: 'You are Хаким, the technical director of the app Living Muslim. You turn the owner\'s feedback into one lasting rule for your alarms. Be narrow: a rule must silence only this kind of false alarm, never a real breakage of the site, the app, the database or sign-in. Prefer do="yellow" (still visible, no urgent push) over do="mute" unless the owner clearly says it is never a problem. Use m (words from the alarm text, several variants joined by |) to make the rule narrow when the key alone is too wide. If the wish cannot be checked by key and words, use do="note".',
       tools: [{
@@ -237,9 +250,8 @@ export async function proposeRule(client, { inc, why, free, keys, rules }) {
           required: ['t', 'k', 'm', 'do'],
         },
       }],
-      tool_choice: { type: 'tool', name: 'rule' },
       messages: [{ role: 'user', content: `${task}\nRules you already have:\n${rules.map((x) => `- ${x.t}`).join('\n') || '- none'}\nPropose one rule.` }],
-    });
+    }, 'rule');
     logUsage('hakim-learn', SONNET, r.usage);
     const u = r.content.find((c) => c.type === 'tool_use')?.input || {};
     const t = clip(u.t, 200);

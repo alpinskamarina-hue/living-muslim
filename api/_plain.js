@@ -3,6 +3,7 @@
 // each one gets plain words for its card (field hum), checked by code (src/plainRules.js plainBad) before he sees them;
 // the text of the assistant stays under «Подробнее». A card that only asks to close tasks already closed goes away by
 // itself («Хадиджа решила сама», kd 'tidy'). Called by api/_task_check.js every 5 minutes. Not a Vercel function (the «_»).
+import { askTool } from './_tool.js';
 import { PLAIN_LINKS, cut, humOf, named, plainBad, plainKey, plainSrc, refsIn, tidyOf, urlIn } from '../src/plainRules.js';
 
 const open = (x) => x.st === 'ok' || x.st === 'took';
@@ -70,7 +71,7 @@ export async function plainWrite(client, x, list, arts = []) {
   const messages = [{ role: 'user', content: data }];
   const seen = `${src} ${x.why || ''} ${parent?.t || ''} ${parent?.ans || ''}`;
   for (let i = 0; i < 2; i++) {
-    const r = await client.messages.create({ model: 'claude-sonnet-5-5', max_tokens: 1200, system: SYSTEM, messages, tools: [TOOL], tool_choice: { type: 'tool', name: 'card' } });
+    const r = await askTool(client, { model: 'claude-sonnet-5-5', max_tokens: 1200, system: SYSTEM, messages, tools: [TOOL] }, 'card');
     const use = (r.content || []).find((c) => c.type === 'tool_use');
     const u = use?.input;
     if (!u) throw new Error('plain: no answer');

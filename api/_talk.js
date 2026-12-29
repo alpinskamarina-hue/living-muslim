@@ -67,7 +67,7 @@ async function askTool(client, params) {
   const withNudge = [...msgs.slice(0, -1), { ...last, content: String(last.content) + nudge }];
   let r = await client.messages.create({ ...params, tool_choice: { type: 'auto' }, messages: withNudge });
   if (!r.content.some((x) => x.type === 'tool_use' && x.name === 'reply')) {
-    r = await client.messages.create({ ...params, tool_choice: { type: 'any' }, messages: withNudge });
+    r = await client.messages.create({ ...params, tool_choice: { type: 'auto' }, messages: [...withNudge, { role: 'assistant', content: r.content.filter((x) => x.type === 'text' && x.text.trim()).length ? r.content.filter((x) => x.type === 'text') : [{ type: 'text', text: '…' }] }, { role: 'user', content: 'Call the reply tool now.' }] });
   }
   return r;
 }
