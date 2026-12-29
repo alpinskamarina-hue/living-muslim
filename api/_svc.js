@@ -46,6 +46,7 @@ const T = {
     },
     home: { kick: 'ПРИЛОЖЕНИЕ', title: 'Living Muslim', h: 'Вера, которая живёт каждый день', d: 'Привычки вокруг пяти намазов: Коран, азкары, Рамадан, цели и Круг близких. Без рекламы.', foot: 'Бесплатно · RU / EN' },
     services: { kick: 'СЕРВИСЫ', title: 'Сервисы · Living Muslim', h: 'Намаз, кибла, Коран, азкары, халяль-сканер', d: 'Полезное для мусульманина каждый день. Бесплатно и без регистрации.', foot: 'Бесплатно · без регистрации' },
+    about: { kick: 'О ПРИЛОЖЕНИИ', title: 'О Living Muslim', h: 'О Living Muslim', d: 'Бесплатное приложение для мусульман: кто его делает, зачем и что внутри.', foot: 'Русский и английский · без рекламы' },
     ai: { kick: 'CHATGPT И CLAUDE', title: 'Living Muslim в ChatGPT и Claude', h: 'Living Muslim в ChatGPT и Claude', d: 'Время намаза, кибла, Рамадан, азкары и закят прямо в чате, со ссылкой для проверки.', foot: 'Один адрес · без регистрации' },
     quran: {
       kick: 'КОРАН', title: 'Коран с переводом смыслов и чтецами · Living Muslim', h: 'Коран с переводом и 240 чтецами',
@@ -123,6 +124,7 @@ const T = {
     },
     home: { kick: 'APP', title: 'Living Muslim', h: 'Faith that lives every day', d: 'Habits around the five daily prayers: Quran, adhkar, Ramadan, goals and a Circle of close ones. No ads.', foot: 'Free · EN / RU' },
     services: { kick: 'TOOLS', title: 'Tools · Living Muslim', h: 'Prayer, qibla, Quran, adhkar, halal scanner', d: 'Useful things for a Muslim every day. Free, no sign-up.', foot: 'Free · no sign-up' },
+    about: { kick: 'ABOUT THE APP', title: 'About Living Muslim', h: 'About Living Muslim', d: 'A free app for Muslims: who makes it, why, and what is inside.', foot: 'English and Russian · no ads' },
     ai: { kick: 'CHATGPT AND CLAUDE', title: 'Living Muslim in ChatGPT and Claude', h: 'Living Muslim in ChatGPT and Claude', d: 'Prayer times, qibla, Ramadan, adhkar and zakat right in the chat, with a link to check.', foot: 'One address · no sign-up' },
     quran: {
       kick: 'QURAN', title: 'Quran with translation and reciters · Living Muslim', h: 'The Quran with translation and 240 reciters',
@@ -599,6 +601,7 @@ async function look(req) {
   if (s === 'home') return { lang, s, ...t.home, path: '' };
   if (s === 'services') return { lang, s, ...t.services, path: '/services' };
   if (s === 'ai') return { lang, s, ...t.ai, path: '/ai' };
+  if (s === 'about') return { lang, s, ...t.about, path: '/about' };
   if (s === 'prayer' && req.query.mq) {
     const code = clean(req.query.mq, 30).toLowerCase();
     const p = await posterGet(code);
@@ -722,6 +725,7 @@ export async function svcPage(req, res) {
     if (nm) L.title = fill(T[L.lang].adv, nm, L.title || L.h);
   }
   if (L.s === 'services') return res.redirect(302, L.lang === 'en' ? '/en/services' : '/services'); // a page of its own (scripts/landing.mjs)
+  if (L.s === 'about') return res.redirect(302, L.lang === 'en' ? '/en/about' : '/about'); // landing/about-section.html
   if (L.s === 'ai') return res.redirect(302, L.lang === 'en' ? '/en/ai' : '/ai'); // landing/ai-section.html
   if (L.s === 'home') return res.redirect(302, L.lang === 'en' ? '/en/' : '/'); // the landing itself; ?svc=img&s=home is only its preview picture
   const host = hostOf(req);
