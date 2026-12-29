@@ -123,6 +123,7 @@ import { nickMissing, openNick } from './nickPick';
 import { RewardHost } from './components/Rewards';
 import { daysPush, useDays } from './rewards';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
+import { KnowMeHost } from './components/SavePath';
 import { useMe } from './regStatus';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
@@ -823,7 +824,7 @@ export function App() {
       {personOn && <ChatMediaHost state={state} />}
       <WordsLayer state={state} today={today} />
       <EmailHost state={state} today={today} />
-      <RemindHost state={state} times={times} now={now} ready={onb === 'done' || onb === 'skip'} set={setSettings} />
+      <RemindHost state={state} times={times} now={now} ready={onb === 'done' || onb === 'skip' || !onbFor} set={setSettings} />
       <ConsentHost hasServer={Boolean(authMe() || consentCloudMe())} />
       {/* Мухтасиб (07.12.2026): the reason of a moderation decision and «Не согласен» */}
       <MhNoticeHost />
@@ -831,7 +832,8 @@ export function App() {
       <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
       <RewardHost state={state} ready={onb === 'done' || onb === 'skip'} onGo={go} />
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
-      <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} set={setSettings} />
+      <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} state={state} set={setSettings} />
+      <KnowMeHost />
       <DataGuard state={state} today={today} replace={replace} hold={Boolean(backInfo || backMore)} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan key={voiceN} state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}

@@ -14,6 +14,7 @@ import { windowState, type DayTimes } from '../prayer';
 import { hhmm, dayKey } from '../dates';
 import { tgCheck, tgLink, tgOffered, tgOn, tgPrepare } from '../tgRemind';
 import { mailAsk, mailOffered } from '../mailRemind';
+import { askEmail, mayAsk } from '../emailAsk';
 import { mayAskRemind, marksOf, remindAsked } from '../tips';
 import { quietSec } from '../steps';
 import { AiFace } from '../aiLook';
@@ -89,6 +90,18 @@ export function RemindHost({ state, times, now, ready, set }: { state: AppState;
       try { localStorage.setItem(FIRST, String(Date.now())); } catch { /* */ }
       remindAsked(); track('push', 'first');
       setOpen('first');
+    }, 1000);
+    return () => clearInterval(t);
+  }, [ready]);
+  // «Сохрани свой путь»: a guest in the app from the icon, right after the question about notifications.
+  useEffect(() => {
+    if (!ready || !isCloud || !plainOpen || !isStandalone() || !mayAsk('install')) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (++n > 600 || !mayAsk('install')) { clearInterval(t); return; }
+      if (firstRunDue(st.current) || shown.current || document.visibilityState !== 'visible' || document.querySelector('[aria-modal="true"], .dim')) return;
+      clearInterval(t);
+      void askEmail('install');
     }, 1000);
     return () => clearInterval(t);
   }, [ready]);

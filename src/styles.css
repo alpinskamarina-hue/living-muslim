@@ -13710,6 +13710,18 @@ a.rmd-opt, a.rmd-row { text-decoration: none; color: var(--ink); box-sizing: bor
 .fr-foot { width: 100%; margin-top: auto; text-align: center; }
 @media (max-height: 640px) { .fr-in { padding-top: calc(16px + env(safe-area-inset-top)); } .fr-in > p { margin-bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .fr { animation: none; } }
+.km { z-index: 58; }
+.km .fr-in > p { text-align: center; text-wrap: balance; }
+.km-box { width: 100%; box-sizing: border-box; display: grid; gap: 10px; margin-top: 14px; padding: 18px; border-radius: 22px; background: var(--surface); box-shadow: 0 4px 14px rgba(40, 25, 5, .16); }
+.km-box .big-btn { width: 100%; margin: 0; }
+.km-why { margin-top: auto; padding-top: 24px; max-width: 300px; text-align: center; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.sp-mail { margin-top: 9px; }
+.sp-nums { display: flex; gap: 9px; margin: 12px 0; }
+.sp-nums div { flex: 1; min-width: 0; padding: 11px 6px; border-radius: 14px; text-align: center; font-size: 12.5px; line-height: 1.25; background: var(--surface-2); color: var(--ink-2); }
+.sp-nums b { display: block; font-size: 23px; line-height: 1.15; color: var(--green-2); }
+.sp-done { text-align: center; z-index: 91; }
+.dim:has(+ .sp-done) { z-index: 90; }
+.sp-done .rg-big { width: 58px; height: 58px; margin-bottom: 10px; }
 
 /* «Всему миру» and the Islamic answers in sight (26.12.2026) */
 .soc-rx { display: flex; align-items: center; gap: 5px; margin-top: 10px; }

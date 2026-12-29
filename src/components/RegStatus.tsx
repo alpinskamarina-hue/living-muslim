@@ -13,6 +13,7 @@ import { baseSet, enablePush, pushState } from '../push';
 import { useInvites } from './Nick';
 import { cameBack, setWelcomeHere, dayMonth, profileFilled, regAt, regDateOnce, signOutAsk, useMe, viaGoogle, welcomeCall, welcomeDue, welcomeSeen, type WelcomeInfo } from '../regStatus';
 import { GoogleG } from './EmailSheet';
+import { PathNums, pathSaved } from './SavePath';
 
 const onClaude = () => typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
 
@@ -88,10 +89,11 @@ export function MePeek({ state, name, onProfile, onClose }: { state: AppState; n
 }
 
 /** Once after a new sign-in on this phone: «Ты зарегистрирован». Also learns the registration date of older accounts quietly. */
-export function WelcomeHost({ name, she, s, set }: { name: string; she: boolean; s: Settings; set: (p: Partial<Settings>) => void }) {
+export function WelcomeHost({ name, she, s, state, set }: { name: string; she: boolean; s: Settings; state: AppState; set: (p: Partial<Settings>) => void }) {
   const me = useMe();
   const [due, setDue] = useState(false);
   const [info, setInfo] = useState<WelcomeInfo | null>(null);
+  const [path] = useState(pathSaved); // came from «Сохрани свой путь» through Google (a new page)
   useEffect(() => { setWelcomeHere(!onClaude()); return () => setWelcomeHere(false); }, []);
   useEffect(() => {
     if (onClaude()) return;
@@ -102,10 +104,24 @@ export function WelcomeHost({ name, she, s, set }: { name: string; she: boolean;
     } else regDateOnce(LANG);
   }, [me?.id]);
   if (!due || !me) return null;
-  const close = () => { welcomeSeen(); setDue(false); };
+  const close = () => { pathSaved(true); welcomeSeen(); setDue(false); };
   const n = (name || me.name || '').trim().split(/\s+/)[0];
   const back = cameBack();
   const returning = back || Boolean(info && !info.fresh);
+  if ((path || pathSaved()) && !returning) return createPortal(
+    <>
+      <div className="dim" />
+      <div className="sheet em-sheet sp-done" role="dialog" aria-modal="true" aria-label={_t("Твой путь сохранён")}>
+        <span className="em-grab" aria-hidden="true" />
+        <div className="rg-big" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+        <h3 className="em-h">{_t("Твой путь сохранён")}</h3>
+        <p className="em-p">{_t("Намазы, привычки, цели, заметки и круги теперь есть и в твоём аккаунте {0}. Копия обновляется сама.", me.email)}</p>
+        {she && <p className="em-p">{_t("«Мой цикл» остаётся только на этом телефоне: если его почистить, эти записи не вернутся.")}</p>}
+        <button type="button" className="pri-btn big-btn" onClick={close} autoFocus>{_t("Хорошо")}</button>
+        <p className="em-note">{_t("Выключить копию: Профиль → Аккаунт и вход → Мои данные.")}</p>
+        {info?.fresh && <button type="button" className="link-btn em-later" onClick={() => void askEmail('prev')}>{_t("Войти в прежний аккаунт")}</button>}
+      </div>
+    </>, document.body);
   return createPortal(
     <div className="rg-welcome" role="dialog" aria-modal="true" aria-label={_t("Ты зарегистрирован")}>
       <div className="rg-wbox">
@@ -115,7 +131,7 @@ export function WelcomeHost({ name, she, s, set }: { name: string; she: boolean;
           {returning ? _t("Твой аккаунт {0} снова на этом телефоне.", me.email) : _t("Аккаунт {0} создан.", me.email)}
           {info?.sent ? ` ${_t("Мы прислали письмо «Добро пожаловать».")}` : ''}
         </p>
-        {returning ? <BackList /> : <div className="rg-list card-like">
+        {returning ? <><PathNums state={state} /><BackList /></> : <div className="rg-list card-like">
           <div><Tick on /><span>{_t("Привычки и намазы сохраняются в облаке")}</span></div>
           <div><Tick on /><span>{viaGoogle() ? _t("Войдёшь с любого телефона через Google") : _t("Войдёшь с любого телефона по этой почте")}</span></div>
           <div><Tick on /><span>{_t("Круги, никах и оплата привязаны к тебе")}</span></div>
@@ -153,10 +169,13 @@ function PushHere({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void
     let live = true;
     void pushState().then((x) => {
       if (!live) return;
-      if (x === 'on') { if (localStorage.getItem(CLAIMED) === me?.id) void linkPush(true); } else if (x !== 'no') setSt('ask');
+      if (x === 'on') { if (localStorage.getItem(CLAIMED) === me?.id) void linkPush(true); }
+      // the phone still allows them and the person had them on: they come back by themselves
+      else if (x === 'off' && s.reminders?.on && localStorage.getItem(CLAIMED) === me?.id) void on();
+      else if (x !== 'no') setSt((v) => v || 'ask');
     }).catch(() => {});
     return () => { live = false; };
-  }, [me?.id]);
+  }, [me?.id, s.reminders?.on]); // eslint-disable-line react-hooks/exhaustive-deps
   const on = async () => {
     setSt('busy'); setErr('');
     const r = baseSet(s.reminders);
