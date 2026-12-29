@@ -1,7 +1,8 @@
 # Хаким следит за приложением (29.12.2026): a real browser opens the app like the phone of a new person and looks at the screens
 # (scripts/app-watch.mjs). The server starts it (api/_app_watch.js: 06:30 Amsterdam all of it, every hour the two main screens, a
 # quarter after a failure what failed) and takes result.json from the separate branch «app-watch». No secrets, no account, main is never touched.
-# On a pull request that changes the robot or the shelves of «Сервисы» it only tries itself out on the test link of the branch.
+# On a pull request that changes the robot or the shelves of «Сервисы» it only tries itself out on the site built from the branch
+# (scripts/app-serve.mjs: test links are closed behind a login).
 name: app-watch
 run-name: app-watch ${{ github.event.client_payload.mode || github.event_name }}
 on:
@@ -9,7 +10,7 @@ on:
     types: [app-watch]
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/app-watch.mjs', '.github/workflows/app-watch.yml', 'src/svcStore.ts', 'src/components/Services.tsx']
+    paths: ['scripts/app-watch.mjs', 'scripts/app-serve.mjs', '.github/workflows/app-watch.yml', 'src/svcStore.ts', 'src/components/Services.tsx']
 permissions:
   contents: read
 concurrency:
@@ -26,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build the site of the branch
+        if: github.event_name == 'pull_request'
+        run: npm ci --no-audit --no-fund && npm run build && (node scripts/app-serve.mjs 5260 > /tmp/serve.log 2>&1 &)
       - name: Playwright (the Chrome of the machine is used, nothing is downloaded)
         run: npm i --no-save --no-package-lock --ignore-scripts --prefix /tmp/pw playwright-core@1.56.1 && mkdir -p node_modules && cp -r /tmp/pw/node_modules/playwright-core node_modules/
       - name: Open the app
@@ -33,8 +37,8 @@ jobs:
           AW_CHANNEL: chrome
           AW_STRICT: ${{ github.event_name == 'pull_request' && '1' || '' }}
           PAYLOAD: ${{ toJSON(github.event.client_payload) }}
-          SITE: ${{ github.event_name == 'pull_request' && format('https://living-muslim-git-{0}-habibi9.vercel.app', github.head_ref) || 'https://living-muslim.app' }}
-        run: mkdir -p /tmp/out && node scripts/app-watch.mjs /tmp/out/result.json "$(echo "$SITE" | sed 's#//\(.*\)/\(.*\)#//\1-\2#')"
+          SITE: ${{ github.event_name == 'pull_request' && 'http://localhost:5260' || 'https://living-muslim.app' }}
+        run: mkdir -p /tmp/out && node scripts/app-watch.mjs /tmp/out/result.json "$SITE"
       - name: Give the result to the server
         if: github.event_name != 'pull_request'
         env:

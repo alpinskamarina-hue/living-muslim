@@ -29,11 +29,11 @@ export const ADDR = {
   arabic: '/arabic/app', english: '/english/app', videos: '/courses', books: '/books/app', new: '/new', tests: '/test/hard', nikah: '/nikah/app', basket: '/basket', halal: '/halal', food: '/food/app', workout: '/workout/app',
 };
 /** Where the page of the address says it in other words than the app. */
-export const WANT_ADDR = { };
+export const WANT_ADDR = { umrah: /Ихрам и намерение/, food: /Калории по фото/, workout: /Тренировка дня/, nikah: /Путь к никаху по сунне/ };
 /** Closed to a guest: only the page and the files. The names come from the repository, which may be a few minutes ahead of the site, so half of them is enough. */
 const CLOSED = [['sira', 'Сира', '/sira', '/sira-data/', '../src/siraList.json'], ['games', 'Детские игры', '/app/', '/games-data/', '../src/gamesList.json']];
 const MAIN = { today: 'Сегодня', growth: 'Развитие', goals: 'Цели', services: 'Страница «Сервисы»' };
-const WAIT = 20000; // a person has left long before
+const WAIT = +process.env.AW_WAIT || 20000; // a person has left long before
 const SLOW_X = 3, SLOW_MIN = 1500; // as in api/_app_watch.js
 const TODAY = /До (Фаджра|Зухра|Асра|Магриба|Иша|восхода)|Сейчас окно/i;
 
@@ -69,7 +69,7 @@ async function until(pg, ok, t0, dead) {
   for (;;) {
     const s = await see(pg);
     if (ok(s)) return { ms: Date.now() - t0 };
-    if (Date.now() - t0 > WAIT) return { fail: instead(s, pg.url(), dead?.() || '') };
+    if (Date.now() - t0 > WAIT) return { fail: instead(s, pg.url(), dead?.() || ''), why: `видно: ${s.replace(/\s+/g, ' ').slice(0, 170)}` };
     await new Promise((r) => setTimeout(r, 100));
   }
 }
@@ -181,7 +181,7 @@ export async function watch(chromium, site, { mode = 'full', only = null, usual 
           const res = await pg.goto(`${site}${ADDR[id]}`, { waitUntil: 'commit', timeout: WAIT });
           if (res && res.status() >= 400) dead = `Сервер ответил ошибкой ${res.status()}`;
           const a = await until(pg, (s) => (WANT_ADDR[id] || w).test(s) && !(TODAY.test(s) && /Развитие/.test(s) && /Цели/.test(s)), Date.now(), () => dead);
-          return a.fail ? { fail: a.fail, link: ADDR[id] } : r;
+          return a.fail ? { ...a, link: ADDR[id] } : r;
         });
       }
       for (const [id, title, path, dir, list] of CLOSED) {
