@@ -14,6 +14,7 @@ const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++
 
 // [the question, words that stand together in one line of the general guide (asked from any screen), the section that explains it in depth]
 const EXAM = [
+  ['Кто сделал Living Muslim и как с вами связаться?', ['Ильгиз Юсупов', 'living-muslim.app/about', 'hello@living-muslim.app']],
   ['Я из России, как мне оплатить или поддержать проект?', ['cannot pay from Russia', '«Поддержать проект»', 'free', 'never advise a workaround'], 'sadaqa'],
   ['Как сменить шрифт в чате?', ['«Вид»', '«Шрифт»'], 'circle'],
   ['Как поставить фон в переписке?', ['«Вид»', '«Фон»'], 'circle'],
@@ -52,6 +53,7 @@ const EXAM = [
   ['Как поставить приложение на айфон?', ['Safari', 'three lines', '«Поделиться»', '«На экран „Домой“»', '«Добавить»'], null],
   ['Открыла из Инстаграма, а установить не получается?', ['Instagram', '«Открыть в Safari»'], null],
   ['Кто читает мою переписку с тобой?', ['nobody of the team', 'not stored on the server', 'without a name', '/privacy'], null],
+  ['Как подключить вас в Claude?', ['«Подключить в Claude»', 'living-muslim.app/ai', 'Never say that Anthropic'], null],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
 ];
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');

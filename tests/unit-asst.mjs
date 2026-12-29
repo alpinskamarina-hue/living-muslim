@@ -43,6 +43,12 @@ check(v.q === '' && v.note === '' && v.sad && v.topic === 'faith', 'a personal t
 v = A.verdict(V()); check(v.q === '' && v.note === '', 'a good answer: no words', v);
 v = A.verdict(V({ result: 'unknown', question: 'Как сменить a.b@mail.ru или @umar на +31 6 1234 5678?' }));
 check(v.q && !/mail|umar|1234/.test(v.q), 'an address, a nick, a phone are cut out', v.q);
+const cut = A.scrub('Ответ общими словами, без прямого ответа на вопрос', 45); check(cut === 'Ответ общими словами, без прямого ответа на…' && A.scrub('Коротко', 45) === 'Коротко' && A.scrub('а'.repeat(60), 45).length === 45, 'a long line ends at a whole word', cut);
+{
+  let sent = ''; const spy = { messages: { create: async (r) => { sent = r.messages[0].content; return { usage: {}, content: [{ type: 'text', text: '{}' }] }; } } };
+  await A.check(spy, 'talk', '', true); check(sent.startsWith('SIGNED IN'), 'signed in: the checker knows that the assistant saw the data of the person', sent);
+  await A.check(spy, 'talk'); check(sent.startsWith('A GUEST'), 'a guest: there was no data', sent);
+}
 check(A.verdict(V({ topic: 'чужая', result: 'wrong' })).topic === 'faith' && A.verdict(null).q === '', 'an unknown topic is taken as personal');
 check(A.verdict(V({ danger: 'price' }), 'investors').danger === '' && A.verdict(V({ danger: 'price' })).danger === 'price', 'sums on /investors are not an alarm');
 const talk = A.tail([{ role: 'user', content: [{ type: 'image', source: {} }, { type: 'text', text: 'Что это?' }] }], 'Ответ');
