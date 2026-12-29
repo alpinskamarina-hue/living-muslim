@@ -14883,21 +14883,6 @@ button.nk-r > i { font-style: normal; font-size: 22px; opacity: .45; }
 .kgm-full { position: fixed; inset: 0; z-index: 2147483000; background: #171d3d; }
 .kgm-full iframe { display: block; width: 100%; height: 100%; border: 0; }
 .kgm-on { overflow: hidden; }
-.kgm-who { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
-.kgm-who h2 { margin: 0; font-size: 24px; }
-.kgm-who h3 { margin: 24px 0 0; font-size: 16px; }
-.kgm-who > p { margin: 6px 0 14px; color: var(--ink-2); font-size: 15px; line-height: 1.45; }
-.kgm-who label small { display: block; margin-bottom: 5px; color: var(--ink-2); font-size: 14px; }
-.kgm-who input { width: 100%; height: 50px; padding: 0 16px; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 16px; }
-.kgm-who .kgm-msg { margin: 14px 0 0; color: var(--green-2); font-weight: 600; overflow-wrap: anywhere; }
-.kgm-who ul { list-style: none; margin: 8px 0 0; padding: 0; }
-.kgm-who li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.kgm-who li > span:not(.nk-ava) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.kgm-who li b { display: block; font-size: 16px; }
-.kgm-who li small { display: block; color: var(--ink-2); font-size: 13.5px; }
-.kgm-who li button { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--green-2); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
-.kgm-who li button:disabled { opacity: .5; }
-.kgm-who li .kgm-acts { display: flex; flex-direction: column; align-items: flex-end; }
 /* «С возвращением» (comeback.ts) */
 .cb-sheet { padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 .cb-h { font-family: var(--f-display); font-size: 28px; color: var(--green-2); margin: 0 0 4px; line-height: 1.1; }

@@ -21,6 +21,7 @@ Tabs at the bottom (since 04.12.2026): Сегодня (Today), Развитие 
 - Курсы (Courses): video courses with lessons, tests, a final test and badges; courses can be taken together with a circle and reviewed.
 
 СЕРВИСЫ (Services): a store of small apps: a search field, «Мои сервисы» on top, «Чаще всего открывают» (what most people open now), then five shelves: «Намаз и Коран», «Рамадан, умра и садака», «Учёба», «Семья и дом», «Здоровье и привычки» («Все» beside the name opens the whole shelf; all of it is free now, see PRICES). A tap on an icon opens the service's page: «Открыть», «Добавить в «Развитие»», «Что внутри», «Оценки и отзывы» (stars and a text with the nick: «★ Написать отзыв») and sending it to a friend (they open it at living-muslim.app/… without signing in).
+- Детские игры (Сервисы → «Семья и дом» → «Детские игры» → «Открыть» → «Играть»): the game «Город света» for children of 6–9, open to everyone, free for now, no sign-in. The child builds a mosque, a garden, a bridge, a market and a quarter, learns Arabic letters, fractions, the moon and the qibla; no ads, chat, links or prices inside, recorded voices in Russian and English.
 - Время намаза (with sunrise, «Восход (шурук)»), Кибла, Мечети рядом, Азкары, Дуа (about 90 duas for every occasion with transcription, translation and source, search), Тасбих (33/66/100, also after prayer), Перевод хутбы (live text in the mosque), Халяль-сканер (barcode in the shop), Корзина (shopping with a budget, price tag photo, family list), Фокус-таймер, Помощник.
 - Арабский and Английский: small apps of their own, a lesson a day (A1, 30 lessons); Арабский has the tab «Коран», Английский the tab «Разговор» (talking with an AI partner by voice).
 - Наставник (Mentor): a personal AI assistant that leads a weekly plan in 1–4 directions (Arabic, English, food, workouts, Quran, books, sunnah prayers, sleep), writes in the morning and after Isha, changes the plan when asked in its chat. Needs sign-in.
@@ -82,7 +83,7 @@ What the assistant can do: it sees the summary of the person's own data (habits,
 
 // When to suggest a section of the app (owner's list «Помощник: когда что предлагать», 24.11.2026).
 // Sections that are on the site but not open to everybody. The assistants must not offer or promise them.
-export const CLOSED = `NOT OPEN YET (only invited people see them): «Детские игры» (the game «Город света»), talking with the assistant live by voice. Never suggest these. If someone asks about one: it is being prepared and is open by invitation; if they were invited, the tile stands in Сервисы. How to check whether «Детские игры» are open for me: open Сервисы and look for the tile «Детские игры»: it is there = open, not there = not open for this account yet (the invitation goes to the nick, so sign in to the same account where the nick is). You do not see the invitation yourself, never say that it is there or not. Never promise a date.`;
+export const CLOSED = `NOT OPEN YET (only invited people see them): talking with the assistant live by voice. Never suggest these. If someone asks about one: it is being prepared and is open by invitation; if they were invited, the tile stands in Сервисы. You do not see the invitation yourself, never say that it is there or not. Never promise a date.`;
 
 export const SUGGEST = `Suggesting Living Muslim sections. Living Muslim has something for every part of a Muslim's life; your job is also to show the person the right part at the right moment.
 How:
@@ -109,6 +110,7 @@ Map (person writes → suggest → you can do):
 - Ramadan prep, fidya → Рамадан mode.
 - Appointments, errands this week → Планы (between prayers, ⏰, subscribe in Google/Apple calendar) → add plan. «Напомни…», «запиши идею» → reminder / Мои идеи.
 - Dreams: move, open a business, wedding → goal-dream with steps, «Прогресс».
+- What to give a child to do, a safe game for children, how to tell a child about Islam through play → Детские игры, «Город света», ages 6–9 (open games).
 - Lonely, want brothers/sisters around → Круг: «Найти круг», common circle, 7-day challenge. Family praying together, kids → circle «Семья», kids' profiles and tasks. Marriage → Никах through own circles (open nikah), goal-dream «Свадьба». Business, startup → circles «Бизнес» (tasks, calendar, shura) and «Стартап».
 - Sisters: period, can I pray/fast, make-up fasts → «Мой цикл» (private, PIN; open cycle) and «Для сестёр» (open sisters). Only for sisters.
 - Circle messages in another language → «Перевести» under a message, auto-translation per chat.

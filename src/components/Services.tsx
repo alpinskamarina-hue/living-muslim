@@ -37,7 +37,7 @@ import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
-import { gamesMine, gamesPay } from '../kidsGames';
+import { gamesPay } from '../kidsGames';
 import { META, CATS, catOf, pickOfWeek, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER, LATER_PAID } from '../svcStore';
 
 
@@ -95,8 +95,8 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   }
   // «Сира»: open to everybody from 29.12.2026, its own page.
   add({ id: 'sira', ic: 'book', title: _t("Сира"), sub: _t("Путь Пророка ﷺ на живой карте"), open: () => { location.href = '/sira'; } });
-  // «Детские игры» (27.12.2026): closed too, by nick (src/kidsGames.ts).
-  if (gamesMine()) add({ id: 'games', ic: 'book', title: _t("Детские игры"), sub: _t("«Город света», 6–9 лет"), open: () => onMode('games') });
+  // «Детские игры» (27.12.2026): for everybody since 29.12.2026 (src/kidsGames.ts).
+  add({ id: 'games', ic: 'book', title: _t("Детские игры"), sub: _t("«Город света», 6–9 лет"), open: () => onMode('games') });
   add({ id: 'azkar', ic: 'sun', title: _t("Азкары"), sub: az.done ? (az.part === 'm' ? _t("Утренние прочитаны ✓") : _t("Вечерние прочитаны ✓")) : az.line, open: () => onMode('azkar') });
   add({ id: 'dua', ic: 'hands', title: _t("Дуа"), sub: _t("90 дуа на каждый случай"), open: () => onMode('dua'), spec: duaSpec });
   add({ id: 'quran', ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Читать и слушать, 240 чтецов"), open: () => onMode('quran') });
@@ -262,7 +262,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const m = META[id];
     if (m?.later) return <em className="svs-tr later">{_t("Платный · пока бесплатно")}</em>;
     if (m?.kind !== 'premium') return null;
-    if (m.paid) return <em className="svs-tr">{_t("По подписке")}</em>;
+    if (m.paid) return <em className="svs-tr later">{gamesPay() ? _t("По подписке") : _t("Пока бесплатно")}</em>;
     if (!pm) return null; // everything is free now: the page of the service says it, the line keeps its one label
     if (m.own) return <em className="svs-tr">{_t("Umrah Pass, как и раньше")}</em>;
     if (owned(id)) return <em className="svs-tr">{_t("Куплено")}</em>;
@@ -338,7 +338,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const prem = m?.kind === 'premium';
     const l = trialLeft(id);
     const status = m?.later ? LATER_PAID() : !prem ? _t("Бесплатно навсегда")
-      : m.paid ? !gamesPay() ? _tj("По подписке, {0}. Сейчас бета: приглашённым бесплатно", priceLabel(m.price)) : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
+      : m.paid ? !gamesPay() ? _t("Пока бесплатно для всех") : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
       : !pm ? `${FREE_NOW()}. ${PAID_LATER()}`
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))
       : owned(id) ? _t("Куплено")

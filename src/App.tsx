@@ -676,7 +676,7 @@ export function App() {
       if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
       // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
       if (g === 'me') { go({ tab: 'profile' }); return true; }
-      // «Детские игры»: the button in the invitation (components/KidsGames.tsx).
+      // «Детские игры» (components/KidsGames.tsx): a link to them, the button in the older invitations.
       if (g === 'games') { go({ practice: 'games' }); return true; }
       // the sign-in asked for inside Telegram goes on here, in the real browser (public/tg-bar.js)
       if (g === 'login') { if (!authMe()) void askEmail('back'); return true; }

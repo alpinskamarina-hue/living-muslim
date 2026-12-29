@@ -1,5 +1,6 @@
 -- «Детские игры» (27.12.2026): closed for now, access by nick. The owner picks a person, the games open for their profile at once
 -- and an invitation comes to them in «Личные»; the button in it opens the games with no sign-in.
+-- 29.12.2026: open to everybody, see kids-games-open.sql; this file keeps the tables and the keys.
 -- Run after nicks.sql, dm.sql and admin.sql. Paste into Supabase → SQL Editor and press Run. Safe to run again.
 -- Then the key of the game: insert into lm_games_keys(id, key) values ('city', '<the key>'). It is not kept in the repository.
 

@@ -77,20 +77,8 @@ ok(svcGuide('halal').includes('«Поделиться сканером с дру
 ok(!CLOSED.includes('Сира') && ['Open to everybody', 'without signing in', '«Сира»', '«Слушать на карте»', '«Читать»'].every((w) => svcGuide('sira').includes(w)) && SUGGEST.includes('open sira'), 'Как послушать «Сиру», нужно ли приглашение? No: Сервисы → «Сира», open to everybody');
 
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Начать путь»', 'episode 1'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
-ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'every day', 'a missed day puts nothing out', '«Играть»'].every((w) => x.t.includes(w))), 'Что нового в «Городе света»? A short task every day, a lantern for each');
-ok(NEWS.some((x) => x.who === 'closed' && ['golden coins', 'cannot be bought', 'sadaqa box', 'no coins are given for prayer'].every((w) => x.t.includes(w))), 'Можно ли купить монетки в «Городе света»? Play coins only: earned in the game, spent on the city or given as sadaqa');
-ok(NEWS.some((x) => x.who === 'closed' && ['bakery', 'Behind the palms', 'cannot be spoiled', 'a third and a quarter'].every((w) => x.t.includes(w))), 'Где пекарня в «Городе света» и чему она учит? Behind the palms on the map of the city; halves, thirds, quarters and sharing');
-ok(NEWS.some((x) => x.who === 'closed' && ['library', 'from right to left', 'nur (light)', 'after the bakery'].every((w) => x.t.includes(w))), 'Где в «Городе света» учат арабские буквы? In the library behind the palms, after the bakery: three words from right to left');
-ok(NEWS.some((x) => x.who === 'closed' && ['observatory', 'North Star', 'Kaaba', 'after the library'].every((w) => x.t.includes(w))), 'Где в «Городе света» дети узнают про луну и киблу? In the observatory behind the palms, after the library: the young moon, four moons in order, the Dipper and the North Star, the needle to the Kaaba');
-ok(NEWS.some((x) => x.who === 'closed' && ['the pier is open', 'mirrors', 'never sinks', 'after the observatory'].every((w) => x.t.includes(w))), 'Может ли лодка утонуть в игре на пристани? No: it only tilts and waits at a rock; the pier opens after the observatory: equal loads, far means stronger, mirrors of the lighthouse, the beam leads the boat');
-ok(NEWS.some((x) => x.who === 'closed' && ['wall of 30 lanterns', 'A missed lantern can be lit', '8 February 2027', 'No coins are given for good deeds', 'after the pier'].every((w) => x.t.includes(w))), 'Ребёнок пропустил день в Рамадан, его фонарь пропал? No: a missed lantern can be lit any later day of Ramadan and in the first days after it; the wall opens after the finale behind the palms');
-ok(NEWS.some((x) => x.who === 'closed' && ['living street', 'with a finger', 'the button Street', 'A kitten walks along', 'the sun or the moon'].every((w) => x.t.includes(w))), 'Как ходить по улице в «Городе света»? The button Street on the map, lead the lantern with a finger; windows light up at the doors, a kitten walks along');
-ok(NEWS.some((x) => x.who === 'closed' && ['recorded voices', 'Mila tells the story', 'a kind grandfather and a grandmother', 'spoken in Arabic', 'loudspeaker'].every((w) => x.t.includes(w))), 'Кто говорит в «Городе света» и как выключить голос? Mila tells, a grandfather and a grandmother answer on the street, Arabic letters are spoken in Arabic; the loudspeaker button');
-ok(NEWS.some((x) => x.who === 'closed' && ['The honest merchant', 'Friday 22 January 2027', 'begin with any of them', '12 coins in rows of five', 'One cannot lose', 'al-Bukhari, 2079', 'stall with spices stays'].every((w) => x.t.includes(w))), 'Чему учит серия «Честный торговец» в «Городе света» и когда она выйдет? From Friday 22 January: Street on the map; to give back what is not ours and to tell the buyer the truth');
-ok(NEWS.some((x) => x.who === 'closed' && ['The dry well', 'Friday 15 January 2027', 'play the first later', 'make 7 together (3 and 4)', 'One cannot lose', 'al-Bukhari, 2989'].every((w) => x.t.includes(w))), 'Можно ли начать со второй серии «Города света», про сухой колодец? Yes, from Friday 15 January: Street on the map, buttons Episode 1 and Episode 2; the first can be played later');
-ok(NEWS.some((x) => x.who === 'closed' && ['The lost kitten', 'Friday 8 January 2027', 'Meet the caravan', 'One cannot lose', 'al-Bukhari, 2466', 'played again on any day'].every((w) => x.t.includes(w))), 'Когда выйдет серия про котёнка в «Городе света» и можно ли пройти её ещё раз? From Friday 8 January: Street on the map, Meet the caravan; it stays open and can be played again');
-ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'speaks English', 'follows the language of the app', 'the same in both languages'].every((w) => x.t.includes(w))), 'Есть ли «Город света» на английском? Yes, it follows the language of the app; the city and the coins stay');
-ok(NEWS.some((x) => !x.who && ['«Сира»', '«Путь»', '1–15 and 18–23'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('1–15 and 18–23'), 'Какие серии «Сиры» уже открыты? 1–15 and 18–23');
+ok(NEWS.some((x) => !x.who && ['«Сира»', '«Путь»', '1–23'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('1–23'), 'Какие серии «Сиры» уже открыты? 1–23');
+ok(NEWS.some((x) => !x.who && ['«Сира»', '«Исра и Мирадж»', '«Люди из Ясриба»', '«Путь»'].every((w) => x.t.includes(w))), 'Есть ли серия про Исра и Мирадж? Episode 16: Сервисы, «Сира», «Путь»');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
 ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', import.meta.url), 'utf8')) && NEWS.some((x) => !x.who && ['«Посты»', '«Комментарии»'].every((w) => x.t.includes(w))), 'Что за цифра на «Постах» в круге? New posts and new comments');
@@ -99,7 +87,22 @@ ok(/«Поделиться»[^\n]*«В Living Muslim»/.test(SUGGEST) && NEWS.so
 ok(/last step, the nick: «Взять ник» or «Позже»/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Позже»', '[[open:nick]]'].every((w) => x.t.includes(w))), 'В начале я нажал «Позже», где теперь взять ник? The assistant offers it by a button');
 ok(/25 minutes after Fajr and Asr/.test(APP_GUIDE) && /hold the icon/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Включить уведомления»', '«Не сейчас»', '«Азкары»', 'after the first marked prayer'].every((w) => x.t.includes(w))), 'Как включить уведомления и напоминание об азкарах? The screen at the first opening, «Уведомления» → «Азкары», and what to do after a refusal');
 
-ok(/look for the tile «Детские игры»: it is there = open/.test(CLOSED) && /You do not see the invitation/.test(CLOSED), 'Как узнать, открыт ли мне доступ к игре «Детские игры»? Look for the tile in Сервисы');
+// «Детские игры» are open to everybody since 29.12.2026
+ok(!CLOSED.includes('«Детские игры»') && /Детские игры[^\n]*open to everyone, free for now, no sign-in/.test(APP_GUIDE) && /child[^\n]*\(open games\)/.test(SUGGEST), 'Есть ли у вас что-нибудь для детей? «Детские игры», open to everyone, free for now');
+ok(NEWS.some((x) => !x.who && ['«Город света»', 'without an invitation', '«Семья и дом»', '«Играть»'].every((w) => x.t.includes(w))), 'Нужно ли приглашение в игру? No: Сервисы → «Детские игры» → «Открыть» → «Играть»');
+const GAME = svcGuide('games');
+for (const [q, ...need] of [
+  ['Сколько стоит игра для детей?', 'free for now', 'never name a price'],
+  ['Есть ли в игре реклама и чат?', 'No music, ads, chat or links', 'no prices inside'],
+  ['Кто говорит в «Городе света» и как выключить звук?', 'a storyteller, a grandfather and a grandmother', 'loudspeaker'],
+  ['Есть ли «Город света» на английском?', 'follows the language of the app', 'the same city and coins'],
+  ['Можно ли купить монетки?', 'cannot be bought', 'sadaqa box', 'no coins are given for prayer'],
+  ['Где пекарня, библиотека и обсерватория?', 'Behind the palms', 'the bakery', 'from right to left', 'North Star', 'the boat never sinks'],
+  ['Ребёнок пропустил день в Рамадане, что с фонариком?', 'wall of 30 lanterns', 'a missed lantern can be lit', '8 February 2027'],
+  ['Как ходить по улице?', 'the button Street', 'with a finger', 'the sun or the moon'],
+  ['Когда выйдут серии?', 'Friday 8 January 2027', '15 January', '22 January', 'begin with any of them'],
+  ['Пропадёт ли город на новом телефоне?', 'the same on all devices', 'on this phone only'],
+]) ok(need.every((w) => GAME.includes(w)), q);
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;

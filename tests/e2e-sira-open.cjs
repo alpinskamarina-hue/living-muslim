@@ -17,7 +17,7 @@ let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if 
   };
   const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
   try {
-    const raw = await open('/sira', { javaScriptEnabled: false }); ok((await raw.locator('#sira-text li').count()) >= 21 && await raw.locator('meta[name=robots]').count() === 0, 'without JavaScript: all open episodes in words, open to search'); await shot(raw, 'o0-words');
+    const raw = await open('/sira', { javaScriptEnabled: false }); ok((await raw.locator('#sira-text li').count()) >= 23 && await raw.locator('meta[name=robots]').count() === 0, 'without JavaScript: all open episodes in words, open to search'); await shot(raw, 'o0-words');
     const p = await open('/sira'); await p.locator('.sra-map[data-st=ok]').waitFor(); await p.waitForTimeout(1500); await shot(p, 'o1-guest');
     ok(await p.locator('#sira-text').count() === 0 && (await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама', 'a guest is at the map at once, no door');
     for (const n of EPS.length ? EPS : [1, 23]) {

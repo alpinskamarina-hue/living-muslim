@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const src = readFileSync('src/sira.ts', 'utf8');
 const eps = [...src.matchAll(/\{ n: (\d+), title: '([^']+)', about: '([^']+)', min: '([^']+)', when: '([^']+)' \}/g)].map(([, n, title, about, min, when]) => ({ n: +n, title, about, min, when }));
-if (eps.length < 21) throw new Error(`sira-page: only ${eps.length} episodes found in src/sira.ts`);
+if (eps.length < 23) throw new Error(`sira-page: only ${eps.length} episodes found in src/sira.ts`);
 const T = 'Сира: жизнь Пророка Мухаммада ﷺ на живой карте · Living Muslim';
 const D = `Жизнеописание Пророка Мухаммада ﷺ в коротких аудиосериях на 3D-карте: ${eps.length} серий от Аравии до ислама до Медины. С источниками, бесплатно и без входа.`;
 const U = 'https://living-muslim.app/sira', IMG = 'https://living-muslim.app/sira-data/s18.jpg';

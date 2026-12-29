@@ -20,6 +20,62 @@
       "file": "city-bridge-aa7a8bc0d6.bin",
       "size": 1901630
     },
+    "en_bakery": {
+      "file": "city-en_bakery-7bc14c21c1.bin",
+      "size": 824475
+    },
+    "en_bridge": {
+      "file": "city-en_bridge-7c731ce425.bin",
+      "size": 495139
+    },
+    "en_ep1": {
+      "file": "city-en_ep1-fa82e94a32.bin",
+      "size": 975694
+    },
+    "en_ep2": {
+      "file": "city-en_ep2-482dcb9167.bin",
+      "size": 983410
+    },
+    "en_ep3": {
+      "file": "city-en_ep3-05b0528c3d.bin",
+      "size": 1047444
+    },
+    "en_library": {
+      "file": "city-en_library-d5f96fac1f.bin",
+      "size": 1321039
+    },
+    "en_m2": {
+      "file": "city-en_m2-748da08c92.bin",
+      "size": 568962
+    },
+    "en_map": {
+      "file": "city-en_map-89d8e900d5.bin",
+      "size": 967328
+    },
+    "en_market": {
+      "file": "city-en_market-5639ec8535.bin",
+      "size": 583384
+    },
+    "en_observ": {
+      "file": "city-en_observ-efdc35c6a1.bin",
+      "size": 1086251
+    },
+    "en_pier": {
+      "file": "city-en_pier-20d450497f.bin",
+      "size": 940726
+    },
+    "en_quarter": {
+      "file": "city-en_quarter-0e9376dfd8.bin",
+      "size": 430628
+    },
+    "en_ramadan": {
+      "file": "city-en_ramadan-61b203819a.bin",
+      "size": 1569179
+    },
+    "en_street": {
+      "file": "city-en_street-6413fe6649.bin",
+      "size": 567002
+    },
     "ep1": {
       "file": "city-ep1-6878cf616a.bin",
       "size": 2079994
@@ -102,6 +158,10 @@
     }
   },
   "city-free": {
+    "en_m2": {
+      "file": "city-free-en_m2-f7a4aba6ea.bin",
+      "size": 568962
+    },
     "m1": {
       "file": "city-free-m1-072369e8a0.bin",
       "size": 1026684

@@ -2,7 +2,8 @@
 // elsewhere (games-3d); src/kidsGames.ts puts this file, as text, in front of the game's page when the app is in English.
 // 1. T: phrase → English; P: phrases made of parts («Слева три, справа два»), the parts are translated too.
 // 2. What reaches the screen is translated on its way; the game, when it reads its own text back, still gets the Russian.
-// 3. The recorded voice is Russian, so in English the phone's own English voice reads; the letters stay with the Arabic voice.
+// 3. The recorded voice speaks English too (29.12.2026): the recordings come from src/kidsGames.ts; a phrase without one is read by the
+//    phone's own English voice; the letters stay with the Arabic voice.
 // A phrase that is not here is shown in Russian: tests/unit-game-en.mjs checks the lists, games-3d/play/check-en.cjs the sources.
 (() => {
   // «Первый» … «Тридцатый»: the numbers of the lanterns
@@ -248,11 +249,17 @@
 
   /* ---- the voice ---- */
   let assets;
+  // The game asks for a recording by the Russian phrase. The English recordings are brought by the page of the app (src/kidsGames.ts,
+  // lmGameVo); of the game's own ones only the Arabic letters and words stay. No recording: the phone reads, see below.
+  const arabic = {};
+  const clips = new Proxy({}, {
+    get: (_, t) => { if (typeof t !== 'string') return undefined; if (arabic[t]) return arabic[t]; try { return (window.parent.lmGameVo || {})[t]; } catch { return undefined; } },
+    set: (_, t, v) => { if (!RU.test(t)) arabic[t] = v; return true; },
+  });
   Object.defineProperty(window, 'ASSETS', {
     configurable: true,
     get: () => assets,
-    // the recorded phrases are Russian: the game sees that there are none and lets the phone read
-    set(v) { assets = v; Object.defineProperty(v, 'vo', { configurable: true, enumerable: true, get: () => ({}), set() {} }); },
+    set(v) { assets = v; Object.defineProperty(v, 'vo', { configurable: true, enumerable: true, get: () => clips, set() {} }); },
   });
   const syn = window.speechSynthesis, Real = window.SpeechSynthesisUtterance;
   if (!syn || !Real) return;
