@@ -146,9 +146,11 @@ export const SQL_FNS = {
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
   // 28.12: фото и видео кругов, новые комментарии, «Стратегия» Штаба, отчёт о Юсуфе и Марьям.
   'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note',
+  // 29.12: кто пишет посты в круге.
+  'post-writers': 'lm_post_writers',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
+const SQL_NO_FN = ['visits-pack', 'team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {

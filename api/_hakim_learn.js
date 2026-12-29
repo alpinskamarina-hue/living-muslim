@@ -22,6 +22,10 @@ import { askTool } from './_tool.js';
 export const KNOW = [
   {
     at: '2026-12-29',
+    t: 'Новые части базы: post-writers (lm_post_writers, lm_post_writers_set): амир выбирает, кто пишет посты в его круге; пока не выбрал, пишут только он и помощники, это не поломка; предел 3 поста в день на человека. visits-pack меняет только _lm_waves: робот из известной пачки уходит из отчёта, даже если открыл другую страницу, поэтому людей в отчёте может стать чуть меньше.',
+  },
+  {
+    at: '2026-12-29',
     t: 'Правило: роботов ИИ (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot) пропускаем всегда. Включая любую защиту, «AI Bots» в Vercel Firewall оставляем «Allow», своих правил против них не пишем. Каждый обход проверяет это сам (api/_security.js, aiShut), инцидент «sec:aibots». Страницы сервисов обязаны отвечать без JavaScript: сборка останавливается, если ответ исчез (scripts/check-nojs.mjs).',
   },
   {
