@@ -13,7 +13,9 @@ const uid = (n) => `00000000-0000-4000-a000-00000000000${n}`;
 // 1 owner, 2 the guest, 3 closed «Личные», 4 blocked the owner, 5 hidden from the search, 6 a sister, 7 a stranger
 const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm'], [3, 'Рушан', 'rushan', 'm'], [4, 'Руслан', 'ruslan', 'm'], [5, 'Рузиль', 'ruzil', 'm'], [6, 'Румия', 'rumiya', 'f'], [7, 'Чужой', 'chuzhoy', 'm']];
 (async () => {
-  await L.db.connect(); const q = L.q;
+  // Its own connection: the pages switch the role on the shared one, and a query of the test could fall in between.
+  const own = new (require('pg').Client)({ host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB || 'lmtest' });
+  await L.db.connect(); await own.connect(); const q = async (sql, a) => (await own.query(sql, a)).rows;
   await q('truncate users cascade'); await q('truncate circles cascade'); await q('delete from lm_team');
   await q(`insert into lm_team(email, name, role, joined_at) values ($1, 'Owner', 'super', now())`, [O]);
   for (const [n, name, nick, g] of P) await q(`insert into users(uid, nick, token_hash, name, gender, created) values ($1, $2, $3, $4, $5, now() - interval '9 days')`, [uid(n), nick, crypto.createHash('sha256').update('t' + n).digest('hex'), name, g]);
