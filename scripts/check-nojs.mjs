@@ -34,6 +34,7 @@ const PAGES = {
   '/halal': [{ halal: 'page' }, ['желатин', 'E471', 'свинина'], ['gelatin', 'E471', 'pork']],
   '/umrah': ['umrah.html', ['умр'], ['umrah']],
   '/food': ['food.html', ['халяль'], ['halal']],
+  '/games': ['games.html', ['Город света', '6–9 лет', 'бесплатн'], ['City of Light', 'ages 6–9', 'free']],
   '/arabic': ['arabic.html', ['араб'], ['Arabic']],
   '/english': ['english.html', ['англий'], null],
   '/nikah': ['nikah.html', ['никах'], ['nikah']],
