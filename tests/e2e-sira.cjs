@@ -24,7 +24,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
   ok(await call(S, `lm_sira_add('${S}', '')`) === 'no' && await call(S, 'lm_sira_list()') === null && await call(S, `lm_sira_remove('${G}')`) === 'no', 'a stranger cannot add himself, see or change the list');
   for (const t of ['lm_sira_keys', 'lm_sira_access']) for (const w of [S, O, null]) ok(/^ERR permission/.test(await call(w, `(select count(*) from ${t})`)), `${t} is not readable directly (${w || 'guest'})`);
   ok(await call(O, `lm_sira_add(' MAMA@test.dev ', 'Мама')`) === 'ok' && await call(O, `lm_sira_add('nope', '')`) === 'email', 'the owner adds an email; a typo is refused');
-  const yes = await call(G, 'lm_sira_me()'); ok(yes.ok && !yes.owner && Object.keys(yes.keys).length === 18, 'the invited person gets the keys, not the rights');
+  const yes = await call(G, 'lm_sira_me()'); ok(yes.ok && !yes.owner && Object.keys(yes.keys).length === 21, 'the invited person gets the keys, not the rights');
   ok(await call(G, `lm_sira_add('${S}', '')`) === 'no' && await call(G, 'lm_sira_list()') === null, 'the invited person cannot invite others or see the list');
   ok(await call(O, `lm_sira_remove('${G}')`) === 'ok' && (await call(G, 'lm_sira_me()')).ok === false, 'removed: closed at once');
 
@@ -53,7 +53,7 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
 
     p = await page(G); await p.locator('.sra-card').waitFor(); await us(p); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the app without the list of people');
     if (process.env.LM_SIRA_KEYS || process.env.LM_KEYS) {
-      for (const n of process.env.LM_SHORT ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 19, 20, 21, 22, 23]) {
+      for (const n of process.env.LM_SHORT ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22, 23]) {
         await p.locator('.sra-nav button', { hasText: 'Путь' }).click(); await p.locator('.sra-part li button', { hasText: new RegExp(`^${n}\\. `) }).click(); await p.locator('.sra-sheet .sra-b').click();
         const f = p.frameLocator('.sira-play iframe'); await f.locator('#go').waitFor(); await f.locator('#ld').waitFor({ state: 'detached', timeout: 60000 });
         await f.locator('#go').click(); await p.waitForTimeout(2500);

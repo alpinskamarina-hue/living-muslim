@@ -123,6 +123,37 @@
    "thawr"
   ]
  },
+ "13": {
+  "page": "13-a5c06244f6.bin",
+  "voice": "13-37649bdf9c.bin",
+  "extra": "13-d491462c5b.bin",
+  "maps": [
+   "base",
+   "thawr"
+  ]
+ },
+ "14": {
+  "page": "14-57a9614b89.bin",
+  "voice": "14-cbc4786566.bin",
+  "extra": "14-795671a81c.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
+ },
+ "15": {
+  "page": "15-fb244869ab.bin",
+  "voice": "15-32c5f78df1.bin",
+  "extra": "15-09f1001232.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "taif",
+   "qarn",
+   "nakhla"
+  ]
+ },
  "18": {
   "page": "18-f56644f807.bin",
   "voice": "18-d89550c8d6.bin",
@@ -204,7 +235,13 @@
   "sham.jpg": "sham-6daae7a32c.webp",
   "sham_h.png": "sham_h-f6c1263286.webp",
   "aksum.jpg": "aksum-22ff808f73.webp",
-  "aksum_h.png": "aksum_h-054e149826.webp"
+  "aksum_h.png": "aksum_h-054e149826.webp",
+  "taif.jpg": "taif-8b4e19d5ee.webp",
+  "taif_h.png": "taif_h-c37b020000.webp",
+  "qarn.jpg": "qarn-851fc08987.webp",
+  "qarn_h.png": "qarn_h-fbd421b195.webp",
+  "nakhla.jpg": "nakhla-6901da8ad4.webp",
+  "nakhla_h.png": "nakhla_h-5c679141d5.webp"
  },
  "first": "map-4620658290.webp",
  "size": {
@@ -230,6 +267,12 @@
   "sham_h-f6c1263286.webp": 220734,
   "aksum-22ff808f73.webp": 410188,
   "aksum_h-054e149826.webp": 277504,
+  "taif-8b4e19d5ee.webp": 143368,
+  "taif_h-c37b020000.webp": 84360,
+  "qarn-851fc08987.webp": 158900,
+  "qarn_h-fbd421b195.webp": 91824,
+  "nakhla-6901da8ad4.webp": 153584,
+  "nakhla_h-5c679141d5.webp": 98482,
   "map-4620658290.webp": 334416,
   "1-83bdc4a6fd.bin": 153256,
   "1-e9f5a1db55.bin": 3617509,
@@ -267,6 +310,15 @@
   "12-12fb731a32.bin": 156524,
   "12-d012008ce7.bin": 4948500,
   "12-fa14572b06.bin": 9685,
+  "13-a5c06244f6.bin": 156452,
+  "13-37649bdf9c.bin": 4714339,
+  "13-d491462c5b.bin": 9781,
+  "14-57a9614b89.bin": 156050,
+  "14-cbc4786566.bin": 4881104,
+  "14-795671a81c.bin": 10385,
+  "15-fb244869ab.bin": 156706,
+  "15-32c5f78df1.bin": 5218397,
+  "15-09f1001232.bin": 10833,
   "18-f56644f807.bin": 152223,
   "18-d89550c8d6.bin": 3356076,
   "18-e989a3081d.bin": 5914,
