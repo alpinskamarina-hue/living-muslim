@@ -22,6 +22,10 @@ import { askTool } from './_tool.js';
 export const KNOW = [
   {
     at: '2026-12-29',
+    t: 'Правило: роботов ИИ (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot) пропускаем всегда. Включая любую защиту, «AI Bots» в Vercel Firewall оставляем «Allow», своих правил против них не пишем. Каждый обход проверяет это сам (api/_security.js, aiShut), инцидент «sec:aibots». Страницы сервисов обязаны отвечать без JavaScript: сборка останавливается, если ответ исчез (scripts/check-nojs.mjs).',
+  },
+  {
+    at: '2026-12-29',
     t: 'Новая часть базы: svc-people (lm_svc_people, lm_svc_opened): сколько людей пользуются сервисом. Точное число показывается с 50 человек, до этого только порядок «Чаще всего открывают»; «В твоём круге» с 3 человек и без имён. Маленький сервис без числа не поломка.',
   },
   {

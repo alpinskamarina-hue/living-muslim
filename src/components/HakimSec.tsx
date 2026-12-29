@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { accessToken } from '../auth';
 
 type Top = { kind: string; who: string; n: number; last: string; name: string; shown: string; ip: string | null };
-type Fw = { na?: string; url: string; bot?: string; rules?: string[]; blocked?: number; attack?: { until: number | null } | null };
+type Fw = { na?: string; url: string; bot?: string; ai?: string[]; rules?: string[]; blocked?: number; attack?: { until: number | null } | null };
 type Inc = { k: string; title: string; level: string; opened: string; closed: string | null };
 type Sec = {
   deny_hour: number; deny_day: number; top: Top[]; new_auth_hour: number; new_auth_day: number; ai_near: number; ai_tool_max: number;
@@ -68,6 +68,7 @@ export function HakimSec() {
         ) : (
           <>
             <p className="hks-line"><span>Защита от ботов</span><b>{BOT[fw.bot || 'off'] || fw.bot}</b></p>
+            {fw.ai && <p className="hks-line"><span>Роботы ИИ (ChatGPT, Claude)</span><b className={fw.ai.length ? 'hks-r' : ''}>{fw.ai.length ? `закрыты: ${fw.ai.join(', ')}` : 'проходят'}</b></p>}
             <p className="hks-line"><span>Правила и лимиты</span><b>{(fw.rules || []).length}</b></p>
             {!!fw.blocked && <p className="hks-line"><span>Заблокировано адресов</span><b>{fw.blocked}</b></p>}
             <p className="hks-line"><span>Режим атаки</span><b className={attack ? 'hks-r' : ''}>{attack ? `включён${attack.until ? ` до ${when(new Date(attack.until).toISOString())}` : ''}` : 'выключен'}</b></p>
@@ -79,7 +80,7 @@ export function HakimSec() {
             : <button type="button" className="pri-btn hk-red" disabled={!!busy} onClick={() => act('attack', { act: 'attack', on: true }, 'Режим атаки включён на час: все посетители проходят невидимую проверку браузера.')}>{busy === 'attack' ? 'Включаю…' : 'Режим атаки на 1 час'}</button>}
           {fw.url && <a className="link-btn" href={fw.url} target="_blank" rel="noreferrer">Firewall в Vercel</a>}
         </div>
-        <p className="tiny">Режим атаки: каждый посетитель на час проходит невидимую проверку браузера. Включай, только когда Хаким или Хадиджа пишут о всплеске.</p>
+        <p className="tiny">Режим атаки: каждый посетитель на час проходит невидимую проверку браузера, известные роботы (Google, ChatGPT) проходят без неё. Включай, только когда Хаким или Хадиджа пишут о всплеске.</p>
       </section>
 
       <section className="adm-box">
