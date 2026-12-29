@@ -1036,8 +1036,8 @@ function suraFaq(L) {
 }
 
 /** Services with a picture of their own (public/svc-page/og-<id>-<ru|en>.jpg, the ids of src/svcShop.ts): the same one the app shows in «Поделиться». */
-const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus']);
-const ogOf = (s, lang) => `/svc-page/og-${s}-${lang === 'en' ? 'en' : 'ru'}.jpg`;
+const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tasbih', 'khutba', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'courses']);
+const ogOf = (s, lang) => `/svc-page/og-${s === 'courses' ? 'videos' : s}-${lang === 'en' ? 'en' : 'ru'}.jpg`;
 
 /** /s/<id>: a friend's link to a service that lives only in the app. Not a page for search (noindex): words and a picture
  *  for the messenger, then the page of the service in «Сервисы». */
