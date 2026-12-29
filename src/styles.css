@@ -15242,3 +15242,14 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .cc-svc > img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; }
 .kgm-share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 10px; border: 1.5px solid rgba(255, 246, 228, .5); border-radius: 18px; background: none; color: #fff6e4; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .kgm-share svg { width: 18px; height: 18px; }
+
+/* the row of covers of a shelf (30.12.2026, components/SvcShop.tsx) */
+.sh-row { display: flex; gap: 10px; margin: 2px -16px 14px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; }
+.sh-row::-webkit-scrollbar { display: none; }
+.sh-row .gsh-ban { flex: 0 0 87%; margin: 0; scroll-snap-align: start; }
+.sh-row .gsh-ban:only-child { flex-basis: 100%; }
+@media (max-width: 360px) { .sh-row { margin-left: -12px; margin-right: -12px; padding: 0 12px; scroll-padding: 12px; } }
+.gsh-shots img { box-shadow: 0 0 0 1px var(--line); }
+/* «План дня путника» in Сафар: the plan of posts in the Штаб took the class .sf-row for its own grid and the time lay over the name */
+.sf-row:has(> .sf-w) { display: flex; gap: 10px; font-size: 14px; padding: 7px 0; border-bottom: 0; }
+.sf-row > .sf-w { color: inherit; flex: 0 0 auto; }

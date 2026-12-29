@@ -17,6 +17,8 @@ import { Ears } from './components/Ears';
 import { kept, wakeSound } from './live';
 import { LiveTalk } from './components/LiveTalk';
 import { askTab } from './askedTab';
+import { askSvc } from './svcShop';
+import { META } from './svcStore';
 import { IcT } from './components/LIcon';
 import { shown, useChatMen, useChatUnread } from './chat';
 import { cmSum, useCmNew, useCmPoll } from './cmNew';
@@ -681,6 +683,8 @@ export function App() {
       // the sign-in asked for inside Telegram goes on here, in the real browser (public/tg-bar.js)
       if (g === 'login') { if (!authMe()) void askEmail('back'); return true; }
       if (g === 'services') { go({ tab: 'services' }); return true; }
+      // a friend's link to a service (/s/<id>, api/_svc.js svcGo): its page in «Сервисы»
+      if (g === 'svc') { const s = u.searchParams.get('s') || ''; if (Object.prototype.hasOwnProperty.call(META, s)) askSvc(s); setPracticeStart((x) => ({ n: x.n + 1 })); go({ tab: 'services' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });

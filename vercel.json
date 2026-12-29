@@ -133,6 +133,8 @@
     },
     { "source": "/mail", "destination": "/api/push-tick?mail=page" },
     { "source": "/sitemap-bing.xml", "destination": "/api/hit?svc=bingmap" },
+    { "source": "/s/:s", "destination": "/api/hit?svc=go&s=:s" },
+    { "source": "/en/s/:s", "destination": "/api/hit?svc=go&s=:s&en=1" },
     { "source": "/safir/yt", "destination": "/api/push-tick?safir=yt" },
     { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
     { "source": "/safir/th", "destination": "/api/push-tick?safir=th" },

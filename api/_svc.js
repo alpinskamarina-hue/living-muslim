@@ -735,7 +735,8 @@ export async function svcPage(req, res) {
   for (const k of ['lat', 'lng', 'tz', 'm', 'z', 'c']) if (req.query[k]) keep.set(k, clean(req.query[k], 60));
   const sub = L.s === 'quran' && L.n ? `${L.n}${L.a ? `/${L.a}` : ''}` : L.k;
   const imgQ = new URLSearchParams({ svc: 'img', s: L.s, ...(sub ? { k: sub } : {}), ...(L.lang === 'en' ? { en: '1' } : {}), ...(L.pt || L.rm ? Object.fromEntries(keep) : {}), ...(L.s === 'circle' && L.n ? { n: L.n } : {}), ...(L.by ? { by: L.by } : {}), ...(L.tg ?? {}), ...(L.p ? { p: L.p } : {}), ...(L.bq ?? {}), ...(L.res ?? {}), ...(L.kh ? { kh: '1' } : {}), ...(L.cityQ ?? {}) });
-  const img = `${origin}/api/hit?${imgQ}`;
+  // the plain page of a service has its cover; a city, a surah, a result or the friend's times keep their own drawing
+  const img = OG.has(L.s) && [...imgQ.keys()].every((k) => k === 'svc' || k === 's' || k === 'en') ? `${origin}${ogOf(L.s, L.lang)}` : `${origin}/api/hit?${imgQ}`;
   const pre = L.lang === 'en' ? '/en' : '';
   const desc = L.pt ? `${T[L.lang].names.map((n, i) => `${n} ${L.pt.times[i]}`).join(' · ')}. ${L.d}` : L.d;
   if (L.s === 'circle') {
@@ -1032,6 +1033,37 @@ export async function quranSlug(slug, lang) {
 function suraFaq(L) {
   const q = T[L.lang].quran;
   return [[fill(q.faqN, L.name), fill(q.faqA, L.su[4].length, L.su[3] === 'meccan' ? q.meccan : q.medinan, L.n)], [fill(q.faqT, L.name), q.faqTA]];
+}
+
+/** Services with a picture of their own (public/svc-page/og-<id>-<ru|en>.jpg, the ids of src/svcShop.ts): the same one the app shows in «Поделиться». */
+const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus']);
+const ogOf = (s, lang) => `/svc-page/og-${s}-${lang === 'en' ? 'en' : 'ru'}.jpg`;
+
+/** /s/<id>: a friend's link to a service that lives only in the app. Not a page for search (noindex): words and a picture
+ *  for the messenger, then the page of the service in «Сервисы». */
+const INAPP = {
+  sadaqa: [['Садака', 'Каждый день понемногу, в тайне. Календарь благих дел и садака за близких.'], ['Sadaqa', 'A little every day, in secret. A calendar of good deeds and sadaqa for your loved ones.']],
+  tasbih: [['Тасбих', '33 · 33 · 34 после намаза. Нажимай в любом месте круга.'], ['Tasbih', '33 · 33 · 34 after the prayer. Tap anywhere on the circle.']],
+  safar: [['Сафар', 'Намаз в поездке: сокращение, объединение, дуа путника и кибла в любом городе.'], ['Safar', 'Prayer on a trip: shortening, combining, the traveller’s dua and the qibla in any city.']],
+  mentor: [['Наставник', 'Составляет план на неделю и ведёт тебя каждый день.'], ['Mentor', 'Makes a plan for your week and leads you every day.']],
+  quit: [['Хочу оставить', 'Помощь тому, кто решил оставить вредную привычку. Видно только тебе.'], ['I want to quit', 'Help for those who decided to leave a bad habit. Only you can see it.']],
+  focus: [['Фокус-таймер', 'Время на одно дело без отвлечений: от 10 до 60 минут или своё.'], ['Focus timer', 'Time for one thing without distractions: 10 to 60 minutes or your own.']],
+  tests: [['Тесты', 'Три коротких теста о себе: что даётся труднее, готовность к умре, намаз и Коран.'], ['Tests', 'Three short tests about yourself: what is harder for you, readiness for umrah, prayer and the Quran.']],
+};
+export function svcGo(req, res) {
+  const s = String(req.query.s || '');
+  if (!Object.prototype.hasOwnProperty.call(INAPP, s)) return res.redirect(302, '/services');
+  const lang = req.query.en ? 'en' : 'ru', [title, desc] = INAPP[s][lang === 'en' ? 1 : 0];
+  const origin = `https://${hostOf(req)}`, q = new URLSearchParams({ go: 'svc', s });
+  const f = clean(req.query.f, 10).toLowerCase();
+  if (/^[a-z0-9]{4,10}$/.test(f)) q.set('f', f);
+  if (req.query.r === 's') q.set('r', 's');
+  if (lang === 'en') q.set('lang', 'en');
+  const to = `/app/?${q}`, img = OG.has(s) ? ogOf(s, lang) : `/api/hit?svc=img&s=services${lang === 'en' ? '&en=1' : ''}`;
+  const meta = ogTags({ title: `${title} · Living Muslim`, desc, url: `${origin}${lang === 'en' ? '/en' : ''}/s/${s}`, img: `${origin}${img}`, app: 'Living Muslim' });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600');
+  return res.status(200).send(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${meta}<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${esc(to)}"></head><body><h1>${esc(title)}</h1><p>${esc(desc)}</p><p><a href="${esc(to)}">Living Muslim</a></p><script>location.replace(${JSON.stringify(to)})</script></body></html>`);
 }
 
 function ogTags({ title, desc, url, canon, img, app }) {
