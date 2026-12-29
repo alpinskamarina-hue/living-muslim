@@ -14,6 +14,8 @@ const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++
 
 // [the question, words that stand together in one line of the general guide (asked from any screen), the section that explains it in depth]
 const EXAM = [
+  ['Как поменять почту в аккаунте?', ['no button for changing the account email', '«Привязать»', 'opens a second, empty account'], null],
+  ['Как посмотреть свой ник в приложении?', ["WHERE TO SEE ONE'S OWN NICK", 'under the name', 'never guess or confirm a nick'], null],
   ['Кто сделал Living Muslim и как с вами связаться?', ['Ильгиз Юсупов', 'living-muslim.app/about', 'hello@living-muslim.app']],
   ['Я из России, как мне оплатить или поддержать проект?', ['cannot pay from Russia', '«Поддержать проект»', 'free', 'never advise a workaround'], 'sadaqa'],
   ['Как сменить шрифт в чате?', ['«Вид»', '«Шрифт»'], 'circle'],
@@ -95,6 +97,8 @@ ok(/«Поделиться»[^\n]*«В Living Muslim»/.test(SUGGEST) && NEWS.so
 
 ok(/last step, the nick: «Взять ник» or «Позже»/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Позже»', '[[open:nick]]'].every((w) => x.t.includes(w))), 'В начале я нажал «Позже», где теперь взять ник? The assistant offers it by a button');
 ok(/25 minutes after Fajr and Asr/.test(APP_GUIDE) && /hold the icon/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Включить уведомления»', '«Не сейчас»', '«Азкары»', 'after the first marked prayer'].every((w) => x.t.includes(w))), 'Как включить уведомления и напоминание об азкарах? The screen at the first opening, «Уведомления» → «Азкары», and what to do after a refusal');
+
+ok(/look for the tile «Детские игры»: it is there = open/.test(CLOSED) && /You do not see the invitation/.test(CLOSED), 'Как узнать, открыт ли мне доступ к игре «Детские игры»? Look for the tile in Сервисы');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
