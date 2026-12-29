@@ -15195,4 +15195,4 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .aw-sh summary b { font-size: 14px; color: var(--ink); }
 .aw-sh summary em { font-style: normal; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .aw-sh > div { padding: 0 0 8px 20px; }
-.aw-shot { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line, #e6dcc6); margin: 8px 0; }
+.aw-shot { display: block; width: 100%; aspect-ratio: 39 / 28; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--line, #e6dcc6); margin: 8px 0; }

@@ -77,7 +77,8 @@ async function until(pg, ok, t0, dead) {
 export async function watch(chromium, site, { mode = 'full', only = null, usual = {} } = {}, log = () => {}) {
   const br = await chromium.launch(process.env.AW_CHANNEL ? { channel: process.env.AW_CHANNEL } : {});
   const out = { parts: {}, shelves: [], shots: {} };
-  const need = (k) => !only || only.includes(k);
+  const T0 = Date.now(), TOP = 9.5 * 60000; let down = 0; // GitHub stops the robot after 14 minutes: what is not looked at by then is left out
+  const need = (k) => (!only || only.includes(k)) && Date.now() - T0 < TOP;
   const fresh = async () => {
     const ctx = await br.newContext({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ru-RU', timezoneId: 'Europe/Amsterdam', serviceWorkers: 'block',
@@ -110,7 +111,7 @@ export async function watch(chromium, site, { mode = 'full', only = null, usual 
   const one = async (ctx, k, title, note, go) => {
     if (!need(k)) return;
     let r;
-    for (let n = 0; n < 2; n++) {
+    for (let n = down < 6 ? 0 : 1; n < 2; n++) {
       const pg = await page(ctx);
       try { r = await go(pg); } catch (e) {
         const net = /ERR_|net::/.test(e.message);
@@ -120,6 +121,7 @@ export async function watch(chromium, site, { mode = 'full', only = null, usual 
       await pg.close();
       if (!r.fail) break;
     }
+    if (r.fail) down++;
     const u = usual[k];
     if (!r.fail && u && r.ms > SLOW_MIN && r.ms > u * SLOW_X) {
       const pg = await page(ctx); const x = await go(pg).catch(() => null); await pg.close();
@@ -160,7 +162,8 @@ export async function watch(chromium, site, { mode = 'full', only = null, usual 
       await readShelves(pg);
       return shelves.length < 3 || shelves.flatMap((x) => x.l).length < 10 ? { fail: 'Часть сервисов пропала с полок' } : r;
     });
-    if (mode !== 'short') {
+    // the app itself does not open: the services inside cannot either, and the owner should not wait for 27 of them
+    if (mode !== 'short' && !(out.parts.today?.ok === false && out.parts.services?.ok === false)) {
       if (!shelves.length) { const pg = await page(ctx); try { await store(pg); await readShelves(pg); } catch { /* «Сервисы» are down: says the part above */ } await pg.close(); }
       out.shelves = shelves.map((s) => ({ id: s.id, t: s.t, l: s.l.map((x) => x[0]) }));
       for (const [id, title] of shelves.flatMap((s) => s.l)) {
