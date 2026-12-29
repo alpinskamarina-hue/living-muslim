@@ -118,7 +118,7 @@ const NAMES: Record<SvcKey, () => string> = {
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
   ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"), nikah: () => _t("Никах"),
-  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"),
+  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"), games: () => _t("Детские игры"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -156,6 +156,7 @@ const ASK: Record<SvcKey, () => string> = {
   nikah: () => _t("Сохранить ответы и начать анкету?"),
   dua: () => _t("Сохранить твои дуа?"),
   namaz: () => _t("Сохранить твой путь в намазе?"),
+  games: () => '', // «Детские игры» have no page of this kind: /games is the landing
 };
 
 /** When signing in is needed to go on (not just offered). */

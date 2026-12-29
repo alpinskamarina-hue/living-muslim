@@ -15211,3 +15211,34 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .aw-sh summary em { font-style: normal; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .aw-sh > div { padding: 0 0 8px 20px; }
 .aw-shot { display: block; width: 100%; aspect-ratio: 39 / 28; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--line, #e6dcc6); margin: 8px 0; }
+
+/* «Город света» in «Сервисы»: the wide picture on the shelf and the page of the game (GameShop.tsx, 29.12.2026) */
+.gsh-ban { position: relative; height: 196px; margin: 2px 0 14px; border-radius: 20px; overflow: hidden; background: #1b1a2c; color: #fff; cursor: pointer; }
+.gsh-ban > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 13%; }
+.gsh-ban::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 14, 30, 0) 34%, rgba(16, 14, 30, .9) 80%); }
+.gsh-ban > i { position: absolute; z-index: 1; top: 12px; left: 12px; padding: 4px 10px; border-radius: 99px; background: #e8b04a; color: #2a1a05; font-size: 11.5px; font-style: normal; font-weight: 800; }
+.gsh-ban > div { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 11px; display: flex; align-items: flex-end; gap: 10px; }
+.gsh-ban span { flex: 1; min-width: 0; }
+.gsh-ban b { display: block; margin-bottom: 3px; color: #fff; font-family: var(--f-display); font-size: 23px; line-height: 1.1; }
+.gsh-ban small { display: block; color: #eadfcb; font-size: 12.5px; line-height: 1.35; }
+.gsh-ban button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #f4d9a0; color: #2a1a05; font: inherit; font-size: 14px; font-weight: 800; }
+.gsh-cover { position: relative; height: 262px; margin: calc(-20px - env(safe-area-inset-top, 0px)) -16px 0; overflow: hidden; background: #1b1a2c; }
+.gsh-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.gsh-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 14, 30, .35), rgba(16, 14, 30, 0) 26%); }
+.gsh-cover button { position: absolute; z-index: 1; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: rgba(16, 14, 30, .66); color: #fff; font: inherit; font-size: 14px; font-weight: 700; }
+.gsh-head { position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 14px; margin-top: 12px; }
+.gsh-head .svi { flex: none; margin-top: -40px; }
+.gsh-head h1 { margin: 0; font-family: var(--f-display); font-size: 29px; line-height: 1.05; }
+.gsh-head p { margin: 4px 0 2px; color: var(--ink-2); font-size: 13.5px; line-height: 1.3; }
+.gsh-head small { color: var(--gold); font-size: 12.5px; font-weight: 700; }
+.svs-cta.gsh-cta .svs-b3 { display: flex; align-items: center; gap: 7px; }
+.svs-cta.gsh-cta .svs-b1 { background: linear-gradient(180deg, #f3c866, #dda23a); color: #2a1a05; }
+.sp-facts > div { flex: 1 1 0; min-width: 0; padding: 11px 4px; border-left: 1px solid var(--line); text-align: center; }
+.gsh-shots { display: flex; gap: 10px; margin: 4px -16px 0; padding: 0 16px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+.gsh-shots::-webkit-scrollbar { display: none; }
+.gsh-shots img { flex: none; width: 134px; height: 268px; border-radius: 16px; object-fit: cover; scroll-snap-align: start; background: #1b1a2c; }
+@media (max-width: 360px) { .gsh-cover, .gsh-shots { margin-left: -12px; margin-right: -12px; } .gsh-shots { padding-left: 12px; padding-right: 12px; scroll-padding: 12px; } }
+.hs-pc-pic { display: block; width: 100%; height: auto; }
+.cc-svc > img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; }
+.kgm-share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 10px; border: 1.5px solid rgba(255, 246, 228, .5); border-radius: 18px; background: none; color: #fff6e4; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.kgm-share svg { width: 18px; height: 18px; }

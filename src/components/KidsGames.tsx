@@ -9,6 +9,8 @@ import PRICES from '../storePrices.json';
 import { track } from '../usage';
 import { CryptoPay, NoPay } from './CryptoPay';
 import { useCryptoOk } from '../region';
+import { ShareBtn } from './SvcShare';
+import { gamesSpec } from './SvcSpecs';
 
 /** The game over the whole screen, with no menu of the app around it: a child cannot wander off into other sections. */
 function Playing({ url, onClose }: { url: string; onClose: () => void }) {
@@ -33,7 +35,7 @@ const dayOf = (d: string) => new Date(d).toLocaleDateString(LOC, { day: 'numeric
 /** «Детские игры» in «Сервисы» (27.12.2026): the list of games, for now one, «Город света». Free for everybody now (29.12.2026).
  *  With gamesPay() one subscription opens every game and the mosque of «Город света» stays free. The price is only here, on the page of the
  *  adult: inside the game there is none. */
-export function KidsGames({ back, onExit }: { back: string; onExit: () => void }) {
+export function KidsGames({ back, onExit, auto }: { back: string; onExit: () => void; /** «Играть» was already tapped in «Сервисы» */ auto?: boolean }) {
   const [me, setMe] = useState<GamesMe | 'err' | null>(null);
   const [part, setPart] = useState<number | null>(null);
   const [err, setErr] = useState(false);
@@ -70,7 +72,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
   useEffect(() => { if (key) warmGame(id).catch(() => { /* «Играть» asks again */ }); }, [id, key]);
   const play = async () => {
     if (part !== null || !key) return;
-    track('games', id === 'city' ? 'play_city' : 'try_city');
+    track('games', id === 'city' ? 'play_city' : 'try_city'); track('services', 'in_games'); // the second one is the counter «Играют» (lm_svc_people)
     if (game?.id === id) { setOn(true); return; }
     setErr(false); setPart(0);
     try {
@@ -80,6 +82,9 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
     } catch { if (alive.current) setErr(true); }
     if (alive.current) setPart(null);
   };
+  // «Играть» on the page of the service: the game opens by itself, once.
+  const went = useRef(false);
+  useEffect(() => { if (auto && free && key && !went.current) { went.current = true; void play(); } }, [auto, free, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const openPay = () => { track('games', `pay_${term}`); setPay(true); };
   const order: CryptoOrder = {
     kind: 'svc', svc: 'games', plan: term, eur: PRICE[term], cardSoon: true, done: _t("Детские игры открыты"),
@@ -121,6 +126,7 @@ export function KidsGames({ back, onExit }: { back: string; onExit: () => void }
               {playBtn(_t("Попробовать бесплатно"), ' line')}
               {cryptoOk && <p className="kgm-soon">{_t("Скоро можно будет оплатить и картой.")}</p>}
             </>)}
+            <ShareBtn spec={gamesSpec()} label={_t("Поделиться")} cls="kgm-share" />
             {err && <p className="kgm-err" role="alert">{_t("Игра не загрузилась. Проверь интернет и попробуй ещё раз.")}</p>}
           </div>
         </article>

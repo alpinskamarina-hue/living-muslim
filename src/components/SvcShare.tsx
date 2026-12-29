@@ -8,7 +8,7 @@ import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, syncRefName, with
 import { track } from '../usage';
 import { cardFrom, InShare, type InStep } from './InShare';
 
-export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'namaz';
+export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'namaz' | 'games';
 export type TestKey = 'umrah' | 'salah' | 'hard';
 
 /** The path of a service: /prayer, /test/umrah, /quran/94/5, /course/<id>… (wave 2 adds the rest). */
@@ -22,8 +22,15 @@ export function svcUrl(s: SvcKey, k?: string, q?: Record<string, string>): strin
   return `${host}${LANG === 'en' ? '/en' : ''}${svcPath(s, k)}${qs}`;
 }
 
+/** The picture of the game's page /games, the same one messengers show under its link. */
+export const gamesPic = () => `/games-page/og-${LANG === 'en' ? 'en' : 'ru'}.jpg`;
+
 /** The picture under the link, as a file to send. */
 async function picture(s: SvcKey, k?: string, q?: Record<string, string>): Promise<File | null> {
+  if (s === 'games') {
+    const g = await fetch(gamesPic());
+    return g.ok ? new File([await g.blob()], 'living-muslim-games.jpg', { type: 'image/jpeg' }) : null;
+  }
   const p = new URLSearchParams({ svc: 'img', s, ...(k ? { k } : {}), ...(LANG === 'en' ? { en: '1' } : {}), ...(q ?? {}) });
   const r = await fetch(`/api/hit?${p}`);
   if (!r.ok) return null;
@@ -62,6 +69,8 @@ export interface ShareSpec {
   sec: string;
   /** A title over the sheet («Поделиться аятом»). */
   head?: string;
+  /** The picture of the page behind the link, instead of the green head of the card. */
+  pic?: string;
   /** No «Отправить картинкой» (the page has no picture of its own). */
   noPic?: boolean;
   /** The page behind the link does not show who sent it: only the count is promised. */
@@ -158,7 +167,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
         {spec.head && <b className="sv-sh-h">{spec.head}</b>}
         <small className="fd-lbl">{_t("Так увидит друг")}</small>
         <div className="hs-pcard" ref={box}>
-          <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>
+          {spec.pic ? <img className="hs-pc-pic" src={spec.pic} alt="" width={1200} height={630} /> : <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>}
           <div className="hs-pc-bd sv-pc-bd">{spec.body}</div>
           <div className="hs-pc-ft"><span>{spec.foot}</span><span>{short}</span></div>
         </div>
