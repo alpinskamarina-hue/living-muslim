@@ -40,7 +40,8 @@ import { HabitSheet } from './components/HabitSheet';
 import { Practice } from './components/Practice';
 import { Progress } from './components/Progress';
 import { Profile } from './components/Profile';
-import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips, setDaysPush } from './push';
+import { DEFAULT_PREFS, syncPush, setNudge, nudgeOf, setPings, setTips, setDaysPush, setAzkarPush } from './push';
+import { setBadge } from './appBadge';
 import { TIP_GO, tipCodes } from './tips';
 import { syncTg, useTgOn } from './tgRemind';
 import { mailSync } from './mailRemind';
@@ -188,6 +189,7 @@ export function App() {
   useCmPoll();
   const cmTotal = cmSum(useCmNew());
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
+  useEffect(() => setBadge('chat', chatTotal), [chatTotal]);
   // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
   const openChatOf = useRef<(code: string) => void>(() => {});
   useEffect(() => {
@@ -233,13 +235,15 @@ export function App() {
   setNudge(nudge);
   const tips = useMemo(() => tipCodes(state, today), [state, today]);
   setTips(tips);
+  const az = { d: today, m: state.azkar?.m?.includes(today) ? 1 : 0, e: state.azkar?.e?.includes(today) ? 1 : 0 } as const;
+  setAzkarPush(az);
   useDays(); // new days: the reminder of day 2 names how many there are
   const rwPush = daysPush();
   setDaysPush(rwPush);
   const wRings = workoutRings(state, today, (d) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; });
   const tOf = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return prayerTimes({ ...here(state, d), offsets: state.settings.offsets }, new Date(y, m - 1, dd, 12)) as unknown as Record<string, Date>; };
   const pingKey = JSON.stringify(setPings(state.pings, planRings(state), wRings, [...safarRings(state, today), ...mentorRings(state, today, tOf)]));
-  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + tips.join() + JSON.stringify(rwPush);
+  const remKey = pingKey + JSON.stringify(state.settings.reminders ?? null) + (state.settings.lang ?? '') + JSON.stringify(adhanServer(state.settings)) + JSON.stringify(nudge) + JSON.stringify(az) + tips.join() + JSON.stringify(rwPush);
   const tgLive = useTgOn();
   useEffect(() => {
     if (!state.settings.reminders?.on && !tgLive) return;
@@ -629,7 +633,7 @@ export function App() {
       const g = u.searchParams.get('go');
       // Which notification brought the person back (numbers for Штаб → Аналитика).
       const from = u.searchParams.get('from');
-      if (from && /^(tg_|mail_)?(prayer|habits|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
+      if (from && /^(tg_|mail_)?(prayer|habits|azkar|tip|friday|back2|back7)$/.test(from)) track('push', `tap_${from}`);
       if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }

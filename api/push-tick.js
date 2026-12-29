@@ -158,6 +158,31 @@ export function nudgeEvents(prefs, day, t) {
   return out;
 }
 
+/**
+ * Morning and evening adhkar, 25 minutes after Fajr and Asr, unless already read today (the phone says so in prefs.az).
+ * After one prayer comes one reminder: the habits of that prayer go into the same message.
+ */
+export function withAzkar(prefs, day, t, nudges) {
+  if (prefs.azkar !== true || prefs.quiet || freqOf(prefs) !== 'all' || quietDays(prefs, day.key) >= 2) return nudges;
+  const en = prefs.lang === 'en', N = prefs.nudge || {}, read = prefs.az && prefs.az.d === day.key ? prefs.az : {};
+  const out = nudges.slice();
+  for (const [a, k] of [['fajr', 'm'], ['asr', 'e']]) {
+    if (!t[a] || read[k]) continue;
+    const i = out.findIndex((e) => e.key === `${day.key}:h-${a}`);
+    let more = '';
+    if (i >= 0) {
+      out.splice(i, 1);
+      const v = (N.d === day.key ? N.p : N.b)[a], n = v.n;
+      more = en ? ` Then ${v.q ? (n > 1 ? `Quran and ${n - 1} more` : 'Quran') : n > 1 ? `${n} small deeds` : 'one small deed'}: even the minimum counts.`
+        : ` Потом ${v.q ? (n > 1 ? `Коран и ещё ${n - 1} ${ruDeeds(n - 1)}` : 'Коран') : n > 1 ? `${n} ${ruDeeds(n)}` : 'одно маленькое дело'}, хватит и минимума.`;
+    }
+    out.push({ key: `${day.key}:z-${a}`, at: t[a].getTime() + NUDGE_AFTER_MS,
+      title: k === 'm' ? (en ? 'Morning adhkar' : 'Утренние азкары') : en ? 'Evening adhkar' : 'Вечерние азкары',
+      body: (en ? `A couple of minutes after ${NAMES_EN[a]}.` : `Пара минут после ${AFTER[a]}.`) + more, tag: `azkar-${k}`, url: '/app/?go=to&s=azkar&from=azkar' });
+  }
+  return out;
+}
+
 /** The person's own assistant (Юсуф / Марьям or the name they gave), who signs what is not a prayer time. */
 const who = (prefs) => (typeof prefs.ainame === 'string' ? prefs.ainame.trim().slice(0, 30) : '');
 /** The first of these local times that is not close to a prayer (20 min before … 35 min after), always 9:00–21:00. */
@@ -271,7 +296,7 @@ export function events(prefs, now, courses = []) {
     });
   }
   if (freq === 'all') out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
-  out.push(...nudgeEvents(prefs, day, t));
+  out.push(...withAzkar(prefs, day, t, nudgeEvents(prefs, day, t)));
   out.push(...courseEvents(prefs, day, tz, courses));
   out.push(...sadaqaEvents(prefs, day, tz));
   out.push(...backEvents(prefs, day, tz, t));
@@ -357,7 +382,7 @@ async function chatPush(secret, subs, now) {
     const title = prefs.quiet ? (en ? 'New message' : 'Новое сообщение') : c.title || (en ? 'Your circle' : 'Круг');
     const body = prefs.quiet ? (en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.') : c.men ? menLine(c, en) : joined ? `👋 ${c.from} ${en ? 'joined the circle' : c.body}` : left ? `${c.from} ${en ? 'left the circle' : c.body}` : owner ? `${c.from} ${en ? `handed the circle over. New owner: ${owner[2]}` : c.body}` : c.n > 1 ? `${c.from}: ${what}`.slice(0, 120) + (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : `${c.from}: ${what}`.slice(0, 140);
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}` }), { TTL: 3600 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: `chat-${c.code}`, url: `/app/?chat=${c.code}`, n: c.n }), { TTL: 3600 });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) { await dropSub(secret, s.endpoint, err.statusCode, 'chat'); continue; }

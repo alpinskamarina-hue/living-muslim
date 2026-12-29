@@ -69,6 +69,18 @@ ok('topics go round day after day, with both wordings', () => {
   assert.equal(seen.size, 5); // 2 + 2 + 1 texts
   assert.equal(tipOf(['constructor', '__proto__', 5, 'x'], WED, false), null);
 });
+ok('adhkar: 25 minutes after Fajr and Asr, one reminder after a prayer, not when read', () => {
+  const l = list(WED, WED, { azkar: true });
+  assert.deepEqual(kinds(l), ['asr', 'dhuhr', 'fajr', 'isha', 'maghrib', 'tip', 'z-asr', 'z-fajr']);
+  const z = l.find((e) => e.key.endsWith('z-asr')), asr = l.find((e) => e.key.endsWith(':asr'));
+  assert.equal(z.title, 'Вечерние азкары'); assert.equal(z.body, 'Пара минут после Асра. Потом Коран, хватит и минимума.'); assert.equal(z.at - asr.at, 25 * 60000); assert.equal(z.tag, 'azkar-e');
+  assert.equal(list(WED, WED, { azkar: true, habits: false }).find((e) => e.key.endsWith('z-fajr')).body, 'Пара минут после Фаджра.');
+  assert.deepEqual(kinds(list(WED, WED, { azkar: true, az: { d: WED, m: 1, e: 1 } })), ['asr', 'dhuhr', 'fajr', 'h-asr', 'h-fajr', 'isha', 'maghrib', 'tip']);
+  assert.ok(kinds(list(WED, WED, { azkar: true, az: { d: '2026-12-22', m: 1, e: 1 } })).includes('z-fajr'), 'yesterday does not count');
+  assert.equal(list(WED, WED, { azkar: true, freq: 'day' }).length, 1); assert.ok(!kinds(list(WED, '2026-12-20', { azkar: true })).some((k) => k.startsWith('z-')), 'silent when away');
+  assert.ok(!kinds(list(WED, WED, { azkar: true, quiet: true })).some((k) => k.startsWith('z-')));
+  assert.ok(!/[А-Яа-я]/.test(JSON.stringify(list(WED, WED, { azkar: true, lang: 'en', city: 'Kazan', ainame: 'Yusuf' }).filter((e) => /z-/.test(e.key)))));
+});
 ok('an old phone (no new fields) keeps working; quiet mode shows no religious words', () => {
   const old = { ...base, nudge: { d: WED, b: H, p: H } }; for (const k of ['tips', 'freq', 'back', 'friday', 'city']) delete old[k];
   assert.deepEqual(kinds(events(old, Date.parse(`${WED}T09:00:00Z`)).list), ['asr', 'dhuhr', 'fajr', 'h-asr', 'h-dhuhr', 'h-fajr', 'isha', 'maghrib']);
@@ -90,10 +102,10 @@ ok('codes: started first, two to one with new ones', () => {
   const c = T.tipCodes({ habits: [{ status: 'active' }], quran: { surah: 18, ayah: 5 }, goals: [], books: [], log: {}, prayers: {} }, WED);
   assert.deepEqual(c.slice(0, 3), ['c_habits', 'c_quran', 't_goal']); assert.equal(new Set(c).size, c.length); assert.ok(c.length <= 14);
 });
-ok('asking: «Не сейчас» → again after 7 days → never', () => {
+ok('asking: «Не сейчас» → again after 3 days → never', () => {
   const real = Date.now; let t = real(); Date.now = () => t;
   assert.equal(T.mayAskRemind({ on: true }), false); assert.equal(T.mayAskRemind(), true); T.remindAsked();
-  assert.equal(T.mayAskRemind(), false); t += 6 * 864e5; assert.equal(T.mayAskRemind(), false);
+  assert.equal(T.mayAskRemind(), false); t += 2 * 864e5; assert.equal(T.mayAskRemind(), false);
   t += 2 * 864e5; assert.equal(T.mayAskRemind(), true); T.remindAsked(); t += 400 * 864e5; assert.equal(T.mayAskRemind(), false);
   Date.now = real;
 });

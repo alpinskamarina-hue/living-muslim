@@ -13691,6 +13691,26 @@ a.rmd-opt, a.rmd-row { text-decoration: none; color: var(--ink); box-sizing: bor
 .rmd-more { margin-bottom: 14px; }
 .rmd-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--green-2); cursor: pointer; }
 
+.rmd-set { margin: 2px 0 14px; }
+.rmd-sheet .rmd-opt + .pri-btn, .rmd-sheet .rt-steps + .rmd-opt { margin-top: 12px; }
+/* The first opening from the icon (29.12.2026) */
+.fr { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--bg); animation: fr-in .25s ease-out; }
+@keyframes fr-in { from { opacity: 0; } }
+.fr-in { position: relative; min-height: 100%; max-width: 480px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: calc(34px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); }
+.fr::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 350px; background: linear-gradient(#11553a, #0d3f2b); }
+.fr h2 { margin: 18px 0 4px; font-family: var(--f-display); font-size: 29px; line-height: 1.12; text-align: center; color: #fff; text-wrap: balance; }
+.fr-in > p { margin: 0 0 20px; color: rgba(255, 255, 255, .88); font-size: 15px; }
+.fr ul { list-style: none; margin: 0 0 22px; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 11px; }
+.fr li { display: flex; gap: 11px; padding: 12px 13px; border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 4px 14px rgba(40, 25, 5, .16); }
+.fr li img { flex: none; border-radius: 10px; }
+.fr li span { flex: 1; min-width: 0; }
+.fr li b { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.fr li time { flex: none; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.fr li small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.fr-foot { width: 100%; margin-top: auto; text-align: center; }
+@media (max-height: 640px) { .fr-in { padding-top: calc(16px + env(safe-area-inset-top)); } .fr-in > p { margin-bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .fr { animation: none; } }
+
 /* «Всему миру» and the Islamic answers in sight (26.12.2026) */
 .soc-rx { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
 .soc-rx.off { flex-wrap: wrap; }

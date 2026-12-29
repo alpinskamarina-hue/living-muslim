@@ -217,7 +217,7 @@ export const TOOLS = [
       words: { type: 'string', enum: ['normal', 'calm', 'phrases'] }, me: { type: 'string', enum: ['brother', 'sister'] }, name: { type: 'string' },
       madhab: { type: 'string', enum: ['shafi', 'hanafi'] }, offset_prayer: PRAYER, offset_minutes: { type: 'integer', description: '-60..60, the full correction for that prayer.' },
       notify_how_often: { type: 'string', enum: ['every_prayer', 'once_a_day', 'fridays'] },
-      notify_about: { type: 'string', enum: ['prayer_times', 'habits', 'daily_message', 'comeback', 'friday', 'new_courses', 'circle_messages'], description: 'daily_message = your own message once a day about habits, Quran, goals, books, lessons, the circle; comeback = day 2 and day 7 without opening the app.' }, notify_on: { type: 'boolean', description: 'With notify_about: true = remind, false = do not.' },
+      notify_about: { type: 'string', enum: ['prayer_times', 'habits', 'azkar', 'daily_message', 'comeback', 'friday', 'new_courses', 'circle_messages'], description: 'daily_message = your own message once a day about habits, Quran, goals, books, lessons, the circle; comeback = day 2 and day 7 without opening the app.' }, notify_on: { type: 'boolean', description: 'With notify_about: true = remind, false = do not.' },
     } },
   },
   {
