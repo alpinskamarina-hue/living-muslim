@@ -161,6 +161,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Living Muslim в ChatGPT и Claude: время намаза, кибла, азкары, закят', desc: 'Как добавить Living Muslim в ChatGPT и Claude: один адрес, без регистрации. Время намаза в 1 259 городах, кибла, Рамадан 2027, азкары и закят со ссылкой для проверки.', og: 'Living Muslim в ChatGPT и Claude' },
     en: { title: 'Living Muslim in ChatGPT and Claude: prayer times, qibla, adhkar, zakat', desc: 'How to add Living Muslim to ChatGPT and Claude: one address, no sign-up. Prayer times in 1,259 cities, qibla, Ramadan 2027, adhkar and zakat, with a link to check.', og: 'Living Muslim in ChatGPT and Claude' },
   },
+  games: { // 29.12.2026: the children's game, for parents who come from outside
+    langs: ['ru', 'en'], noGuest: true, noMeet: true, ogImg: true, icon: ['Город света', 'City of Light'], svcName: ['Детские игры', 'Kids’ games'],
+    ru: { title: '«Город света»: 3D-игра для мусульманских детей 6–9 лет, без рекламы и музыки · Living Muslim', desc: 'Бесплатная исламская 3D-игра для детей 6–9 лет: построить мечеть, сад, мост и рынок, узнать арабские буквы, доли и счёт. Прямо в браузере, без регистрации, рекламы и музыки.', og: '«Город света»: город, который зажигает твой ребёнок' },
+    en: { title: 'City of Light: a 3D game for Muslim kids 6–9, no ads, no music · Living Muslim', desc: 'A free Islamic 3D game for children aged 6–9: build a mosque, a garden, a bridge and a market, learn Arabic letters, fractions and counting. In the browser, no sign-up, no ads, no music.', og: 'City of Light: a city your child lights up' },
+  },
   about: {
     langs: ['ru', 'en'], noGuest: true, noMeet: true, icon: ['О Living Muslim', 'About Living Muslim'], svcName: ['О Living Muslim', 'About Living Muslim'],
     ru: { title: 'О Living Muslim: кто делает приложение, зачем и что бесплатно', desc: 'Living Muslim: бесплатное приложение для мусульман на русском и английском. Кто его делает и зачем, что бесплатно, где хранятся данные и как нам написать.', og: 'О Living Muslim' },
@@ -188,7 +193,7 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
       '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
       `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
       `<meta property="og:url" content="https://living-muslim.app${path}">`,
-      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}">`,
+      `<meta property="og:image" content="https://living-muslim.app/${cfg.ogImg ? `${svc}-page/og-${l}.jpg` : `api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}`}">`,
       '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
       '<meta name="twitter:card" content="summary_large_image">',
     ].join('\n'));
@@ -227,4 +232,4 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${section}</main>\n${tail}`));
   }
 }
-console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout');
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout, the game at /games');

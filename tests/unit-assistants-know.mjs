@@ -93,6 +93,7 @@ ok(NEWS.some((x) => !x.who && ['«Город света»', 'without an invitati
 const GAME = svcGuide('games');
 for (const [q, ...need] of [
   ['Сколько стоит игра для детей?', 'free for now', 'never name a price'],
+  ['Что отправить подруге, чтобы она посмотрела игру?', 'living-muslim.app/games', 'answers for parents'],
   ['Есть ли в игре реклама и чат?', 'No music, ads, chat or links', 'no prices inside'],
   ['Кто говорит в «Городе света» и как выключить звук?', 'a storyteller, a grandfather and a grandmother', 'loudspeaker'],
   ['Есть ли «Город света» на английском?', 'follows the language of the app', 'the same city and coins'],
