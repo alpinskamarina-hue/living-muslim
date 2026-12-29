@@ -1,6 +1,7 @@
 // Voice calls one to one in chats of two (24.12.2026, supabase/dm-calls.sql, api/_call.js, components/Calls.tsx).
 // The voice goes phone to phone (WebRTC). The server only says who may call, rings the other person and passes the
 // connection details; it is always asked through the usual signed-in RPC. The live channel is a doorbell: «look now».
+import { circleHit } from './circleHits';
 import { useSyncExternalStore } from 'react';
 import { callGuard, cloudMe, isCloud, meBeacon, meRpc, serverHas } from './cloud';
 import { dmOf, dmsCached, type Dm } from './dm';
@@ -148,6 +149,7 @@ export function closeCall() { off(); call = null; tell(); again(); }
 /** The call is over here; `why` empty: nothing to explain, the screen just goes. */
 function finish(why: string) {
   if (!call) return;
+  if (call.out && call.id && (why === 'fail' || why === 'net')) circleHit('broke'); // the caller counts for both
   const talked = call.since > 0;
   const sec = talked ? Math.round((Date.now() - call.since) / 1000) : 0;
   off();
@@ -315,6 +317,7 @@ export async function startCall(d: Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 
   if (my !== turn) { if (r.call && !r.join) endOnServer(r.call.id, ''); return; }
   if (!r.call) { finish(r.error || 'offline'); return; }
   put({ id: r.call.id });
+  circleHit('call');
   wake();
   if (r.join) { await enter(my); return; } // they were calling us at that very moment
   const id = r.call.id;

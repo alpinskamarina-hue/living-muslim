@@ -4,6 +4,7 @@
 // Camera and screen (28.12.2026, supabase/circle-video.sql): only where the owner switched them on. The same connections then
 // carry three lines, always in this order: the voice, the camera, the screen. An empty line costs nothing, so a camera or a
 // screen starts and stops without connecting anew.
+import { circleHit } from './circleHits';
 import { useEffect, useSyncExternalStore, useState } from 'react';
 import { cloudMe, isCloud, meBeacon, meRpc, serverHas } from './cloud';
 import type { AvatarPick } from './avatar';
@@ -321,6 +322,7 @@ function bye(id: string, d: string) {
 function quit(why: string, say = true) {
   if (!room) return;
   const id = room.id, d = dev;
+  if (id && (why === 'fail' || why === 'net')) circleHit('broke');
   off();
   if (say) bye(id, d); else window.dispatchEvent(new Event('lm-room'));
   if (!why || why === 'over') { room = null; tell(); return; }
@@ -388,6 +390,7 @@ async function go(fresh: boolean, call: boolean) {
     quit(r.error === 'over' ? 'late' : r.error || 'offline', false); return;
   }
   seenAt = Date.now();
+  if (!room.id) circleHit('call');
   put({ id: r.room.id, since: Date.now() - r.room.sec * 1000 });
   void servers();
   if (r.started && call) void callServer('room', r.room.id, 'room');

@@ -1,5 +1,5 @@
 // Chats on a bad connection (29.12.2026): nothing hangs, nothing is doubled, nothing is lost, chats I am not in go away.
-// LM_DIST=dist LM_DB=<a database with all of supabase/*.sql> LM_PORT=5311 node tests/e2e-chat-reliable.cjs stall|twice|lost|file|ghost
+// LM_DIST=dist LM_DB=<a database with all of supabase/*.sql> LM_PORT=5311 node tests/e2e-chat-reliable.cjs stall|twice|lost|file|ghost|count
 const L = require('./e2e-lib.cjs'); const { Client } = require('pg');
 const su = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB });
 const Q = async (s, a) => (await su.query(s, a)).rows; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -81,6 +81,14 @@ const PARTS = {
     net.dead = true; await pick('two.txt'); await go.click(); await wait(2500); ok(await files() === 2, 'the server has the second one, the phone does not know');
     net.dead = net.lose = false; await go.click(); await wait(2500); ok(await files() === 2 && await pg.locator('.cc-m', { hasText: 'two.txt' }).count() === 1, '«Отправить» again does not make a second one');
   },
+  // the numbers for Хаким (src/circleHits.ts, circle-watch.sql): each trouble once, nothing about whom
+  async count({ pg, type, net }) {
+    await pg.open('ra'); await wait(800);
+    net.hang = false; net.dead = true; await wait(7500); await type('счёт'); await wait(1500); net.dead = false; await wait(4000); await pg.locator('.cc-m.failed').click(); await wait(1500);
+    await pg.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await wait(1000);
+    const d = Object.fromEntries((await Q('select k, n from lm_cw_days')).map((x) => [x.k, x.n])); ok(d.open === 1 && d.lost === 1 && d.unsent === 1 && d.later === 1 && Object.keys(d).length === 4, `one of each: ${JSON.stringify(d)}`);
+    ok(net.hits.length && net.hits.every((b) => Object.keys(b).join() === 'p' && !/[0-9a-f]{8}-|ra"/.test(JSON.stringify(b))), `only numbers leave the phone: ${JSON.stringify(net.hits)}`);
+  },
   // a chat I am not in goes away (three answers, 30 s each); a chat of mine stays
   async ghost({ pg }) {
     await Q(`delete from members where code='rb' and uid=$1`, [uid(1)]); const row = (t) => pg.locator('.wa-row', { hasText: t }).count();
@@ -93,7 +101,13 @@ const PARTS = {
   const port = Number(process.env.LM_PORT || 5311), part = process.argv[2]; await seed(O); L.server(port);
   const br = await L.chromium.launch(), pg = await phone(br, O, port, 0), net = {};
   if (part === 'ghost') await pg.context().addInitScript(() => { localStorage.setItem('lm.auth', JSON.stringify({ access_token: 'h.' + btoa(JSON.stringify({ sub: 'x', email: 'a@b.c', exp: 4e9 })) + '.s', refresh_token: 'r', expires_at: 4e9, user: { id: 'x', email: 'a@b.c' } })); });
+  if (part === 'count') { // as on the real site, in a real browser
+    await Q('truncate lm_cw_days'); net.hits = []; pg.base = 'https://living-muslim.app';
+    await pg.context().addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); const ua = navigator.userAgent.replace('Headless', ''); Object.defineProperty(navigator, 'userAgent', { get: () => ua }); });
+    await pg.context().route(/^https:\/\/living-muslim\.app\//, async (rt) => rt.fulfill({ response: await rt.fetch({ url: rt.request().url().replace('https://living-muslim.app', `http://localhost:${port}`) }) }));
+  }
   await pg.context().route(/rest\/v1\/rpc\//, async (rt) => {
+    if (net.hits && /lm_cw_hit/.test(rt.request().url())) net.hits.push(rt.request().postDataJSON());
     const u = rt.request().url(), send = /lm_chat_send/.test(u), file = /lm_chat_file_send/.test(u);
     if (net.hang) return; // never answered
     if (send && net.lose) { const b = rt.request().postDataJSON(); await Q('select lm_chat_send($1,$2,$3,$4,$5,$6)', [b.p_uid, b.p_token, b.p_code, b.p_body, b.p_ref, b.p_kind]); return rt.abort(); }
