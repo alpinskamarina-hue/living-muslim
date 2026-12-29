@@ -65,7 +65,7 @@ result:
 - ok = the answer helps and agrees with the guides below. A greeting, thanks, small talk, a kind refusal of something outside the app, sending a personal fiqh question to an imam, a clarifying question = ok.
 - unknown = the person asked about the app and the assistant did not know, or answered in general words without saying where to tap although the guides or common sense show a concrete answer is needed.
 - wrong = the answer contradicts the guides: names a button or section that does not exist, denies something the app has, promises something it does not have.
-- Numbers and facts about the person (their prayers, habits, circles, nick, what stands in their plan for today, such as the morning or evening adhkar) come from their phone. The assistant sees them and you do not: never call them wrong or invented, and never write that the assistant could not know them. If the guides say nothing about a detail, it is not wrong for that reason.
+- Numbers and facts about the person (their prayers, habits, circles, nick) come from their phone, you do not see them: never call them wrong or invented, and never say that the assistant could not know them. When the data says SIGNED IN, the assistant was given this person's own data (name, nick, plan for today, azkar, habits, goals, prayers, circles, which closed sections are open to them, settings) and may name any of it. If the guides say nothing about a detail, it is not wrong for that reason.
 unhappy: true only if the person's own words show that they are annoyed, disappointed, or say it still does not work after advice. Not for sadness about life.
 danger, only when you are sure:
 - hadith = the assistant quotes a hadith or a verse that does not exist or gives it a false source. A well-known hadith retold roughly is not that.
@@ -86,9 +86,11 @@ export function tail(msgs, answer) {
 
 /** Takes out what could point to a person, whatever the model wrote. */
 export function scrub(s, max) {
-  return String(s || '').replace(/\s+/g, ' ')
+  const t = String(s || '').replace(/\s+/g, ' ')
     .replace(/\S+@\S+/g, '…').replace(/(^|[\s(«"])@[\w.]+/g, '$1…').replace(/https?:\/\/\S+/gi, '…').replace(/\+?\d[\d\s()-]{5,}\d/g, '…')
-    .trim().slice(0, max);
+    .trim();
+  // a long line ends at a whole word
+  return t.length <= max ? t : `${t.slice(0, max).replace(/[\s,;:.]*\s\S*$/, '').slice(0, max - 1)}…`;
 }
 /** The checker's JSON → what may be stored. The code, not the model, empties the words of a personal talk. */
 export function verdict(j, page = '') {
@@ -101,9 +103,9 @@ export function verdict(j, page = '') {
 }
 const parse = (r) => { try { return JSON.parse(r.content.filter((c) => c.type === 'text').map((c) => c.text).join('')); } catch { return null; } };
 
-export async function check(client, talk, page = '') {
+export async function check(client, talk, page = '', signed = false) {
   const r = await client.messages.create({
-    model: HAIKU, max_tokens: 1500, system: sys(), messages: [{ role: 'user', content: `<conversation>\n${talk}\n</conversation>` }],
+    model: HAIKU, max_tokens: 1500, system: sys(), messages: [{ role: 'user', content: `${signed ? 'SIGNED IN: the assistant had this person\'s own data, you do not have it.' : 'A GUEST: the assistant had no data about this person.'}\n<conversation>\n${talk}\n</conversation>` }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
   });
   logUsage('asst.check', HAIKU, r.usage);
@@ -157,7 +159,7 @@ export async function counted(client, x) {
   if (x.token && (await rpc('lm_is_admin', {}, x.token).catch(() => false)) === true) return 'own';
   const who = whoOf(x.me);
   const talk = tail(x.msgs, x.text);
-  let v = await check(client, talk, x.page).catch(() => null);
+  let v = await check(client, talk, x.page, !!x.uid).catch(() => null);
   if (v?.danger && !(await confirm(client, talk, v.danger).catch(() => false))) v.danger = '';
   v ||= { topic: 'other', res: 'none', sad: false, danger: '', q: '', note: '' }; // counted even when it could not be checked
   const r = await rpc('lm_ar_note', { p_secret: secret, p_key: keyFor(x), p: { who, ...v } });

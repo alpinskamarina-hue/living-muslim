@@ -16,6 +16,7 @@ const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++
 const EXAM = [
   ['Как поменять почту в аккаунте?', ['no button for changing the account email', '«Привязать»', 'opens a second, empty account'], null],
   ['Как посмотреть свой ник в приложении?', ["WHERE TO SEE ONE'S OWN NICK", 'under the name', 'never guess or confirm a nick'], null],
+  ['Кто сделал Living Muslim и как с вами связаться?', ['Ильгиз Юсупов', 'living-muslim.app/about', 'hello@living-muslim.app']],
   ['Я из России, как мне оплатить или поддержать проект?', ['cannot pay from Russia', '«Поддержать проект»', 'free', 'never advise a workaround'], 'sadaqa'],
   ['Как сменить шрифт в чате?', ['«Вид»', '«Шрифт»'], 'circle'],
   ['Как поставить фон в переписке?', ['«Вид»', '«Фон»'], 'circle'],
@@ -54,6 +55,7 @@ const EXAM = [
   ['Как поставить приложение на айфон?', ['Safari', 'three lines', '«Поделиться»', '«На экран „Домой“»', '«Добавить»'], null],
   ['Открыла из Инстаграма, а установить не получается?', ['Instagram', '«Открыть в Safari»'], null],
   ['Кто читает мою переписку с тобой?', ['nobody of the team', 'not stored on the server', 'without a name', '/privacy'], null],
+  ['Как подключить вас в Claude?', ['«Подключить в Claude»', 'living-muslim.app/ai', 'Never say that Anthropic'], null],
   ['Сколько это стоит?', ['EVERYTHING in the app is open and free'], null],
 ];
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
@@ -79,6 +81,7 @@ ok(NEWS.some((x) => x.who === 'closed' && ['library', 'from right to left', 'nur
 ok(NEWS.some((x) => x.who === 'closed' && ['observatory', 'North Star', 'Kaaba', 'after the library'].every((w) => x.t.includes(w))), 'Где в «Городе света» дети узнают про луну и киблу? In the observatory behind the palms, after the library: the young moon, four moons in order, the Dipper and the North Star, the needle to the Kaaba');
 ok(NEWS.some((x) => x.who === 'closed' && ['the pier is open', 'mirrors', 'never sinks', 'after the observatory'].every((w) => x.t.includes(w))), 'Может ли лодка утонуть в игре на пристани? No: it only tilts and waits at a rock; the pier opens after the observatory: equal loads, far means stronger, mirrors of the lighthouse, the beam leads the boat');
 ok(NEWS.some((x) => x.who === 'closed' && ['wall of 30 lanterns', 'A missed lantern can be lit', '8 February 2027', 'No coins are given for good deeds', 'after the pier'].every((w) => x.t.includes(w))), 'Ребёнок пропустил день в Рамадан, его фонарь пропал? No: a missed lantern can be lit any later day of Ramadan and in the first days after it; the wall opens after the finale behind the palms');
+ok(NEWS.some((x) => x.who === 'closed' && ['living street', 'with a finger', 'the button Street', 'A kitten walks along', 'the sun or the moon'].every((w) => x.t.includes(w))), 'Как ходить по улице в «Городе света»? The button Street on the map, lead the lantern with a finger; windows light up at the doors, a kitten walks along');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Город света»', 'speaks English', 'follows the language of the app', 'the same in both languages'].every((w) => x.t.includes(w))), 'Есть ли «Город света» на английском? Yes, it follows the language of the app; the city and the coins stay');
 ok(NEWS.some((x) => x.who === 'closed' && ['«Хадиджа и Чёрный камень»', '«Путь»', '1–6 and 18–23'].every((w) => x.t.includes(w))), 'Какие серии «Сиры» уже открыты? 1–6 and 18–23');
 

@@ -129,6 +129,13 @@ html[data-l="ru"] .lf[data-lf="ru"] svg, html[data-l="en"] .lf[data-lf="en"] svg
 .bar i.mut::after { background: #c9b994; }
 .note { font-size: 13px; color: var(--ink-2); margin-top: 18px; }
 
+/* Living Muslim in Claude */
+.cl-inv { background: linear-gradient(135deg, #0f3a28, #0b2219); color: var(--warm); }
+.cl-inv .eyebrow { color: var(--brass-2); } .cl-inv .eyebrow::before { box-shadow: 0 0 0 3px #0f3a28, 0 0 0 4px currentColor; }
+.cl-inv .sub, .cl-inv .note { color: #d9d2c2; }
+.cl-inv .card { background: rgba(241,232,216,.07); border-color: rgba(241,232,216,.18); } .cl-inv .card p { color: #cfc8b8; }
+.cl-inv .tileic { background: rgba(224,180,92,.16); color: var(--brass-2); }
+
 /* plans */
 .plans { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: stretch; }
 .plan { background: var(--card); border: 1px solid var(--sand); border-radius: 22px; padding: 20px 18px; display: flex; flex-direction: column; }
@@ -338,6 +345,20 @@ footer .disc { border-top: 1px solid var(--sand); padding-top: 22px; }
     <div class="card"><div class="tileic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 6h14v9H9l-4 4z"/><path d="M9 10h6"/></svg></div><h3 lang="ru">ИИ-помощник</h3><h3 lang="en">AI assistant</h3><p lang="ru">Юсуф и Марьям помогают с привычками и планом. Честно говорят, что они не муфтий.</p><p lang="en">Yusuf and Maryam help with habits and plans. Honest that they are not a mufti.</p></div>
     <div class="card"><div class="tileic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></div><h3 lang="ru">Доверие</h3><h3 lang="en">Trust</h3><p lang="ru">Личные отметки хранятся на телефоне. Без рекламы и трекеров — решающее для мусульман.</p><p lang="en">Personal check-ins stay on the phone. No ads or trackers: decisive for Muslims.</p></div>
   </div>
+</div></section>
+
+<!-- 29.12.2026: the connector is in Claude's directory. The terms of the directory forbid words about approval, sponsorship or partnership of Anthropic. -->
+<section class="cl-inv" id="claude"><div class="wrap">
+  <div class="eyebrow"><span lang="ru">Новый канал</span><span lang="en">A new channel</span></div>
+  <h2><span lang="ru">Living Muslim теперь внутри Claude</span><span lang="en">Living Muslim is now inside Claude</span></h2>
+  <p class="sub"><span lang="ru">С 29 декабря 2026 наш коннектор есть в каталоге Claude, ИИ-помощника компании Anthropic. Человек спрашивает о намазе в чате, а время, киблу, Рамадан, азкары и закят Claude берёт у нас.</span><span lang="en">Since 29 December 2026 our connector is listed in the directory of Claude, the AI assistant by Anthropic. A person asks about prayer in the chat, and Claude takes the times, qibla, Ramadan, adhkar and zakat from us.</span></p>
+  <div class="grid3">
+    <div class="card"><div class="tileic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 7H5v12h12v-4"/><path d="M13 5h6v6M19 5l-9 9"/></svg></div><h3 lang="ru">Люди приходят из ИИ</h3><h3 lang="en">People come from AI</h3><p lang="ru">В ответе есть ссылка на нашу страницу. Это ещё один путь к нам, кроме поиска Google.</p><p lang="en">The answer carries a link to our page. It is one more way to us besides Google search.</p></div>
+    <div class="card"><div class="tileic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12l4 4 10-10"/></svg></div><h3 lang="ru">Подключение без регистрации</h3><h3 lang="en">No sign-up to connect</h3><p lang="ru">Аккаунт у нас не нужен. Человек сначала получает пользу, потом знакомится с приложением.</p><p lang="en">No account with us is needed. People get the benefit first and meet the app after.</p></div>
+    <div class="card"><div class="tileic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div><h3 lang="ru">Дальше ChatGPT</h3><h3 lang="en">ChatGPT is next</h3><p lang="ru">Сервер уже работает и с ChatGPT. Готовим заявку в его каталог.</p><p lang="en">The server already works with ChatGPT too. We are preparing the application to its directory.</p></div>
+  </div>
+  <p style="margin:26px 0 0"><a class="btn" href="https://claude.ai/directory/living-muslim" target="_blank" rel="noopener"><span lang="ru">Открыть в каталоге Claude</span><span lang="en">Open in the Claude directory</span></a></p>
+  <p class="note"><span lang="ru">Living Muslim разрабатываем мы сами. Размещение в каталоге не означает партнёрства с Anthropic или одобрения с её стороны.</span><span lang="en">Living Muslim is our own independent product. A listing in the directory does not mean a partnership with Anthropic or its endorsement.</span></p>
 </div></section>
 
 <section class="problem"><div class="wrap mkt">

@@ -82,14 +82,38 @@ function save(x: CloudId | null) {
   try { if (x) localStorage.setItem(LS, JSON.stringify(x)); else localStorage.removeItem(LS); } catch { /* private mode */ }
 }
 
-async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string): Promise<T> {
-  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: { apikey: KEY, 'Content-Type': 'application/json', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
-    body: JSON.stringify(args),
-  });
-  if (!r.ok) { let m = ''; try { m = String((await r.json())?.message || ''); } catch { /* */ } throw new Error(`rpc ${fn} ${r.status}${m ? ` ${m}` : ''}`); }
-  return (await r.json()) as T;
+/** A request that got stuck on the way (a lift, the metro, from Wi-Fi to mobile) used to wait for ever, and everything that
+ *  waited for its answer stood still (29.12.2026). Now it is given up when nothing at all has come for `quiet` ms; an answer
+ *  that is coming, however slowly, is waited for. Long requests (photos, sound) are not counted: they take time to go up. */
+const QUIET = 20_000, SMALL = 20_000;
+async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string, quiet = QUIET): Promise<T> {
+  const body = JSON.stringify(args), ac = new AbortController();
+  let t: number | undefined, stuck = false;
+  const wait = () => { clearTimeout(t); if (body.length < SMALL) t = window.setTimeout(() => { stuck = true; ac.abort(); }, quiet); };
+  wait();
+  try {
+    const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+      body,
+      signal: ac.signal,
+    });
+    wait();
+    if (!r.ok) { let m = ''; try { m = String((await r.json())?.message || ''); } catch { /* */ } throw new Error(`rpc ${fn} ${r.status}${m ? ` ${m}` : ''}`); }
+    if (!r.body?.getReader) return (await r.json()) as T;
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let s = '';
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      s += dec.decode(value, { stream: true });
+      wait();
+    }
+    return JSON.parse(s + dec.decode()) as T;
+  } catch (e) {
+    if (stuck) throw new Error(`rpc ${fn} net`);
+    throw e;
+  } finally { clearTimeout(t); }
 }
 
 /** Progress of a long call: 0..1 while sending, then 0..1 while the answer comes back. */
@@ -308,7 +332,7 @@ export function enterCircle(ref: CircleRef) {
 }
 
 /** What this phone kept of a circle (src/snap.ts): gone when I am no longer in it. */
-const forgetCopies = (code: string) => snapDrop(`state.${code}`, `chat.${code}`, `posts.${code}.`, 'rows', 'uposts.');
+const forgetCopies = (code: string) => snapDrop(`state.${code}`, `chat.${code}`, `out.${code}`, `draft.${code}`, `posts.${code}.`, 'rows', 'uposts.');
 
 /** Leaves the circle on the server and forgets it here. */
 export async function leaveCircle() {
@@ -530,9 +554,10 @@ function makeRuntime(me: CloudId & { circle: string }) {
   }
   const vis = () => { if (document.visibilityState === 'visible') refresh(); };
   document.addEventListener('visibilitychange', vis);
+  window.addEventListener('online', vis);
   const fresh = refresh().then(schedule);
   const first = old ? Promise.resolve() : fresh;
-  const stop = () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); listeners.clear(); };
+  const stop = () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', vis); listeners.clear(); };
 
   async function write(path: string, data: any) {
     const [coll, key] = path.split('/');
@@ -650,10 +675,10 @@ export const cloudRpc = <T,>(fn: string, args: Record<string, unknown>, bearer?:
 export const cloudRpcProg = <T,>(fn: string, args: Record<string, unknown>, p: Prog, bearer?: string) => rpcX<T>(fn, args, p, bearer);
 
 /** Calls an RPC as me (uid + token added). Throws when there is no identity or the call fails. */
-export async function meRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function meRpc<T>(fn: string, args: Record<string, unknown> = {}, quiet?: number): Promise<T> {
   const me = load();
   if (!me) throw new Error('no identity');
-  return rpc<T>(fn, { p_uid: me.uid, p_token: me.token, ...args });
+  return rpc<T>(fn, { p_uid: me.uid, p_token: me.token, ...args }, undefined, quiet);
 }
 /** An RPC as me that still leaves when the page is closing. */
 export function meBeacon(fn: string, args: Record<string, unknown>) {
