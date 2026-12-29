@@ -1,17 +1,20 @@
-// «Сира» (27.12.2026): the closed section /sira. Who may enter is decided by the server (supabase/sira.sql): it gives the keys
-// of the episodes only to the owner and to the people he added: by nick (supabase/sira-nick.sql), before 27.12 also by email. On the site the episodes lie encrypted (public/sira-data).
+// «Сира» /sira. Closed from 27.12 to 29.12.2026, now open to everybody without signing in (Ильгиз). The episodes lie on the site encrypted
+// (public/sira-data). The keys of the episodes that are out are public: src/siraOpen.json, one line per episode, added only with his
+// «выложи». An episode that is not out yet has its key only in the database (supabase/sira.sql, sira-nick.sql): the owner and the
+// people he invited by nick see it. VITE_SIRA_KEYS (Vercel, only for the test link) shows it there to everybody.
 import { accessToken, authMe } from './auth';
 import type { AvatarPick } from './avatar';
 import { cloudMe, cloudRpc, meRpc } from './cloud';
 import { gunzip } from './gunzip';
 import { DATA, epFiles, landOf, picUrl, siraFiles, TEX } from './siraFiles';
-import { siraKnown } from './siraTile';
+import OPEN from './siraOpen.json';
 import { PLACES, type PlaceId, type View } from './siraPlan';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-export interface SiraMe { ok: boolean; /** the answer of the server is on the way */ wait?: boolean; owner?: boolean; keys?: Record<string, string> }
+export interface SiraMe { ok: boolean; /** the answer of the server is on the way */ wait?: boolean; owner?: boolean; keys: Record<string, string> }
+export const OPEN_KEYS: Record<string, string> = { ...(OPEN as Record<string, string>), ...(JSON.parse((import.meta.env.VITE_SIRA_KEYS as string | undefined) || '{}') as Record<string, string>) };
 export interface SiraGuest { email: string; name: string; added: string; seen: string | null }
 export interface SiraHit { uid: string; name: string; nick: string; color: string; avatar: AvatarPick; have: boolean }
 export interface SiraPerson { uid: string; name: string; nick: string | null; color: string; avatar: AvatarPick; sent: string | null; seen: string | null }
@@ -33,6 +36,8 @@ export const EPISODES: Episode[] = [
   { n: 13, title: 'Три года в ущелье', about: 'Договор против целого рода, голод и пятеро с совестью.', min: '6:32', when: 'Мекка' },
   { n: 14, title: 'Год скорби', about: 'Абу Талиб, Хадиджа и дочь, которая бежит к отцу.', min: '6:46', when: 'Мекка' },
   { n: 15, title: 'Таиф', about: 'Самый тяжёлый день и ответ ангелу гор.', min: '7:14', when: 'Таиф' },
+  { n: 16, title: 'Исра и Мирадж', about: 'Одна ночь от Мекки до Иерусалима и выше небес. Подарок молитвы.', min: '7:31', when: 'Мекка и Иерусалим' },
+  { n: 17, title: 'Люди из Ясриба', about: 'Десять лет среди шатров, шестеро у Акабы и клятва семидесяти.', min: '8:50', when: 'Мина и Ясриб' },
   { n: 18, title: 'Ночь ухода', about: 'Мекка, полдень и ночь. Дом окружён, но путь уже открыт.', min: '4:39', when: 'Мекка' },
   { n: 19, title: 'Пещера Савр', about: 'Три ночи в горах, пока Мекка ищет.', min: '4:04', when: 'Гора Савр' },
   { n: 20, title: 'Дорога в Медину', about: 'Вдоль моря, через пустыню, к людям, которые ждут.', min: '5:34', when: 'Путь на север' },
@@ -55,14 +60,13 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()) as T;
 }
-/** The email first (it may be the owner's), then the profile of this device: whoever was added by nick enters without signing in. */
+/** What the server adds to the open episodes: the rights of the owner and the keys of what is not out yet. */
 export async function siraMe(): Promise<SiraMe> {
-  let m: SiraMe = { ok: false }; let err: unknown = null;
+  let m: Partial<SiraMe> = { ok: false }; let err: unknown = null;
   if (authMe()) try { m = await rpc<SiraMe>('lm_sira_me'); } catch (e) { err = e; }
   if (!m.ok && cloudMe()) try { m = await meRpc<SiraMe>('lm_sira_open'); } catch (e) { err ??= e; }
   if (!m.ok && err) throw err;
-  siraKnown(m.ok);
-  return m;
+  return { ok: true, owner: m.owner, keys: { ...OPEN_KEYS, ...m.keys } };
 }
 export const siraFind = (q: string) => rpc<SiraHit[]>('lm_sira_find', { p_q: q });
 export const siraInvite = (uid: string) => rpc<{ r: string; sent?: boolean }>('lm_sira_invite', { p_to: uid });

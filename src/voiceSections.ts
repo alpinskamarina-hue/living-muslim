@@ -17,7 +17,7 @@ export const PLACES: Record<string, Place> = {
   mentor: { go: { practice: 'mentor' } },
 
   services: { go: { tab: 'services' } }, prayer_times: { go: { practice: 'prayer' } }, qibla: { go: { open: 'qibla' } }, mosques: { go: { open: 'mosques' } }, azkar: { go: { practice: 'azkar' } }, dua: { go: { practice: 'dua' } }, tasbih: { go: { practice: 'tasbih' } },
-  halal: { go: { open: 'halal' } }, khutba: { go: { open: 'khutba' } }, new_path: { go: { path: true } }, focus: { go: { practice: 'focus' } }, quit: { go: { open: 'quit' } },
+  halal: { go: { open: 'halal' } }, khutba: { go: { open: 'khutba' } }, new_path: { go: { path: true } }, focus: { go: { practice: 'focus' } }, quit: { go: { open: 'quit' } }, sira: { go: { open: 'sira' } },
   sadaqa: { go: { practice: 'sadaqa' } }, sadaqa_jariya: { go: { practice: 'sadaqa' }, in: ['sadaqa', 'jariya'] }, sadaqa_where: { go: { practice: 'sadaqa' }, in: ['sadaqa', 'where'] }, zakat: { go: { practice: 'sadaqa', ref: 'zakat' } }, basket: { go: { practice: 'basket' } }, games: { go: { practice: 'games' } },
   food: { go: { practice: 'food' } }, food_plan: { go: { practice: 'food' }, in: ['food', 'plan'] }, food_body: { go: { practice: 'food' }, in: ['food', 'body'] }, food_sunna: { go: { practice: 'food' }, in: ['food', 'sunna'] },
   workouts: { go: { practice: 'workout' } }, workouts_plan: { go: { practice: 'workout' }, in: ['workout', 'plan'] }, workouts_progress: { go: { practice: 'workout' }, in: ['workout', 'progress'] }, workouts_rest: { go: { practice: 'workout' }, in: ['workout', 'rest'] },

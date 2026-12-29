@@ -154,6 +154,28 @@
    "nakhla"
   ]
  },
+ "16": {
+  "page": "16-1f58a37d78.bin",
+  "voice": "16-494082bc95.bin",
+  "extra": "16-0ec5409497.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide",
+   "quds"
+  ]
+ },
+ "17": {
+  "page": "17-16cc99c07f.bin",
+  "voice": "17-04fb673e35.bin",
+  "extra": "17-a170b69283.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina",
+   "wide"
+  ]
+ },
  "18": {
   "page": "18-f56644f807.bin",
   "voice": "18-d89550c8d6.bin",
@@ -241,7 +263,9 @@
   "qarn.jpg": "qarn-851fc08987.webp",
   "qarn_h.png": "qarn_h-fbd421b195.webp",
   "nakhla.jpg": "nakhla-6901da8ad4.webp",
-  "nakhla_h.png": "nakhla_h-5c679141d5.webp"
+  "nakhla_h.png": "nakhla_h-5c679141d5.webp",
+  "quds.jpg": "quds-4e91524328.webp",
+  "quds_h.png": "quds_h-ed15180ae2.webp"
  },
  "first": "map-4620658290.webp",
  "size": {
@@ -273,6 +297,8 @@
   "qarn_h-fbd421b195.webp": 91824,
   "nakhla-6901da8ad4.webp": 153584,
   "nakhla_h-5c679141d5.webp": 98482,
+  "quds-4e91524328.webp": 441142,
+  "quds_h-ed15180ae2.webp": 197330,
   "map-4620658290.webp": 334416,
   "1-83bdc4a6fd.bin": 153256,
   "1-e9f5a1db55.bin": 3617509,
@@ -310,12 +336,21 @@
   "12-12fb731a32.bin": 156524,
   "12-d012008ce7.bin": 4948500,
   "12-fa14572b06.bin": 9685,
+  "13-b52e03aa31.bin": 156476,
   "13-37649bdf9c.bin": 4714339,
   "13-d491462c5b.bin": 9781,
+  "14-43374f6eaf.bin": 156073,
   "14-cbc4786566.bin": 4881104,
   "14-795671a81c.bin": 10385,
+  "15-1d77ff1553.bin": 156734,
   "15-32c5f78df1.bin": 5218397,
   "15-09f1001232.bin": 10833,
+  "16-1f58a37d78.bin": 156311,
+  "16-494082bc95.bin": 5417764,
+  "16-0ec5409497.bin": 11365,
+  "17-16cc99c07f.bin": 160255,
+  "17-04fb673e35.bin": 6368203,
+  "17-a170b69283.bin": 13197,
   "18-f56644f807.bin": 152223,
   "18-d89550c8d6.bin": 3356076,
   "18-e989a3081d.bin": 5914,
@@ -333,9 +368,6 @@
   "22-daac5573fd.bin": 7763,
   "23-e50c4799ec.bin": 153684,
   "23-b8dcbd11b3.bin": 3296203,
-  "23-9142bc619f.bin": 6924,
-  "13-b52e03aa31.bin": 156476,
-  "14-43374f6eaf.bin": 156073,
-  "15-1d77ff1553.bin": 156734
+  "23-9142bc619f.bin": 6924
  }
 }

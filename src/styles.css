@@ -14374,7 +14374,7 @@ body.sira-on { background: #0b1530; color: #f8efdd; overscroll-behavior-y: none;
 .sra-sheet > div { padding: 16px 20px calc(18px + env(safe-area-inset-bottom)); } .sra-sheet > div > small { font-size: 13.5px; font-weight: 700; color: #7a5a1d; }
 .sra-sheet h2 { font: 700 30px/1.1 var(--f-display); margin: 3px 0 6px; } .sra-sheet p { font-size: 15.5px; line-height: 1.45; color: #5e4f3c; margin-bottom: 16px; }
 .sra-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--ln); background: none; text-align: left; } .sra-row:last-child { border: 0; }
-.sra-row span { flex: 1; } .sra-row b { display: block; font-size: 16px; } .sra-row small { font-size: 13.5px; color: var(--fg2); } .sra-row strong { font-size: 18px; color: var(--gr); } .sra-row:disabled { opacity: .6; cursor: default; }
+a.sra-row { color: inherit; text-decoration: none; } .sra-box + .sra-box { margin-top: 14px; } .sra-row span { flex: 1; } .sra-row b { display: block; font-size: 16px; } .sra-row small { font-size: 13.5px; color: var(--fg2); } .sra-row strong { font-size: 18px; color: var(--gr); } .sra-row:disabled { opacity: .6; cursor: default; }
 
 .sra-full { position: fixed; inset: 0; z-index: 45; overflow: auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
 .sra-full > * { max-width: 620px; margin-left: auto; margin-right: auto; }

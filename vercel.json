@@ -31,10 +31,7 @@
     },
     {
       "source": "/sira",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "no-store" }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     },
     {
       "source": "/games-data/(.*)",
@@ -76,7 +73,7 @@
     }
   },
   "rewrites": [
-    { "source": "/sira", "destination": "/app/index.html" },
+    { "source": "/sira", "destination": "/sira.html" },
     { "source": "/hq", "destination": "/app/index.html" },
     { "source": "/hq/:path*", "destination": "/app/index.html" },
     { "source": "/mcp", "destination": "/api/hit?mcp=1" },
