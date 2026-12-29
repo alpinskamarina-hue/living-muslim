@@ -162,7 +162,7 @@ const LANG_LANDINGS = {
     en: { title: 'Living Muslim in ChatGPT and Claude: prayer times, qibla, adhkar, zakat', desc: 'How to add Living Muslim to ChatGPT and Claude: one address, no sign-up. Prayer times in 1,259 cities, qibla, Ramadan 2027, adhkar and zakat, with a link to check.', og: 'Living Muslim in ChatGPT and Claude' },
   },
   about: {
-    langs: ['ru', 'en'], noGuest: true, icon: ['О Living Muslim', 'About Living Muslim'], svcName: ['О Living Muslim', 'About Living Muslim'],
+    langs: ['ru', 'en'], noGuest: true, noMeet: true, icon: ['О Living Muslim', 'About Living Muslim'], svcName: ['О Living Muslim', 'About Living Muslim'],
     ru: { title: 'О Living Muslim: кто делает приложение, зачем и что бесплатно', desc: 'Living Muslim: бесплатное приложение для мусульман на русском и английском. Кто его делает и зачем, что бесплатно, где хранятся данные и как нам написать.', og: 'О Living Muslim' },
     en: { title: 'About Living Muslim: who makes the app, why, and what is free', desc: 'Living Muslim is a free app for Muslims in English and Russian. Who makes it and why, what is free, where your data stays and how to write to us.', og: 'About Living Muslim' },
   },
@@ -210,6 +210,8 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     tail = rep(tail, `<script src="/guest-ai.js" data-page="${svc}" defer></script>`, `<script src="/guest-ai.js" data-page="service" data-svc="${svc}" data-name="${cfg.svcName[l === 'en' ? 1 : 0]}" defer></script>`);
     // A page of steps (/ai): the helpers' greeting would cover them.
     if (cfg.noGuest) tail = tail.replace(/<script src="\/guest-ai\.js"[^>]*><\/script>\n?/, '');
+    // A page to read (/about: press, partners): the meeting with a new person waits for the main page.
+    if (cfg.noMeet) tail = tail.replace(/<script src="\/meet-new\.js"[^>]*><\/script>\n?/, '');
     tail = rep(tail, 'var EN_PATH = /^\\/en\\/?$/.test(location.pathname);', both ? `var EN_PATH = /^\\/en\\/${svc}\\/?$/.test(location.pathname);` : 'var EN_PATH = false;');
     tail = rep(tail, "var want = l === 'en' ? '/en/' : '/';", both ? `var want = l === 'en' ? '/en/${svc}' : '/${svc}';` : `var want = '/${svc}';`);
     tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", `if (/^\\/(en\\/)?${svc}\\/?$/.test(location.pathname) && location.pathname !== want) {`);
