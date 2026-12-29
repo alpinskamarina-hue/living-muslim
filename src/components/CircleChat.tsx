@@ -44,6 +44,8 @@ import { canFwd, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
 import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
 import { takeGoto } from '../chatMedia';
+import { isOut } from '../outbox';
+import { snapGet, snapPut } from '../snap';
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
 
@@ -53,6 +55,10 @@ function blogShare(): { u: string; h: string } | null {
 }
 function clearBlogShare() { try { sessionStorage.removeItem('lm.blogShare'); } catch { /* */ } }
 
+interface Kept { text: string; ref: MsgRef | null; men?: CirclePerson[] }
+/** Voice messages that did not go, by chat: they wait there also when another chat was open meanwhile. */
+interface LostVoice { blob: Blob; sec: number; bars: number[]; ref: MsgRef | null }
+const lostVoices = new Map<string, LostVoice>();
 export interface Draft { text: string; ref: MsgRef | null; label?: string }
 
 const NONE: CirclePerson[] = [];
@@ -478,8 +484,11 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const [liveMap, setLiveMap] = useState(false);
   const [unfold, setUnfold] = useState<number[]>([]);
   const chat = useTopic(all, topic);
-  const [text, setText] = useState('');
-  const [ref, setRef] = useState<MsgRef | null>(null);
+  // what was being written stays in its chat until it is sent (29.12.2026)
+  const dk = `draft.${chat.code ?? ''}${topic ? `.${topic}` : ''}`;
+  const [kept] = useState(() => (chat.code ? snapGet<Kept>(dk) : null));
+  const [text, setText] = useState(kept?.text ?? '');
+  const [ref, setRef] = useState<MsgRef | null>(kept?.ref ?? null);
   // An article from the blog ("Send to Circle" on /blog): it goes as a card with the next message.
   const [blog, setBlog] = useState<{ u: string; h: string } | null>(() => blogShare());
   const [menu, setMenu] = useState<Msg | null>(null);
@@ -515,7 +524,20 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const byId = new Map(chat.msgs.map((m) => [m.id, m]));
   // «@»: the people of the circle over the field, the one called is marked in the text (mentions.ts)
   const people = other ? NONE : circlePeople(chat.code);
-  const picked = useRef<CirclePerson[]>([]);
+  const picked = useRef<CirclePerson[]>(kept?.men ?? []);
+  const dkNow = useRef(dk);
+  useEffect(() => {
+    if (dkNow.current !== dk) { // another chat in the same window
+      dkNow.current = dk;
+      const k = snapGet<Kept>(dk);
+      setText(k?.text ?? ''); setRef(k?.ref ?? null); picked.current = k?.men ?? [];
+      return;
+    }
+    if (!chat.code) return;
+    if (text.trim() || ref) snapPut(dk, { text, ref, men: picked.current.map((p) => ({ ...p, avatarUrl: '' })) } satisfies Kept);
+    else if (snapGet<Kept>(dk)?.text || snapGet<Kept>(dk)?.ref) snapPut(dk, { text: '', ref: null });
+  }, [dk, text, ref]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const e = ta.current; if (e && kept?.text) e.style.height = `${Math.min(110, e.scrollHeight)}px`; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const men = useMenPick(ta, text, setText, people, me, chat.msgs, chat.ai.ready && chat.ai.on && !topic ? aiName(state.settings) : '', (p) => { picked.current.push(p); });
   const withMen = (r: MsgRef | null, body: string): MsgRef | null => { const x = menRef(body, picked.current); return x ? { ...(r ?? {}), ...x } : r; };
   /** The words without the names of people: a member called Юсуф is not the assistant Юсуф. */
@@ -667,7 +689,9 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   };
 
   // a voice message that did not go stays here until it is sent or dropped: nobody records 15 minutes twice
-  const [lostV, setLostV] = useState<{ blob: Blob; sec: number; bars: number[]; ref: MsgRef | null } | null>(null);
+  const [lostV, setLostNow] = useState<LostVoice | null>(() => lostVoices.get(dk) ?? null);
+  useEffect(() => { setLostNow(lostVoices.get(dk) ?? null); }, [dk]);
+  const setLostV = (v: LostVoice | null) => { if (v) lostVoices.set(dk, v); else lostVoices.delete(dk); setLostNow(v); };
   const sendVoice = async (blob: Blob, sec: number, bars: number[], r: MsgRef | null) => {
     setSending(true); setLostV(null);
     const ac = new AbortController();
@@ -1041,7 +1065,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               {sel && <i className={`fwd-ck${sel.includes(m.id) ? ' on' : ''}${canFwd(m) ? '' : ' no'}`} role="checkbox" aria-checked={sel.includes(m.id)} aria-label={_t("Выбрать сообщение")}>{sel.includes(m.id) && <Ic e="check" />}</i>}
               {mine && quickF}
               {!mine && <Ava id={m.uid} names={names} />}
-              <div className={`cc-m${mine ? ' mine' : ''}${m.failed ? ' failed' : ''}`} {...holdProps(m)} onClick={m.failed ? () => chat.retry(m) : undefined}>
+              <div className={`cc-m${mine ? ' mine' : ''}${m.failed ? ' failed' : ''}`} {...holdProps(m)} onClick={m.failed ? () => { if (!press.current.held) chat.retry(m); } : undefined}>
                 {!mine && <b className="cc-who" onClick={personOk() ? (e) => { e.stopPropagation(); openPerson(m.uid); } : undefined}>{nm(m.uid)}<FounderMark uid={m.uid} /><FirstMark uid={m.uid} /></b>}
                 {!m.deleted && (m.fwd ?? 0) > 0 && <span className="fwd-lb"><Ic e="forward" cls="lead" />{(m.fwd ?? 0) >= FWD_MANY ? _t("Пересылали много раз") : _t("Переслано")}</span>}
                 {(q || far) && (
@@ -1226,7 +1250,14 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
       {menu && (
         <>
           <div className="dim" onClick={() => setMenu(null)} />
-          <div className="cc-menu" role="dialog" aria-label={_t("Сообщение")}>
+          {isOut(menu.id) ? (
+            <div className="cc-menu" role="dialog" aria-label={_t("Сообщение")}>
+              {menu.failed && <button type="button" onClick={() => { chat.retry(menu); setMenu(null); }}><Ic e="forward" cls="lead" />{_t("Отправить ещё раз")}</button>}
+              <button type="button" onClick={() => { navigator.clipboard?.writeText(menu.body).catch(() => {}); setMenu(null); flash(_t("Скопировано")); }}><IcT t={_t("📋 Скопировать")} /></button>
+              {menu.failed && <button type="button" className="danger-t" onClick={() => { chat.drop(menu); setMenu(null); }}><IcT t={_tj("🗑 Удалить{0}", '')} /></button>}
+              <button type="button" className="link-btn" onClick={() => setMenu(null)}>{_t("Закрыть")}</button>
+            </div>
+          ) : <div className="cc-menu" role="dialog" aria-label={_t("Сообщение")}>
             {!menu.deleted && menu.kind !== 'event' && <div className="cc-emo">{EMOJI.map((e) => <button key={e} type="button" data-e={e} aria-label={RX_NAME[e] ?? e} className={menu.reacts?.[me] === e ? 'on' : ''} onClick={() => { chat.react(menu.id, e); setMenu(null); }}><Rx e={e} /></button>)}</div>}
             {menu.uid === me && !menu.deleted && (() => { const r = chat.readOf(menu); if (!r || !r.tot) return null; return <p className="cc-read">{r.by.length ? <><Ticks s={r.state} /> {_t("Прочитали:")} {r.by.map(nm).join(', ')}</> : <><Ticks s="sent" /> {_t("Ещё никто не прочитал")}</>}{r.by.length && r.by.length < r.tot ? <small>{_tj("Ещё не прочитали: {0}", r.tot - r.by.length)}</small> : null}</p>; })()}
             {biz && !menu.deleted && menu.kind !== 'event' && menu.body.trim() && menu.body !== '…' && <>
@@ -1245,7 +1276,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             {menu.uid !== me && <button type="button" onClick={async () => { if (!confirm(_t("Скрыть все сообщения {0} и запретить ему приглашать тебя?", nm(menu.uid)))) return; const ok = await blockUser(menu.uid); setMenu(null); flash(ok ? _t("Его сообщения скрыты") : _t("Не получилось")); }}><IcT t={_t("🙈 Скрыть сообщения человека")} /></button>}
             {(menu.uid === me || isOwner) && !menu.deleted && <button type="button" className="danger-t" onClick={async () => { if (!confirm(_t("Удалить сообщение для всех?"))) return; const ok = await chat.remove(menu.id); setMenu(null); flash(ok ? _t("Удалено") : _t("Не получилось удалить")); }}><IcT t={_tj("🗑 Удалить{0}", menu.uid !== me ? _t(" (ты владелец круга)") : '')} /></button>}
             <button type="button" className="link-btn" onClick={() => setMenu(null)}>{_t("Закрыть")}</button>
-          </div>
+          </div>}
         </>
       )}
     </div>
