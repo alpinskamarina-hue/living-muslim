@@ -15,7 +15,7 @@ permissions:
   contents: read
 concurrency:
   group: app-watch-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   watch:
     runs-on: ubuntu-latest
@@ -23,7 +23,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      # the robot needs only itself and two lists of files, not the whole heavy repository
       - uses: actions/checkout@v4
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 3
+        with:
+          sparse-checkout: |
+            scripts/app-watch.mjs
+            src/siraList.json
+            src/gamesList.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
