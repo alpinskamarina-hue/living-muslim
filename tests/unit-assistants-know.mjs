@@ -88,6 +88,7 @@ ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', 
 ok(/«Поделиться»[^\n]*«В Living Muslim»/.test(SUGGEST) && NEWS.some((x) => !x.who && ['«В Living Muslim»', '«Отправить»', '«Все»'].every((w) => x.t.includes(w))), 'Как отправить сервис в свой круг или в личку? «Поделиться» → «В Living Muslim»');
 
 ok(/last step, the nick: «Взять ник» or «Позже»/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Позже»', '[[open:nick]]'].every((w) => x.t.includes(w))), 'В начале я нажал «Позже», где теперь взять ник? The assistant offers it by a button');
+ok(/25 minutes after Fajr and Asr/.test(APP_GUIDE) && /hold the icon/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Включить уведомления»', '«Не сейчас»', '«Азкары»', 'after the first marked prayer'].every((w) => x.t.includes(w))), 'Как включить уведомления и напоминание об азкарах? The screen at the first opening, «Уведомления» → «Азкары», and what to do after a refusal');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;

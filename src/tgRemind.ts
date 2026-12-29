@@ -56,6 +56,7 @@ export function overOf(over: Record<string, unknown> | null | undefined): Partia
   const o = over ?? {}, r: Partial<ReminderPrefs> = {};
   if (o.freq === 'all' || o.freq === 'day' || o.freq === 'fri') r.freq = o.freq;
   if (o.habits === false) r.habits = false;
+  if (o.azkar === false) r.azkar = false;
   if (o.courses === false) r.courses = false;
   if (o.friday === false) r.friday = false;
   if (o.sadaqa === 'off') r.sadaqa = 'off';

@@ -9,7 +9,7 @@ import { askEmail } from '../emailAsk';
 import { cloudAt } from '../dataSafe';
 import { linkPush } from '../chat';
 import { CLAIMED, myCircles } from '../cloud';
-import { DEFAULT_PREFS, enablePush, pushState } from '../push';
+import { baseSet, enablePush, pushState } from '../push';
 import { useInvites } from './Nick';
 import { cameBack, setWelcomeHere, dayMonth, profileFilled, regAt, regDateOnce, signOutAsk, useMe, viaGoogle, welcomeCall, welcomeDue, welcomeSeen, type WelcomeInfo } from '../regStatus';
 import { GoogleG } from './EmailSheet';
@@ -159,7 +159,7 @@ function PushHere({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void
   }, [me?.id]);
   const on = async () => {
     setSt('busy'); setErr('');
-    const r = { ...DEFAULT_PREFS, ...s.reminders, on: true, since: new Date().toISOString() };
+    const r = baseSet(s.reminders);
     try {
       const e = await enablePush(s, r);
       if (!e) { set({ reminders: r }); await linkPush(true); setSt('on'); return; }

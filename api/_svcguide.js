@@ -87,7 +87,7 @@ Help: where to start (al-Fatiha, short surahs of juz 'Amma, al-Mulk at night, al
 
 G.azkar = `АЗКАРЫ (Morning and evening adhkar; living-muslim.app/azkar, in the app Развитие → Азкары).
 - «☀️ Утро» (best time from Fajr to sunrise) and «🌙 Вечер» (from Asr to Maghrib), by «Крепость мусульманина», about 5 minutes. Cards one by one: Arabic, transcription («Транскрипция: вкл/выкл»), translation, a counter by tapping («Плюс один») for adhkar said several times, «Дальше», «‹ Назад», «Пропустить ›».
-- First «Проверь намерение», then the cards; at the end «Утренние азкары прочитаны» and the habit is marked; «Напомнить другу», «Прочитать ещё раз». A habit «Азкары после Фаджра» can remind every day.
+- First «Проверь намерение», then the cards; at the end «Утренние азкары прочитаны» and the habit is marked; «Напомнить другу», «Прочитать ещё раз». A reminder every morning and evening (25 minutes after Fajr and Asr, silent when they are already read): Профиль → Настройки → «Уведомления» → «Азкары».
 Help: what adhkar are and their reward, when to read them if the time passed (read them anyway later), short vs full set, adhkar after prayer (Тасбих).`;
 
 G.khutba = `ПЕРЕВОД ХУТБЫ (Live khutba translation; living-muslim.app/khutba, in the app Сервисы → Перевод хутбы).

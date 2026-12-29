@@ -118,6 +118,8 @@ export interface ReminderPrefs {
   chat?: boolean;
   /** Habit nudges 25 minutes after a prayer, at most 3 a day; missing means on. */
   habits?: boolean;
+  /** Morning and evening adhkar, 25 minutes after Fajr and Asr (29.12.2026). Missing means off: who turned the reminders on before was not told about it. */
+  azkar?: boolean;
   /** «New course» notices; missing means on. */
   courses?: boolean;
   /** Sadaqa reminder: Friday morning (default), every morning or off. */

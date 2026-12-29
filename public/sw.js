@@ -157,12 +157,32 @@ async function callPush(d) {
   });
 }
 
+// The number on the icon while the app is closed: every message or invitation adds to what the app said last (src/appBadge.ts).
+const BADGE = '/__lm-badge';
+async function badgeAdd(d) {
+  if (!/^(chat-|inv-|ask$)/.test(d.tag || '') || !self.navigator.setAppBadge) return;
+  try {
+    const ws = await self.clients.matchAll({ type: 'window' });
+    if (ws.some((w) => w.visibilityState === 'visible')) return; // the open app counts itself
+    const c = await caches.open('lm-local');
+    const r = await c.match(BADGE);
+    const n = (r ? Number(await r.text()) || 0 : 0) + (Number(d.n) || 1);
+    await c.put(BADGE, new Response(String(n)));
+    await self.navigator.setAppBadge(n);
+  } catch { /* */ }
+}
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'lm-badge') e.waitUntil(caches.open('lm-local').then((c) => c.put(BADGE, new Response(String(Number(e.data.n) || 0)))).catch(() => {}));
+});
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Living Muslim', body: e.data && e.data.text() }; }
   const tag0 = d.tag || '';
-  e.waitUntil((/^(prayer-|tip-quran$|tip-azkar$|back-2$)/.test(tag0) ? sisFlag() : Promise.resolve(null)).then((sis) => {
-    if (sis && sis.on) {
+  e.waitUntil((/^(prayer-|azkar-|tip-quran$|tip-azkar$|back-2$)/.test(tag0) ? sisFlag() : Promise.resolve(null)).then((sis) => {
+    // On such a day the prayer reminder already speaks of the morning adhkar: the second one takes its place quietly.
+    if (sis && sis.on && !sis.modest && /^azkar-/.test(tag0)) d = tag0 === 'azkar-m' ? { ...d, tag: 'prayer-fajr' } : d;
+    else if (sis && sis.on) {
       const a = String(d.tag).replace('prayer-', '');
       d = sis.modest
         ? { ...d, title: 'Living Muslim', body: sis.en ? 'A reminder from Living Muslim' : 'Напоминание от Living Muslim', url: '/app/', actions: undefined }
@@ -170,10 +190,10 @@ self.addEventListener('push', (e) => {
     }
     // A voice call (api/_call.js): an open app rings by itself, so there the notification only wakes it and stays silent.
     if (d.call) return callPush(d);
-    return Promise.all([/^prayer-(dhuhr|isha)$/.test(tag0) ? cycExtra(tag0).catch(() => {}) : null, self.registration.showNotification(d.title || 'Living Muslim', {
+    return Promise.all([badgeAdd(d), /^prayer-(dhuhr|isha)$/.test(tag0) ? cycExtra(tag0).catch(() => {}) : null, self.registration.showNotification(d.title || 'Living Muslim', {
     body: d.body || '',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge-96.png',
     tag: d.tag || 'lm',
     renotify: /^chat-/.test(d.tag || ''),
     data: { url: d.url || '/app/' },

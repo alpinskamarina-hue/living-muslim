@@ -391,10 +391,11 @@ export function runTool(s: AppState, c: ToolCall, today: string): { s: AppState;
       const often = ({ every_prayer: 'all', once_a_day: 'day', fridays: 'fri' } as const)[S(i.notify_how_often) as 'every_prayer'];
       if (often) { rm.freq = often; lines.push(often === 'all' ? _t("писать к каждому намазу") : often === 'day' ? _t("писать раз в день") : _t("писать по пятницам")); }
       const about = S(i.notify_about), on = i.notify_on !== false;
-      const topic = ({ prayer_times: _t("время намаза"), habits: _t("привычки"), daily_message: _t("сообщение раз в день"), comeback: _t("если давно не заходить"), friday: _t("польза в пятницу"), new_courses: _t("новые курсы"), circle_messages: _t("сообщения в кругу") } as Record<string, string>)[about];
+      const topic = ({ prayer_times: _t("время намаза"), habits: _t("привычки"), azkar: _t("азкары"), daily_message: _t("сообщение раз в день"), comeback: _t("если давно не заходить"), friday: _t("польза в пятницу"), new_courses: _t("новые курсы"), circle_messages: _t("сообщения в кругу") } as Record<string, string>)[about];
       if (topic) {
         if (about === 'prayer_times') rm.prayers = on ? [...ANCHORS] : [];
         if (about === 'habits') rm.habits = on;
+        if (about === 'azkar') rm.azkar = on;
         if (about === 'daily_message') rm.tips = on;
         if (about === 'comeback') rm.back = on;
         if (about === 'friday') { rm.friday = on; if (!on && (rm.sadaqa ?? 'fri') === 'fri') rm.sadaqa = 'off'; }

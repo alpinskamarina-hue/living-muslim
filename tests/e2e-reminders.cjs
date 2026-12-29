@@ -1,4 +1,4 @@
-// «Напомнить тебе?» after the second marked prayer, how often, Профиль → Напоминания (src/components/RemindAsk.tsx).
+// The first opening from the icon, «Напомнить тебе?» after the first marked prayer, how often, Профиль → Напоминания (src/components/RemindAsk.tsx).
 // The push service is a stub; every call to the server is answered here. npm run build; node tests/e2e-reminders.cjs
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -9,7 +9,7 @@ const ok = (c, m) => { if (!c) throw new Error('✗ ' + m); console.log('✓', m
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = http.createServer((q, r) => { let f = path.join(DIST, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(b); } }); }).listen(PORT);
 
-async function phone(br, { lang = 'ru', theme = 'light', me = 'm', ios = false, days = { '2026-12-25': { fajr: 'ontime' } }, at = '2026-12-25T09:20:00Z', width = 390 } = {}) {
+async function phone(br, { lang = 'ru', theme = 'light', me = 'm', ios = false, app = false, name, days = { '2026-12-25': { fajr: 'ontime' } }, at = '2026-12-25T09:20:00Z', width = 390 } = {}) {
   const c = await br.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, hasTouch: true, locale: lang === 'en' ? 'en-US' : 'ru-RU', timezoneId: 'Europe/Moscow', serviceWorkers: 'block',
     userAgent: ios ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' : 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' });
   const saved = [];
@@ -23,6 +23,7 @@ async function phone(br, { lang = 'ru', theme = 'light', me = 'm', ios = false, 
     if (/supabase/.test(u)) return rt.fulfill({ json: null });
     return rt.abort();
   });
+  if (app) await c.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (/display-mode: standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q)); });
   await c.addInitScript(([st, ios]) => {
     if (!localStorage.getItem('t.init')) {
       localStorage.setItem('t.init', '1');
@@ -34,10 +35,10 @@ async function phone(br, { lang = 'ru', theme = 'light', me = 'm', ios = false, 
     }
     let sub = null, perm = 'default';
     const mk = () => ({ endpoint: 'https://push/1', toJSON: () => ({ endpoint: 'https://push/1', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { sub = null; return true; } });
-    const reg = { pushManager: { getSubscription: async () => sub, subscribe: async () => (sub = mk()) }, addEventListener() {}, update: async () => {} };
+    const reg = { pushManager: { getSubscription: async () => sub, subscribe: async () => (sub = mk()) }, addEventListener() {}, update: async () => {}, showNotification: async (t, o) => { (window.__shown ??= []).push([t, o.body, o.tag]); } };
     if (ios) { delete window.PushManager; delete window.Notification; }
     else {
-      Object.defineProperty(window, 'Notification', { value: { get permission() { return perm; }, requestPermission: async () => (perm = window.__deny ? 'denied' : 'granted') }, configurable: true });
+      Object.defineProperty(window, 'Notification', { value: { get permission() { return perm; }, requestPermission: async () => (perm = window.__deny ? 'denied' : window.__close ? 'default' : 'granted') }, configurable: true });
       window.PushManager = window.PushManager || function () {};
       Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => reg, getRegistration: async () => reg, ready: Promise.resolve(reg), addEventListener() {}, removeEventListener() {}, controller: null }, configurable: true });
     }
@@ -62,34 +63,59 @@ const T = {
     const p = await open(br, {});
     ok(await p.locator(SHEET).count() === 0, 'nothing on opening');
     await mark(p);
-    ok(await p.locator(SHEET + ' h3').innerText() === 'Напомнить тебе об Асре?', 'after the second marked prayer: about the next one');
+    ok(await p.locator(SHEET + ' h3').innerText() === 'Напомнить тебе об Асре?', 'after the marked prayer: about the next one');
     await shot(p, '1-ask');
-    await p.locator('button.rmd-opt').first().click(); await p.locator('.rmd-freq').waitFor();
+    await p.locator('button.rmd-opt').first().click(); await p.locator('.rmd-set').waitFor();
     let st = await state(p);
-    ok(st.settings.reminders.on && /^2026-12-25T/.test(st.settings.reminders.since), 'on, with the date of consent');
-    ok(/Асра, 13:2\d/.test(await p.locator('.rmd-next').innerText()), 'names the first reminder');
-    await p.locator('.rmd-freq button', { hasText: 'Раз в день' }).click(); await wait(300); await shot(p, '2-freq');
+    ok(st.settings.reminders.on && /^2026-12-25T/.test(st.settings.reminders.since) && st.settings.reminders.azkar, 'on, with the date of consent and the adhkar');
+    ok(await p.locator('.rmd-set input:checked').count() === 4, 'the ready set is on'); await p.waitForFunction(() => window.__shown);
+    const [t, body, tag] = (await p.evaluate(() => window.__shown))[0]; ok(/^Ас-саляму алейкум/.test(t) && /^Всё работает\. Следующее напоминание: Аср, 13:2\d\.$/.test(body) && tag === 'welcome', 'the greeting comes at once: ' + body);
+    await wait(300); await shot(p, '2-done');
+    await p.locator('.rmd-set .rmd-row', { hasText: 'Азкары' }).click();
     await p.locator('.rmd-sheet .pri-btn').click(); await wait(2500);
-    ok((await state(p)).settings.reminders.freq === 'day', 'once a day is saved');
+    ok((await state(p)).settings.reminders.azkar === false, 'the adhkar are switched off right there');
     const last = p.saved.at(-1).p_prefs;
-    ok(last.freq === 'day' && last.city === 'Казань' && last.ainame === 'Юсуф' && last.seen === '2026-12-25' && last.ok && last.back && last.friday, 'the server gets the choice');
+    ok(last.azkar === false && last.prayers.length === 5 && last.city === 'Казань' && last.ainame === 'Юсуф' && last.seen === '2026-12-25' && last.ok && last.back && last.friday, 'the server gets the choice');
     ok(last.tips.length > 8 && last.tips[0] === 'c_habits' && last.tips[1] === 'c_quran', 'topics as codes');
     ok(!/страница|1 аят/.test(JSON.stringify(last)), 'no habit names leave the phone');
     ok(!p.errs.length, 'no errors ' + p.errs);
+  },
+  async first(br) {
+    const p = await open(br, { app: true, days: {}, name: 'Тимур' }); await p.locator('.fr').waitFor(); await wait(400); await shot(p, '20-first');
+    ok(await p.locator('.fr li').count() === 3 && /Время Асра/.test(await p.locator('.fr li').first().innerText()), 'from the icon: the screen at once, no prayer marked');
+    ok(await p.evaluate(() => { const b = document.querySelector('.fr .pri-btn').getBoundingClientRect(); return b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; }), 'the button is in sight');
+    await p.evaluate(() => { window.__close = true; }); await p.locator('.fr .pri-btn').click(); await wait(400);
+    ok(await p.locator('.fr').count() === 1 && !p.saved.length, 'the question of the phone closed without an answer: tap again');
+    await p.evaluate(() => { window.__close = false; }); await p.locator('.fr .pri-btn').click(); await p.locator('.rmd-set').waitFor(); await wait(400); await shot(p, '21-first-done');
+    ok(p.saved.at(-1).p_prefs.azkar === true && (await p.evaluate(() => window.__shown))[0][0] === 'Ас-саляму алейкум, Тимур!', 'on, greeted by name');
+    await p.locator('.rmd-sheet .pri-btn').click(); await p.reload(); await wait(5000); ok(await p.locator('.fr').count() === 0, 'never again'); ok(!p.errs.length, 'no errors ' + p.errs);
+  },
+  async firstno(br) {
+    const p = await open(br, { app: true, days: {}, me: 'f', theme: 'dark' }); await p.locator('.fr').waitFor(); await wait(400); await shot(p, '22-first-sister-dark');
+    await p.locator('.fr .em-later').click(); await p.clock.setFixedTime(new Date('2026-12-27T09:20:00Z')); await p.reload(); await wait(5000); ok(await p.locator('.fr').count() === 0, '«Не сейчас»: the screen does not come back');
+    await mark(p, 0); await p.locator('.sis-opt', { hasText: 'Вовремя' }).click(); await wait(2200); ok(await p.locator(SHEET).count() === 0, 'day 2: silence');
+    await p.clock.setFixedTime(new Date('2026-12-29T09:20:00Z')); await p.reload(); await wait(4500); await mark(p, 0); await p.locator('.sis-opt', { hasText: 'Вовремя' }).click(); await wait(2200); ok(await p.locator(SHEET).count() === 1, 'after 3 days once more, at a marked prayer');
+  },
+  async firstdeny(br) {
+    const p = await open(br, { app: true, days: {}, lang: 'en', width: 340 }); await p.evaluate(() => localStorage.setItem('lm.lang', 'en')); await p.locator('.fr').waitFor(); await wait(300); await shot(p, '23-first-en');
+    ok(!/[А-Яа-я]/.test((await p.locator('.fr').innerText())), 'English'); await p.evaluate(() => { window.__deny = true; }); await p.locator('.fr .pri-btn').click(); await p.locator(SHEET + ' .rt-steps').waitFor(); await wait(300); await shot(p, '24-denied-en');
+    ok(/App info/.test(await p.locator(SHEET).innerText()) && !/[А-Яа-я]/.test(await p.locator(SHEET).innerText()) && !p.saved.length, 'refused by the phone: where to allow it, and Telegram');
+    const q = await open(br, { app: true, days: {} }, '?go=remind'); await wait(2500); ok(await q.locator('.fr').count() === 0, 'opened by a link: not now'); const w = await open(br, { days: {} }); await wait(2500); ok(await w.locator('.fr').count() === 0, 'in a browser: no screen');
   },
   async later(br) {
     const p = await open(br, {});
     await mark(p); await p.locator(SHEET + ' .em-later').click(); await wait(300);
     await mark(p, 1); await mark(p, 1); await mark(p, 1);
     ok(await p.locator(SHEET).count() === 0, '«Не сейчас»: not again today');
-    await p.clock.setFixedTime(new Date('2027-01-03T09:20:00Z')); await p.reload(); await wait(4000); await mark(p, 1);
-    ok(await p.locator(SHEET).count() === 1, 'once more after 7 days'); await p.locator(SHEET + ' .em-later').click();
-    await p.clock.setFixedTime(new Date('2027-02-03T09:20:00Z')); await p.reload(); await wait(4000); await mark(p, 1);
+    await p.clock.setFixedTime(new Date('2026-12-29T09:20:00Z')); await p.reload(); await wait(4000);
+    await p.locator('button', { hasText: 'Продолжить' }).click({ timeout: 1500 }).catch(() => {}); await wait(500); await mark(p, 1); // «Рады тебе снова» stands first
+    ok(await p.locator(SHEET).count() === 1, 'once more after 3 days'); await p.locator(SHEET + ' .em-later').click();
+    await p.clock.setFixedTime(new Date('2027-02-03T09:20:00Z')); await p.reload(); await wait(4000); await p.locator('button', { hasText: 'Продолжить' }).click({ timeout: 1500 }).catch(() => {}); await wait(500); await mark(p, 1);
     ok(await p.locator(SHEET).count() === 0, 'after the second «Не сейчас» never');
   },
   async denied(br) {
     const p = await open(br, {}); await p.evaluate(() => { window.__deny = true; }); await mark(p); await p.locator('button.rmd-opt').first().click(); await wait(500);
-    ok(/не разрешил/.test(await p.locator('.em-err').innerText()) && !(await state(p)).settings.reminders?.on, 'refused by the phone: says so, stays off');
+    ok(/не разрешил/.test(await p.locator(SHEET + ' h3').innerText()) && await p.locator(SHEET + ' .rt-steps li').count() === 3 && !(await state(p)).settings.reminders?.on, 'refused by the phone: says so, stays off');
   },
   async ios(br) {
     const p = await open(br, { ios: true }); await mark(p); await p.locator('button.rmd-opt').first().click(); await wait(400); await shot(p, '3-iphone');

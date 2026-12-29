@@ -260,11 +260,12 @@ function ReachCard({ days }: { days: number }) {
   useEffect(() => { let live = true; reachNow().then((x) => { if (live) setTo(x); }).catch(() => { /* tg-remind.sql not run yet */ }); return () => { live = false; }; }, []);
   if (!d) return null;
   const n = (k: string) => d[k] ?? 0;
-  const back: [string, string][] = [['tap_prayer', 'время намаза'], ['tap_habits', 'привычки после намаза'], ['tap_tip', 'сообщение Юсуфа или Марьям'], ['tap_friday', 'польза в пятницу'], ['tap_back2', 'день 2 без приложения'], ['tap_back7', 'день 7 без приложения']];
+  const back: [string, string][] = [['tap_prayer', 'время намаза'], ['tap_habits', 'привычки после намаза'], ['tap_azkar', 'азкары'], ['tap_tip', 'сообщение Юсуфа или Марьям'], ['tap_friday', 'польза в пятницу'], ['tap_back2', 'день 2 без приложения'], ['tap_back7', 'день 7 без приложения']];
   return (
     <div className="hqx-st-card">
       <b>Возвращаем людей за {days} дн.</b>
       {to && <div className="hqx-nd-row"><span>Можем написать сейчас</span><b>телефон {to.push}, Telegram {to.tg} <small>(остановили бота: {to.tg_stop})</small></b></div>}
+      <div className="hqx-nd-row"><span>Первое открытие с иконки: включили</span><b>{n('first_yes')} из {n('first')} <small>(«Не сейчас»: {n('first_later')}, телефон не разрешил: {n('first_denied')})</small></b></div>
       <div className="hqx-nd-row"><span>Спросили «Напомнить?»</span><b>{n('ask')}</b></div>
       <div className="hqx-nd-row"><span>Включили на телефоне</span><b>{n('ask_yes')} <small>(«Не сейчас»: {n('ask_later')}, iPhone без установки: {n('ask_ios')})</small></b></div>
       <div className="hqx-nd-row"><span>Подключили Telegram</span><b>{n('tg_yes')} <small>(открыли бота: {n('tg_open')})</small></b></div>
