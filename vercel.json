@@ -1,7 +1,9 @@
 {
   "redirects": [
     { "source": "/pricing", "destination": "/#store", "permanent": false },
-    { "source": "/pricing/(.*)", "destination": "/#store", "permanent": false }
+    { "source": "/pricing/(.*)", "destination": "/#store", "permanent": false },
+    { "source": "/games/app", "destination": "/app/?go=games", "permanent": false },
+    { "source": "/en/games/app", "destination": "/app/?go=games&lang=en", "permanent": false }
   ],
   "headers": [
     {
@@ -80,6 +82,8 @@
     { "source": "/mcp", "destination": "/api/hit?mcp=1" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/en/about", "destination": "/en/about.html" },
+    { "source": "/games", "destination": "/games.html" },
+    { "source": "/en/games", "destination": "/en/games.html" },
     { "source": "/ai", "destination": "/ai.html" },
     { "source": "/en/ai", "destination": "/en/ai.html" },
     { "source": "/privacy", "destination": "/privacy.html" },

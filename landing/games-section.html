@@ -1,0 +1,250 @@
+<!-- /games and /en/games (29.12.2026): the page of the children's game «Город света» for parents who have never seen the app.
+     Built by scripts/landing.mjs from the landing's head, header and footer plus this file. «Играть» opens /games/app (a redirect to the app).
+     Pictures and voices: public/games-page, all from the game itself. The dates of the episodes: api/_svcguide.js, G.games. -->
+<style>
+body { background: #1a1b2e; }
+.top { background: color-mix(in srgb, #1a1b2e 94%, transparent); }
+.gl { --night: #1a1b2e; --dusk: #2b2942; --amber: #ffc04d; --tile: #17898a; --plaster: #ecd9c0; --cream: #fbeed8; color: var(--cream); background: var(--night); }
+.gl section { padding: 76px 0; }
+.gl h1 i, .gl h2 i { font-style: italic; color: var(--amber); }
+.gl p { margin: 0; }
+.gl img { height: auto; }
+footer { --ink: #fbeed8; --ink-2: #b9b1c2; --line: rgba(255,255,255,.16); --surface: #2b2942; --green-2: #ffc04d; --gold: #ffc04d; color: #fbeed8; }
+.gl .sub { margin-top: 14px; font-size: 17px; line-height: 1.55; color: #cfc6d2; max-width: 600px; }
+.gl-play { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 34px; border-radius: 18px; background: var(--amber); color: #2a1a05; font-weight: 800; font-size: 18px; text-decoration: none; box-shadow: 0 0 44px rgba(255,176,60,.38); transition: box-shadow .25s; }
+.gl-play:hover { box-shadow: 0 0 70px rgba(255,176,60,.6); }
+.gl a:focus-visible, .gl button:focus-visible, .gl summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+.gl .gl-hero { padding: 44px 0 70px; background: radial-gradient(760px 620px at 76% 62%, #573a3f 0%, transparent 70%); }
+.gl-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 56px; align-items: center; }
+.gl-hero .age { font-weight: 700; font-size: 15px; color: var(--amber); margin-bottom: 14px; }
+.gl-hero h1 { font-size: clamp(44px, 6.6vw, 82px); line-height: .98; }
+.gl-act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 28px; }
+.gl-act > span { font-size: 14.5px; line-height: 1.45; color: #cfc6d2; }
+.gl-win { position: relative; width: 100%; max-width: 430px; justify-self: center; aspect-ratio: 780 / 1130; }
+.gl-win .in { position: absolute; inset: 0; clip-path: url(#glArch); overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; background: var(--dusk); }
+.gl .gl-win img, .gl-win canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.gl-win canvas { transition: opacity 1.2s; }
+.gl-win.lit canvas { opacity: 0; }
+.gl-win > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.gl-tip { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: 86%; padding: 9px 16px; border-radius: 14px; background: var(--cream); color: #2b2219; font-weight: 700; font-size: 14.5px; line-height: 1.35; text-align: center; pointer-events: none; }
+.gl-tip .b, .gl-win.lit .gl-tip .a { display: none; } .gl-win.lit .gl-tip .b { display: inline; }
+
+.gl .gl-learn { background: var(--dusk); }
+.gl-row { display: grid; gap: 14px; margin-top: 18px; }
+.gl-row.r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gl-row.r5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.gl-learn h3 { font-family: var(--f-serif); font-size: 26px; margin: 38px 0 0; }
+.gl-pl img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 120px 120px 16px 16px; }
+.gl-pl b { display: block; margin: 12px 0 3px; font-size: 17px; }
+.gl-pl > span { display: block; font-size: 14.5px; line-height: 1.45; color: #cfc6d2; }
+
+.gl-see .wrap { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: center; }
+.gl-sh { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gl-sh img { width: 100%; height: auto; border-radius: 24px; box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
+.gl-sh > :nth-child(-n+2) { margin-top: 38px; } .gl-sh > :nth-child(n+5) { margin-top: 38px; }
+.gl-vo { display: grid; gap: 10px; margin-top: 26px; }
+.gl-vo button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; background: rgba(255,255,255,.05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gl-vo button[aria-pressed="true"] { border-color: var(--amber); background: rgba(255,192,77,.12); }
+.gl-vo i { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--amber); display: grid; place-items: center; }
+.gl-vo i::before { content: ''; border-left: 13px solid #2a1a05; border-top: 8px solid transparent; border-bottom: 8px solid transparent; margin-left: 4px; }
+.gl-vo [aria-pressed="true"] i::before { border: 0; margin: 0; width: 13px; height: 13px; background: #2a1a05; }
+.gl-vo b { display: block; } .gl-vo small { display: block; font-size: 14px; line-height: 1.4; color: #cfc6d2; }
+
+.gl .gl-ep { background: var(--dusk); }
+.gl-eps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
+.gl-eps article { background: var(--night); border-radius: 22px; overflow: hidden; }
+.gl-eps img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 78%; }
+.gl-eps div { padding: 18px 20px 22px; }
+.gl-eps time { font-size: 14.5px; font-weight: 700; color: var(--amber); }
+.gl-eps h3 { font-family: var(--f-serif); font-size: 27px; line-height: 1.1; margin: 4px 0 8px; }
+.gl-eps p { font-size: 15px; line-height: 1.5; color: #cfc6d2; }
+
+.gl .gl-par { background: var(--plaster); color: #2d2119; }
+.gl-par .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 60px; }
+.gl-par h2 { grid-column: 1 / -1; } .gl-par h2 i { color: #a0461f; }
+.gl-par h3 { font-size: 18px; margin: 14px 0 4px; }
+.gl-par ul { list-style: none; margin: 0; padding: 0; }
+.gl-par li { padding: 13px 0; border-bottom: 1px solid rgba(45,33,25,.18); font-size: 16px; line-height: 1.5; }
+
+.gl-faq { max-width: 760px; }
+.gl-faq details { border-bottom: 1px solid rgba(255,255,255,.16); }
+.gl-faq summary { cursor: pointer; padding: 17px 0; font-weight: 700; font-size: 17px; }
+.gl-faq p { padding: 0 0 18px; line-height: 1.55; color: #cfc6d2; }
+.gl .gl-end { padding: 0; }
+.gl-end .wrap { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: center; padding-bottom: 80px; }
+.gl-end img { width: 100%; max-width: 380px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 48%; border-radius: 200px 200px 22px 22px; justify-self: center; }
+.gl-end .gl-play { margin-top: 26px; } .gl-end small { display: block; margin-top: 14px; font-size: 14.5px; color: #cfc6d2; }
+
+@media (max-width: 860px) {
+  .gl section { padding: 54px 0; } .gl .gl-hero { padding: 26px 0 50px; } .gl .gl-end { padding: 0; }
+  .gl-hero .wrap, .gl-see .wrap, .gl-end .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .gl-act { margin-top: 22px; } .gl-play { width: 100%; }
+  .gl-win { max-width: 360px; }
+  .gl-row.r4, .gl-row.r5 { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .gl-row::-webkit-scrollbar { display: none; }
+  .gl-pl { flex: 0 0 196px; scroll-snap-align: start; }
+  .gl-sh { gap: 9px; } .gl-sh img { border-radius: 15px; } .gl-sh > :nth-child(n) { margin-top: 0; }
+  .gl-eps { grid-template-columns: minmax(0, 1fr); } .gl-eps img { aspect-ratio: 16 / 10; }
+  .gl-par .wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .gl-end .wrap { padding-bottom: 54px; } .gl-end img { max-width: 300px; }
+}
+@media (prefers-reduced-motion: reduce) { .gl-win canvas { transition: none; } }
+</style>
+<div class="gl">
+
+<section class="gl-hero">
+  <div class="wrap">
+    <div>
+      <p class="age"><span lang="ru">«Город света», 3D‑игра для детей 6–9 лет</span><span lang="en">City of Light, a 3D game for ages 6–9</span></p>
+      <h1><span lang="ru">Город, который <i>зажигает твой ребёнок</i></span><span lang="en">A city <i>your child lights up</i></span></h1>
+      <p class="sub"><span lang="ru">Маленький Фонарик приходит в тёмный город. Ребёнок строит мечеть, ведёт воду в сад, складывает мост и открывает честный рынок. С каждым новым местом в городе становится светлее.</span><span lang="en">Little Lantern comes to a dark city. Your child builds a mosque, brings water to a garden, raises a bridge and opens an honest market. With every new place the city grows brighter.</span></p>
+      <div class="gl-act"><a class="gl-play" href="/games/app" data-en="/en/games/app" data-go="hero"><span lang="ru">Играть бесплатно</span><span lang="en">Play for free</span></a><span><span lang="ru">Прямо в браузере, без регистрации<br>и без рекламы</span><span lang="en">Right in the browser, no sign-up<br>and no ads</span></span></div>
+    </div>
+    <div class="gl-win" id="glWin">
+      <div class="in"><img src="/games-page/c_map_lit.webp" width="780" height="1230" fetchpriority="high" alt="Город света: мечеть, сад, мост и рынок в огнях"></div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="glArch" clipPathUnits="objectBoundingBox"><path d="M0 1V.3C0 .15 .3 .11 .5 0C.7 .11 1 .15 1 .3V1Z"/></clipPath></defs><path d="M0 100V30C0 15 30 11 50 0C70 11 100 15 100 30V100Z" fill="none" stroke="#ffc04d" stroke-opacity=".75" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+      <div class="gl-tip" hidden><span class="a"><span lang="ru">Проведи пальцем и зажги город</span><span lang="en">Slide your finger and light the city</span></span><span class="b"><span lang="ru">МашаАллах! Город светится</span><span lang="en">MashaAllah! The city is glowing</span></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="gl-learn">
+  <div class="wrap">
+    <h2><span lang="ru">Каждое место <i>чему‑то учит</i></span><span lang="en">Every place <i>teaches something</i></span></h2>
+    <p class="sub"><span lang="ru">Без тестов и оценок. Ребёнок трогает, пробует и сам видит, что получилось.</span><span lang="en">No tests and no marks. Your child touches, tries and sees what comes out.</span></p>
+    <h3><span lang="ru">Сначала город</span><span lang="en">First, the city</span></h3>
+    <div class="gl-row r4">
+      <div class="gl-pl"><img loading="lazy" src="/games-page/mosque.webp" width="560" height="1120" alt=""><b><span lang="ru">Мечеть</span><span lang="en">The mosque</span></b><span><span lang="ru">Из чего состоит здание: основа, стены, барабан, купол. И узор из звёзд.</span><span lang="en">What a building is made of: base, walls, drum, dome. And a pattern of stars.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/garden.webp" width="560" height="1120" alt=""><b><span lang="ru">Сад</span><span lang="en">The garden</span></b><span><span lang="ru">Повернуть каналы так, чтобы вода дошла до каждой грядки.</span><span lang="en">Turn the channels so that water reaches every bed.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/bridge.webp" width="560" height="1120" alt=""><b><span lang="ru">Мост</span><span lang="en">The bridge</span></b><span><span lang="ru">Почему каменная арка держится и зачем ей замковый камень.</span><span lang="en">Why a stone arch stands and what its keystone is for.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/market.webp" width="560" height="1120" alt=""><b><span lang="ru">Рынок</span><span lang="en">The market</span></b><span><span lang="ru">Счёт и честные весы: чаши должны встать ровно.</span><span lang="en">Counting and honest scales: both pans must be level.</span></span></div>
+    </div>
+    <h3><span lang="ru">Потом квартал за пальмами</span><span lang="en">Then the quarter behind the palms</span></h3>
+    <div class="gl-row r5">
+      <div class="gl-pl"><img loading="lazy" src="/games-page/bakery.webp" width="560" height="1120" alt=""><b><span lang="ru">Пекарня</span><span lang="en">The bakery</span></b><span><span lang="ru">Половина, треть и четверть: хлеба хватает всем гостям.</span><span lang="en">A half, a third and a quarter: bread for every guest.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/library.webp" width="560" height="1120" alt=""><b><span lang="ru">Библиотека</span><span lang="en">The library</span></b><span><span lang="ru">Арабские буквы и первые слова: нур, салям, китаб.</span><span lang="en">Arabic letters and first words: nur, salam, kitab.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/observ.webp" width="560" height="1120" alt=""><b><span lang="ru">Обсерватория</span><span lang="en">The observatory</span></b><span><span lang="ru">Молодой месяц, Полярная звезда и сторона Каабы.</span><span lang="en">The new crescent, the North Star and the way to the Kaaba.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/pier.webp" width="560" height="1120" alt=""><b><span lang="ru">Пристань</span><span lang="en">The pier</span></b><span><span lang="ru">Равновесие в лодке, свет в зеркалах и маяк.</span><span lang="en">Balance in a boat, light in mirrors and a lighthouse.</span></span></div>
+      <div class="gl-pl"><img loading="lazy" src="/games-page/ramadan.webp" width="560" height="1120" alt=""><b><span lang="ru">Ночь Рамадана</span><span lang="en">Ramadan night</span></b><span><span lang="ru">Стена из 30 фонарей: по одному маленькому доброму делу в день.</span><span lang="en">A wall of 30 lanterns: one small good deed a day.</span></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="gl-see">
+  <div class="wrap">
+    <div>
+      <h2><span lang="ru">Читать <i>не обязательно</i></span><span lang="en">No reading <i>needed</i></span></h2>
+      <p class="sub"><span lang="ru">Все подсказки звучат вслух, на русском и на английском. Историю ведёт рассказчица, а соседи говорят из окон.</span><span lang="en">Every hint is read aloud, in English and in Russian. A storyteller leads the story, and the neighbours speak from their windows.</span></p>
+      <div class="gl-vo">
+        <button type="button" aria-pressed="false" data-v="story"><i aria-hidden="true"></i><span><b><span lang="ru">Рассказчица</span><span lang="en">The storyteller</span></b><small><span lang="ru">«Ночью был сильный ветер, и рыжий котёнок испугался…»</span><span lang="en">“There was a strong wind last night…”</span></small></span></button>
+        <button type="button" aria-pressed="false" data-v="grandpa"><i aria-hidden="true"></i><span><b><span lang="ru">Дедушка</span><span lang="en">Grandfather</span></b><small><span lang="ru">«Спасибо! Теперь дедушке видно читать»</span><span lang="en">“Now Grandpa can see to read”</span></small></span></button>
+        <button type="button" aria-pressed="false" data-v="grandma"><i aria-hidden="true"></i><span><b><span lang="ru">Бабушка</span><span lang="en">Grandmother</span></b><small><span lang="ru">«Какой добрый огонёк пришёл к нам!»</span><span lang="en">“What a kind little light has come to us!”</span></small></span></button>
+      </div>
+    </div>
+    <div class="gl-sh">
+      <img lang="ru" loading="lazy" src="/games-page/ru-tracks.webp" width="560" height="1212" alt="Экран игры: чьи это следы, котёнка или голубя?"><img lang="en" loading="lazy" src="/games-page/en-tracks.webp" width="560" height="1212" alt="The game: which tracks are the kitten's?">
+      <img lang="ru" loading="lazy" src="/games-page/ru-nur.webp" width="560" height="1212" alt="Экран игры: слово «нур» из арабских букв"><img lang="en" loading="lazy" src="/games-page/en-nur.webp" width="560" height="1212" alt="The game: the word nur from Arabic letters">
+      <img lang="ru" loading="lazy" src="/games-page/ru-bread.webp" width="560" height="1212" alt="Экран игры: как разделить хлеб на двоих"><img lang="en" loading="lazy" src="/games-page/en-bread.webp" width="560" height="1212" alt="The game: how to cut the bread for two">
+    </div>
+  </div>
+</section>
+
+<section class="gl-ep">
+  <div class="wrap">
+    <h2><span lang="ru">Дорога к Рамадану: <i>новая история по пятницам</i></span><span lang="en">The road to Ramadan: <i>a new story on Fridays</i></span></h2>
+    <p class="sub"><span lang="ru">Караван привозит письмо, и Фонарик идёт помогать. Каждая серия идёт около 6 минут и заканчивается смыслом хадиса.</span><span lang="en">The caravan brings a letter, and Little Lantern sets off to help. Each episode takes about 6 minutes and ends with the meaning of a hadith.</span></p>
+    <div class="gl-eps">
+      <article><img loading="lazy" src="/games-page/e1.webp" width="560" height="1120" alt=""><div><time datetime="2027-01-08"><span lang="ru">С 8 января</span><span lang="en">From 8 January</span></time><h3><span lang="ru">Потерянный котёнок</span><span lang="en">The lost kitten</span></h3><p><span lang="ru">Найти по следам, не спугнуть и напоить. О милости к животным.</span><span lang="en">Follow the tracks, do not scare it, give it water. About mercy to animals.</span></p></div></article>
+      <article><img loading="lazy" src="/games-page/e2.webp" width="560" height="1120" alt=""><div><time datetime="2027-01-15"><span lang="ru">С 15 января</span><span lang="en">From 15 January</span></time><h3><span lang="ru">Сухой колодец</span><span lang="en">The dry well</span></h3><p><span lang="ru">Узнать, куда ушла вода, и вернуть её городу. О помощи людям.</span><span lang="en">Find out where the water went and bring it back. About helping people.</span></p></div></article>
+      <article><img loading="lazy" src="/games-page/e3.webp" width="560" height="1120" alt=""><div><time datetime="2027-01-22"><span lang="ru">С 22 января</span><span lang="en">From 22 January</span></time><h3><span lang="ru">Честный торговец</span><span lang="en">The honest merchant</span></h3><p><span lang="ru">Вернуть чужой кошелёк, хотя никто не видел. О честности.</span><span lang="en">Give back a lost purse though nobody saw. About honesty.</span></p></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="gl-par">
+  <div class="wrap">
+    <h2><span lang="ru">Можно спокойно <i>дать телефон</i></span><span lang="en">Hand over the phone <i>with peace of mind</i></span></h2>
+    <div>
+      <h3><span lang="ru">Чего в игре нет</span><span lang="en">What is not in the game</span></h3>
+      <ul>
+        <li><span lang="ru">Рекламы, чата и ссылок наружу</span><span lang="en">Ads, chat or links to other sites</span></li>
+        <li><span lang="ru">Цен, покупок и случайных призов</span><span lang="en">Prices, purchases or random prizes</span></li>
+        <li><span lang="ru">Музыки: только голоса и звуки города</span><span lang="en">Music: only voices and the sounds of the city</span></li>
+        <li><span lang="ru">Изображений людей, пророков и сподвижников</span><span lang="en">Pictures of people, prophets or companions</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3><span lang="ru">Как она бережёт ребёнка</span><span lang="en">How it cares for your child</span></h3>
+      <ul>
+        <li><span lang="ru">Проиграть нельзя. Ошибка ничего не отнимает, а подсказка приходит сама</span><span lang="en">There is no losing. A mistake costs nothing, and a hint comes by itself</span></li>
+        <li><span lang="ru">Пропустил день, и ничего не погасло</span><span lang="en">Miss a day, and nothing goes dark</span></li>
+        <li><span lang="ru">Игровые монетки можно потратить на город или положить в коробочку садаки</span><span lang="en">Play coins go to the city or into the sadaqa box of the game</span></li>
+        <li><span lang="ru">За намаз и добрые дела монет не дают: их делают ради Аллаха</span><span lang="en">No coins for prayer or good deeds: those are for the sake of Allah</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap gl-faq" id="faq">
+    <h2><span lang="ru">Вопросы родителей</span><span lang="en">Parents ask</span></h2>
+    <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p lang="ru">Сейчас игра бесплатна для всех, целиком. Если позже появится подписка, предупредим заранее.</p><p lang="en">The whole game is free for everyone now. If a subscription comes later, we will tell you in advance.</p></details>
+    <details><summary><span lang="ru">На чём играть?</span><span lang="en">What do we play it on?</span></summary><p lang="ru">На телефоне, планшете или компьютере, в обычном браузере. Устанавливать ничего не нужно. Первый запуск скачивает несколько мегабайт, поэтому лучше начать с Wi‑Fi.</p><p lang="en">On a phone, a tablet or a computer, in the browser. There is nothing to install. The first start downloads a few megabytes, so Wi‑Fi is best.</p></details>
+    <details><summary><span lang="ru">Сохранится ли город ребёнка?</span><span lang="en">Will my child's city be saved?</span></summary><p lang="ru">Да, игра сохраняется сама на этом устройстве. Если войти в Living Muslim, город будет одинаковым на всех твоих устройствах.</p><p lang="en">Yes, the game saves itself on this device. If you sign in to Living Muslim, the city is the same on all your devices.</p></details>
+    <details><summary><span lang="ru">Подойдёт ли младшему или старшему?</span><span lang="en">What about a younger or an older child?</span></summary><p lang="ru">Задания рассчитаны на 6–9 лет. Младшему понравится рядом с тобой: всё звучит вслух, и проиграть нельзя.</p><p lang="en">The tasks are made for ages 6–9. A younger child can enjoy it next to you: everything is read aloud, and there is no losing.</p></details>
+    <details><summary><span lang="ru">Кто делает игру?</span><span lang="en">Who makes the game?</span></summary><p lang="ru">Команда Living Muslim, бесплатного приложения для мусульман. <a href="/about">Кто мы и зачем это делаем</a></p><p lang="en">The team of Living Muslim, a free app for Muslims. <a href="/en/about">Who we are and why we do it</a></p></details>
+  </div>
+</section>
+
+<section class="gl-end">
+  <div class="wrap">
+    <img loading="lazy" src="/games-page/caravan.webp" width="560" height="1120" alt="">
+    <div>
+      <h2><span lang="ru">Фонарик <i>уже ждёт у ворот</i></span><span lang="en">Little Lantern <i>is waiting at the gate</i></span></h2>
+      <p class="sub"><span lang="ru">Начните с мечети: её легко собрать вместе.</span><span lang="en">Start with the mosque: it is easy to build together.</span></p>
+      <a class="gl-play" href="/games/app" data-en="/en/games/app" data-go="end"><span lang="ru">Играть бесплатно</span><span lang="en">Play for free</span></a>
+      <small><span lang="ru">Откроется страница игры, там нажми «Играть»</span><span lang="en">The page of the game opens, tap Play there</span></small>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+(function () {
+  var en = function () { return document.documentElement.dataset.l === 'en'; };
+  // Light the city: the dark picture lies on a canvas over the bright one, a finger wipes it away.
+  var win = document.getElementById('glWin'), box = win.querySelector('.in'), dark = new Image();
+  dark.onload = function () {
+    var c = document.createElement('canvas'), W = c.width = 390, H = c.height = 565, x = c.getContext('2d');
+    var bright = box.querySelector('img'), s = Math.max(W / dark.width, H / dark.height), w = dark.width * s, h = dark.height * s;
+    x.drawImage(dark, (W - w) / 2, (H - h) / 2, w, h); x.globalCompositeOperation = 'destination-out';
+    bright.after(c); win.querySelector('.gl-tip').hidden = false;
+    var seen = {}, n = 0, touched = false, done = false, last = null;
+    var wipe = function (px, py) {
+      var r = 92, g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r);
+      var k = (px / 65 | 0) + ':' + (py / 65 | 0); if (touched && !seen[k]) { seen[k] = 1; if (++n > 15 && !done) { done = true; win.classList.add('lit'); } }
+    };
+    var line = function (a, b) { var d = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14)); for (var i = 1; i <= d; i++) wipe(a[0] + (b[0] - a[0]) * i / d, a[1] + (b[1] - a[1]) * i / d); };
+    var at = function (e) { var r = box.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+    box.addEventListener('pointerdown', function (e) { touched = true; last = at(e); wipe(last[0], last[1]); });
+    box.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' && !last) return; touched = true; var p = at(e); if (last) line(last, p); last = p; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { box.addEventListener(t, function () { last = null; }); });
+    // A small beginning by itself: the lantern walks from the road up to the bridge.
+    var P = [[195, 500], [195, 430], [205, 345]];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { line(P[0], P[1]); return; }
+    var t0 = 0; requestAnimationFrame(function f(t) { t0 = t0 || t; var u = Math.min(1, (t - t0) / 1800) * 2, i = Math.min(1, u | 0), v = u - i; if (touched) return; if (t - t0 > 500 || u) { x.globalAlpha = .3; wipe(P[i][0] + (P[i + 1][0] - P[i][0]) * v, P[i][1] + (P[i + 1][1] - P[i][1]) * v); x.globalAlpha = 1; } if (u < 2) requestAnimationFrame(f); });
+  };
+  dark.src = '/games-page/c_map_night.webp';
+  // The voices of the game, one at a time.
+  var au = null, on = null, stop = function () { if (au) au.pause(); if (on) on.setAttribute('aria-pressed', 'false'); on = null; };
+  document.querySelectorAll('.gl-vo button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var same = on === b; stop(); if (same) return;
+      au = new Audio('/games-page/' + (en() ? 'en' : 'ru') + '-' + b.dataset.v + '.mp3'); on = b; b.setAttribute('aria-pressed', 'true');
+      au.onended = au.onerror = function () { if (on === b) stop(); }; var p = au.play(); if (p) p.catch(function () { if (on === b) stop(); });
+    });
+  });
+})();
+</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","name":"Город света","alternateName":"City of Light","url":"https://living-muslim.app/games","image":"https://living-muslim.app/games-page/og-ru.jpg","description":"Бесплатная 3D-игра для детей 6–9 лет: построить мечеть, сад, мост и рынок, узнать арабские буквы, доли и счёт. Без рекламы и музыки.","inLanguage":["ru","en"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","audience":{"@type":"PeopleAudience","suggestedMinAge":6,"suggestedMaxAge":9},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Living Muslim","url":"https://living-muslim.app"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Сколько стоит игра «Город света»?","acceptedAnswer":{"@type":"Answer","text":"Сейчас игра бесплатна для всех, целиком. Если позже появится подписка, предупредим заранее."}},{"@type":"Question","name":"На чём играть?","acceptedAnswer":{"@type":"Answer","text":"На телефоне, планшете или компьютере, в обычном браузере. Устанавливать ничего не нужно."}},{"@type":"Question","name":"How much does City of Light cost?","acceptedAnswer":{"@type":"Answer","text":"The whole game is free for everyone now. If a subscription comes later, we will tell you in advance."}},{"@type":"Question","name":"What do we play it on?","acceptedAnswer":{"@type":"Answer","text":"On a phone, a tablet or a computer, in the browser. There is nothing to install."}}]}]}</script>
