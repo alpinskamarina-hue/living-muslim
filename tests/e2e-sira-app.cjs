@@ -63,8 +63,8 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
       await p.locator('.sra-stop > section > .sra-b').click(); await mapOk(p, '.sra-qmap'); await p.waitForTimeout(500); await shot(p, 'a4-question');
       await p.locator('.sra-pin', { hasText: 'Савр' }).click(); await p.locator('.sra-ok', { hasText: 'Верно' }).waitFor(); await p.waitForTimeout(300); await shot(p, 'a5-right');
       await p.locator('.sra-quiz > .sra-b').click(); await p.locator('.sra-opts button', { hasText: 'Четыре дня' }).click(); await p.locator('.sra-ok.sra-no').waitFor(); await shot(p, 'a6-wrong'); ok(await p.locator('text=вернётся завтра').count() === 1, 'a mistake comes back tomorrow');
-      await p.locator('.sra-quiz > .sra-b').click(); await p.locator('.sra-take').waitFor(); await p.locator('.sra-act .sra-b').click(); for (let i = 0; i < 11; i++) await p.locator('.sra-take .sra-row').click();
-      ok((await p.locator('.sra-row strong').textContent()) === '10/10', 'ten salawat'); await shot(p, 'a7-take');
+      await p.locator('.sra-quiz > .sra-b').click(); await p.locator('.sra-take').waitFor(); await p.locator('.sra-act .sra-b').click(); for (let i = 0; i < 11; i++) await p.locator('.sra-take .sra-row', { hasText: 'Салават' }).click();
+      ok((await p.locator('.sra-take .sra-row strong').textContent()) === '10/10', 'ten salawat'); await shot(p, 'a7-take');
       await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-chip', { hasText: 'Дело на сегодня' }).waitFor(); await mapOk(p); await p.waitForTimeout(500); await shot(p, 'a8-map2');
       await p.locator('.sra-chip button').click(); ok(await p.locator('.sra-chip').count() === 0, 'the deed is done');
       ok((await p.locator('.sra-card h2').textContent()) === 'Пещера Савр', 'the next episode waits on the map');
