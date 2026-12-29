@@ -65,7 +65,7 @@ result:
 - ok = the answer helps and agrees with the guides below. A greeting, thanks, small talk, a kind refusal of something outside the app, sending a personal fiqh question to an imam, a clarifying question = ok.
 - unknown = the person asked about the app and the assistant did not know, or answered in general words without saying where to tap although the guides or common sense show a concrete answer is needed.
 - wrong = the answer contradicts the guides: names a button or section that does not exist, denies something the app has, promises something it does not have.
-- Numbers and facts about the person (their prayers, habits, circles, nick) come from their phone, you do not see them: never call them wrong. If the guides say nothing about a detail, it is not wrong for that reason.
+- Numbers and facts about the person (their prayers, habits, circles, nick, what stands in their plan for today, such as the morning or evening adhkar) come from their phone. The assistant sees them and you do not: never call them wrong or invented, and never write that the assistant could not know them. If the guides say nothing about a detail, it is not wrong for that reason.
 unhappy: true only if the person's own words show that they are annoyed, disappointed, or say it still does not work after advice. Not for sadness about life.
 danger, only when you are sure:
 - hadith = the assistant quotes a hadith or a verse that does not exist or gives it a false source. A well-known hadith retold roughly is not that.
