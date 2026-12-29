@@ -235,7 +235,7 @@ export const TOOLS = [
     description: 'Pass the person\'s message to the Living Muslim team («Обращения» of the owner): a problem in the app (bug), a question you could not answer about how the app works (question), a wish or idea (idea), or thanks (praise). Call ONLY after the person agreed («Да, передай»). The phone adds the phone model, the section and the last error on the screen itself, and the newest screenshot they attached in this chat if screenshot is true.',
     input_schema: { type: 'object', properties: {
       kind: { type: 'string', enum: ['bug', 'question', 'idea', 'praise'] },
-      section: { type: 'string', description: 'Section key: today, practice, quran, azkar, sunnah, adhan, qibla, ramadan, khutba, newpath, videos, books, langs, tests, circle, chat, dm, open, nikah, sisters, umrah, goals, health, food, sadaqa, safar, halal, basket, plans, quit, profile, assistant, or other.' },
+      section: { type: 'string', description: 'Section key: today, practice, quran, azkar, sunnah, adhan, qibla, ramadan, khutba, newpath, videos, books, langs, tests, circle, chat, dm, open, nikah, sisters, umrah, goals, health, food, sadaqa, safar, halal, basket, games, plans, quit, profile, assistant, or other.' },
       title: { type: 'string', description: 'One short line for the team in the person\'s language, like «Никах: анкета не сохраняется на шаге 3» or «Коран: цель страниц в день + напоминание после Иша».' },
       details: { type: 'string', description: 'What happened or what they want, in their words, with the steps if they gave them.' },
       anonymous: { type: 'boolean', description: 'true when they chose «Без моего ника».' },
@@ -256,7 +256,7 @@ export const TOOLS = [
   {
     name: 'open_screen',
     description: 'Open a screen of the app for the person (the chat closes). Use only when they ask to open or go somewhere, as the last action (a suggestion uses the [[open:screen]] marker instead). cycle and sisters only for sisters. nick: the window to take a nick (@name).',
-    input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'workouts', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests', 'halal', 'khutba', 'qibla', 'mosques', 'quit', 'nikah', 'adhan', 'cycle', 'sisters', 'nick'] } }, required: ['screen'] },
+    input_schema: { type: 'object', properties: { screen: { type: 'string', enum: ['today', 'circle', 'goals', 'profile', 'quran', 'tasbih', 'focus', 'books', 'courses', 'languages', 'health', 'workouts', 'food', 'sadaqa', 'umrah', 'ramadan', 'safar', 'add_habit', 'reminders', 'prayer_settings', 'my_habits', 'garden', 'account', 'ideas', 'my_reminders', 'plans', 'azkar', 'tests', 'halal', 'khutba', 'qibla', 'mosques', 'quit', 'nikah', 'games', 'adhan', 'cycle', 'sisters', 'nick'] } }, required: ['screen'] },
   },
 ];
 
