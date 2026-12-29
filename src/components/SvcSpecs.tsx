@@ -7,7 +7,7 @@ import type { DayTimes } from '../prayer';
 import { hhmm } from '../dates';
 import { LANG, LOC, _t, _tj, nw } from '../i18n';
 import { SHARE_URL } from '../plan';
-import type { ShareSpec } from './SvcShare';
+import { gamesPic, type ShareSpec } from './SvcShare';
 
 const cityOf = (s: Settings) => String(s.place || '').split(',')[0].trim();
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
@@ -330,5 +330,15 @@ export function nikahQSpec(): ShareSpec {
     s: 'nikah', k: 'questions', sec: 'nikah', head: _t("Поделиться списком"), kick: _t("Никах"), foot: _t("Для встречи семей"),
     body: <><b className="sv-pc-h">{_t("Вопросы для встречи семей")}</b><small>{_t("Что важно обсудить до никаха: намаз, жильё, дети, работа, родители.")}</small></>,
     text: _t("Что важно спросить на встрече семей перед никахом:"),
+  };
+}
+
+// ───── Детские игры (29.12.2026, Ильгиз): the link leads to the page for parents /games, with its picture ─────
+
+export function gamesSpec(): ShareSpec {
+  return {
+    s: 'games', sec: 'games', noName: true, head: _t("Поделиться игрой"), pic: gamesPic(), kick: _t("Детские игры"), foot: _t("Бесплатно, без рекламы и музыки"),
+    body: <><b className="sv-pc-h">{_t("«Город света»: город, который зажигает твой ребёнок")}</b><small>{_t("Исламская 3D-игра для детей 6–9 лет.")}</small></>,
+    text: _t("Ас-саляму алейкум! Смотри, 3D-игра для детей: построить мечеть, сад и целый город света. Бесплатно и без рекламы:"),
   };
 }

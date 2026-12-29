@@ -13,10 +13,10 @@ const NAMES: Record<string, () => string> = {
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курс"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"), ramadan: () => _t("Рамадан"), 'ramadan-2027': () => _t("Рамадан"),
   arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"), nikah: () => _t("Никах"),
-  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"), 'how-to-pray': () => _t("Как совершать намаз"), halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"), circle: () => _t("Приглашение"),
+  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"), 'how-to-pray': () => _t("Как совершать намаз"), halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"), circle: () => _t("Приглашение"), games: () => _t("Детские игры"),
 };
 /** Their short address is a page about them; the service itself is at /<name>/app. */
-const APPS = ['arabic', 'english', 'food', 'umrah', 'books', 'workout', 'nikah'];
+const APPS = ['arabic', 'english', 'food', 'umrah', 'books', 'workout', 'nikah', 'games'];
 const HOSTS = ['living-muslim.app', 'www.living-muslim.app'];
 
 /** The service a link leads to; null = not ours. `to` is always an address of this very site. */
@@ -52,7 +52,7 @@ const lineOf = (c: SvcCard) => (c.h ? `${c.n}: ${c.h}` : c.n);
 
 export function openLabel(s: string, k: string): string {
   return s === 'prayer' || s === 'm' ? _t("Открыть время намаза") : s === 'quran' && k.includes('/') ? _t("Открыть аят") : s === 'halal' && k ? _t("Открыть проверку")
-    : s === 'test' ? _t("Пройти тест") : s === 'course' ? _t("Открыть курс") : s === 'circle' ? _t("Посмотреть приглашение") : _t("Открыть");
+    : s === 'test' ? _t("Пройти тест") : s === 'course' ? _t("Открыть курс") : s === 'circle' ? _t("Посмотреть приглашение") : s === 'games' ? _t("Открыть игру") : _t("Открыть");
 }
 export function openSvc(to: string) { if (callGuard.ask()) location.href = to; }
 

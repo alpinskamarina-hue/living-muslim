@@ -77,8 +77,8 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     // Free for everybody: a person without a profile.
     await sqlFile('kids-games-open');
     let g = await open(0, null, '/app/?go=services'); await tile(g).first().waitFor(); await tile(g).first().scrollIntoViewIfNeeded(); await shot(g, 'g1-tile'); ok(true, 'everybody sees the tile, without a profile too');
-    await tile(g).first().click(); await g.locator('.svs-cta .svs-b1').waitFor(); await shot(g, 'g1b-service'); ok(/Пока бесплатно для всех/.test(await g.locator('.svs-top').innerText()), 'the page of the service: free for everybody');
-    await g.locator('.svs-cta .svs-b1').click(); await g.locator('.kgm-play:not([disabled])').waitFor(); await g.waitForTimeout(500); await shot(g, 'g2-page');
+    await tile(g).first().click(); await g.locator('.svs-cta .svs-b1').waitFor(); await shot(g, 'g1b-service'); ok(/Пока бесплатно для всех/.test(await g.locator('.gsh-head').innerText()), 'the page of the service: free for everybody');
+    await g.locator('.svs-cta .svs-b1').click(); await g.locator('.kgm-full iframe').waitFor(); ok(true, '«Играть» on the page of the service opens the game itself'); await g.waitForTimeout(800); await g.goBack(); await g.locator('.kgm-full').waitFor({ state: 'detached' }); await g.locator('.kgm-play:not([disabled])').waitFor(); await g.waitForTimeout(500); await shot(g, 'g2-page');
     const t0 = await g.locator('.kgm').innerText(); ok(/Пока бесплатно/.test(t0) && !/€|Оплатить|подписке|платная|приглашению|бета/i.test(t0) && await narrow(g), 'free: no price, no payment, no invitation');
     ok(await g.locator('.kgm-play').count() === 1 && await g.locator('.kgm-own, .kgm-terms').count() === 0, 'one button');
     await g.locator('.kgm-play').click(); await g.locator('.kgm-full iframe').waitFor();

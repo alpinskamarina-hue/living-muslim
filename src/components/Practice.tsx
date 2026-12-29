@@ -190,7 +190,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'tests') return <SelfTest state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'azkar') return <Azkar state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'dua') return <DuaApp back={backT} onExit={() => setMode('home')} onAzkar={() => setMode('azkar')} />;
-  if (mode === 'games') return <KidsGames back={backT} onExit={() => setMode('home')} />;
+  if (mode === 'games') return <KidsGames auto={sref === 'play'} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'nap') return <MamaNap state={state} update={update} today={today} onExit={() => setMode('home')} onOpen={(m) => setMode(m)} />;
   if (mode === 'sunnah') return <SunnahPage state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'tasbih') return <Tasbih onExit={() => setMode('home')} onFinish={() => markHabit('done')} habitName={habit?.action} />;
