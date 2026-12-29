@@ -57,8 +57,8 @@
       "size": 1182597
     },
     "page": {
-      "file": "city-page-fa88f6752c.bin",
-      "size": 439228
+      "file": "city-page-8bad328eff.bin",
+      "size": 453078
     },
     "pier": {
       "file": "city-pier-581e06d5cb.bin",
@@ -75,6 +75,18 @@
     "square": {
       "file": "city-square-ea39e950ce.bin",
       "size": 787714
+    },
+    "street": {
+      "file": "city-street-86e23ecab7.bin",
+      "size": 2868345
+    },
+    "streetD": {
+      "file": "city-streetD-da879ac13b.bin",
+      "size": 1433692
+    },
+    "streetE": {
+      "file": "city-streetE-7221169fb3.bin",
+      "size": 2538840
     }
   },
   "city-free": {
@@ -95,8 +107,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-84cc00e676.bin",
-      "size": 423107
+      "file": "city-free-page-a0a652d96a.bin",
+      "size": 436855
     }
   }
 }
