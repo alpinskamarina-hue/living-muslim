@@ -83,9 +83,9 @@ function parse(els: any[]): Mosque[] {
 }
 
 /** Mosques around a point, from OpenStreetMap. */
-async function osmMosques(gl: number, gg: number): Promise<Mosque[]> {
+async function osmMosques(gl: number, gg: number, radiusM = RADIUS_M + 800, max = 80): Promise<Mosque[]> {
   // A little wider than the radius, so rounding the point never hides a mosque that is really within 3 km.
-  const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${RADIUS_M + 800},${gl},${gg});out center tags 80;`;
+  const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusM},${gl},${gg});out center tags ${max};`;
   let err: unknown = null;
   for (const s of SERVERS) {
     try {
@@ -120,6 +120,27 @@ export async function findMosques(at: { lat: number; lng: number }, again = fals
   const gl2: Mosque[] = g.status === 'fulfilled' ? g.value.map((p) => ({ ...p, id: `g/${p.gid}`, kind: 'mosque' as const })) : [];
   const list = mergeMosques(gl2, o.status === 'fulfilled' ? o.value : []);
   write(CACHE_KEY, { lat: gl, lng: gg, at: Date.now(), list, g: g.status === 'fulfilled' } satisfies Cache);
+  return list;
+}
+
+/** How far «the nearest ones» are looked for when there is none within 3 km. 50 km is also the most Google allows. */
+export const FAR_KM = 50;
+const FAR_KEY = 'lm.mosques.far.v1';
+
+/** Nothing within 3 km (a village, the road): the nearest five within 50 km. Kept on the phone like the search above. */
+export async function findFar(at: { lat: number; lng: number }, again = false): Promise<Near[]> {
+  const gl = grid(at.lat), gg = grid(at.lng);
+  const near = (l: Mosque[]) => sortNear(l, at, FAR_KM).slice(0, 5);
+  const c = read<Cache>(FAR_KEY);
+  if (!again && c && c.lat === gl && c.lng === gg && fresh(c)) return near(c.list);
+  const [g, o] = await Promise.allSettled([
+    hasGmaps() ? googleMosques({ lat: gl, lng: gg }, FAR_KM * 1000) : Promise.reject(new Error('no key')),
+    osmMosques(gl, gg, FAR_KM * 1000, 600),
+  ]);
+  if (g.status === 'rejected' && o.status === 'rejected') throw o.reason;
+  const gl2: Mosque[] = g.status === 'fulfilled' ? g.value.map((p) => ({ ...p, id: `g/${p.gid}`, kind: 'mosque' as const })) : [];
+  const list = near(mergeMosques(gl2, o.status === 'fulfilled' ? o.value : []));
+  write(FAR_KEY, { lat: gl, lng: gg, at: Date.now(), list, g: g.status === 'fulfilled' } satisfies Cache);
   return list;
 }
 

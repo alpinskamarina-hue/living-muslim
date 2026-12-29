@@ -63,11 +63,11 @@ Help: which method to pick for their country (Europe often MWL or the local mosq
 G.qibla = `КИБЛА (Qibla; living-muslim.app/qibla, in the app the chip «Кибла» on «Сегодня», also in Сафар).
 - A compass on the phone that points to the Kaaba from any place, without signing in; the direction in degrees and the distance to Mecca. The browser asks for location and, on iPhone, for motion/orientation access.
 - Accuracy tips: hold the phone flat, away from metal and magnets (cases with magnets, cars), calibrate by moving the phone in a figure 8, check against a known landmark or the mosque's mihrab; indoors steel frames can shift the compass.
-- Next to it: «Мечети рядом» (map, routes) and «Поделиться киблой».
+- Under it: «Поделиться киблой». The mosques are a separate service, «Мечети рядом».
 Help: how to calibrate, what to do if the arrow jumps, how to pray when unsure of the direction (do your best effort, ijtihad).`;
 
-G.mosques = `МЕЧЕТИ РЯДОМ (Mosques nearby; living-muslim.app/mosques, in the app «Кибла» → Мечети).
-- «📍 Найти мечети рядом»: mosques and prayer rooms within 3 km from Google Maps (and OpenStreetMap), with distance, rating, opening hours («Открыто сейчас»), «Маршрут». Only a rounded point leaves the phone. Filters: Мечети / Молельные / open now. «↻ Обновить по моему месту», «+ Моей мечети нет в списке», «Открыть поиск мечетей в Google Картах».
+G.mosques = `МЕЧЕТИ РЯДОМ (Mosques nearby; living-muslim.app/mosques, in the app Сервисы → «Мечети рядом»; a screen of its own, apart from Кибла).
+- «📍 Найти мечети рядом»: mosques and prayer rooms within 3 km from Google Maps (and OpenStreetMap), with distance, rating, opening hours («Открыто сейчас»), «Маршрут». If there is none within 3 km, it shows by itself up to five nearest ones within 50 km (the distance is in a straight line, the road is longer). Only a rounded point leaves the phone. Filters: Мечети / Молельные / open now. «↻ Обновить по моему месту», «+ Моей мечети нет в списке», «Открыть поиск мечетей в Google Картах».
 - «☆ Моя мечеть»: the person's mosque comes first, they can write the jama'ah time and the Friday khutba time; «Мечеть на «Сегодня»»: a reminder 40 minutes before a prayer if the mosque is closer than 2 km, and on Friday before Jumu'ah; Friday card with the sunnah of Friday (ghusl, surah al-Kahf, salawat).
 - «🖨 Плакат с QR для моей мечети»: a poster that opens that mosque's prayer times (/m/<код>).
 Help: finding a mosque or a prayer room, Jumu'ah times (the mosque's own time may differ from the calculated one), adding a missing mosque.`;
