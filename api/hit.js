@@ -2,7 +2,7 @@
 // country and city come from Vercel's edge headers. The IP address is only compared with the list of data centres
 // (api/_dcnet.js) and is not stored anywhere.
 import { halalImage, halalPage } from './_halal.js';
-import { posterPrint, svcImage, svcManifest, svcPage, metalPrices, bingSitemap } from './_svc.js';
+import { posterPrint, svcGo, svcImage, svcManifest, svcPage, metalPrices, bingSitemap } from './_svc.js';
 import { newsPage } from './_news.js';
 import { tzCountry } from './_tz.js';
 import { mcp } from './_mcp.js';
@@ -76,6 +76,8 @@ export default async function handler(req, res) {
   // /prayer, /qibla, /zakat, /test/<k>, /circle/<code> (wave 1 of services on their own addresses).
   if (req.method === 'GET' && req.query?.svc === 'page') return svcPage(req, res);
   if (req.method === 'GET' && req.query?.svc === 'img') return svcImage(req, res);
+  // /s/<id>: a friend's link to a service that lives only in the app
+  if (req.method === 'GET' && req.query?.svc === 'go') return svcGo(req, res);
   if (req.method === 'GET' && req.query?.svc === 'man') return svcManifest(req, res);
   if (req.method === 'GET' && req.query?.svc === 'bingmap') return bingSitemap(req, res);
   if (req.method === 'GET' && req.query?.svc === 'poster') return posterPrint(req, res);

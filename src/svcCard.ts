@@ -13,8 +13,11 @@ const NAMES: Record<string, () => string> = {
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курс"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"), ramadan: () => _t("Рамадан"), 'ramadan-2027': () => _t("Рамадан"),
   arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"), nikah: () => _t("Никах"),
-  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"), 'how-to-pray': () => _t("Как совершать намаз"), halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"), circle: () => _t("Приглашение"), games: () => _t("Детские игры"),
+  dua: () => _t("Дуа"), namaz: () => _t("Как совершать намаз"), 'how-to-pray': () => _t("Как совершать намаз"), halal: () => _t("Халяль-сканер"), services: () => _t("Сервисы"), circle: () => _t("Приглашение"), games: () => _t("Детские игры"), sira: () => _t("Сира"),
 };
+/** Services that live only in the app: /s/<id> (api/_svc.js svcGo) opens their page in «Сервисы». */
+const INAPP: Record<string, () => string> = { sadaqa: () => _t("Садака"), tasbih: () => _t("Тасбих"), safar: () => _t("Сафар"), mentor: () => _t("Наставник"), quit: () => _t("Хочу оставить"), focus: () => _t("Фокус-таймер"), tests: () => _t("Тесты") };
+const nameOf = (s: string) => (NAMES[s] ?? INAPP[s])();
 /** Their short address is a page about them; the service itself is at /<name>/app. */
 const APPS = ['arabic', 'english', 'food', 'umrah', 'books', 'workout', 'nikah', 'games'];
 const HOSTS = ['living-muslim.app', 'www.living-muslim.app'];
@@ -25,11 +28,12 @@ export function svcOf(link: string): { s: string; k: string; to: string } | null
     const u = new URL(link);
     if (!/^https?:$/.test(u.protocol) || (!HOSTS.includes(u.host) && u.host !== location.host)) return null;
     const m = /^\/(?:en\/)?([a-z0-9-]+)(?:\/([^?#]*?))?\/?$/.exec(u.pathname);
+    if (m?.[1] === 's' && Object.prototype.hasOwnProperty.call(INAPP, m[2] ?? '')) return { s: m[2], k: '', to: `/app/?go=svc&s=${m[2]}` };
     if (!m || !Object.prototype.hasOwnProperty.call(NAMES, m[1])) return null;
     const s = m[1], k = m[2] ?? '';
     if (s === 'circle' && !k) return null;
     u.searchParams.delete('r'); u.searchParams.delete('f'); // the marks of a link sent outside
-    const en = s === 'how-to-pray' || (LANG === 'en' && s !== 'english' && s !== 'circle' && s !== 'namaz');
+    const en = s === 'how-to-pray' || (LANG === 'en' && s !== 'english' && s !== 'circle' && s !== 'namaz' && s !== 'sira');
     return { s, k, to: `${en ? '/en' : ''}/${s}${k ? `/${k}` : APPS.includes(s) ? '/app' : ''}${u.search}` };
   } catch { return null; }
 }
@@ -43,7 +47,7 @@ export function svcInMsg(m: Pick<Msg, 'kind' | 'body' | 'ref' | 'deleted'>): Svc
     const svc = svcOf(link.replace(/[.,!?;:)]+$/, ''));
     if (!svc) continue;
     const words = m.body.replace(link, '').trim(), r = m.ref?.t === 'svc' ? m.ref : null;
-    const card: SvcCard = r ? { n: r.n || NAMES[svc.s](), h: r.h || '', a: r.a, o: Array.isArray(r.o) ? r.o.filter((x) => typeof x === 'string').slice(0, 5) : undefined } : { n: NAMES[svc.s](), h: '' };
+    const card: SvcCard = r ? { n: r.n || nameOf(svc.s), h: r.h || '', a: r.a, o: Array.isArray(r.o) ? r.o.filter((x) => typeof x === 'string').slice(0, 5) : undefined } : { n: nameOf(svc.s), h: '' };
     return { svc, card, words: r && words === lineOf(card) ? '' : words };
   }
   return null;
