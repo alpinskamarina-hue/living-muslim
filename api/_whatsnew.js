@@ -10,7 +10,7 @@
 //  who?: 'sisters' (only for sisters) | 'closed' (only invited people see it: never offered)}
 
 export const WHATS_NEW_DAYS = 21;
-const MAX = 30;
+const MAX = 40; // 29.12.2026: at 30 the news for sisters of 27.12 fell out after two days
 
 export const NEWS = [
   { at: '2026-12-29', t: 'Living Muslim is in the directory of Claude now, so it is connected by a button, without copying an address: the front page of the site, block «Living Muslim теперь есть в Claude» → «Подключить в Claude» (or living-muslim.app/ai) → sign in to Claude and add it, then ask in a new chat, for example when Maghrib is. Free, works on the free plan of Claude too, no account with us. ChatGPT is still connected by the address, the steps are on living-muslim.app/ai. It is our own connector, not a partnership with Anthropic.' },
