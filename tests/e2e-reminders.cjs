@@ -92,7 +92,7 @@ const T = {
   },
   async firstno(br) {
     const p = await open(br, { app: true, days: {}, me: 'f', theme: 'dark' }); await p.locator('.fr').waitFor(); await wait(400); await shot(p, '22-first-sister-dark');
-    await p.locator('.fr .em-later').click(); await p.clock.setFixedTime(new Date('2026-12-27T09:20:00Z')); await p.reload(); await wait(5000); ok(await p.locator('.fr').count() === 0, '«Не сейчас»: the screen does not come back');
+    await p.locator('.fr .em-later').click(); await p.locator('.sp-mail').waitFor(); await p.locator('.em-later').click(); await p.clock.setFixedTime(new Date('2026-12-27T09:20:00Z')); await p.reload(); await wait(5000); ok(await p.locator('.fr').count() === 0, '«Не сейчас»: the screen does not come back');
     await mark(p, 0); await p.locator('.sis-opt', { hasText: 'Вовремя' }).click(); await wait(2200); ok(await p.locator(SHEET).count() === 0, 'day 2: silence');
     await p.clock.setFixedTime(new Date('2026-12-29T09:20:00Z')); await p.reload(); await wait(4500); await mark(p, 0); await p.locator('.sis-opt', { hasText: 'Вовремя' }).click(); await wait(2200); ok(await p.locator(SHEET).count() === 1, 'after 3 days once more, at a marked prayer');
   },

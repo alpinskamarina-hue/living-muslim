@@ -4,7 +4,9 @@ import { useEffect, useRef } from 'react';
 import type { Anchor, AppState, Habit } from './types';
 import { authMe, signInWithGoogle } from './auth';
 import { ipSpot, placeUnset } from './autoPlace';
-import { askEmail } from './emailAsk';
+import { accountLater, askEmail } from './emailAsk';
+import { isStandalone } from './push';
+import { knowDue, knowMe } from './components/SavePath';
 import { onbDone } from './components/Onboard';
 import { startPath } from './components/NewPath';
 import { uid } from './store';
@@ -99,14 +101,17 @@ export function useMeetNew(a: { state: AppState; update: Update; today: string; 
     return () => { clearTimeout(t); window.removeEventListener('lm:auth', start); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    let t = 0, left = 8;
-    const go = () => {
+    let t = 0, left = 8, came = false;
+    try { came = Boolean(localStorage.getItem('lm.meet.new')); } catch { /* */ }
+    const go = async () => {
       const m = window.__lmMeet;
       if (!m) { if (left-- > 0) t = window.setTimeout(go, 500); return; }
       if (!m.wait()) return;
       const demo = m.force && (Boolean(authMe()) || !now.current.fresh); // ?meet=1 on a phone that is already in use: only to look
       if (!demo && (authMe() || !now.current.fresh || !plain())) { m.none(); return; }
       if (document.querySelector('[aria-modal="true"]')) { if (left-- > 0) t = window.setTimeout(go, 1500); else m.none(); return; }
+      // Opened from the icon and empty inside: the browser may have been cleaned, so first «Мы уже знакомы?».
+      if (!demo && !came && isStandalone() && knowDue() && (await knowMe()) === 'in') { m.none(); return; }
       m.open({
         demo, nick: nickOpts(() => now.current.state, demo),
         lang: LANG,
@@ -135,7 +140,7 @@ export function useMeetNew(a: { state: AppState; update: Update; today: string; 
         onEnd: (how, near) => {
           if (demo) return;
           if (near === 'circle') now.current.toCircle();
-          if (how === 'no') return;
+          if (how === 'no') { accountLater(); return; }
           setMark(near);
           // «Позже» at the door of the account: the nick can be taken without it
           const mail = () => { void askEmail('onboard').then((r) => { if (!r?.signedIn && !authMe()) { setMark(null); void askNick(near, 'no'); } }); };
@@ -145,9 +150,7 @@ export function useMeetNew(a: { state: AppState; update: Update; today: string; 
         },
       });
     };
-    let came = false;
-    try { came = Boolean(localStorage.getItem('lm.meet.new')); } catch { /* */ }
-    t = window.setTimeout(go, came ? 300 : 3000); // from the landing: the talk goes on at once
+    t = window.setTimeout(go, came || (isStandalone() && knowDue()) ? 300 : 3000); // from the landing: the talk goes on at once
     return () => clearTimeout(t);
   }, []);
 }

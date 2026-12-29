@@ -283,7 +283,7 @@
     none: function () { if (!box) end(); },
   };
   if (!pend) return;
-  if (APP) { setTimeout(function () { if (!box) end(); }, 20000); return; } // the app never opened it: do not hold the bar for ever
+  if (APP) { setTimeout(function late() { if (document.querySelector('.km')) { setTimeout(late, 2000); return; } if (!box) end(); }, 20000); return; } // the app never opened it: do not hold the bar for ever
   setTimeout(function go() {
     if (document.getElementById('lm-inst')) { setTimeout(go, 1500); return; } // the steps of installing first (public/install.js)
     if (/[?&]install=1(&|$)/.test(location.search)) { end(); return; } // on the way out of Instagram to install
