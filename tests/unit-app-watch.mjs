@@ -53,7 +53,7 @@ walk('src'); src.push(readFileSync('landing/nikah-section.html', 'utf8')); const
 const store = readFileSync('src/svcStore.ts', 'utf8');
 for (const [k, [re]] of Object.entries(R.WANT)) {
   // every alternative of the words must have at least one that is still written somewhere in the app
-  const words = re.source.split(/\[\\s\\S\]\*|\||\(|\)/).map((x) => x.trim()).filter((x) => /^[А-Яа-яA-Za-z][А-Яа-яёA-Za-z0-9 ,.:-]{3,}$/.test(x));
+  const words = re.source.replace(/\\s/g, ' ').split(/\[ \\S\]\*|\||\(|\)/).map((x) => x.trim()).filter((x) => /^[А-Яа-яA-Za-z][А-Яа-яёA-Za-z0-9 ,.:-]{3,}$/.test(x));
   if (words.length && !words.some((w) => all.toLowerCase().includes(w.toLowerCase()))) ok(false, `${k}: none of its words is in the app any more`, words);
   if (!new RegExp(`['\\s{,]${k}['\\s,:\\]]`).test(store)) ok(false, `${k} is not in svcStore.ts`);
 }
