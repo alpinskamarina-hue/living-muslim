@@ -1,6 +1,7 @@
 -- «Детские игры» by subscription (27.12.2026, Ильгиз): €2.99 a month or €23.99 a year opens every game, the new ones too; the mosque of
 -- «Город света» stays free. Paid with crypto as any service of the store (kind svc, svc 'games'), by card later.
 -- Run after kids-games.sql and muallim.sql. Paste into Supabase → SQL Editor and press Run. Safe to run again.
+-- While the games were free for all (kids-games-open.sql) every key was given out: when the payment starts, encrypt the games with new keys.
 -- Then the key of the free game: insert into lm_games_keys(id, key) values ('city-free', '<the key>'). It is not kept in the repository.
 
 -- The same list as in muallim.sql, with the games. The same prices: api/_crypto.js STORE and src/storePrices.json.
@@ -47,6 +48,16 @@ begin
   return json_build_object('ok', true, 'owner', true, 'paid', u is not null, 'until', nullif(u, 'infinity'), 'keys', _lm_games_keys_for(true));
 end $$;
 
+-- Everybody (29.12.2026: no invitation any more): the free games for all, every game for those who have paid. In place of the one of kids-games-open.sql.
+create or replace function public.lm_games_all(p_uid uuid default null, p_token text default null) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare u timestamptz;
+begin
+  if p_uid is not null and coalesce(_lm_ok(p_uid, p_token), false) then u := _lm_games_until(p_uid); end if;
+  return json_build_object('ok', true, 'owner', false, 'paid', u is not null, 'until', nullif(u, 'infinity'), 'keys', _lm_games_keys_for(u is not null));
+end $$;
+
+-- For the pages opened before 29.12.2026: by invitation.
 create or replace function public.lm_games_open(p_uid uuid, p_token text, p_peek boolean default false) returns json
 language plpgsql security definer set search_path = public as $$
 declare u timestamptz;
@@ -60,7 +71,8 @@ end $$;
 
 revoke all on function public._lm_games_until(uuid), public._lm_games_keys_for(boolean) from public, anon, authenticated;
 revoke all on function public.lm_games_me(), public.lm_games_open(uuid, text, boolean) from public, anon;
-grant execute on function public.lm_games_open(uuid, text, boolean) to anon, authenticated;
+revoke all on function public.lm_games_all(uuid, text) from public;
+grant execute on function public.lm_games_open(uuid, text, boolean), public.lm_games_all(uuid, text) to anon, authenticated;
 grant execute on function public.lm_games_me() to authenticated;
 
 select 'kids games pay ready' as status;

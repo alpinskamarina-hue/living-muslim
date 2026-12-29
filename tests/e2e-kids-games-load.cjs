@@ -6,7 +6,7 @@ const LIST = require('../src/gamesList.json').city; const PORT = 5262, BASE = `h
 const key = fs.readFileSync(process.env.LM_GAMES_KEYS + '/games-key.txt', 'utf8').trim();
 let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
 // The parts of the daily task and of the money jar are asked for only when the whole city is lit.
-const LATER = ['archp', 'archw', 'bank', 'square', 'quarter', 'bakery', 'library', 'observ', 'pier', 'ramadan', 'street', 'streetE', 'streetD', 'ep1', 'ep2', 'ep3'], CITY = Object.keys(LIST).filter((k) => !LATER.includes(k));
+const LATER = ['archp', 'archw', 'bank', 'square', 'quarter', 'bakery', 'library', 'observ', 'pier', 'ramadan', 'street', 'streetE', 'streetD', 'ep1', 'ep2', 'ep3'], CITY = Object.keys(LIST).filter((k) => !LATER.includes(k) && !k.startsWith('en_')); // en_*: the English recordings, only in the English app
 const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1, done: 1, c: 1, cs: 1 };
 (async () => {
   const srv = L.server(PORT);
@@ -20,7 +20,7 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
     if (Mbit) { const body = fs.readFileSync(`${__dirname}/../public/games-data/${f}`); free = Math.max(free, Date.now()) + body.length * 8 / Mbit / 1000; await new Promise((x) => setTimeout(x, free - Date.now())); return r.fulfill({ body }).catch(() => {}); }
     return r.continue().catch(() => {});
   });
-  await c.route('**/rpc/lm_games_open', (r) => r.fulfill({ json: { ok: true, paid: true, keys: { city: key } } }));
+  await c.route('**/rpc/lm_games_all', (r) => r.fulfill({ json: { ok: true, paid: true, keys: { city: key } } }));
   await p.addInitScript(() => {
     if (window.top !== window || localStorage.getItem('lm.onb')) return;
     localStorage.setItem('lm.cloud', JSON.stringify({ uid: '00000000-0000-4000-a000-000000000002', token: 't2', name: 'Рустам', circles: [] }));
@@ -47,9 +47,9 @@ const DONE = { p: ['base', 'walls', 'portal', 'drum', 'dome', 'm1', 'm2'], z: 1,
     // The English app: the same parts, every word on the screen and in the voice is English (src/gameEn.js), the progress is the same.
     await p.evaluate(() => { const st = JSON.parse(localStorage.getItem('qadam.v1')); st.settings.lang = 'en'; localStorage.setItem('qadam.v1', JSON.stringify(st)); });
     asked = []; await page(); const [f4] = await play(); await f4.locator('#go').click(); await f4.waitForFunction(() => G.city.mode === 'map', null, { timeout: 40000 }); await f4.locator('#pgo').waitFor(); await p.waitForTimeout(1500);
-    const seen = await f4.evaluate(() => ({ t: document.body.innerText, m: [...(LM_TR.missing || [])], l: document.documentElement.lang, vo: Object.keys(ASSETS.vo).length }));
-    ok(/Bridge/.test(seen.t) && !/[А-Яа-яЁё]/.test(seen.t) && !seen.m.length && seen.l === 'en' && !seen.vo, `in the English app the game is in English (${seen.m.join('; ')})`);
-    ok(!asked.some((x) => ['page', 'm1', 'map'].includes(x)), 'the same downloaded parts serve both languages'); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-en.png' });
+    const seen = await f4.evaluate(() => ({ t: document.body.innerText, m: [...(LM_TR.missing || [])], l: document.documentElement.lang, vo: Object.keys(parent.lmGameVo).length }));
+    ok(/Bridge/.test(seen.t) && !/[А-Яа-яЁё]/.test(seen.t) && !seen.m.length && seen.l === 'en' && seen.vo > 50, `in the English app the game is in English, ${seen.vo} English recordings have come (${seen.m.join('; ')})`);
+    ok(!asked.some((x) => ['page', 'm1', 'map'].includes(x)) && asked.includes('en_map'), 'the same downloaded parts serve both languages'); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-en.png' });
   } catch (e) { ok(false, e.message.slice(0, 400)); if (process.env.LM_SHOTS) await p.screenshot({ path: process.env.LM_SHOTS + 'load-fail.png' }); }
   await br.close(); srv.close?.(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

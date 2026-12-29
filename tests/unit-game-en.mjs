@@ -37,6 +37,9 @@ ok(said[0].text === 'Bismillah!' && said[0].voice.name === 'Samantha' && said[0]
 ok(said[1].text === 'نون' && said[1].voice.name === 'Majed', 'the Arabic voice reads the letters');
 w.ASSETS = { img: {} }; w.ASSETS.vo['Готово'] = 1;
 ok(!w.ASSETS.vo['Готово'], 'no Russian recording in English');
+w.ASSETS.vo['نون'] = 2; w.parent = { lmGameVo: { 'Готово': 3 } };
+ok(w.ASSETS.vo['نون'] === 2, 'the Arabic recordings stay');
+ok(w.ASSETS.vo['Готово'] === 3 && !w.ASSETS.vo['Нет такой'], 'the English recording is found by the Russian phrase; without one the phone reads');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall good');
 process.exit(fails ? 1 : 0);

@@ -1,5 +1,5 @@
-// «Детские игры» by nick (27.12.2026, supabase/kids-games.sql): the owner picks a nick, the person gets a message in «Личные» with a
-// button, opens the page and plays «Город света» over the whole screen. Strangers cannot invite, see the list or get the key.
+// «Детские игры» for everybody (29.12.2026, supabase/kids-games-open.sql): a person without a profile opens the tile and plays the whole
+// «Город света» for free. Then the same with the payment switched on (kids-games-pay.sql): the mosque free, the rest by subscription.
 // Run: a database with the files of e2e-sira-nick.cjs, but kids-games.sql in place of sira and sira-nick, and the real key in
 // lm_games_keys, both 'city' and 'city-free' (not in the repository), then founders.sql, store-pay.sql, muallim.sql, kids-games-pay.sql; npm run build; LM_DB=<it> LM_DIST=$PWD/dist node tests/e2e-kids-games.cjs
 const L = require('./e2e-lib.cjs'); const fs = require('fs'), crypto = require('crypto');
@@ -27,19 +27,23 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     await q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(email ? as(email) : { role: 'anon' })]);
     try { const r = await q(`select ${sql} r`); await q('commit'); return r[0].r; } catch (e) { await q('rollback'); return 'ERR ' + e.message; }
   };
-  const enter = (n, t = 't' + n) => call(null, `lm_games_open('${uid(n)}', '${t}')`);
+  const sqlFile = async (f) => { await q(fs.readFileSync(`${__dirname}/../supabase/${f}.sql`, 'utf8')); };
+  const enter = (n, t = 't' + n) => call(null, `lm_games_all('${uid(n)}', '${t}')`);
+  const keys = (a) => Object.keys(a.keys || {}).sort().join();
   ok(/^ERR permission/.test(await call(null, `lm_games_invite('${uid(2)}')`)) && (await call(S, `lm_games_invite('${uid(7)}')`)).r === 'no', 'a guest and a stranger cannot invite');
   ok((await call(S, `lm_games_find('ru')`)).length === 0 && await call(S, 'lm_games_people()') === null && await call(S, `lm_games_drop('${uid(2)}')`) === 'no', 'a stranger cannot search, see or change the list');
   for (const w of [O, null]) for (const t of ['lm_games_people', 'lm_games_keys']) ok(/^ERR permission/.test(await call(w, `(select count(*) from ${t})`)), `${t} is not readable directly (${w || 'guest'})`);
   for (const w of [O, null]) ok(/^ERR permission/.test(await call(w, '_lm_games_keys()')), `the keys function is closed (${w || 'guest'})`);
   ok(!(await call(S, 'lm_games_me()')).keys && /^ERR permission/.test(await call(null, 'lm_games_me()')) && (await call(O, 'lm_games_me()')).keys.city.length === 44, 'the key goes to the owner, not to a stranger');
-  const no = await enter(2); ok(no.ok === false && !no.keys, 'before the invitation: no, and no keys');
+  await sqlFile('kids-games-open'); await sqlFile('kids-games-open');
+  for (const [a, w] of [[await call(null, 'lm_games_all()'), 'without a profile'], [await enter(2), 'with a profile'], [await enter(2, 'wrong'), 'with a wrong token']]) ok(a.ok && !a.paid && !a.owner && keys(a) === 'city,city-free', `free for everybody: ${w}`);
   ok((await call(O, `lm_games_find('ru')`)).map((x) => x.nick).sort().join() === 'rumiya,rushan,rustam', 'the search hides those who blocked the owner or hid themselves');
   const cl = await call(O, `lm_games_invite('${uid(3)}')`); ok(cl.r === 'ok' && cl.sent === false && (await q('select count(*)::int c from chat_msgs'))[0].c === 0, 'closed «Личные»: the access is open, nothing is written');
   ok((await call(O, `lm_games_invite('${uid(4)}')`)).r === 'who', 'the one who blocked the owner is not added');
   await q('delete from lm_games_people');
   // The subscription (kids-games-pay.sql): without it only the key of the free game, with it both, and only for the paid time.
-  await q('truncate svc_grants'); await q('truncate crypto_pay cascade'); await q('truncate pro_grants'); await q('insert into lm_games_people(uid) values ($1)', [uid(7)]);
+  await q('truncate svc_grants'); await q('truncate crypto_pay cascade'); await q('truncate pro_grants'); await sqlFile('kids-games-pay');
+  ok(keys(await call(null, 'lm_games_all()')) === 'city-free', 'the payment is on: without a profile only the mosque');
   const keysOf = async (n) => { const a = await enter(n); return `${a.paid}:${Object.keys(a.keys || {}).sort().join()}`; };
   ok(await keysOf(7) === 'false:city-free', 'not paid: only the key of the mosque');
   for (const [svc, until, want] of [['arabic', '1 month', 'false:city-free'], ['games', '-1 day', 'false:city-free'], ['games', '1 month', 'true:city,city-free'], ['all', '1 month', 'true:city,city-free'], ['allm', '1 month', 'true:city,city-free']]) {
@@ -47,44 +51,48 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     ok(await keysOf(7) === want, `${svc}, ${until}: ${want}`);
   }
   await q('truncate svc_grants'); await q(`insert into pro_grants(uid, until, forever, source) values ($1, null, true, 'founder:x')`, [uid(7)]);
-  const fo = await enter(7); ok(fo.paid && fo.until === null && fo.keys.city, 'a founder for good: everything, with no date'); await q('truncate pro_grants'); await q('delete from lm_games_people');
+  await q(`insert into svc_grants(uid, svc, until, source) values ($1, 'games', now() + interval '1 month', 'test')`, [uid(7)]); ok(keys(await enter(7, 'wrong')) === 'city-free', 'a wrong token does not open what another has paid for'); await q('truncate svc_grants');
+  const fo = await enter(7); ok(fo.paid && fo.until === null && fo.keys.city, 'a founder for good: everything, with no date'); await q('truncate pro_grants');
   for (const f of [`_lm_games_until('${uid(7)}')`, '_lm_games_keys_for(true)']) ok(/^ERR permission/.test(await call(S, f)), `${f.split('(')[0]} is closed`);
   const { STORE } = await import('../api/_crypto.js'); for (const t of ['m', 'y']) ok(Number((await q('select _lm_store_eur($1, $2) e', ['games', t]))[0].e) === STORE[`games:${t}`], `the price games:${t} is the same in the database and on the server`);
 
   const srv = L.server(PORT);
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const NUDGE = '.ai-nudge{display:none!important}';
   const open = async (n, email, url) => {
     const p = await L.phone(br, 'p' + n); p.setDefaultTimeout(25000);
     await p.addInitScript(([tok, u, me]) => {
       if (window.top !== window || localStorage.getItem('lm.onb')) return;
       if (u) { localStorage.setItem('lm.auth', JSON.stringify({ access_token: tok, refresh_token: 'r', expires_at: Date.now() + 36e5, user: u })); localStorage.setItem('lm.claimed2', u.id); }
-      localStorage.setItem('lm.cloud', JSON.stringify(me));
-      localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: me.name, me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
+      if (me) localStorage.setItem('lm.cloud', JSON.stringify(me));
+      localStorage.setItem('qadam.v1', JSON.stringify({ v: 1, joinedAt: '2026-11-01', habits: [], logs: {}, prayers: {}, settings: { name: me?.name || 'Гость', me: 'm', city: 'Амстердам', lat: 52.37, lon: 4.9, onboarded: true } }));
       localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })); localStorage.setItem('lm.ai.hint', '1'); localStorage.setItem('lm.onb', 'done');
-    }, [email ? `h.${b64(as(email))}.s` : '', email && { id: L.uidOf(email), email }, { uid: uid(n), token: 't' + n, name: P[n - 1][1], circles: [] }]);
-    await p.goto(BASE + url); await p.addStyleTag({ content: '.ai-nudge{display:none!important}' }); return p;
+    }, [email ? `h.${b64(as(email))}.s` : '', email && { id: L.uidOf(email), email }, n && { uid: uid(n), token: 't' + n, name: P[n - 1][1], circles: [] }]);
+    await p.goto(BASE + url); await p.addStyleTag({ content: NUDGE }); return p;
   };
   const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
   const tile = (p) => p.locator('section[data-cat="family"] .svt-sm', { hasText: 'Детские игры' });
   const narrow = async (p) => await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0;
   try {
-    let g = await open(2, null, '/app/?go=services'); await g.locator('section[data-cat]').first().waitFor(); await g.waitForTimeout(1200); ok(await tile(g).count() === 0, 'before: no tile for others');
-    await g.goto(BASE + '/app/?go=games'); await g.locator('text=открыты только по приглашению').waitFor(); ok(await g.locator('.kgm-play').count() === 0, 'before: the direct address opens nothing'); await g.context().close();
+    // Free for everybody: a person without a profile.
+    await sqlFile('kids-games-open');
+    let g = await open(0, null, '/app/?go=services'); await tile(g).first().waitFor(); await tile(g).first().scrollIntoViewIfNeeded(); await shot(g, 'g1-tile'); ok(true, 'everybody sees the tile, without a profile too');
+    await tile(g).first().click(); await g.locator('.svs-cta .svs-b1').waitFor(); await shot(g, 'g1b-service'); ok(/Пока бесплатно для всех/.test(await g.locator('.svs-top').innerText()), 'the page of the service: free for everybody');
+    await g.locator('.svs-cta .svs-b1').click(); await g.locator('.kgm-play:not([disabled])').waitFor(); await g.waitForTimeout(500); await shot(g, 'g2-page');
+    const t0 = await g.locator('.kgm').innerText(); ok(/Пока бесплатно/.test(t0) && !/€|Оплатить|подписке|платная|приглашению|бета/i.test(t0) && await narrow(g), 'free: no price, no payment, no invitation');
+    ok(await g.locator('.kgm-play').count() === 1 && await g.locator('.kgm-own, .kgm-terms').count() === 0, 'one button');
+    await g.locator('.kgm-play').click(); await g.locator('.kgm-full iframe').waitFor();
+    const ff = await (await g.locator('.kgm-full iframe').elementHandle()).contentFrame(); await ff.waitForFunction(() => window.__ready === 1, null, { timeout: 60000 }); await g.waitForTimeout(1200); await shot(g, 'g3-free-game');
+    ok(await ff.evaluate(() => Object.keys(ASSETS.names).includes('market')), 'the whole city, not only the mosque'); await ff.locator('#back').click(); await g.locator('.kgm-full').waitFor({ state: 'detached' });
+    await g.context().close();
+    let o = await open(1, O, '/app/?go=games'); await o.locator('.kgm-play:not([disabled])').waitFor(); await o.waitForTimeout(400); await shot(o, 'g4-owner'); ok(await o.locator('.kgm-own, .kgm-terms').count() === 0 && await o.locator('.kgm-play').count() === 1, 'the owner sees the same');
 
-    const o = await open(1, O, '/app/?go=services'); await tile(o).first().waitFor(); await tile(o).first().scrollIntoViewIfNeeded(); await shot(o, 'g1-tile'); ok(true, 'the owner sees the tile');
-    await tile(o).first().click(); await o.locator('.svs-cta .svs-b1').click(); await o.locator('.kgm-play').waitFor(); await o.waitForTimeout(500); await shot(o, 'g2-page'); ok(await narrow(o), 'the page is not wider than the phone');
-    await o.locator('.kgm-who input').fill('@Rus'); await o.locator('.kgm-hits li').first().waitFor(); await o.locator('.kgm-who').evaluate((e) => e.scrollIntoView()); await shot(o, 'g3-search');
-    await o.locator('.kgm-hits li', { hasText: '@rustam' }).locator('button').click(); await o.locator('text=приглашение уже в личных сообщениях').waitFor(); await o.locator('.kgm-people li').waitFor(); await shot(o, 'g4-sent'); ok(await narrow(o), 'the list is not wider than the phone');
-    const m = await q('select m.*, d.a, d.b from chat_msgs m join dms d on d.code = m.code'); ok(m.length === 1 && m[0].uid === uid(1) && m[0].b === uid(2), 'one message, from the owner to the person');
-
-    // The payment is off (GAMES_PAY_ON in src/kidsGames.ts): the plaque with the prices, no way to pay, the game opens as before.
-    if (!/GAMES_PAY_ON = true/.test(fs.readFileSync(__dirname + '/../src/kidsGames.ts', 'utf8'))) for (const [w, n] of [[o, 'owner'], [await open(2, null, '/app/?go=games'), 'guest']]) {
-      if (n === 'guest') { await q(`update lm_games_people set seen_at = null`); await w.locator('.kgm-free').waitFor(); await w.waitForTimeout(400); await shot(w, 'g4b-beta'); }
-      const t = await w.locator('.kgm').innerText(); ok(/Это платная игра/.test(t) && /€2,99/.test(t) && !/Оплатить|Попробовать бесплатно/.test(t) && await narrow(w), `the plaque without the payment (${n})`);
-      if (n === 'guest') await w.context().close(); else { await w.evaluate(() => localStorage.setItem('lm.store.pay', '1')); await w.goto(BASE + '/app/?go=games'); await w.addStyleTag({ content: '.ai-nudge{display:none!important}' }); await w.locator('.kgm-own').waitFor(); }
-    }
+    // The payment switched on (here with ?store=pay on the device).
+    await sqlFile('kids-games-pay'); await call(O, `lm_games_invite('${uid(2)}')`);
+    const m = await q('select m.*, d.a, d.b from chat_msgs m join dms d on d.code = m.code'); ok(m.length === 1 && m[0].b === uid(2), 'an older invitation in «Личные»');
+    await o.evaluate(() => localStorage.setItem('lm.store.pay', '1')); await o.goto(BASE + '/app/?go=games'); await o.addStyleTag({ content: NUDGE }); await o.locator('.kgm-own').waitFor();
     g = await open(2, null, `/app/?chat=${m[0].code}`); await g.evaluate(() => localStorage.setItem('lm.store.pay', '1')); await g.locator('.cc-game').waitFor(); await g.waitForTimeout(700); await shot(g, 'g5-message');
-    await g.locator('.cc-game').click(); await g.locator('.kgm-play.line').waitFor(); ok(await g.locator('.kgm-who, .kgm-own').count() === 0, 'one tap on the message and the person is on the page, with no sign-in and without the owner’s block');
+    await g.locator('.cc-game').click(); await g.locator('.kgm-play.line').waitFor(); ok(await g.locator('.kgm-own').count() === 0, 'one tap on the message and the person is on the page, with no sign-in');
     await g.waitForTimeout(500); await shot(g, 'g5b-unpaid'); ok(await narrow(g) && await g.locator('text=€23,99').count() === 1, 'not paid: the plaque, both prices, the free mosque');
     await g.locator('.kgm-play.line').click(); await g.locator('.kgm-full iframe').waitFor();
     const f0 = await (await g.locator('.kgm-full iframe').elementHandle()).contentFrame(); await f0.waitForFunction(() => window.__ready === 1, null, { timeout: 60000 });
@@ -116,14 +124,11 @@ const P = [[1, 'Ильгиз', 'ilgiz', 'm'], [2, 'Рустам', 'rustam', 'm']
     const { default: api } = await import('../api/_crypto.js');
     await o.route('**/api/invest?op=crypto-*', async (rt) => { const rq = rt.request(), res = { h: {}, c: 200, setHeader() {}, status(c) { this.c = c; return this; }, json(j) { this.j = j; return this; }, end() { return this; } };
       const u = new URL(rq.url()); await api(u.searchParams.get('op'), { method: rq.method(), headers: rq.headers(), query: Object.fromEntries(u.searchParams), body: rq.postData() ? JSON.parse(rq.postData()) : undefined }, res); return rt.fulfill({ status: res.c, contentType: 'application/json', body: JSON.stringify(res.j) }); });
-    await o.locator('.kgm-own button').click(); await o.locator('.kgm-terms').waitFor(); ok(await o.locator('.kgm-who').count() === 0, 'the owner sees the page as a guest does'); await o.locator('.kgm-terms button').first().click(); await shot(o, 'g9-owner-as-guest');
+    await o.locator('.kgm-own button').click(); await o.locator('.kgm-terms').waitFor(); ok(true, 'the owner sees the page as a guest does'); await o.locator('.kgm-terms button').first().click(); await shot(o, 'g9-owner-as-guest');
     await o.locator('.kgm-card .kgm-play').first().click(); await o.locator('.cp-coin').first().waitFor(); await o.locator('.cp-soon').scrollIntoViewIfNeeded(); await shot(o, 'g10-coins'); ok(/2[.,]99/.test(await o.locator('.cp-card.row').innerText()), 'the coins, €2.99');
     await o.locator('.cp-coin').first().click(); await o.locator('.cp-amt').waitFor(); await o.locator('.cp-done').waitFor({ timeout: 60000 }); await shot(o, 'g11-done'); await o.locator('.cp-done .pri-btn').click();
-    await o.locator('.kgm-ok').waitFor(); await shot(o, 'g12-opened'); ok((await q('select count(*)::int n from svc_grants where uid = $1', [uid(1)]))[0].n === 0, 'demo: the page opens, nothing is granted'); await o.locator('.kgm-own button').click(); await o.locator('.kgm-who').waitFor();
+    await o.locator('.kgm-ok').waitFor(); await shot(o, 'g12-opened'); ok((await q('select count(*)::int n from svc_grants where uid = $1', [uid(1)]))[0].n === 0, 'demo: the page opens, nothing is granted'); await o.locator('.kgm-own button').click(); await o.locator('.kgm-terms').waitFor({ state: 'detached' });
 
-    ok((await call(O, 'lm_games_people()'))[0].seen !== null, 'the owner sees the visit'); ok((await enter(2, 'wrong')).ok === false, 'a wrong token opens nothing');
-    await o.locator('.kgm-people button').click(); await o.locator('button', { hasText: 'Точно закрыть?' }).click(); await o.locator('text=Доступ для @rustam закрыт').waitFor();
-    const out = await enter(2); ok(out.ok === false && !out.keys, 'closed: the person is out at once');
   } catch (e) { ok(false, e.message); }
   const bad = L.errors.filter((e) => !/permission denied|open-meteo/.test(e)); ok(bad.length === 0, 'no errors on the page ' + bad.slice(0, 5).join(' | '));
   await br.close(); srv.close(); await L.db.end(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
