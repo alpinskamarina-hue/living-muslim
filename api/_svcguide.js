@@ -253,7 +253,7 @@ G.sunnah = `СУННА-НАМАЗЫ (Развитие → Сунна-намаз�
 G.family = `СЕМЬЯ (Family circle): kids' profiles (live on the phone of the parent who added them), «Детский экран» with tasks and stickers («Мой альбом»), «Намаз вместе дома» marked when the whole family prayed together, «Семейное обещание» (a reward after N days together, e.g. «Едем в зоопарк»), «Наш сад».`;
 
 G.sira = `СИРА (living-muslim.app/sira, in the app Сервисы → «Сира»). The life of the Prophet Muhammad ﷺ told by a voice on a living 3D map. Open to everybody, free, without signing in. In Russian only for now.
-- 40 episodes are planned in 5 parts; open now: 1–23 in a row, 4 to 9 minutes each (16 is Isra and Miraj, 17 the oath at al-Aqaba). New ones are added often, never promise a day. The rest stand in «Путь» in grey.
+- 40 episodes are planned in 5 parts; open now: 1–26 in a row, 4 to 9 minutes each (16 is Isra and Miraj, 17 the oath at al-Aqaba, 24 the change of the qibla, 25 Badr, 26 his family: Fatima and Ali). New ones are added often, never promise a day. The rest stand in «Путь» in grey.
 - «Карта»: «Начать путь» or «Продолжить путь» opens the next episode; a tap on a place tells about it. In an episode press «Слушать»; the map moves by itself, subtitles are below.
 - «Путь»: all parts and episodes. Tap an episode: «Слушать на карте», «Читать» (the same story as text), «Аят, источники и вопросы» (after the episode).
 - After an episode: an ayah with the reciter, the sources («Как точно это известно»), questions on the map that come back in 1, 3, 10 and 30 days, a deed for today, salawat, «Поделиться «Сирой»».

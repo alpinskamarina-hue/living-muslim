@@ -139,7 +139,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
   const next = nextEp(done), ready = EPISODES.filter((e) => done.includes(e.n)).length;
   const view = useMemo<View>(() => (at ? { to: PLACES[at].at, d: PLACES[at].near, az: 350, p: 40 } : wide ? WHOLE_WIDE : { ...WHOLE, d: WHOLE.d * (tall ? 1.24 : 1) }), [at, wide, tall]);
   const pins = useMemo<Pin[]>(() => (at
-    ? [...new Set<PlaceId>(['mecca', 'hira', 'thawr', 'usfan', 'juhfa', 'abwa', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
+    ? [...new Set<PlaceId>(['mecca', 'hira', 'thawr', 'usfan', 'juhfa', 'abwa', 'badr', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
     : [{ id: 'medina', big: true }, { id: 'juhfa' }, { id: 'usfan' }, { id: 'mecca', big: true }]), [at]);
   const p = at ? PLACES[at] : null, pe = p?.ep ? epOf(p.ep) : undefined;
   return (
@@ -333,7 +333,7 @@ function After({ ep, k, onDeed, onNext, onClose }: { ep: Episode; k?: string; on
       <div className="sra-stop">
         <img src={still(ep.n)} alt="" width={720} height={450} />
         <section>
-          <h2 className="sra-k">Коран говорит об этом</h2>
+          <h2 className="sra-k">Аллах говорит об этом в Коране</h2>
           <p className="sra-ar" lang="ar" dir="rtl">{x.ayah.ar}</p>
           <p className="sra-ru">«{x.ayah.ru}»</p>
           <p className="sra-ref">Сура {x.ayah.s} «{x.ayah.name}», из аята {x.ayah.a}. Перевод по смыслу</p>
