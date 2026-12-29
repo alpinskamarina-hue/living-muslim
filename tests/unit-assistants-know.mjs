@@ -116,6 +116,7 @@ ok(whatsNew(day(0)).includes(NEWS.find((x) => !x.who).t), 'a fresh change is in 
 ok(!NEWS.filter((x) => x.who === 'closed').some((x) => whatsNew(day(0)).includes(x.t)), 'what is closed is not told as news');
 ok(NEWS.filter((x) => x.who === 'closed').every((x) => CLOSED.includes(names(x.t)[0])), 'what is closed is named in CLOSED');
 ok(/within 50 km/.test(whatsNew(day(0))), '«рядом со мной нет мечети»: the nearest ones further away');
+ok(/double tap/.test(whatsNew(day(0))), '«как приблизить картинку сервиса»: a tap opens it full screen, a double tap brings it closer');
 ok(/only for sisters/.test(whatsNew(day(0))), 'news for sisters are marked');
 ok(whatsNew(day(WHATS_NEW_DAYS + 1)) === '', 'old news leave the prompt by themselves');
 for (const f of ['ask.js', '_guest.js']) { const s = readFileSync(new URL(`../api/${f}`, import.meta.url), 'utf8'); ok(s.includes('${CLOSED}') && s.includes('${whatsNew()}'), `api/${f} gives them the news`); }

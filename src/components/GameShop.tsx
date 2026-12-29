@@ -9,6 +9,7 @@ import { SvcIcon } from './SvcIcon';
 import { ShareBtn } from './SvcShare';
 import { gamesSpec } from './SvcSpecs';
 import { IcT } from './LIcon';
+import { ShotRow } from './ShotRow';
 
 const PIC = '/games-page/c_map_lit.webp';
 const people = (n: number) => nw(LANG, n, ['человек', 'человека', 'человек'], ['person', 'people']).replace(/^\S+\s/, '');
@@ -38,9 +39,7 @@ export function GameTop({ back, onBack, pitch, status, s, p, onPlay, onWhy, onRa
           : <div key={x.k} data-f={x.k}><small>{x.a}</small><b>{x.b}</b><small>{x.c}</small></div>))}
       </div>
       <div className="pgl">{_t("Как выглядит игра")}</div>
-      <div className="gsh-shots" role="group" aria-label={_t("Как выглядит игра")} tabIndex={0}>
-        {[`${l}-nur`, 'market', `${l}-tracks`, 'library', `${l}-bread`, 'pier'].map((x) => <img key={x} src={`/games-page/${x}.webp`} alt="" loading="lazy" width={560} height={1120} />)}
-      </div>
+      <ShotRow label={_t("Как выглядит игра")} srcs={[`${l}-nur`, 'market', `${l}-tracks`, 'library', `${l}-bread`, 'pier'].map((x) => `/games-page/${x}.webp`)} />
     </>
   );
 }

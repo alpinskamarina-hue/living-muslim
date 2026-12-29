@@ -9,6 +9,7 @@ import { Why } from './SvcPeople';
 import { SvcIcon } from './SvcIcon';
 import { ShareBtn, type ShareSpec } from './SvcShare';
 import { IcT } from './LIcon';
+import { ShotRow } from './ShotRow';
 import { SHOP } from '../svcShop';
 
 const people = (n: number) => nw(LANG, n, ['человек', 'человека', 'человек'], ['person', 'people']).replace(/^\S+\s/, '');
@@ -52,9 +53,7 @@ export function SvcTop({ id, ic, title, back, onBack, pitch, status, s, p, onGo,
       <div className="sp-facts">{facts.map((x) => { const b = <><small>{x.a}</small><b>{x.b}</b><small>{x.c}</small></>; return x.go ? <button key={x.k} type="button" data-f={x.k} onClick={x.go}>{b}</button> : <div key={x.k}>{b}</div>; })}</div>
       {why && <Why ic={ic} onClose={() => setWhy(false)} />}
       {h.shots && <><div className="pgl">{_t("Как выглядит внутри")}</div>
-      <div className="gsh-shots" role="group" aria-label={_t("Как выглядит внутри")} tabIndex={0}>
-        {[...h.shots].map((x) => <img key={x} src={`/svc-page/${id}-${x}-${LANG === 'en' && !h.ru ? 'en' : 'ru'}.webp`} alt="" loading="lazy" width={560} height={1120} />)}
-      </div></>}
+      <ShotRow label={_t("Как выглядит внутри")} srcs={[...h.shots].map((x) => `/svc-page/${id}-${x}-${LANG === 'en' && !h.ru ? 'en' : 'ru'}.webp`)} /></>}
     </>
   );
 }
