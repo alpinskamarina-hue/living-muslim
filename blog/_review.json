@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2026-12-31",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/korotkie-sury-dlya-namaza.md",
+   "slug": "korotkie-sury-dlya-namaza",
+   "status": "pending",
+   "title": "Короткие суры для намаза: какие читать и в каком порядке?"
+  },
+  {
+   "date": "2026-12-31",
+   "decided": null,
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/short-surahs-for-salah.md",
+   "slug": "short-surahs-for-salah",
+   "status": "pending",
+   "title": "Short Surahs for Salah: Which to Read and in What Order?"
+  },
+  {
    "date": "2026-12-29",
    "decided": "2026-12-27T05:59:44.454894+00:00",
    "lang": "ru",
