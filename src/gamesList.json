@@ -28,6 +28,10 @@
       "file": "city-ep2-c04cd4140f.bin",
       "size": 1361902
     },
+    "ep3": {
+      "file": "city-ep3-ddb48bb4d8.bin",
+      "size": 1162363
+    },
     "garden": {
       "file": "city-garden-75c75dee84.bin",
       "size": 2268702
@@ -65,8 +69,8 @@
       "size": 1182597
     },
     "page": {
-      "file": "city-page-44a7a98424.bin",
-      "size": 480019
+      "file": "city-page-b7df9ece57.bin",
+      "size": 488765
     },
     "pier": {
       "file": "city-pier-581e06d5cb.bin",
@@ -115,8 +119,8 @@
       "size": 1436926
     },
     "page": {
-      "file": "city-free-page-d07e851942.bin",
-      "size": 463673
+      "file": "city-free-page-5e458b70e4.bin",
+      "size": 472432
     }
   }
 }
