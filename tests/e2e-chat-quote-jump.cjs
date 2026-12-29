@@ -42,6 +42,7 @@ async function run(br, code) {
   });
   await ctx.addInitScript(([u, dm, circle, code]) => {
     localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: 't1', name: 'Ильгиз', circle: code, circles: [{ code: dm, title: 'Карина', kind: 'friends' }, { code: circle, title: 'Семья', kind: 'family' }] }));
+    for (const [k, v] of [['lm.consent', 'no'], ['lm.rw.met', '1'], ['lm.onb', 'done'], ['lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() })]]) localStorage.setItem(k, v);
     localStorage.setItem('lm.dm', JSON.stringify([dm])); localStorage.setItem('lm.gender', 'm');
   }, [uid(1), DM, CIRCLE, code]);
   const pg = await ctx.newPage(); pg.setDefaultTimeout(9000);
