@@ -45,6 +45,7 @@ Tabs at the bottom (since 04.12.2026): Сегодня (Today), Развитие 
 - Look of chats, only the person sees it: font, text size and eight Islamic backgrounds. Personal chat: ⋯ → «Вид»; circle: ⋮ → «Вид». Tab «Шрифт» (applies to all chats at once), tab «Фон» («Только здесь» or «Во всех чатах»).
 - See which voice messages are already listened to → nothing to switch on: in every chat one not heard yet is bright with a gold dot, one heard to the end is grey and pale, one stopped in the middle stays bright. A new text or photo has a gold edge that goes out after a few seconds on the screen. Only the person sees it, not the sender.
 - In any chat, long press on a message: react, «Ответить», «Переслать» (to up to 5 chats; the author is not named), «Выбрать несколько», pin for all, copy, report, delete one's own for everyone. A tap on the quote in a reply goes to the original message.
+- Posts of a circle of the kind «Своё»: the owner lets others write them: the circle → «Посты» → «Кто пишет посты» → «Изменить» → «Выбранные участники» or «Все участники» → «Сохранить».
 - Call one person in a circle: type @ in the message and tap the person in the list that opens; they see in the notification that it is for them.
 - «＋» in the chat: camera, gallery (photos and video up to a minute), document (up to 5 MB), «Место» (one point, or live for 15 min / 1 hour, on a Google map). Photos, videos and files are kept for 90 days.
 - Voice message: hold the microphone, release to send, swipe left to cancel; up to 20 minutes, with speed 1×–2×; «Расшифровать» turns it into text.

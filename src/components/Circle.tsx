@@ -756,7 +756,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         )}
         {bizOn && <BizTabs startup={suOn} study={isSt} tab={bizTab} onTab={(t) => { setBizTab(t); window.scrollTo(0, 0); }} counts={{ tasks: (bizApi.data?.tasks ?? []).filter((t) => t.owner === me && t.status !== 'done' && (!t.due || t.due <= today)).length,
           path: isSt && stApi.data ? (stApi.data.me.teacher || !stApi.data.state.teachers.length ? stApi.data.subs.filter((x) => x.status === 'wait' && x.uid !== me).length : 0) + (stApi.data.quiz && !stApi.data.quiz.mine ? 1 : 0) : 0 }} />}
-        {postCircle && posts.d && (posts.d.can || posts.d.posts.length > 0) && (() => {
+        {postCircle && posts.d && (posts.d.can || posts.d.write || posts.d.posts.length > 0) && (() => {
           const seen = postSeen(chatCode!);
           const fresh = posts.d.posts.filter((p) => p.at > seen && p.uid !== me && !p.later).length;
           const n = fresh + cmHere;
@@ -771,7 +771,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         })()}
         {postCircle && ptab === 'chat' && (() => { const pin = posts.d?.posts.find((p) => p.pinned); return pin ? <PinBar post={pin} onOpen={() => goPost(pin.id)} /> : null; })()}
         {postCircle && ptab === 'posts' ? (
-          <PostFeed code={chatCode!} api={posts} open={ocOpen} seenKey={chatCode!} empty={_t("Постов пока нет. Пост это объявление амира: его не уносит лентой, его можно закрепить.")} />
+          <PostFeed code={chatCode!} api={posts} open={ocOpen} seenKey={chatCode!} empty={_t("Постов пока нет. Пост не уносит лентой, как сообщение: его легко найти и обсудить в комментариях.")} />
         ) : bizOn && bizTab !== 'chat' && me ? (
           isSt && me ? (bizTab === 'path'
             ? <StudyPane name={currentCircle()?.title} st={stApi} chat={chat} me={me} names={names} people={bizPeople} today={today} state={state} update={update}

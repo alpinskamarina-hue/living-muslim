@@ -4,13 +4,14 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
-import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, type Post, type PostCardPic } from '../posts';
+import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, writersGet, writersSet, type Post, type PostCardPic, type PostWriters, type WritersMode } from '../posts';
 import { useCmNew } from '../cmNew';
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
 import { SocRow } from './SocRow';
 import { openPost, openShare, useShareAll, useSocChanges, useSocReady, type ShareItem } from '../social';
 import { TeamFace } from './TeamFace';
+import { useLayer } from '../layer';
 import { Rows, useNear, useSaw } from '../near';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
 
@@ -115,6 +116,8 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   const [menu, setMenu] = useState(false);
   const [edit, setEdit] = useState<string | null>(null);
   const team = p.role === 'team';
+  // a member the amir lets write (supabase/post-writers.sql): changes and deletes only his own posts
+  const own = !boss && p.mine && p.role === 'member';
   // «Видели»: a post of the common circle that really stood on the screen, once per person (28.12.2026, Ильгиз)
   const el = useRef<HTMLElement>(null);
   useSaw(el, team && !boss && !guest && !p.later && !p.hidden, () => postSaw(p.id));
@@ -142,7 +145,7 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
       <header className="ps-by">
         {kh ? <TeamFace id="khabar" size={38} /> : kat ? <KatibaFace size={38} /> : <i className={team ? 'team' : ''}>{team ? '☪' : (p.by || '?').trim().charAt(0).toUpperCase()}</i>}
         <span>
-          <b>{kh ? <>{_t("Хабар")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : kat ? <>{_t("Марьям Катиба")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : team ? _t("Команда Living Muslim") : `${p.by || _t("Участник")} · ${p.role === 'owner' ? _t("амир") : _t("помощник")}`}</b>
+          <b>{kh ? <>{_t("Хабар")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : kat ? <>{_t("Марьям Катиба")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : team ? _t("Команда Living Muslim") : `${p.by || _t("Участник")}${p.role === 'owner' ? ` · ${_t("амир")}` : p.role === 'helper' ? ` · ${_t("помощник")}` : ''}`}</b>
           <small>
             {kat && `${_t("команда Living Muslim")} · `}{kh && `${_t("новости уммы")} · `}{when(p.at)}
             {!team && !guest && (p.vis === 'public' ? ` · 🌍 ${_t("видят все")}` : ` · 👥 ${_t("только участникам")}`)}
@@ -151,14 +154,14 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
           </small>
         </span>
         {p.pinned && <em className="ps-pinb"><Ic e="📌" cls="lead" />{team ? ` ${_t("Закреплено")}` : ''}</em>}
-        {!guest && (boss || !p.mine) && <button type="button" className="ps-more" aria-label={_t("Ещё")} onClick={() => setMenu((v) => !v)}>⋯</button>}
+        {!guest && (boss || own || !p.mine) && <button type="button" className="ps-more" aria-label={_t("Ещё")} onClick={() => setMenu((v) => !v)}>⋯</button>}
       </header>
       {boss && p.later && <p className="ps-flag">🕒 {_tj("Выйдет {0}", when(p.at))}</p>}
       {boss && p.hidden && <p className="ps-flag"><Ic e="⚑" cls="lead" />{_t("Скрыт после жалоб. Решение в админке → «Открытые круги».")}</p>}
       {menu && (
         <div className="ps-menu">
-          {boss ? <>
-            <button type="button" onClick={() => act(p.pinned ? 'unpin' : 'pin')}><IcT t={p.pinned ? _t("Открепить") : _t("📌 Закрепить сверху")} /></button>
+          {boss || own ? <>
+            {boss && <button type="button" onClick={() => act(p.pinned ? 'unpin' : 'pin')}><IcT t={p.pinned ? _t("Открепить") : _t("📌 Закрепить сверху")} /></button>}
             <button type="button" onClick={() => act('edit')}>{_t("Изменить текст")}</button>
             <button type="button" className="del" onClick={() => act('del')}>{_t("Удалить")}</button>
           </> : <button type="button" onClick={report}><Ic e="⚑" cls="lead" />{_t("Пожаловаться")}</button>}
@@ -169,7 +172,7 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
           <textarea value={edit} rows={4} maxLength={2000} onChange={(e) => setEdit(e.target.value)} />
           <div className="oc-row">
             <button type="button" className="ghost-btn" onClick={() => setEdit(null)}>{_t("Отмена")}</button>
-            <button type="button" className="pri-btn" disabled={edit.trim().length < 2} onClick={async () => { const ok = await postSet(p.id, 'edit', edit); if (ok) { setEdit(null); onChange(); } else alert(_t("Не сохранилось. В открытом посте ссылки можно только кругам с галочкой.")); }}>{_t("Сохранить")}</button>
+            <button type="button" className="pri-btn" disabled={edit.trim().length < 2} onClick={async () => { const ok = await postSet(p.id, 'edit', edit); if (ok) { setEdit(null); onChange(); } else alert(own ? _t("Не сохранилось. Проверь интернет. В открытом круге ссылки можно через 3 дня после вступления.") : _t("Не сохранилось. В открытом посте ссылки можно только кругам с галочкой.")); }}>{_t("Сохранить")}</button>
           </div>
         </div>
       ) : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : kh ? <><NewsParts p={p} head />{digest ? <p className="ps-body">{shown}</p> : <RichText text={shown} space={cleanLook(p.card?.news?.look).space} cls="ps-body" />}<NewsParts p={p} /></> : <p className="ps-body">{text}</p>}
@@ -189,16 +192,18 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
 
 const ERR: Record<string, string> = {
   empty: _t("Напиши хотя бы пару слов."),
-  often: _t("Сегодня в круге уже 3 поста. Следующий можно завтра."),
+  often: _t("Сегодня от тебя уже 3 поста. Следующий можно завтра."),
   link: _t("Ссылки в постах «видят все» можно только кругам с галочкой. Ссылка должна начинаться с https://"),
   text: _t("Смешанный круг: в постах только текст, без фото."),
   photo: _t("Фото не подошло. Попробуй другое (JPEG или PNG)."),
   later: _t("Отложить можно не больше чем на 30 дней."),
-  auth: _t("Писать посты могут только амир и помощники."),
+  auth: _t("Сейчас посты в этом круге тебе не открыты. Их открывает амир."),
+  new: _t("В открытом круге писать посты можно через сутки после вступления."),
+  new3: _t("Фото и ссылки в открытом круге можно через 3 дня после вступления."),
 };
 
-/** «Новый пост». team = the common circle (who, push, later); open = the circle is in «Найти круг» (public or members). */
-export function PostComposer({ code, team, open, onClose, onDone }: { code: string | null; team?: boolean; open?: boolean; onClose: () => void; onDone: () => void }) {
+/** «Новый пост». team = the common circle (who, push, later); open = the circle is in «Найти круг» (public or members); lead = the amir or a helper: only they pin. */
+export function PostComposer({ code, team, open, lead, onClose, onDone }: { code: string | null; team?: boolean; open?: boolean; lead?: boolean; onClose: () => void; onDone: () => void }) {
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<{ mime: string; b64: string; url: string } | null>(null);
   const [linkOn, setLinkOn] = useState(false);
@@ -259,15 +264,80 @@ export function PostComposer({ code, team, open, onClose, onDone }: { code: stri
             <button type="button" aria-pressed={vis === 'members'} onClick={() => setVis('members')}><Ic e="👥" cls="lead" />{_t("Только участники")}</button>
           </div>
         </>}
-        <div className="ps-opt"><span><Ic e="📌" cls="lead" />{_t("Закрепить сверху")}<small>{_t("Старый закреплённый пост уйдёт в ленту")}</small></span><Sw on={pin} set={setPin} label={_t("Закрепить сверху")} /></div>
+        {(team || lead) && <div className="ps-opt"><span><Ic e="📌" cls="lead" />{_t("Закрепить сверху")}<small>{_t("Старый закреплённый пост уйдёт в ленту")}</small></span><Sw on={pin} set={setPin} label={_t("Закрепить сверху")} /></div>}
         {team && <>
           <div className="ps-opt"><span><Ic e="🔔" cls="lead" />{_t("Пуш всем")}<small>{_t("Не чаще 1 раза в день, чтобы люди не отключали уведомления")}</small></span><Sw on={push} set={setPush} label={_t("Пуш всем")} /></div>
           <div className="ps-opt"><span>🕒 {_t("Отложить")}<small>{_t("Например, на завтра после Фаджра")}</small></span><Sw on={laterOn} set={setLaterOn} label={_t("Отложить")} /></div>
           {laterOn && <input className="ps-when" type="datetime-local" value={later} onChange={(e) => setLater(e.target.value)} />}
         </>}
-        {!team && <p className="tiny">{_t("Участники увидят карточку «📣 Новый пост» в чате. Не больше 3 постов в день.")}</p>}
+        {!team && <p className="tiny">{lead ? _t("Участники увидят карточку «📣 Новый пост» в чате. Не больше 3 постов в день.") : _t("Пост увидят только участники круга. В чате появится карточка «📣 Новый пост». Не больше 3 постов в день.")}</p>}
         {msg && <p className="uo-msg" role="status">{msg}</p>}
         <button type="button" className="pri-btn big-btn" disabled={busy || body.trim().length < 2} onClick={send}>{busy ? _t("Отправляю…") : _t("Опубликовать")}</button>
+      </div>
+    </>
+  );
+}
+
+/** «Кто пишет посты»: the owner of a circle opens «Посты» to chosen people or to everybody (29.12.2026, Ильгиз). */
+function WritersRow({ code }: { code: string }) {
+  const [w, setW] = useState<PostWriters | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { let on = true; void writersGet(code).then((r) => { if (on) setW(r); }); return () => { on = false; }; }, [code]);
+  if (!w?.members.length) return null;
+  const names = [_t("Ты"), ...w.members.filter((m) => m.helper || (w.mode === 'some' && w.uids.includes(m.uid))).map((m) => m.name.split(' ')[0] || _t("Участник"))];
+  const who = w.mode === 'all' ? _t("Все участники") : names.length === 1 ? _t("Только ты") : names.length > 4 ? _t("Ты и ещё {0}", names.length - 1)
+    : `${names.slice(0, -1).join(', ')} ${_t("и")} ${names[names.length - 1]}`;
+  return (
+    <>
+      <button type="button" className="ps-who" onClick={() => setOpen(true)}>
+        <i><Ic e="✎" /></i><span><small>{_t("Кто пишет посты")}</small><b>{who}</b></span><em>{_t("Изменить")} ›</em>
+      </button>
+      {open && <WritersSheet code={code} w={w} onClose={() => setOpen(false)} onSaved={(r) => { setW(r); setOpen(false); }} />}
+    </>
+  );
+}
+
+function WritersSheet({ code, w, onClose, onSaved }: { code: string; w: PostWriters; onClose: () => void; onSaved: (w: PostWriters) => void }) {
+  useLayer(true, onClose);
+  const [mode, setMode] = useState<WritersMode>(w.mode);
+  const [uids, setUids] = useState<string[]>(w.uids);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const people = w.members.filter((m) => !m.helper);
+  const none = mode === 'some' && !people.some((m) => uids.includes(m.uid));
+  const save = async () => {
+    if (busy) return;
+    setBusy(true); setMsg('');
+    const r = await writersSet(code, mode, uids);
+    setBusy(false);
+    if (r) onSaved(r); else setMsg(_t("Не сохранилось. Проверь интернет и попробуй ещё раз."));
+  };
+  const opt = (m: WritersMode, t: string, s: string) => (
+    <button type="button" role="radio" aria-checked={mode === m} className="ps-wo" onClick={() => setMode(m)}><u /><span><b>{t}</b><small>{s}</small></span></button>
+  );
+  return (
+    <>
+      <div className="dim" onClick={onClose} />
+      <div className="sheet ps-sheet" role="dialog" aria-label={_t("Кто может писать посты")}>
+        <div className="sheet-head"><h3>{_t("Кто может писать посты")}</h3><button type="button" className="link-btn" aria-label={_t("Закрыть")} onClick={onClose}><Ic e="✕" /></button></div>
+        <div className="ps-wos" role="radiogroup" aria-label={_t("Кто может писать посты")}>
+          {opt('boss', _t("Только я и помощники"), _t("Больше никто"))}
+          {people.length > 0 && opt('some', _t("Выбранные участники"), _t("Отметь, кому открыть"))}
+          {mode === 'some' && people.length > 0 && (
+            <div className="ps-wp">{people.map((m) => {
+              const on = uids.includes(m.uid);
+              return (
+                <button key={m.uid} type="button" role="switch" aria-checked={on} onClick={() => setUids((l) => (on ? l.filter((x) => x !== m.uid) : [...l, m.uid]))}>
+                  <i style={{ background: m.color || '#2f7f7a' }}>{(m.name || '?').trim().charAt(0).toUpperCase()}</i><b>{m.name || _t("Участник")}</b><span className={`uo-sw${on ? ' on' : ''}`} aria-hidden="true"><i /></span>
+                </button>
+              );
+            })}</div>
+          )}
+          {opt('all', _t("Все участники"), _t("И те, кто вступит позже"))}
+        </div>
+        <p className="tiny">{_t("Читать, ставить реакции и комментировать по-прежнему могут все в круге. Закрепляют посты и удаляют чужие только амир и помощники.")}</p>
+        {msg && <p className="uo-msg" role="status">{msg}</p>}
+        <button type="button" className="pri-btn big-btn" disabled={busy || none} onClick={save}>{busy ? _t("Сохраняю…") : _t("Сохранить")}</button>
       </div>
     </>
   );
@@ -288,7 +358,8 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
   return (
     <div className="ps-feed">
       {/* in «Всё» only «Чем поделишься?» stands: the owner writes for Living Muslim from its own filter (26.12.2026, Ильгиз) */}
-      {d?.can && (!team || place === 'team') && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {team ? _t("Пост от Living Muslim") : _t("Новый пост")}</button>}
+      {(d?.can || d?.write) && (!team || place === 'team') && <button type="button" className="ps-new" onClick={() => setCompose(true)}>＋ {team ? _t("Пост от Living Muslim") : _t("Новый пост")}</button>}
+      {d?.owner && code && <WritersRow key={code} code={code} />}
       {!d && <p className="tiny oc-pad">{_t("Загружаю…")}</p>}
       {list && !list.length && !extra?.length && empty !== '' && <p className="tiny oc-pad ps-empty">{empty ?? _t("Постов пока нет.")}</p>}
       {d && list && (() => {
@@ -298,7 +369,7 @@ export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }
         // a circle's own feed is drawn whole: a link from the chat scrolls to its post
         return team ? <Rows key={place ?? 'all'} rows={rows} /> : rows.map((r) => <Fragment key={r.key}>{r.node}</Fragment>);
       })()}
-      {compose && <PostComposer code={code} team={team} open={open} onClose={() => setCompose(false)} onDone={() => { setCompose(false); load(); }} />}
+      {compose && <PostComposer code={code} team={team} open={open && d?.can} lead={d?.can} onClose={() => setCompose(false)} onDone={() => { setCompose(false); load(); }} />}
     </div>
   );
 }
