@@ -1,6 +1,7 @@
 // AdminHakim: the room itself, downloaded only when it is opened (14.12.2026, faster «Штаб»).
 // The cards for «Решить» and the shared parts stay in ./AdminHakim.tsx.
 import { CircleWatch } from './CircleWatch';
+import { AppWatch } from './AppWatch';
 import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
@@ -224,7 +225,7 @@ export function AdminHakim() {
   const [st, setSt] = useState<HakimState | null>(() => hqPeek<HakimState>('hakim'));
   const [err, setErr] = useState('');
   // «Оплаты» moved to Хазин, the treasurer (06.12.2026): a push «Хаким · Оплаты» opens Хазин → Расходы (App.tsx).
-  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'circle' | 'sec' | 'skills' | 'set'>(() => (/[?&]tab=circle/.test(location.search) ? 'circle' : /[?&]tab=skills/.test(location.search) ? 'skills' : /[?&]tab=sec/.test(location.search) ? 'sec' : 'main'));
+  const [view, setView] = useState<'main' | 'chat' | 'svc' | 'circle' | 'app' | 'sec' | 'skills' | 'set'>(() => (/[?&]tab=circle/.test(location.search) ? 'circle' : /[?&]tab=app/.test(location.search) ? 'app' : /[?&]tab=skills/.test(location.search) ? 'skills' : /[?&]tab=sec/.test(location.search) ? 'sec' : 'main'));
   const [busy, setBusy] = useState('');
 
   const load = (force = true) => hqLoad('hakim', loadState, force).then((s) => { setSt(s); setErr(''); }).catch((e) => setErr(String(e.message) === 'nosql' ? 'Нужно запустить hakim.sql в Supabase.' : 'Не получилось загрузить.'));
@@ -267,7 +268,7 @@ export function AdminHakim() {
 
   const tabs = (
     <div className="hk-tabs">
-      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['circle', 'Круг'], ['sec', 'Безопасность'], ['skills', 'Навыки'], ['set', 'Настройки']] as const).map(([v, t]) => (
+      {([['main', 'Сводка'], ['chat', 'Спросить'], ['svc', 'Все сервисы'], ['circle', 'Круг'], ['app', 'Приложение'], ['sec', 'Безопасность'], ['skills', 'Навыки'], ['set', 'Настройки']] as const).map(([v, t]) => (
         <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t}{v === 'main' && st.open.length ? <em>{st.open.length}</em> : null}{v === 'sec' && st.open.some((i) => i.k.startsWith('sec:')) ? <em>!</em> : null}</button>
       ))}
     </div>
@@ -326,6 +327,7 @@ export function AdminHakim() {
       {view === 'chat' && <Chat />}
       {view === 'svc' && <Services st={st} onCheck={() => run('check')} busy={busy === 'check'} />}
       {view === 'circle' && <CircleWatch />}
+      {view === 'app' && <AppWatch />}
       {view === 'sec' && <HakimSec />}
       {view === 'skills' && <HakimSkills st={st} reload={load} />}
       {view === 'set' && <SettingsView st={st} reload={load} />}
