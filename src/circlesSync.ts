@@ -8,6 +8,8 @@ import { loadDms } from './dm';
 const SEEN = 'lm.circ.srv'; // {u, codes}: what the server listed last; only such a circle can be «left on another device»
 const EVERY = 30_000;
 let asked = 0, busy = false;
+/** Not in the server's list and never seen there: how many answers in a row. Such chats stayed in the list for ever (29.12.2026). */
+const ghosts = new Map<string, number>();
 
 const typing = () => { const e = document.activeElement as HTMLElement | null; return Boolean(e && (/^(INPUT|TEXTAREA)$/.test(e.tagName) || e.isContentEditable)); };
 const codes = () => myCircles().map((c) => c.code).join();
@@ -28,7 +30,13 @@ export async function syncCircles(force = false): Promise<void> {
     const on = new Set(list.map((c) => c.code)), mine = myCircles(), have = new Set(mine.map((c) => c.code));
     const gone: string[] = [];
     for (const c of mine) {
-      if (on.has(c.code) || !seen.includes(c.code)) continue;
+      if (on.has(c.code)) { ghosts.delete(c.code); continue; }
+      if (!seen.includes(c.code)) {
+        // maybe just joined here: only after three answers without it, and when the circle itself says that I am not in it
+        const n = (ghosts.get(c.code) ?? 0) + 1;
+        ghosts.set(c.code, n);
+        if (n < 3 || (await meRpc<unknown>('lm_chat_list', { p_code: c.code, p_after: 1, p_before: 2 }).catch(() => 1)) !== null) continue;
+      }
       // taken out by the owner: the circle itself says so (Circle.tsx), it does not just vanish
       const out = await meRpc<boolean | unknown[]>('lm_kicked', { p_code: c.code }).catch(() => true);
       if (out !== true) gone.push(c.code);
