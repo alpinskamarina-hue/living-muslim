@@ -161,6 +161,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Living Muslim в ChatGPT и Claude: время намаза, кибла, азкары, закят', desc: 'Как добавить Living Muslim в ChatGPT и Claude: один адрес, без регистрации. Время намаза в 1 259 городах, кибла, Рамадан 2027, азкары и закят со ссылкой для проверки.', og: 'Living Muslim в ChatGPT и Claude' },
     en: { title: 'Living Muslim in ChatGPT and Claude: prayer times, qibla, adhkar, zakat', desc: 'How to add Living Muslim to ChatGPT and Claude: one address, no sign-up. Prayer times in 1,259 cities, qibla, Ramadan 2027, adhkar and zakat, with a link to check.', og: 'Living Muslim in ChatGPT and Claude' },
   },
+  about: {
+    langs: ['ru', 'en'], noGuest: true, icon: ['О Living Muslim', 'About Living Muslim'], svcName: ['О Living Muslim', 'About Living Muslim'],
+    ru: { title: 'О Living Muslim: кто делает приложение, зачем и что бесплатно', desc: 'Living Muslim: бесплатное приложение для мусульман на русском и английском. Кто его делает и зачем, что бесплатно, где хранятся данные и как нам написать.', og: 'О Living Muslim' },
+    en: { title: 'About Living Muslim: who makes the app, why, and what is free', desc: 'Living Muslim is a free app for Muslims in English and Russian. Who makes it and why, what is free, where your data stays and how to write to us.', og: 'About Living Muslim' },
+  },
   english: {
     langs: ['ru'], icon: ['Английский', 'English'], svcName: ['Английский по дням', 'English day by day'],
     ru: { title: 'Английский разговорный по 10 минут в день, с ИИ-собеседником · Living Muslim', desc: 'Заговори по-английски с нуля: 30 уроков A1 по ситуациям со звуком, разговор с ИИ-собеседником, «Скажи это по-английски», ситуация недели. Для работы, бизнеса, поездок и умры. Сейчас бесплатно.', og: 'Английский по 10 минут в день · Living Muslim' },

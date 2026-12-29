@@ -14,6 +14,7 @@ const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++
 
 // [the question, words that stand together in one line of the general guide (asked from any screen), the section that explains it in depth]
 const EXAM = [
+  ['Кто сделал Living Muslim и как с вами связаться?', ['Ильгиз Юсупов', 'living-muslim.app/about', 'hello@living-muslim.app']],
   ['Я из России, как мне оплатить или поддержать проект?', ['cannot pay from Russia', '«Поддержать проект»', 'free', 'never advise a workaround'], 'sadaqa'],
   ['Как сменить шрифт в чате?', ['«Вид»', '«Шрифт»'], 'circle'],
   ['Как поставить фон в переписке?', ['«Вид»', '«Фон»'], 'circle'],
