@@ -15495,6 +15495,7 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 
 /* a link in a chat and its preview (LinkPrev.tsx) */
 .cc-a { color: var(--green-2); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; -webkit-touch-callout: none; }
+:root[data-theme="dark"] .cc-a { color: color-mix(in srgb, var(--green-2) 45%, #fff); }
 .lkp-at { display: block; height: 0; }
 .lkp { display: block; width: 262px; max-width: calc(100% + 8px); margin: 2px -4px 7px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); text-decoration: none; -webkit-touch-callout: none; }
 .lkp-im { display: grid; place-items: center; aspect-ratio: 1.91; background: var(--green-soft) center / cover; }

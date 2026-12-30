@@ -8,6 +8,8 @@ import { Ic } from './LIcon';
 
 const Play = () => <u className="lkp-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></u>;
 const Earth = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></svg>;
+/** youtu.be is YouTube too */
+const siteOf = (u: string, c: PrevCard) => (c.v ? 'youtube.com' : hostOf(u));
 const bg = (c: PrevCard) => (c.img ? { backgroundImage: `url("${c.img}")` } : undefined);
 
 /** Asked for only when the message comes on the screen, so an old chat does not load all its links at once. */
@@ -33,7 +35,7 @@ export function LinkCard({ href, onClick }: { href: string; onClick: (e: React.M
   return (
     <a className={`lkp${big ? '' : ' sm'}`} href={href} target="_blank" rel="noopener noreferrer" draggable={false} onClick={onClick}>
       {big ? <span className={`lkp-im${c.v ? ' v' : ''}`} style={bg(c)}>{c.v && <Play />}</span> : <i className="lkp-ic" style={bg(c)}>{!c.img && <Earth />}</i>}
-      <span className="lkp-tx"><b dir="auto">{c.t}</b>{c.s && !c.v && <em dir="auto">{c.s}</em>}<small>{hostOf(href)}</small></span>
+      <span className="lkp-tx"><b dir="auto">{c.t}</b>{c.s && !c.v && <em dir="auto">{c.s}</em>}<small>{siteOf(href, c)}</small></span>
     </a>
   );
 }
@@ -54,7 +56,7 @@ export function useLinkOut(text: string, on: boolean) {
   return { /** this message goes without a card */ none: Boolean(href) && href === off, bar: c && (
     <div className="lkp-out">
       <i className="lkp-ic" style={bg(c)}>{!c.img && <Earth />}</i>
-      <span><b dir="auto">{c.t}</b><small>{hostOf(href)}</small></span>
+      <span><b dir="auto">{c.t}</b><small>{siteOf(href, c)}</small></span>
       <button type="button" aria-label={_t("Отправить без превью")} onClick={() => setOff(href)}><Ic e="✕" /></button>
     </div>
   ) };

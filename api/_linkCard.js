@@ -6,7 +6,8 @@ import https from 'node:https';
 import dns from 'node:dns';
 import net from 'node:net';
 
-const HTML_MAX = 600_000, IMG_MAX = 2_500_000;
+const HTML_MAX = 1_500_000, IMG_MAX = 2_500_000;
+// 1.5 MB: a channel page of YouTube names itself only after 880 KB
 
 const bad = new net.BlockList();
 for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4]]) bad.addSubnet(a, n, 'ipv4');
