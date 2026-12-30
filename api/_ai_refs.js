@@ -6,6 +6,7 @@
 import { googleToken, report } from './_ga.js';
 import { CITIES } from '../src/cities.js';
 import { bingOpen } from '../src/bingOpen.js';
+import { ownName } from '../src/rashidBase.js';
 
 /** GA «session source» of AI assistants. */
 export const AI_SRC_RE = 'chatgpt|openai|perplexity|gemini\\.google|bard\\.google|copilot|bing\\.com/chat|claude\\.ai|deepseek|grok|meta\\.ai|you\\.com|phind|mistral';
@@ -93,7 +94,7 @@ export function refQuestions(pages, have = [], max = 8, blogTitle = () => '') {
   const out = [];
   for (const x of pages || []) {
     const q = questionOf(x.p, blogTitle);
-    if (!q || seen.has(q.toLowerCase())) continue;
+    if (!q || ownName(q) || seen.has(q.toLowerCase())) continue; // an article title may hold our name
     seen.add(q.toLowerCase());
     out.push({ q, p: x.p, src: x.src });
     if (out.length >= max) break;

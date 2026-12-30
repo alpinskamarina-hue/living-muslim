@@ -110,6 +110,10 @@ export const DEFAULT_QS = [
   'Ramadan 2027 timetable for my city',
 ];
 
+/** Our own name in a question (30.12.2026, «Стратегия» 6.3): then the AI only repeats it after us and the number is not
+ * honest. Such a question is not asked (api/_rashid.js, api/_ai_refs.js) and cannot be added in «Настройки». */
+export const ownName = (q) => /living[\s\-_.]*muslim|(ливинг|лайвинг|ливин)[\s\-_.]*муслим/i.test(String(q || ''));
+
 /** Queries whose place in Google he checks every Monday (Treg → DataForSEO, Russia → cloro). loc: DataForSEO location code. */
 export const DEFAULT_TRACK = [
   { q: 'время намаза амстердам', lang: 'ru', loc: 2528 },

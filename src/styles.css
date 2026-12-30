@@ -9919,7 +9919,12 @@ a.hq-entry { text-decoration: none; background: linear-gradient(135deg, #13294b,
 .rsd-ex > span i { font-style: normal; font-size: 11px; border-radius: 99px; padding: 1px 7px; background: #efeae0; color: #6b5d45; }
 .rsd-ex > span i.yes { background: #e2f2e6; color: #1f6a3f; } .rsd-ex > span i.no { background: #fbe4de; color: #a2321e; }
 .rsd-ex small { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
-.rsd-said { border-top: 1px dashed var(--line); padding-top: 4px; }
+.rsd-qa { display: flex; flex-direction: column; }
+.rsd-full { display: flex; flex-direction: column; gap: 10px; padding: 8px 10px 10px; }
+.rsd-full > p { margin: 0; }
+.rsd-said { border-top: 1px dashed var(--line); padding-top: 6px; font-size: 13px; color: var(--ink); min-width: 0; }
+.rsd-said p { margin: 3px 0 4px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rsd-said small { display: block; font-size: 12px; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
 .rsd-check { background: color-mix(in srgb, #8a5fb8 7%, var(--surface)); border: 1px solid color-mix(in srgb, #8a5fb8 30%, var(--line)); border-radius: 14px; padding: 7px 10px; display: flex; flex-direction: column; gap: 3px; margin: 6px 0; }
 .rsd-check-h { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; width: 100%; }
 .rsd-check-h > span { flex: 1; display: flex; flex-direction: column; }

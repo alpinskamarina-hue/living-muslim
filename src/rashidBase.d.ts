@@ -2,6 +2,7 @@
 export interface RsBaseGroup { id: string; icon: string; t: string; rules: string[] }
 export const BASE: RsBaseGroup[];
 export const DEFAULT_QS: string[];
+export function ownName(q: string): boolean;
 export interface RsTrack { q: string; lang: string; loc: number }
 export const DEFAULT_TRACK: RsTrack[];
 export const LOC: Record<number, string>;
