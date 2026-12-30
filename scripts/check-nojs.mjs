@@ -25,6 +25,7 @@ const PAGES = {
   '/ramadan-2027/moscow': [svc({ s: 'ramadan', city: 'moscow' }), ['Москв', /\d\d:\d\d/], ['Moscow', /\d\d:\d\d/]],
   '/azkar': [svc({ s: 'azkar' }), ['Утренние азкары', 'Вечерние азкары', 'Аят аль-Курси', 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ'], ['Morning adhkar', 'Evening adhkar', 'Ayat al-Kursi']],
   '/dua': [svc({ s: 'dua' }), ['Дуа'], ['Dua']],
+  '/tibb': [svc({ s: 'tibb' }), ['Кашель и простуда', 'аль-Бухари', 'Чёрный тмин', 'к врачу'], ['Cough and cold', 'al-Bukhari', 'Black seed', 'doctor']],
   '/quran': [svc({ s: 'quran' }), ['Аль-Фатиха'], ['Fati']],
   '/quran/36': [svc({ s: 'quran', n: '36' }), ['36:83', 'يس'], ['36:83', 'يس']],
   '/quran/2/255': [svc({ s: 'quran', n: '2', a: '255' }), ['2:255'], ['2:255']],

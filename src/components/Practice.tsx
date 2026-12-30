@@ -43,6 +43,7 @@ const UmrahTest = lazyNamed(() => import('./UmrahTest').then((m) => m.UmrahTest)
 const SalahTest = lazyNamed(() => import('./SalahTest').then((m) => m.SalahTest));
 const KidsGames = lazyNamed(() => import('./KidsGames').then((m) => m.KidsGames));
 const DuaApp = lazyNamed(() => import('./DuaPage').then((m) => m.DuaApp));
+const TibbApp = lazyNamed(() => import('./TibbPage').then((m) => m.TibbApp));
 import { lastRun, repeatIn } from '../selftest';
 import { UMRAH_TEST, uTotal } from '../umrahTest';
 import { RUNGS, SALAH_REPEAT, SALAH_TEST, rungOf } from '../salahTest';
@@ -89,7 +90,7 @@ interface Props {
   onTab?: (t: 'practice' | 'services') => void;
 }
 
-type Mode = 'home' | 'games' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor' | 'dua';
+type Mode = 'home' | 'games' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor' | 'dua' | 'tibb';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
@@ -190,6 +191,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'tests') return <SelfTest state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'azkar') return <Azkar state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'dua') return <DuaApp back={backT} onExit={() => setMode('home')} onAzkar={() => setMode('azkar')} />;
+  if (mode === 'tibb') return <TibbApp back={backT} onExit={() => setMode('home')} state={state} update={update} onAsk={onAsk} />;
   if (mode === 'games') return <KidsGames auto={sref === 'play'} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'nap') return <MamaNap state={state} update={update} today={today} onExit={() => setMode('home')} onOpen={(m) => setMode(m)} />;
   if (mode === 'sunnah') return <SunnahPage state={state} update={update} today={today} onExit={() => setMode('home')} />;
