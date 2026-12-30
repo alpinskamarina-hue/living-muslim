@@ -71,7 +71,7 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet,.rwd-sheet{display:none!important}';
 
     console.log('nobody yet');
     const z = await open(null); ok(!(await z.locator('section[data-top]').count()), 'no shelf while there is nothing to count');
-    await icon(z, 'family', 'Корзина').click(); await z.locator('.svs-cta').waitFor(); ok(!(await z.locator('.sp-facts').count()), 'and no strip');
+    await icon(z, 'family', 'Корзина').click(); await z.locator('.svs-cta').waitFor(); ok(!(await z.locator('.sp-facts [data-f]').count()) && await z.locator('.sp-facts > div').count() === 3, 'no numbers, only what is true of the service');
 
     console.log('few people');
     await used('nikah', 1, 12); await used('mosques', 1, 10); await used('qibla', 1, 8, 9); await used('safar', 1, 7, 9); await used('arabic', 1, 6, 9); await used('halal', 1, 6, 9);
@@ -85,13 +85,13 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet,.rwd-sheet{display:none!important}';
     ok(/Популярно на неделе/.test(rows[0]) && !/круге/.test(rows[0]) && /В твоём круге: 3/.test(rows[4]), 'labels; nothing about the circle for «Никах»'); await wide(a, 'top'); await shot(a, '2-top');
     await a.locator('.svs-row', { hasText: 'Никах' }).locator('.svs-rt').click();
     ok(/Платный · пока бесплатно/.test(rows[0]) && rows.slice(1).every((r) => !/Платный/.test(r)), '«Никах» says it is paid, free for now');
-    ok(/Платный сервис\. Пока бесплатно/.test(await a.locator('.svs-top').innerText()), 'and on its page');
-    let f = (await a.locator('.sp-facts').innerText()).replace(/\s+/g, ' '); ok(/№ 1/.test(f) && /Популярно/.test(f) && /будь первым/.test(f) && !/круге/.test(f), f); await shot(a, '3-nikah');
-    ok(/Чаще всего открывают/i.test(await a.locator('.pro-back').innerText()), 'back goes to the shelf'); await a.locator('.pro-back').click();
-    await a.locator('.svs-row', { hasText: 'Арабский' }).locator('.svs-rt').click(); f = (await a.locator('.sp-facts').innerText()).replace(/\s+/g, ' '); ok(/В твоём круге 3/.test(f) && /№ 5/.test(f), f); await wide(a, 'page'); await shot(a, '4-page');
+    ok(/Платный сервис\. Пока бесплатно/.test(await a.locator('.gsh-head').innerText()), 'and on its page');
+    let f = (await a.locator('.sp-facts').innerText()).replace(/\s+/g, ' '); ok(await a.locator('.sp-facts > *').count() === 3 && !/круге/.test(f), f); await shot(a, '3-nikah');
+    ok(/Чаще всего открывают/i.test(await a.locator('.pro-back, .gsh-cover button').innerText()), 'back goes to the shelf'); await a.locator('.pro-back, .gsh-cover button').click();
+    await a.locator('.svs-row', { hasText: 'Арабский' }).locator('.svs-rt').click(); f = (await a.locator('.sp-facts').innerText()).replace(/\s+/g, ' '); ok(/В твоём круге 3/.test(f), f); await wide(a, 'page'); await shot(a, '4-page');
     await a.locator('.sp-facts [data-f=circle]').click(); ok(/Имена не показываем/.test(await a.locator('.sp-why').innerText()), '«Откуда это число»'); await wide(a, 'why'); await shot(a, '5-why'); await a.locator('.sp-why .svs-b1').click();
-    await a.locator('.pro-back').click(); await a.locator('.pro-back').click(); await a.locator('section[data-cat="study"] .link-btn').click(); await shot(a, '6-study');
-    await a.locator('.pro-back').click(); await icon(a, 'health', 'Питание').click(); await a.locator('.svs-cta .svs-b1').click();
+    await a.locator('.pro-back, .gsh-cover button').click(); await a.locator('.pro-back, .gsh-cover button').click(); await a.locator('section[data-cat="study"] .link-btn').click(); await shot(a, '6-study');
+    await a.locator('.pro-back, .gsh-cover button').click(); await icon(a, 'health', 'Питание').click(); await a.locator('.svs-cta .svs-b1').click();
     await until(async () => (await q(`select 1 from lm_svc_used where uid = $1 and svc = 'food'`, [A.uid])).length === 1, 'my own opening is kept for the circle');
 
     console.log('many people');

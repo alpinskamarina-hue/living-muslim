@@ -17,6 +17,8 @@ import { Ears } from './components/Ears';
 import { kept, wakeSound } from './live';
 import { LiveTalk } from './components/LiveTalk';
 import { askTab } from './askedTab';
+import { askSvc } from './svcShop';
+import { META } from './svcStore';
 import { IcT } from './components/LIcon';
 import { shown, useChatMen, useChatUnread } from './chat';
 import { cmSum, useCmNew, useCmPoll } from './cmNew';
@@ -65,7 +67,8 @@ import { useKhatm } from './khatm';
 import { useIftar } from './iftar';
 import { inRamadan } from './rplan';
 import { isCounted } from './store';
-import { mentorRings } from './mentor';
+import { autoTicks, mentorRings, stripOf } from './mentor';
+import { placeOf } from './voiceSections';
 import { here, tripOn, safarRings } from './safar';
 import { Safar } from './components/Safar';
 import { Khutba } from './components/Khutba';
@@ -611,12 +614,33 @@ export function App() {
     if ('path' in t) { setPathOpen({ v: 'list' }); return; }
     if ('assistant' in t) { setAiOpen(true); return; }
     if ('nick' in t) { void nickMissing().then((x) => { if (x) { track('nick', 'ask_ai'); openNick('ai'); } else go({ profile: 'me' }); }); return; }
-    if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else setQiblaOpen(t.open); return; }
+    if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else if (t.open === 'sira') location.href = '/sira'; else setQiblaOpen(t.open); return; }
     if ('muhasaba' in t) { setTab('today'); setTimeout(() => document.querySelector('.muhasaba')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
   };
   // «Хадиджа, открой сервисы»: whatever lies over the tabs gives way to what she opens.
   const uncover = () => { setGoalOpen(null); setReviewOpen(false); setPathOpen(null); setAiOpen(false); setSheet(null); setPeek(false); setQuitOpen(null); setRamadan(false); setSafar(false); setKhutba(false); setHalal(''); setQiblaOpen(null); };
   const voiceGo = (t: GoTo) => { setVoiceN((n) => n + 1); uncover(); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
+  // «Наставник» (30.12.2026): «Открыть» in its plan goes to the place, the line inside a service opens the plan.
+  const mGo = useRef(voiceGo); mGo.current = voiceGo;
+  useEffect(() => {
+    const go1 = (e: Event) => { const p = placeOf(String((e as CustomEvent<string>).detail)); if (p) mGo.current(p); };
+    const open1 = (e: Event) => { e.preventDefault(); mGo.current({ practice: 'mentor' }); };
+    window.addEventListener('lm-mentor-go', go1); window.addEventListener('lm-mentor-open', open1);
+    return () => { window.removeEventListener('lm-mentor-go', go1); window.removeEventListener('lm-mentor-open', open1); };
+  }, []);
+  // A task done in its service gets its tick by itself; coming back from /sira counts too.
+  const [mtNote, setMtNote] = useState<{ t: string; s: string } | null>(null);
+  const [mtLook, setMtLook] = useState(0);
+  useEffect(() => { const f = () => { if (document.visibilityState === 'visible') setMtLook((n) => n + 1); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
+  useEffect(() => {
+    const r = autoTicks(state, today);
+    if (!r) return;
+    update((s) => { const x = autoTicks(s, today); return x ? { ...s, mentor: x.m } : s; });
+    if (!r.got.length || document.querySelector('.mnt')) return;
+    const x = stripOf(r.m, r.got[0].dir, today);
+    setMtNote({ t: r.got.map((g) => (g.dir === 'quit' || g.dir === 'nikah' ? '' : g.t)).filter(Boolean).join('; '), s: x?.next ?? '' });
+  }, [state, today, mtLook]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!mtNote) return; const t = setTimeout(() => setMtNote(null), 6000); return () => clearTimeout(t); }, [mtNote]);
   // «Открой чат с Кариной», «напиши Карине»: that very chat. A call of the app would be cut by it, so not during one.
   const voiceChat = (code: string) => {
     if (callGuard.live()) return false;
@@ -676,11 +700,13 @@ export function App() {
       if (g === 'mentor') { go({ practice: 'mentor' }); return true; }
       // «В приложение» from the Штаб (/hq): back to the Profile, where the «Штаб» button is.
       if (g === 'me') { go({ tab: 'profile' }); return true; }
-      // «Детские игры»: the button in the invitation (components/KidsGames.tsx).
+      // «Детские игры» (components/KidsGames.tsx): a link to them, the button in the older invitations.
       if (g === 'games') { go({ practice: 'games' }); return true; }
       // the sign-in asked for inside Telegram goes on here, in the real browser (public/tg-bar.js)
       if (g === 'login') { if (!authMe()) void askEmail('back'); return true; }
       if (g === 'services') { go({ tab: 'services' }); return true; }
+      // a friend's link to a service (/s/<id>, api/_svc.js svcGo): its page in «Сервисы»
+      if (g === 'svc') { const s = u.searchParams.get('s') || ''; if (Object.prototype.hasOwnProperty.call(META, s)) askSvc(s); setPracticeStart((x) => ({ n: x.n + 1 })); go({ tab: 'services' }); return true; }
       if (g === 'cpay') { const s = u.searchParams.get('s') || ''; if (/^[0-9a-f-]{36}$/.test(s)) setCpay(s); return true; }
       if (g !== 'pings' && g !== 'ideas' && g !== 'plans' && g !== 'cycle') return false;
       if (g === 'plans') setPlanStart({ plan: u.searchParams.get('pl') || undefined, act: u.searchParams.get('do') || undefined, day: u.searchParams.get('d') || undefined });
@@ -847,6 +873,11 @@ export function App() {
       {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onOpenChat={voiceChat} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
+      {mtNote && (
+        <button type="button" className="mn-toast" role="status" onClick={() => { setMtNote(null); voiceGo({ practice: 'mentor' }); }}>
+          <span className="mn-av" aria-hidden="true">ن</span><span><b>{_t("Отметил в плане ✓")}</b><small>{[mtNote.t, mtNote.s].filter(Boolean).join(' · ')}</small></span>
+        </button>
+      )}
       {refNote && (
         <button type="button" className="rf-toast" onClick={() => { setRefNote(null); go({ profile: 'refs' }); }}>
           <span>🤍 {refNote.newsec ? _tj(one(refNote.new) ? "По твоей ссылке ({0}) пришёл ещё {1}" : "По твоей ссылке ({0}) пришли ещё {1}", refSecName(refNote.newsec), `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`) : _tj(one(refNote.new) ? "По твоим ссылкам пришёл ещё {0}" : "По твоим ссылкам пришли ещё {0}", `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`)}</span>

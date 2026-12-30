@@ -20,7 +20,7 @@ import { PaySheet } from './Services';
 import { FreeNow } from './FreeNow';
 import { ShareBtn } from './SvcShare';
 import { englishSpec } from './SvcSpecs';
-import { dirOf } from '../mentor';
+import { MentorStrip } from './MentorStrip';
 import { MINS } from './ArabicApp';
 
 // «Английский» as its own app inside the app (mockup approved by Ильгиз 13.12.2026): the frame of «Арабский»
@@ -278,7 +278,7 @@ export function EnglishApp({ state, update, today, habitName, onExit, onFinish, 
               <button type="button" className="w" onClick={() => openSay('say')}>🎙 {_t("Сказать самому")}</button>
             </div>
           </div>
-          <MentorLine state={state} today={today} onMentor={onMentor} />
+          <MentorStrip state={state} dir="english" today={today} />
           <div className="lab la-lab">{_t("Быстро")}</div>
           <div className="la-q4">
             <button type="button" onClick={() => setTab('talk')}><b>💬</b>{_t("Разговор")}</button>
@@ -393,21 +393,6 @@ export function EnglishApp({ state, update, today, habitName, onExit, onFinish, 
       )}
       {pay && <PaySheet id={SVC} title={_t("Английский")} onClose={() => setPay(false)} onTry={() => { startTrial(SVC); setAcc(access(SVC)); setPay(false); }} onPaid={() => { void storeSync().then(() => setAcc(access(SVC))); setPay(false); }} />}
     </div>
-  );
-}
-
-/** What the mentor planned for English today. */
-function MentorLine({ state, today, onMentor }: { state: AppState; today: string; onMentor?: () => void }) {
-  const m = state.mentor;
-  if (!m?.on || m.paused || !m.dirs.includes('english')) return null;
-  const items = (m.days.find((d) => d.d === today)?.items ?? []).filter((x) => x.dir === 'english');
-  if (!items.length) return null;
-  const name = dirOf('english')?.name() ?? '';
-  return (
-    <button type="button" className="la-nud" onClick={onMentor}>
-      <span className="la-av" aria-hidden="true" />
-      <span><b>{_t("Наставник")}:</b> {items.map((x) => x.t).join(' · ')}{items.every((x) => x.done === 1) ? ' ✓' : ''}<small>{name} · {_t("открыть план")}</small></span>
-    </button>
   );
 }
 

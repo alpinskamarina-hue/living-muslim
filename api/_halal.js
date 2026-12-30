@@ -129,7 +129,7 @@ export async function halalPage(req, res) {
   const look = code ? await halalLook(code, lang).catch(() => null) : null;
   const title = look ? `${look.p.n}: ${look.title[0].toLowerCase()}${look.title.slice(1)}` : t.title;
   const desc = look ? `${look.why}. ${t.note}. ${t.check}: living-muslim.app/halal` : t.desc;
-  const img = `${origin}/api/hit?halal=img${code ? `&code=${code}` : ''}${lang === 'en' ? '&en=1' : ''}`;
+  const img = code ? `${origin}/api/hit?halal=img&code=${code}${lang === 'en' ? '&en=1' : ''}` : `${origin}/svc-page/og-halal-${lang === 'en' ? 'en' : 'ru'}.jpg`; // a product keeps its own drawing
   const meta = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(desc)}">`,

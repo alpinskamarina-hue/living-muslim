@@ -86,7 +86,7 @@ const noteAsked = (id: string) => wr(ASKED, { ...rd<Record<string, number>>(ASKE
 export const askedNo = noteAsked;
 
 /** Private matters and rooms by invitation: never asked about by ourselves. */
-const NEVER_ASK = ['quit', 'nikah', 'sira', 'games'];
+const NEVER_ASK = ['quit', 'nikah', 'sira'];
 /** A service to ask about: opened on 4 different days, each one asked once, no more than one question in 2 weeks. */
 export function askAbout(has: (id: string) => boolean): string | null {
   if (!isCloud || !authMe()) return null;

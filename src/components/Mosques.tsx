@@ -9,7 +9,7 @@ import { qibla as qiblaDeg } from '../safar';
 import { Qibla } from './Safar';
 import {
   type CardInfo, type MyMosque, type Near, type Pos, FRIDAY_SUNNAH,
-  cachedNear, distLabel, findMosques, hideCard, lastPos, locate, mapsSearchUrl, mosq, mosqueCard,
+  cachedNear, distLabel, findFar, findMosques, hideCard, lastPos, locate, mapsSearchUrl, mosq, mosqueCard,
   mosqueName, routeUrl, setMine, sortNear, toggleFriday, wayLabel, walkMin, driveMin,
 } from '../mosques';
 import { _t, _tj } from '../i18n';
@@ -113,21 +113,16 @@ export function MosqueCard({ state, update, today, now, times, next, onOpen }: {
   );
 }
 
-/** Full screen: compass and mosques nearby. */
+/** Full screen: the compass or the mosques nearby, each a service of its own (29.12.2026, Ильгиз: not together). */
 export function QiblaScreen({ state, update, today, start, onClose }: { state: AppState; update: Update; today: string; start: QiblaTab; onClose: () => void }) {
   useSec('qibla');
-  const [tab, setTab] = useState<QiblaTab>(start);
+  const tab = start;
   const h = here(state, today);
   return (
     <div className="sess light-sess">
       <div className="sess-top">
         <button type="button" className="icon-btn" onClick={onClose} aria-label={_t("Закрыть")}><Ic e="✕" /></button>
-        <div><b>{tab === 'qibla' ? _t("Кибла") : _t("Мечети рядом")}</b><small>{tab === 'qibla' ? h.place : _t("В радиусе 3 км · Google Карты")}</small></div>
-      </div>
-      <div className="seg">
-        {([['qibla', _t("Кибла")], ['mosques', _t("Мечети рядом")]] as const).map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
-        ))}
+        <div><b>{tab === 'qibla' ? _t("Кибла") : _t("Мечети рядом")}</b><small>{tab === 'qibla' ? h.place : _t("Карта, часы работы и маршрут")}</small></div>
       </div>
       <div className="h-wrap">
         {tab === 'qibla' ? <Qibla lat={h.lat} lng={h.lng} place={h.place} /> : <Mosques state={state} update={update} today={today} />}
@@ -151,13 +146,21 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
   const [city, setCity] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [flt, setFlt] = useState<Flt>('all');
+  /** Nothing within 3 km: the nearest ones further away are on the screen; 'wait' while they are looked for. */
+  const [far, setFar] = useState<'' | 'wait' | 'yes' | 'none' | 'err'>('');
 
+  const wide = async (p: { lat: number; lng: number }, fresh = false) => {
+    setFar('wait');
+    try { const l = await findFar(p, fresh); setList(l); setFar(l.length ? 'yes' : 'none'); } catch { setFar('err'); }
+  };
   const search = async (p: { lat: number; lng: number }, fresh = false) => {
     setStatus('loading');
     try {
-      const l = await findMosques(p, fresh);
-      setList(sortNear(l, p));
+      const l = sortNear(await findMosques(p, fresh), p);
+      setList(l);
+      setFar('');
       setStatus('ready');
+      if (!l.length) await wide(p, fresh);
     } catch { setStatus('error'); }
   };
   const go = async (fresh = false) => {
@@ -175,6 +178,8 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
     setPos(p);
     await search(p);
   };
+  // An empty answer kept from the last time: the nearest ones further away.
+  useEffect(() => { if (pos && list?.length === 0) void wide(pos); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Location already allowed: search straight away, no extra tap.
   useEffect(() => { if (status === 'idle') locate(true).then((p) => { if (p) { setPos(p); search(p); } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -236,7 +241,7 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
       {status === 'ready' && pos && list && (
         <>
           <GMap me={pos} center={pos} height={270} ring={3000} sel={sel} onSel={(id) => setSel(id === sel ? null : id)}
-            pts={mapPts(shown, list, mine?.id)} fallback={<Radar list={list} pos={pos} mineId={mine?.id} />} />
+            pts={mapPts(shown, list, mine?.id)} fallback={far === 'yes' ? null : <Radar list={list} pos={pos} mineId={mine?.id} />} />
           {selM && <MosqueSheet m={selM} n={list.indexOf(selM) + 1} state={state} today={today} isMine={selM.id === mine?.id}
             onMine={() => (selM.id === mine?.id ? update((s) => setMine(s, null)) : choose(selM))} onClose={() => setSel(null)} />}
           {city && <p className="q-msg left">{_tj("Расстояние от центра: {0}. Для точного разреши геолокацию.", here(state, today).place)}</p>}
@@ -246,7 +251,10 @@ export function Mosques({ state, update, today }: { state: AppState; update: Upd
             </div>
           )}
           {!mine && list.length > 0 && <p className="q-msg left">{_t("Отметь свою мечеть звёздочкой: она будет первой, и можно вписать время джамаата и хутбы.")}</p>}
-          {list.length === 0 && <p className="q-msg left">{_t("В радиусе 3 км мечетей на карте нет. Попробуй поиск в Google Картах или добавь свою вручную.")}</p>}
+          {far === 'yes' && <p className="q-msg left">{_t("В радиусе 3 км мечетей на карте нет. Вот ближайшие к тебе, расстояние по прямой.")}</p>}
+          {far === 'wait' && <p className="q-msg left" role="status">{_t("В радиусе 3 км мечетей на карте нет. Ищу ближайшие дальше…")}</p>}
+          {far === 'none' && <p className="q-msg left">{_t("В радиусе 50 км мечетей на карте нет. Попробуй поиск в Google Картах или добавь свою вручную.")}</p>}
+          {far === 'err' && <p className="q-msg left">{_t("В радиусе 3 км мечетей на карте нет. Попробуй поиск в Google Картах или добавь свою вручную.")}</p>}
           {list.length > 0 && shown.length === 0 && <p className="q-msg left">{_t("Под этот фильтр ничего не подходит.")}</p>}
           {others.length > 0 && (
             <div className="h-card mq-list">

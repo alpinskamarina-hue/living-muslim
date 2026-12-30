@@ -9,7 +9,7 @@ import { currentTheme } from '../theme';
 import { access, eur, META, payMode, startTrial, storeSync, trialLeft, TRIAL_DAYS } from '../svcStore';
 import { type AskMsg, type AskSource, bookAsk, bookCheck, bookQuiz, bookSimpler, cardCountAll, dueCardsAll, gradeCard, isErr, type RetellError } from '../bookAi';
 import { listen, type Listening, sttAvailable } from '../speech';
-import { dirOf } from '../mentor';
+import { MentorStrip } from './MentorStrip';
 import { Books, shelfOf } from './Books';
 import { markChapter } from './BookAi';
 import { Md } from './Summaries';
@@ -325,7 +325,7 @@ function Today({ app, books, today, step, streak, locked, acc, left, state, upda
           <blockquote className="bk-hl" onClick={() => onAsk(_tj("Объясни эту мысль из «{0}»: {1}", thought.b.title.slice(0, 40), thought.n.text.slice(0, 200)))}>{thought.n.text.slice(0, 260)}<small>{thought.b.title} · {_tj("стр. {0}", thought.n.page)} · {thought.n.date.split('-').reverse().slice(0, 2).join('.')}</small></blockquote>
         </div>
       )}
-      <MentorLine state={state} today={today} onMentor={onMentor} streak={streak} cur={cur} />
+      <MentorStrip state={state} dir="books" today={today} />
       <div className="lab la-lab">{_t("Быстро")}</div>
       <div className="la-q4">
         <button type="button" onClick={onAdd}><b>＋</b>{_t("Книга")}</button>
@@ -334,23 +334,6 @@ function Today({ app, books, today, step, streak, locked, acc, left, state, upda
         <button type="button" onClick={onMore}><b>☰</b>{_t("Ещё")}</button>
       </div>
     </>
-  );
-}
-
-/** What the mentor planned for reading today, when it is on with this direction. */
-function MentorLine({ state, today, onMentor, streak, cur }: { state: AppState; today: string; onMentor?: () => void; streak: number; cur?: BookMeta }) {
-  const m = state.mentor;
-  if (!m?.on || m.paused || !m.dirs.includes('books')) return null;
-  const items = (m.days.find((d) => d.d === today)?.items ?? []).filter((x) => x.dir === 'books');
-  const name = dirOf('books')?.name() ?? '';
-  const leftCh = cur?.mode === 'ai' ? (cur.chapters?.length ?? 0) - (cur.read?.length ?? 0) : 0;
-  const text = items.length ? items.map((x) => x.t).join(' · ') : leftCh > 0 ? _tj("до конца книги {0} {1}, это около {2} дней", leftCh, plural(leftCh, _t("глава"), _t("главы"), _t("глав")), Math.ceil(leftCh * 1.3)) : streak ? _tj("уже {0} {1} подряд, так держать", streak, plural(streak, _t("день"), _t("дня"), _t("дней"))) : '';
-  if (!text) return null;
-  return (
-    <button type="button" className="la-nud" onClick={onMentor}>
-      <span className="la-av" aria-hidden="true" />
-      <span><b>{_t("Наставник")}:</b> {text}{items.length && items.every((x) => x.done === 1) ? ' ✓' : ''}<small>{name} · {_t("открыть план")}</small></span>
-    </button>
   );
 }
 

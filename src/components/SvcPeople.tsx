@@ -49,7 +49,7 @@ export function SvcFacts({ id, ic, s, p, place, of }: { id: string; ic: string; 
 }
 const toReviews = () => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' });
 
-function Why({ ic, onClose }: { ic: string; onClose: () => void }) {
+export function Why({ ic, onClose }: { ic: string; onClose: () => void }) {
   const one = (t: string, b: ReactNode) => <><b>{t}</b><p>{b}</p></>;
   return createPortal(
     <>

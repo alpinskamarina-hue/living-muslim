@@ -7,7 +7,9 @@ import type { DayTimes } from '../prayer';
 import { hhmm } from '../dates';
 import { LANG, LOC, _t, _tj, nw } from '../i18n';
 import { SHARE_URL } from '../plan';
-import type { ShareSpec } from './SvcShare';
+import { gamesPic, type ShareKey, type ShareSpec } from './SvcShare';
+import { META } from '../svcStore';
+import { ogPic, SHOP } from '../svcShop';
 
 const cityOf = (s: Settings) => String(s.place || '').split(',')[0].trim();
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
@@ -332,3 +334,32 @@ export function nikahQSpec(): ShareSpec {
     text: _t("Что важно спросить на встрече семей перед никахом:"),
   };
 }
+
+// ───── Детские игры (29.12.2026, Ильгиз): the link leads to the page for parents /games, with its picture ─────
+
+export function gamesSpec(): ShareSpec {
+  return {
+    s: 'games', sec: 'games', noName: true, head: _t("Поделиться игрой"), pic: gamesPic(), kick: _t("Детские игры"), foot: _t("Бесплатно, без рекламы и музыки"),
+    body: <><b className="sv-pc-h">{_t("«Город света»: город, который зажигает твой ребёнок")}</b><small>{_t("Исламская 3D-игра для детей 6–9 лет.")}</small></>,
+    text: _t("Ас-саляму алейкум! Смотри, 3D-игра для детей: построить мечеть, сад и целый город света. Бесплатно и без рекламы:"),
+  };
+}
+
+// ───── Every service of the store (30.12.2026, Ильгиз: «везде единый стандарт») ─────
+
+/** Services with a public page of their own; the rest are shared by /s/<id>, which opens them in the app (api/_svc.js svcGo). */
+const OWN: Record<string, ShareKey> = { sira: 'sira', azkar: 'azkar', basket: 'basket', videos: 'courses', books: 'books' };
+const WORSHIP = new Set(['sira', 'azkar', 'tasbih', 'sadaqa', 'safar']);
+
+/** «Поделиться» of a service that had no words of its own: its name and its line in the store, nothing about the person. */
+export function shopSpec(id: string, title: string): ShareSpec {
+  const m = META[id], own = OWN[id];
+  return {
+    s: own ?? 's', k: own ? undefined : id, sec: id, noName: true, noPic: !SHOP[id], niyyah: WORSHIP.has(id), head: _t("Поделиться сервисом"), kick: title, foot: _t("Бесплатно в Living Muslim"),
+    body: <><b className="sv-pc-h">{m.pitch()}</b><small>{m.inside().slice(0, 2).join('. ')}</small></>,
+    text: `${title}. ${m.pitch()}:`,
+  };
+}
+
+/** The picture of the service over the words, the one messengers show; not where the card has the friend's own times. */
+export const withPic = (id: string, sp: ShareSpec): ShareSpec => (SHOP[id] && !sp.q && !sp.pic ? { ...sp, pic: ogPic(id), noPic: false } : sp);

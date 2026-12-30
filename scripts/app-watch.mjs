@@ -18,8 +18,8 @@ export const WANT = {
   ramadan: [/До Рамадана|День \d+|Рамадан[\s\S]*Пост/, 'Дни до Рамадана на месте'], umrah: [/Где ты сейчас на пути к умре|Умра[\s\S]*Путь/, 'Выбор пути на месте'], sadaqa: [/Понемногу, но постоянно/, 'Дни садаки на месте'],
   zakat: [/Закят к выплате|Нисаб/, 'Калькулятор на месте'], safar: [/Укажи, куда едешь/, 'Выбор города на месте'],
   arabic: [/Читать Коран и понимать намаз|Арабский[\s\S]*(день|уровень)/i, 'Первый экран на месте'], english: [/Заговорить за 30 дней|Английский[\s\S]*(день|уровень)/i, 'Первый экран на месте'],
-  videos: [/Короткие уроки/, 'Список курсов на месте'], books: [/Читать каждый день/, 'Выбор книг на месте'], mentor: [/Что будем вести вместе/, 'Выбор целей на месте'],
-  new: [/недавно принял ислам/, '40 шагов на месте'], tests: [/Что мне даётся труднее/, 'Вопросы на месте'],
+  videos: [/Короткие уроки/, 'Список курсов на месте'], books: [/Читать каждый день/, 'Выбор книг на месте'], mentor: [/Чем займёмся вместе/, 'Выбор сервисов на месте'],
+  games: [/Город света[\s\S]*Играть|\[экран: Город света\]/, 'Игра «Город света» на месте'], new: [/недавно принял ислам/, '40 шагов на месте'], tests: [/Что мне даётся труднее/, 'Вопросы на месте'],
   nikah: [/Создать анкету|Никах по сунне/, 'Анкета и условия на месте'], basket: [/Бюджет на этот раз|Начать покупки/, 'Список и бюджет на месте'], halal: [/Ввести код|Фото состава/, 'Сканер на месте'],
   food: [/Личный план питания/, 'Выбор режима на месте'], workout: [/Личный тренер/, 'Выбор цели на месте'], quit: [/Что хочешь оставить/, 'Выбор привычки на месте'], focus: [/Телефон в сторону/, 'Таймер на месте'],
 };
@@ -30,8 +30,8 @@ export const ADDR = {
 };
 /** Where the page of the address says it in other words than the app. */
 export const WANT_ADDR = { mosques: /Мечети рядом/, umrah: /Ихрам и намерение/, food: /Калории по фото/, workout: /Тренировка дня/, nikah: /Путь к никаху по сунне/ };
-/** Closed to a guest: only the page and the files. The names come from the repository, which may be a few minutes ahead of the site, so half of them is enough. */
-const CLOSED = [['sira', 'Сира', '/sira', '/sira-data/', '../src/siraList.json'], ['games', 'Детские игры', '/app/', '/games-data/', '../src/gamesList.json']];
+/** Closed to a guest (and the files of the game, which the tap on its tile does not show): only the page and the files. The names come from the repository, which may be a few minutes ahead of the site, so half of them is enough. */
+const CLOSED = [['sira', 'Сира', '/sira', '/sira-data/', '../src/siraList.json'], ['games', 'Детские игры, файлы', '/app/', '/games-data/', '../src/gamesList.json']];
 const MAIN = { today: 'Сегодня', growth: 'Развитие', goals: 'Цели', services: 'Страница «Сервисы»' };
 const WAIT = +process.env.AW_WAIT || 20000; // a person has left long before
 const SLOW_X = 3, SLOW_MIN = 1500; // as in api/_app_watch.js
@@ -46,6 +46,8 @@ const SEE = () => {
   };
   const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const x = w.currentNode.textContent.trim(), p = w.currentNode.parentElement; if (x && p && !p.closest('script,style,noscript') && vis(p)) out.push(x); }
+  // a screen of its own over the app (the game, which «Играть» in «Сервисы» opens at once): its words are out of reach, its name is not
+  for (const f of document.querySelectorAll('iframe[title]')) if (vis(f)) out.push(`[экран: ${f.title}]`);
   return out.join('\n');
 };
 const see = (pg) => pg.evaluate(SEE).catch(() => '');

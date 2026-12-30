@@ -20,4 +20,5 @@ The owner's Хаким learns separately: see «Хаким» in `README.md`.
 ChatGPT, Claude and Perplexity name us only if their robots can open and read our pages («Стратегия», 4.4 and 4.8).
 
 - Before switching on any protection against robots, read THE RULE at the top of `api/_security.js`: «AI Bots» in Vercel Firewall stays «Allow», no rule of ours names their User-Agent, a human check stands only on forms, never on a page.
+- Hakim counts their visits once a day (`aiVisits` in `api/_security.js`) and raises «Роботы ИИ стали заходить реже» when a usual day is half of what it was a week before (4.5).
 - Most of these robots do not run JavaScript. A new public page has its answer in the HTML the server sends, not only in the app. Add it to `PAGES` in `scripts/check-nojs.mjs`; `npm run build` stops when a main page loses its text or `robots.txt` closes the site.

@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { TgStart } from './Together';
 import { useEffect, useState } from 'react';
 import { Ic } from './LIcon';
@@ -191,6 +192,7 @@ export function Ramadan({ state, update, today, onClose, start, page }: { state:
         ))}
       </div>
       <div className="h-wrap">
+        <MentorStrip state={state} dir="ramadan" today={today} />
         {tab === 'prep' && <Prep state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'day' && <DayTab state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}
         {tab === 'fast' && <Fasts state={state} update={update} today={today} mon={mon} l={l} go={setTab} />}

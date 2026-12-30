@@ -30,7 +30,7 @@ function ByNick() {
     try {
       const a = await siraInvite(p.uid);
       if (a.r === 'ok') {
-        setMsg(a.sent ? `Готово: ${who} видит «Сиру», приглашение уже в личных сообщениях.` : `Доступ для ${who} открыт, но сообщение не ушло: настройки человека не разрешают писать в личные. Отправь ссылку сам: ${LINK}`);
+        setMsg(a.sent ? `Готово: приглашение для ${who} уже в личных сообщениях.` : `${who} в списке, но сообщение не ушло: настройки человека не разрешают писать в личные. Отправь ссылку сам: ${LINK}`);
         setQ(''); setHits(null); await load();
       } else setMsg(a.r === 'me' ? 'Сначала открой приложение Living Muslim с этой же почтой, чтобы появился твой профиль.' : 'Не получилось добавить этого человека.');
     } catch { setMsg('Не получилось. Проверь интернет.'); }
@@ -39,7 +39,7 @@ function ByNick() {
   const drop = async (p: SiraPerson) => {
     if (ask !== p.uid) { setAsk(p.uid); return; }
     setAsk('');
-    try { await siraDrop(p.uid); setMsg(`Доступ для ${p.nick ? `@${p.nick}` : p.name} закрыт.`); await load(); } catch { setMsg('Не получилось. Проверь интернет.'); }
+    try { await siraDrop(p.uid); setMsg(`${p.nick ? `@${p.nick}` : p.name} больше не в списке.`); await load(); } catch { setMsg('Не получилось. Проверь интернет.'); }
   };
   return (
     <>
@@ -63,7 +63,7 @@ function ByNick() {
             <Ava pick={p.avatar} color={p.color} name={p.name} size={42} />
             <span><b>{p.name || 'Без имени'}</b><small>{p.nick ? `@${p.nick} · ` : ''}{lastSeen(p.seen)}</small></span>
             <button type="button" className="sira-link" disabled={busy !== ''} onClick={() => void give(p)}>Отправить ещё раз</button>
-            <button type="button" className="sira-link" onClick={() => void drop(p)}>{ask === p.uid ? 'Точно закрыть?' : 'Закрыть доступ'}</button>
+            <button type="button" className="sira-link" onClick={() => void drop(p)}>{ask === p.uid ? 'Точно убрать?' : 'Убрать из списка'}</button>
           </li>
         ))}
       </ul>
@@ -71,8 +71,8 @@ function ByNick() {
   );
 }
 
-/** «Кто видит Сиру»: only for the owner. Access is given by nick only (27.12.2026); an email added before that stays in the list
- *  until the owner closes it. */
+/** «Пригласить лично»: only for the owner. The section itself is open to everybody (29.12.2026); the invited people are seen in «Вместе»
+ *  and get the episodes that are not out yet. An email added before 27.12 stays in the list until the owner removes it. */
 export function Guests() {
   const [old, setOld] = useState<SiraGuest[]>([]);
   const [ask, setAsk] = useState('');
@@ -84,8 +84,8 @@ export function Guests() {
   };
   return (
     <section className="sira-part sira-guests">
-      <h2>Кто видит «Сиру»</h2>
-      <p className="sira-sub">Этот блок видишь только ты. Начни вводить ник и нажми на человека: приглашение сразу придёт ему в личные сообщения.</p>
+      <h2>Пригласить лично</h2>
+      <p className="sira-sub">Этот блок видишь только ты. «Сира» открыта всем, а кого пригласишь по нику, тот получит сообщение в личные, и ты увидишь его путь выше.</p>
       <ByNick />
       {old.length > 0 && (<>
         <h3>Добавлены раньше по почте</h3>
@@ -93,7 +93,7 @@ export function Guests() {
           {old.map((g) => (
             <li key={g.email}>
               <span><b>{g.name || g.email}</b><small>{g.name ? `${g.email} · ` : ''}{lastSeen(g.seen)}</small></span>
-              <button type="button" className="sira-link" onClick={() => void remove(g.email)}>{ask === g.email ? 'Точно закрыть?' : 'Закрыть доступ'}</button>
+              <button type="button" className="sira-link" onClick={() => void remove(g.email)}>{ask === g.email ? 'Точно убрать?' : 'Убрать из списка'}</button>
             </li>
           ))}
         </ul>

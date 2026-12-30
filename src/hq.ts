@@ -32,7 +32,7 @@ export const MANUAL: Record<ManualKey, [string, string]> = {
   courses: ['Курсы', 'видео и порядок'],
 };
 
-export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'muhtasib' | 'khazin' | 'khabar' | 'bashir' | 'safir' | 'kutubi' | 'muallim' | 'rashid';
+export type AgentId = 'khadija' | 'hakim' | 'katiba' | 'fb' | 'amin' | 'muhtasib' | 'khazin' | 'khabar' | 'bashir' | 'safir' | 'kutubi' | 'muallim' | 'mentor' | 'rashid';
 export interface Agent {
   id: AgentId;
   name: string;
@@ -64,6 +64,9 @@ export const AGENTS: Agent[] = [
   { id: 'kutubi', name: 'Кутуби', role: 'Библиотекарь: книги', does: 'Принимает книги из твоего Telegram, ищет свободные в открытых библиотеках, проверяет права', manual: [] },
   // Муаллим = учитель since 13.12.2026 (src/muallim.ts, components/AdminMuallim.tsx, api/_muallim.js, supabase/muallim.sql).
   { id: 'muallim', name: 'Муаллим', role: 'Учитель: свои видеокурсы', does: 'Делает короткие видеокурсы по книгам и видео экспертов: уроки, голос, картинки, видео. На сайт только после твоего «Опубликовать»', manual: [] },
+  // Наставник = the personal helper of people for all services, in the team since 30.12.2026 (api/_mentor.js, api/_mentor_check.js, supabase/mentor.sql).
+  // Хадиджа checks its answers, Хаким its work; it writes to people, so it has no pause here.
+  { id: 'mentor', name: 'Наставник', role: 'Личный помощник людей по сервисам', does: 'Ведёт план человека каждый день; Хадиджа проверяет ответы, Хаким следит, что всё работает', manual: [] },
   // Рашид = SEO и GEO since 07.12.2026 (src/rashid.ts, components/AdminRashid.tsx, api/_rashid.js, supabase/rashid.sql).
   { id: 'rashid', name: 'Рашид', role: 'SEO и GEO', does: 'Следит, чтобы нас находили в Google и в ИИ-поиске; проверяет статьи до выхода', manual: [] },
   // Мухтасиб = модератор since 07.12.2026 (src/muhtasib.ts, components/AdminMuhtasib.tsx, api/_muhtasib.js, supabase/muhtasib.sql):

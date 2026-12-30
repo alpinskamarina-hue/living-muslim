@@ -1,3 +1,4 @@
+import { picOf } from '../svcShop';
 import '../chatFont';
 import { openLabel, openSvc, svcInMsg, type SvcInMsg } from '../svcCard';
 import { iStop, iType, typingLine, useIRecord, useTypers } from '../typing';
@@ -387,6 +388,7 @@ function SvcRef({ x }: { x: SvcInMsg }) {
   const c = x.card;
   return (
     <button type="button" className="cc-svc" onClick={(e) => { e.stopPropagation(); openSvc(x.svc.to); }}>
+      {!x.svc.k && !c.o?.length && picOf(x.svc.s) && <img src={picOf(x.svc.s)} alt="" width={1200} height={630} />}
       <span className="cc-svc-hd"><small>☾ {c.n}</small><em>Living Muslim</em></span>
       {(c.h || c.o?.length) ? <span className="cc-svc-bd">
         {c.h && <b>{c.h}</b>}

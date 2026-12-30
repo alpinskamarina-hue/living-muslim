@@ -10,7 +10,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { askAbout, askedNo, noteDid, useSvcStats } from '../svcReviews';
 import { useSvcPeople } from '../svcPeople';
 import { PickStars, SvcReviewsBox } from './SvcReviews';
-import { SvcFacts, SvcLine } from './SvcPeople';
+import { SvcFacts, SvcLine, Why } from './SvcPeople';
+import { gameTag, GameTop } from './GameShop';
+import { SvcCovers, SvcTop } from './SvcShop';
+import { SHOP, takeSvc } from '../svcShop';
 import { CryptoPay, NoPay } from './CryptoPay';
 import { useCryptoOk } from '../region';
 import { DaysStrip, SpendDays } from './Rewards';
@@ -25,7 +28,7 @@ import { SvcIcon } from './SvcIcon';
 import { Hint } from './Guide';
 import { Ic, IcT } from './LIcon';
 import { ShareBtn, SvcShare, Niyyah, ShareIc, type ShareSpec } from './SvcShare';
-import { arabicSpec, duaSpec, englishSpec, foodSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, ramadanSpec, servicesSpec, nikahSpec, umrahSpec, workoutSpec, zakatSpec } from './SvcSpecs';
+import { arabicSpec, duaSpec, englishSpec, foodSpec, gamesSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, servicesSpec, nikahSpec, shopSpec, umrahSpec, withPic, workoutSpec, zakatSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { umrahReady } from '../umrah/path';
 import { openPath } from './NewPath';
@@ -37,14 +40,13 @@ import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
 import { isCloud } from '../cloud';
-import { siraMine } from '../siraTile';
-import { gamesMine, gamesPay } from '../kidsGames';
+import { gamesPay } from '../kidsGames';
 import { META, CATS, catOf, pickOfWeek, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER, LATER_PAID } from '../svcStore';
 
 
 export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'games';
 
-export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec?: () => ShareSpec; badge?: number; live?: string };
+export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec: () => ShareSpec; badge?: number; live?: string };
 
 export interface TileCtx {
   state: AppState;
@@ -87,20 +89,21 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   };
   const az = azkarNow(state, today);
   const all: Record<string, Tile> = {};
-  const add = (t: Tile | false | undefined) => { if (t) all[t.id] = t; };
+  // «Поделиться» stands at every service (30.12.2026): its own words, or the ones made of its name and line in the store.
+  const add = (t: Omit<Tile, 'spec'> & { spec?: () => ShareSpec }) => { all[t.id] = { ...t, spec: () => withPic(t.id, t.spec?.() ?? shopSpec(t.id, t.title)) }; };
   if (times) add({ id: 'prayer', ic: 'clock', title: _t("Время намаза"), sub: _t("На сегодня, для твоего города"), live: nextPrayer(), open: c.onPrayer, spec: () => prayerSpec(s, times) });
   if (c.onQibla) {
     const q = c.onQibla;
     add({ id: 'qibla', ic: 'compass', title: _t("Кибла"), sub: _t("Направление на Каабу"), open: () => q('qibla'), spec: qiblaSpec });
     add({ id: 'mosques', ic: 'mosque', title: _t("Мечети рядом"), sub: _t("Карта, рейтинг, часы"), open: () => q('mosques'), spec: mosquesSpec });
   }
-  // «Сира» (27.12.2026) is closed for now: the tile is only for the owner and the people he let in (src/siraTile.ts).
-  if (siraMine()) add({ id: 'sira', ic: 'book', title: _t("Сира"), sub: _t("Путь Пророка ﷺ на живой карте"), open: () => { location.href = '/sira'; } });
-  // «Детские игры» (27.12.2026): closed too, by nick (src/kidsGames.ts).
-  if (gamesMine()) add({ id: 'games', ic: 'book', title: _t("Детские игры"), sub: _t("«Город света», 6–9 лет"), open: () => onMode('games') });
+  // «Сира»: open to everybody from 29.12.2026, its own page.
+  add({ id: 'sira', ic: 'book', title: _t("Сира"), sub: _t("Путь Пророка ﷺ на живой карте"), open: () => { location.href = '/sira'; } });
+  // «Детские игры» (27.12.2026): for everybody since 29.12.2026 (src/kidsGames.ts).
+  add({ id: 'games', ic: 'book', title: _t("Детские игры"), sub: _t("«Город света», 6–9 лет"), open: () => onMode('games', 'play'), spec: gamesSpec });
   add({ id: 'azkar', ic: 'sun', title: _t("Азкары"), sub: az.done ? (az.part === 'm' ? _t("Утренние прочитаны ✓") : _t("Вечерние прочитаны ✓")) : az.line, open: () => onMode('azkar') });
   add({ id: 'dua', ic: 'hands', title: _t("Дуа"), sub: _t("90 дуа на каждый случай"), open: () => onMode('dua'), spec: duaSpec });
-  add({ id: 'quran', ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Читать и слушать, 240 чтецов"), open: () => onMode('quran') });
+  add({ id: 'quran', ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Читать и слушать, 240 чтецов"), open: () => onMode('quran'), spec: quranHomeSpec });
   add({ id: 'tasbih', ic: 'beads', title: _t("Тасбих"), sub: _t("33 · 33 · 34 после намаза"), open: () => onMode('tasbih') });
   add({ id: 'umrah', ic: 'kaaba', title: _t("Умра"), sub: state.umrah?.prep?.length || state.umrah?.ready ? _t("Готовность {0}%", umrahReady(state)) : _t("Полная, с группой и счётчиком"), open: () => (umPinned && c.onUmrah ? c.onUmrah() : onMode('umrah')), spec: umrahSpec, badge: umBadge || undefined });
   add({ id: 'safar', ic: 'compass', title: _t("Сафар"), sub: state.trip ? _tj("Поездка: {0}", state.trip.place) : _t("Поездка, сокращённые намазы"), open: c.onSafar });
@@ -206,7 +209,8 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const [menu, setMenu] = useState<Tile | null>(null);
   const [share, setShare] = useState<false | 'ny' | true>(false);
   const [edit, setEdit] = useState(false);
-  const [page, setPage] = useState<string | null>(openId ?? null);
+  const [page, setPage] = useState<string | null>(() => openId ?? takeSvc() ?? null);
+  useEffect(() => { const f = () => { const id = takeSvc(); if (id) { setPage(id); window.scrollTo(0, 0); } }; window.addEventListener('lm-svc-page', f); return () => window.removeEventListener('lm-svc-page', f); }, []);
   const [cat, setCat] = useState<string | null>(null);
   const stats = useSvcStats();
   const ppl = useSvcPeople();
@@ -214,6 +218,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
   const [askStars, setAskStars] = useState(0);
   const [pay, setPay] = useState<string | null>(null);
   const [toast, setToast] = useState('');
+  const [why, setWhy] = useState(false);
   const [, setTick] = useState(0);
   // What I paid for (server, supabase/store-pay.sql): once when «Сервисы» opens.
   useEffect(() => { if (payMode()) storeSync().then(() => setTick((n) => n + 1)); }, []);
@@ -263,7 +268,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const m = META[id];
     if (m?.later) return <em className="svs-tr later">{_t("Платный · пока бесплатно")}</em>;
     if (m?.kind !== 'premium') return null;
-    if (m.paid) return <em className="svs-tr">{_t("По подписке")}</em>;
+    if (m.paid) return <em className="svs-tr later">{gamesPay() ? _t("По подписке") : _t("Пока бесплатно")}</em>;
     if (!pm) return null; // everything is free now: the page of the service says it, the line keeps its one label
     if (m.own) return <em className="svs-tr">{_t("Umrah Pass, как и раньше")}</em>;
     if (owned(id)) return <em className="svs-tr">{_t("Куплено")}</em>;
@@ -318,11 +323,11 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
         <div className="sheet svt-menu" role="dialog" aria-label={menu.title}>
           <div className="grab" />
           <div className="svt-mh"><SvcIcon k={ik(menu.id)} size={44} /><span><b>{menu.title}</b><small>{menu.sub}</small></span></div>
-          {menu.spec && <button type="button" className="svt-row" onClick={() => { const sp = menu.spec!(); track(sp.sec, 'share_open'); setShare(sp.niyyah ? 'ny' : true); }}><ShareIc />{_t("Отправить другу")}</button>}
+          {<button type="button" className="svt-row" onClick={() => { const sp = menu.spec(); track(sp.sec, 'share_open'); setShare(sp.niyyah ? 'ny' : true); }}><ShareIc />{_t("Отправить другу")}</button>}
           <button type="button" className="svt-row" onClick={() => { togglePin(menu.id); setMenu(null); }}>{pins.includes(menu.id) ? _t("Убрать из «Моих сервисов»") : _t("Закрепить в «Моих сервисах»")}</button>
           <button type="button" className="svt-row" onClick={() => { addGrowth(menu.id); setMenu(null); }}>{inGrowth(state, menu.id) ? _t("Убрать из «Развития»") : _t("Добавить в «Развитие»")}</button>
           <button type="button" className="svt-row" onClick={() => { const t = menu; setMenu(null); held.current = false; launch(t.id); }}>{_t("Открыть")}</button>
-          {menu.spec && <p className="tiny">{_t("Друг откроет сервис без входа.")}</p>}
+          <p className="tiny">{_t("Друг откроет сервис без входа.")}</p>
         </div>
       </>}
       {menu && menu.spec && share === 'ny' && <Niyyah sec={menu.spec().sec} onGo={() => setShare(true)} onStop={() => { setShare(false); setMenu(null); }} />}
@@ -339,17 +344,22 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const prem = m?.kind === 'premium';
     const l = trialLeft(id);
     const status = m?.later ? LATER_PAID() : !prem ? _t("Бесплатно навсегда")
-      : m.paid ? !gamesPay() ? _tj("По подписке, {0}. Сейчас бета: приглашённым бесплатно", priceLabel(m.price)) : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
+      : m.paid ? !gamesPay() ? _t("Пока бесплатно для всех") : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
       : !pm ? `${FREE_NOW()}. ${PAID_LATER()}`
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))
       : owned(id) ? _t("Куплено")
       : l === undefined ? _tj("{0} дня бесплатно, потом {1}", TRIAL_DAYS, priceLabel(m.price))
       : l > 0 ? _tj("Пробный период: осталось {0}", days(l)) : _t("Пробные дни закончились");
     const shelf = catOf(id);
+    const backTo = cat === TOP ? `← ${topTitle}` : cat && shelf?.id === cat ? `← ${shelf.title()}` : _t("← Сервисы");
+    const goBack = () => { setPage(null); window.scrollTo(0, 0); };
     const more = (shelf?.ids ?? []).filter((x) => x !== id && all[x]).slice(0, 4);
     return (
       <div className="page svs-page">
-        <button type="button" className="link-btn pro-back" onClick={() => { setPage(null); window.scrollTo(0, 0); }}><IcT t={cat === TOP ? `← ${topTitle}` : cat && shelf?.id === cat ? `← ${shelf.title()}` : _t("← Сервисы")} /></button>
+        {id === 'games' ? <GameTop back={backTo} onBack={goBack} pitch={m?.pitch() ?? t.sub} status={status} s={stats[id]} p={ppl} onPlay={() => launch(id)} onWhy={() => setWhy(true)} onRate={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })} />
+          : SHOP[id] ? <SvcTop id={id} ic={ik(id)} title={t.title} back={backTo} onBack={goBack} pitch={m?.pitch() ?? t.sub} status={prem && !pm ? FREE_NOW() : status} s={stats[id]} p={ppl} onGo={() => launch(id)} spec={t.spec()}
+            cta={a === 'trial-new' ? <button type="button" className="svs-b1" onClick={() => tryIt(id)}>{_tj("Попробовать {0}", days(TRIAL_DAYS))}</button> : a === 'locked' ? <button type="button" className="svs-b1" onClick={() => setPay(id)}>{_t("Выбрать тариф")}</button> : undefined} /> : <>
+        <button type="button" className="link-btn pro-back" onClick={goBack}><IcT t={backTo} /></button>
         <div className="svs-top">
           <SvcIcon k={ik(id)} size={84} />
           <div><h1>{t.title}</h1><p>{m?.pitch() ?? t.sub}</p><small className={prem || m?.later ? 'p' : 'f'}>{status}</small></div>
@@ -362,13 +372,16 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
               : <button type="button" className="svs-b1" onClick={() => launch(id)}>{_t("Открыть")}</button>}
           {prem && pm && !m.own && !owned(id)
             ? <button type="button" className="svs-b2" onClick={() => setPay(id)}>{priceLabel(m.price)}</button>
-            : t.spec ? <ShareBtn spec={t.spec()} label={_t("Другу")} cls="svs-b3" /> : null}
+            : <ShareBtn spec={t.spec()} label={_t("Поделиться")} cls="svs-b3" />}
         </div>
+        </>}
         <button type="button" className={`svs-add${inGrowth(state, id) ? ' on' : ''}`} onClick={() => addGrowth(id)}>
           {inGrowth(state, id) ? _t("✓ В «Развитии» · убрать") : _t("＋ Добавить в «Развитие»")}
         </button>
         {!inGrowth(state, id) && <p className="tiny">{_t("Сервис встанет в «Развитие» в «Мои сервисы», рядом с Кораном и курсами, чтобы открывать его каждый день в одно касание.")}</p>}
-        <SvcFacts id={id} ic={ik(id)} s={stats[id]} p={ppl} place={ranked.indexOf(id) + 1} of={Object.keys(all).length} />
+        {!SHOP[id] && <SvcFacts id={id} ic={ik(id)} s={stats[id]} p={ppl} place={ranked.indexOf(id) + 1} of={Object.keys(all).length} />}
+        {SHOP[id] && prem && !pm && !m?.paid && !m?.later && <p className="tiny">{PAID_LATER()}</p>}
+        {why && <Why ic={ik(id)} onClose={() => setWhy(false)} />}
         {m && <>
           <div className="pgl">{_t("Что внутри")}</div>
           <ul className="svs-ul">{m.inside().map((x) => <li key={x}>{x}</li>)}</ul>
@@ -475,6 +488,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
             return l.length ? (
               <section key={c.id} data-cat={c.id}>
                 <div className="pgl svt-lbl"><span>{c.title()}</span>{l.length > 4 && <button type="button" className="link-btn" onClick={() => { track('store', `cat_${c.id}`); setCat(c.id); window.scrollTo(0, 0); }}>{_t("Все {0} ›", l.length)}</button>}</div>
+                <SvcCovers items={l.filter((id) => SHOP[id]).map((id) => ({ id, title: id === 'games' ? _t("Город света") : all[id].title, pitch: META[id].pitch(), tag: id === 'games' ? gameTag(ppl) : undefined }))} onOpen={openPage} onGo={launch} />
                 <div className="svt-icons">{first.map(toPage)}</div>
               </section>
             ) : null;

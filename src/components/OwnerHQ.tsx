@@ -7,6 +7,7 @@ import { TeamFace } from './TeamFace';
 import { fbAdmin, fbSet, type FbAdmin } from '../feedback';
 import { fbShipped } from '../fbTaskRules.js';
 import { askedTab } from '../askedTab';
+import { mtLoad, type MtData } from '../mentorHq';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
 import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
@@ -76,6 +77,7 @@ const HqOffice = lazyNamed<OfficeProps>(() => import('./HqOffice').then((m) => m
 // the rooms of the assistants: downloaded only when a room is opened (14.12.2026)
 type OnCh = { onChange?: () => void };
 const AdminRashid = lazyNamed<OnCh>(() => import('./AdminRashidRoom').then((m) => m.AdminRashid));
+const AdminMentor = lazyNamed<{}>(() => import('./AdminMentor').then((m) => m.AdminMentor));
 const AdminMuallim = lazyNamed<OnCh>(() => import('./AdminMuallimRoom').then((m) => m.AdminMuallim));
 const AdminKhabar = lazyNamed<OnCh>(() => import('./AdminKhabarRoom').then((m) => m.AdminKhabar));
 const AdminMuhtasib = lazyNamed<OnCh>(() => import('./AdminMuhtasibRoom').then((m) => m.AdminMuhtasib));
@@ -97,22 +99,22 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
-  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; svr: AdminSvcReview[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
+  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; mentor: MtData | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; svr: AdminSvcReview[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
   mail: Missed[] | null; manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, svr: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, mentor: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, svr: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 type Key = keyof Part;
 const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
   hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
-  fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mh: () => mhLoad(7),
+  fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mentor: mtLoad, mh: () => mhLoad(7),
   desk: deskInbox, uposts: upostQueue, soc: socQueue, svr: svcReviewsAdmin, hands: () => handsLoad(7), age: nkAgeList, mail: mailMissed, manual: manualCounts,
 };
 /** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
 const PARTS: Record<AgentId, Key[]> = {
   hakim: ['hakim', 'mail'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
-  kutubi: ['kutubi'], muallim: ['muallim'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'svr', 'manual', 'age'], khadija: ['kh'],
+  kutubi: ['kutubi'], muallim: ['muallim'], mentor: ['mentor'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'svr', 'manual', 'age'], khadija: ['kh'],
 };
 
 /** Parts of the data, at most six requests at a time (thirty at once made each of them wait 4–9 s); `keys` go in order.
@@ -392,6 +394,13 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
       const w = kbWaiting(k).length;
       return w ? `ждут тебя книг: ${w}` : `на полке для всех: ${k.n.all}`;
     }
+    if (id === 'mentor') {
+      const m = d.mentor;
+      if (!m) return '';
+      if (m.silent) return 'не отвечает людям';
+      if (m.probe?.ok === false) return 'техническая проверка не прошла';
+      return m.since ? `вчера занимались: ${m.yday.n}, планов за неделю: ${m.week.plans}` : 'счёт начнётся с первого человека';
+    }
     if (id === 'muallim') {
       const m = d.muallim;
       if (!m) return '';
@@ -613,6 +622,16 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
   } else if (id === 'muallim') {
     rows = muallimRules(d.muallim?.cfg ?? {}, (p) => muallimCfg(p).then(reload));
     never = 'публиковать курс без тебя, выпускать курс о вере без твоего «Проверено», копировать чужие видео, делать платный курс по одному чужому видео, менять цены и оплату.';
+  } else if (id === 'mentor') {
+    rows = [
+      { label: 'Отвечать людям и вести их план', fixed: 'Сам, до 50 сообщений человеку в день' },
+      { label: 'Проверка ответов', fixed: 'Хадиджа, каждый ответ. Строка в утренней сводке' },
+      { label: 'Опасный ответ', fixed: 'Тебе сразу: придуманный хадис, фетва, совет вместо врача, цена' },
+      { label: 'Техническая проверка', fixed: 'Хаким, три раза в день: план, ответ, напоминание' },
+      { label: 'Подсказка о другом сервисе', fixed: 'Не чаще одной в день, человек может выключить' },
+      { label: 'Новые правила из «Обучения»', fixed: 'Работают только после твоего «Принять»' },
+    ];
+    never = 'давать фетвы, ставить диагнозы и назначать лекарства, называть цены, читать анкеты и чаты Никаха, круги и личные сообщения, хранить разговоры у нас.';
   } else if (id === 'kutubi') {
     rows = kutubiRules(d.kutubi?.cfg ?? {}, (p) => kutubiCfgSet(p).then(reload));
     never = 'брать книги из пиратских каналов и сайтов, ставить платную книгу для всех без твоего «Есть разрешение», ставить книгу из Telegram без тебя, скачивать с сайтов издательств и магазинов.';
@@ -652,10 +671,10 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 
 function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void; tab?: string }) {
   const a = agentOf(id);
-  const [view, setView] = useState<'work' | 'tasks' | 'runs' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'runs' && id === 'hakim' ? 'runs' : tab === 'model' && id !== 'fb' ? 'model' : 'work');
+  const [view, setView] = useState<'work' | 'tasks' | 'runs' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'runs' && id === 'hakim' ? 'runs' : tab === 'model' && id !== 'fb' && id !== 'mentor' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
-  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin /> : id === 'khabar' ? <AdminKhabar /> : id === 'bashir' ? <AdminBashir /> : id === 'safir' ? <AdminSafir /> : id === 'kutubi' ? <AdminKutubi /> : id === 'muallim' ? <AdminMuallim /> : id === 'rashid' ? <AdminRashid /> : id === 'muhtasib' ? <AdminMuhtasib /> : null;
+  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin /> : id === 'khabar' ? <AdminKhabar /> : id === 'bashir' ? <AdminBashir /> : id === 'safir' ? <AdminSafir /> : id === 'kutubi' ? <AdminKutubi /> : id === 'muallim' ? <AdminMuallim /> : id === 'mentor' ? <AdminMentor /> : id === 'rashid' ? <AdminRashid /> : id === 'muhtasib' ? <AdminMuhtasib /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -672,7 +691,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
         {id === 'hakim' && <button type="button" aria-pressed={view === 'runs'} onClick={() => setView('runs')}>Расписание</button>}
         <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
         {id !== 'fb' && id !== 'safir' && <button type="button" aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Обучение</button>}
-        {id !== 'fb' && <button type="button" aria-pressed={view === 'model'} onClick={() => setView('model')}>Модель</button>}
+        {id !== 'fb' && id !== 'mentor' && <button type="button" aria-pressed={view === 'model'} onClick={() => setView('model')}>Модель</button>}
         {a.manual.length > 0 && <button type="button" aria-pressed={view === 'manual'} onClick={() => setView('manual')}>Ручные экраны</button>}
       </div>
       {view === 'work' && work}
@@ -680,7 +699,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
       {view === 'runs' && id === 'hakim' && <HakimRuns />}
       {view === 'rules' && <Rules id={id} d={d} reload={reload} />}
       {view === 'learn' && id !== 'fb' && id !== 'safir' && <AgentLearn agent={id} />}
-      {view === 'model' && id !== 'fb' && <AgentModel id={id} />}
+      {view === 'model' && id !== 'fb' && id !== 'mentor' && <AgentModel id={id} />}
       {view === 'manual' && (
         <div className="hq-links">
           <p className="tiny">На случай, если захочешь проверить сам.</p>
@@ -696,12 +715,12 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
 interface Msg { role: 'user' | 'assistant'; content: string }
 const CHAT = 'lm.hq.chat';
 const CHIPS = ['Что у нас за ночь и что мне сделать сегодня?', '@Хаким откуда пришли люди за неделю?', '@Катиба какие посты зашли лучше всего?', '@Обращения что чаще всего просят люди?', '@Амин что пришло на почту за неделю?', '@Хазин сколько пришло денег за месяц?', '@Сафир что в плане на неделю?', '@Мухтасиб что ждёт решения?'];
-const WHO: Record<string, AgentId> = { hakim: 'hakim', katiba: 'katiba', fb: 'fb', amin: 'amin', khazin: 'khazin', khabar: 'khabar', bashir: 'bashir', safir: 'safir', kutubi: 'kutubi', muallim: 'muallim', rashid: 'rashid', muhtasib: 'muhtasib', khadija: 'khadija' };
+const WHO: Record<string, AgentId> = { hakim: 'hakim', katiba: 'katiba', fb: 'fb', amin: 'amin', khazin: 'khazin', khabar: 'khabar', bashir: 'bashir', safir: 'safir', kutubi: 'kutubi', muallim: 'muallim', mentor: 'mentor', rashid: 'rashid', muhtasib: 'muhtasib', khadija: 'khadija' };
 
 /** «[hakim] … [katiba] …» → one line per assistant. Text without a marker is Хаким's. */
 function parts(text: string): [AgentId, string][] {
   const out: [AgentId, string][] = [];
-  const re = /\[(hakim|katiba|fb|amin|khazin|khabar|bashir|safir|kutubi|muallim|rashid|muhtasib|khadija)\]/g;
+  const re = /\[(hakim|katiba|fb|amin|khazin|khabar|bashir|safir|kutubi|muallim|mentor|rashid|muhtasib|khadija)\]/g;
   let m: RegExpExecArray | null; let last = 0; let who: AgentId = 'hakim';
   while ((m = re.exec(text))) {
     const t = text.slice(last, m.index).trim();

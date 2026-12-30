@@ -11,6 +11,7 @@ const svc = (q) => ({ svc: 'page', ...q });
 const PAGES = {
   '/': ['index.html', ['намаз', 'Коран'], ['prayer', 'Quran']],
   '/services': ['services', ['Кибла', 'Закят'], ['Qibla', 'Zakat']],
+  '/mentor': ['mentor.html', ['Наставник', 'Умра', 'намаз'], ['Mentor', 'Umrah', 'prayer']],
   '/ai': ['ai.html', ['ChatGPT', 'Claude'], ['ChatGPT', 'Claude']],
   '/about': ['about.html', ['Living Muslim', 'бесплатно'], ['Living Muslim', 'free']],
   '/prayer': [svc({ s: 'prayer' }), ['Фаджр', 'Магриб'], ['Fajr', 'Maghrib']],
@@ -34,8 +35,10 @@ const PAGES = {
   '/halal': [{ halal: 'page' }, ['желатин', 'E471', 'свинина'], ['gelatin', 'E471', 'pork']],
   '/umrah': ['umrah.html', ['умр'], ['umrah']],
   '/food': ['food.html', ['халяль'], ['halal']],
+  '/games': ['games.html', ['Город света', '6–9 лет', 'бесплатн'], ['City of Light', 'ages 6–9', 'free']],
   '/arabic': ['arabic.html', ['араб'], ['Arabic']],
   '/english': ['english.html', ['англий'], null],
+  '/sira': ['sira.html', ['Пророка Мухаммада ﷺ', 'Аравия до ислама', 'Хадиджа', 'Медин'], null],
   '/nikah': ['nikah.html', ['никах'], ['nikah']],
   '/blog': ['blog', ['Рамадан'], ['Ramadan']],
 };

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { authMe } from '../auth';
+import { cloudMe } from '../cloud';
 import { plural } from '../dates';
 import { ayahUrl, reciterById } from '../quranAudio';
 import { addDone, answered, deedNow, doneEps, dueQs, EPISODES, openEpisode, openExtra, openRuns, optName, setDeed, siraProg, still, type Deed, type Episode, type Extra, type Question, type SiraMe, type SiraProg, type Walker } from '../sira';
@@ -34,14 +35,14 @@ const Door = createContext<{ wait: boolean; check: () => void }>({ wait: false, 
 /** What is watched after this episode: the next one, or the next that is ready. */
 const follow = (n: number) => EPISODES.find((e) => e.n > n);
 
-export function SiraHome({ me, onCheck, onLeave }: { me: SiraMe; onCheck: () => void; onLeave: () => void }) {
+export function SiraHome({ me, onCheck, onLeave, onEnter }: { me: SiraMe; onCheck: () => void; onLeave: () => void; onEnter: () => void }) {
   const [tab, setTab] = useState<Tab>('map');
   const [over, setOver] = useState<Over>(null);
   const [done, setDone] = useState(doneEps);
   const [deed, setDeedS] = useState(deedNow);
   const [due, setDue] = useState(dueQs);
   const [prog, setProg] = useState<SiraProg | null>(null);
-  const keys = me.keys ?? {}, wait = Boolean(me.wait);
+  const keys = me.keys, wait = Boolean(me.wait);
   const door = useMemo(() => ({ wait, check: onCheck }), [wait, onCheck]);
   // The episode the person is most likely to open next is downloaded before the tap.
   const soon = !over ? nextEp(done)?.n : over.k === 'ep' ? over.ep.n : over.k === 'after' ? follow(over.ep.n)?.n : undefined, warm = soon !== undefined && soon in keys ? soon : undefined;
@@ -68,7 +69,7 @@ export function SiraHome({ me, onCheck, onLeave }: { me: SiraMe; onCheck: () => 
         {tab === 'map' && over?.k !== 'play' && <MapTab done={done} due={due.length} deed={deed} onPlay={(ep) => open({ k: 'play', ep })} onQuiz={() => open({ k: 'quiz' })} onDeed={(d) => setDeedS(setDeed(d.ep, d.t, true))} />}
         {tab === 'path' && <PathTab done={done} onEp={(ep) => open({ k: 'ep', ep })} />}
         {tab === 'rev' && <RevTab />}
-        {tab === 'us' && <UsTab me={me} done={done} prog={prog} onLeave={onLeave} />}
+        {tab === 'us' && <UsTab me={me} done={done} prog={prog} onLeave={onLeave} onEnter={onEnter} />}
         <nav className="sra-nav" aria-label="Разделы">
           {TABS.map((t) => <button key={t.k} type="button" aria-current={tab === t.k ? 'page' : undefined} onClick={() => go(t.k)}><Svg d={t.d} />{t.t}</button>)}
         </nav>
@@ -138,7 +139,7 @@ function MapTab({ done, due, deed, onPlay, onQuiz, onDeed }: { done: number[]; d
   const next = nextEp(done), ready = EPISODES.filter((e) => done.includes(e.n)).length;
   const view = useMemo<View>(() => (at ? { to: PLACES[at].at, d: PLACES[at].near, az: 350, p: 40 } : wide ? WHOLE_WIDE : { ...WHOLE, d: WHOLE.d * (tall ? 1.24 : 1) }), [at, wide, tall]);
   const pins = useMemo<Pin[]>(() => (at
-    ? [...new Set<PlaceId>(['mecca', 'hira', 'thawr', 'usfan', 'juhfa', 'abwa', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
+    ? [...new Set<PlaceId>(['mecca', 'hira', 'thawr', 'usfan', 'juhfa', 'abwa', 'badr', 'quba', 'medina', at])].map((id) => ({ id, big: id === at }))
     : [{ id: 'medina', big: true }, { id: 'juhfa' }, { id: 'usfan' }, { id: 'mecca', big: true }]), [at]);
   const p = at ? PLACES[at] : null, pe = p?.ep ? epOf(p.ep) : undefined;
   return (
@@ -205,7 +206,7 @@ function PathTab({ done, onEp }: { done: number[]; onEp: (e: Episode) => void })
           );
         })}
       </div>
-      <p className="sra-fine">Это черновик: порядок, даты и тексты ещё проверяет знающий человек. Голоса созданы ИИ (ElevenLabs).</p>
+      <p className="sra-fine">Источники стоят после каждой серии. Порядок и даты будущих серий ещё уточняем. Голоса созданы ИИ (ElevenLabs). Нашёл неточность? Напиши нам: hello@living-muslim.app</p>
     </main>
   );
 }
@@ -293,7 +294,7 @@ function Full({ t, sub, dark, onClose, children }: { t: string; sub: string; dar
 function Read({ ep, k, onDone, onClose }: { ep: Episode; k?: string; onDone: () => void; onClose: () => void }) {
   const [x, retry] = useExtra(ep.n, k);
   return (
-    <Full t={ep.title} sub={`Серия ${ep.n} · черновик текста`} onClose={onClose}>
+    <Full t={ep.title} sub={`Серия ${ep.n} · текст`} onClose={onClose}>
       {typeof x === 'string' ? <Wait err={x === 'err'} retry={retry} /> : (
         <article className="sra-read">{x.read.map((p, i) => <p key={i}>{p}</p>)}<button type="button" className="sra-b" onClick={onDone}>Дальше: аят и вопросы</button></article>
       )}
@@ -332,7 +333,7 @@ function After({ ep, k, onDeed, onNext, onClose }: { ep: Episode; k?: string; on
       <div className="sra-stop">
         <img src={still(ep.n)} alt="" width={720} height={450} />
         <section>
-          <h2 className="sra-k">Коран говорит об этом</h2>
+          <h2 className="sra-k">Аллах говорит об этом в Коране</h2>
           <p className="sra-ar" lang="ar" dir="rtl">{x.ayah.ar}</p>
           <p className="sra-ru">«{x.ayah.ru}»</p>
           <p className="sra-ref">Сура {x.ayah.s} «{x.ayah.name}», из аята {x.ayah.a}. Перевод по смыслу</p>
@@ -363,6 +364,8 @@ function After({ ep, k, onDeed, onNext, onClose }: { ep: Episode; k?: string; on
             : <><p className="sra-soon"><small>Дальше, серия {ep.n + 1}</small><b>{soon?.[1]}</b>Эта серия готовится.</p>
               {later && <button type="button" className="sra-b g" onClick={() => onNext(later)}><Svg fill d={PLAY} />Пока: серия {later.n}. {later.title}</button>}
               <button type="button" className={later ? 'sra-b ghost' : 'sra-b g'} onClick={onClose}>К карте пути</button></>}
+          <Share ep={ep} />
+          <More />
         </section>
       </div>
     </Full>
@@ -443,6 +446,20 @@ function RevTab() {
 
 // ---- together ----
 
+const LINK = 'https://living-muslim.app/sira';
+/** Sends the link of «Сира»: the sheet of the phone, on a computer a copy. */
+function Share({ ep }: { ep?: Episode }) {
+  const [ok, setOk] = useState(false);
+  const send = async () => {
+    const text = ep ? `«${ep.title}», серия ${ep.n} из «Сиры»: жизнь Пророка Мухаммада ﷺ на живой карте` : '«Сира»: жизнь Пророка Мухаммада ﷺ на живой карте';
+    try { if (navigator.share) { await navigator.share({ text, url: LINK }); return; } } catch (e) { if ((e as Error).name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${text} ${LINK}`); setOk(true); } catch { /* not allowed */ }
+  };
+  return <button type="button" className="sra-row" onClick={() => void send()}><span><b>Поделиться «Сирой»</b><small role="status">{ok ? 'Ссылка скопирована' : 'Отправь ссылку тому, кому это близко'}</small></span><Svg d={NEXT} /></button>;
+}
+/** For whoever came from outside and has no Living Muslim yet: one quiet line, after an episode and in «Вместе». */
+const More = () => (cloudMe() ? null : <a className="sra-row" href="/app/"><span><b>Living Muslim</b><small>Намаз, Коран, азкары и привычки в одном приложении, бесплатно</small></span><Svg d={NEXT} /></a>);
+
 function Install() {
   const [ev, setEv] = useState<any>(() => (window as any).lmSiraInstall ?? null);
   useEffect(() => { const f = () => setEv((window as any).lmSiraInstall ?? null); window.addEventListener('lm:sirainstall', f); return () => window.removeEventListener('lm:sirainstall', f); }, []);
@@ -452,13 +469,13 @@ function Install() {
     <section className="sra-inst">
       <img src="/sira-icon-192.png" alt="" width={56} height={56} />
       <div><h2>«Сира» отдельной иконкой</h2>
-        <p>{ev ? 'Поставь на экран телефона и открывай сразу карту.' : ios ? 'Открой living-muslim.app/sira в Safari, нажми «Поделиться», потом «На экран „Домой“». В первый раз иконка попросит войти по почте.' : 'Открой living-muslim.app/sira в Chrome, нажми меню ⋮ и «Добавить на главный экран».'}</p>
+        <p>{ev ? 'Поставь на экран телефона и открывай сразу карту.' : ios ? 'Открой living-muslim.app/sira в Safari, нажми «Поделиться», потом «На экран „Домой“».' : 'Открой living-muslim.app/sira в Chrome, нажми меню ⋮ и «Добавить на главный экран».'}</p>
         {ev && <button type="button" className="sra-b g" onClick={async () => { ev.prompt(); await ev.userChoice?.catch(() => null); (window as any).lmSiraInstall = null; setEv(null); }}>Поставить на телефон</button>}</div>
     </section>
   );
 }
 
-function UsTab({ me, done, prog, onLeave }: { me: SiraMe; done: number[]; prog: SiraProg | null; onLeave: () => void }) {
+function UsTab({ me, done, prog, onLeave, onEnter }: { me: SiraMe; done: number[]; prog: SiraProg | null; onLeave: () => void; onEnter: () => void }) {
   const all = EPISODES.length, mine = EPISODES.filter((e) => done.includes(e.n)).length;
   const row = (w: Pick<Walker, 'name' | 'color' | 'avatar' | 'n'>, key: string) => (
     <li key={key}><Ava pick={w.avatar} color={w.color} name={w.name} size={40} /><span><b>{w.name || 'Без имени'}</b><i><u style={{ width: `${(Math.min(w.n, all) / all) * 100}%` }} /></i></span><strong>{Math.min(w.n, all)} из {all}</strong></li>
@@ -476,10 +493,13 @@ function UsTab({ me, done, prog, onLeave }: { me: SiraMe; done: number[]; prog: 
         {prog?.host && <p className="sra-fine">{prog.host.name || 'Тот, кто тебя пригласил,'} видит, сколько серий ты прошёл, а ты видишь его путь.</p>}
         {me.owner && prog?.people?.length === 0 && <p className="sra-fine">Пригласи человека ниже, и здесь появится, сколько серий он прошёл.</p>}
       </section>
+      <section className="sra-box"><h2>Позови близких</h2><p className="sra-fine">«Сира» открыта всем: без входа и бесплатно.</p><Share /></section>
       <Install />
+      <More />
       {me.owner && <Guests />}
       <p className="sra-fine">Дальше здесь появятся детская версия серий и рассказ на месте, когда ты в Мекке или Медине.</p>
       {authMe() && <button type="button" className="sra-out" onClick={onLeave}>Выйти ({authMe()?.email})</button>}
+      {!authMe() && <button type="button" className="sra-out" onClick={onEnter}>Уже есть профиль Living Muslim? Войти</button>}
     </main>
   );
 }

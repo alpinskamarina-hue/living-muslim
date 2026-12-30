@@ -18,7 +18,7 @@ import { PaySheet } from './Services';
 import { FreeNow } from './FreeNow';
 import { ShareBtn } from './SvcShare';
 import { arabicSpec } from './SvcSpecs';
-import { dirOf } from '../mentor';
+import { MentorStrip } from './MentorStrip';
 
 // «Арабский» as its own app inside the app (mockup approved by Ильгиз 13.12.2026): like the umrah, it hides the main
 // tabs and has four of its own: Сегодня · Путь · Слова · Коран. Everything that existed before (the A1 course with its
@@ -227,7 +227,7 @@ export function ArabicApp({ state, update, today, habitName, onExit, onFinish, o
               <div className="la-qd"><QuranWord q={AR1[course.day].q} /></div>
             </>
           )}
-          <MentorLine state={state} today={today} onMentor={onMentor} />
+          <MentorStrip state={state} dir="arabic" today={today} />
           <div className="lab la-lab">{_t("Быстро")}</div>
           <div className="la-q4">
             <button type="button" onClick={() => setView('letters')}><b className="ar-txt" dir="rtl">ا ب</b>{_t("Буквы")}</button>
@@ -329,21 +329,6 @@ function LessonCard({ course, today, doneToday, finished, due, mins, onStart, on
         <button type="button" className="la-gold" onClick={finished ? onReview : onStart}>{finished ? _t("Повторить слова") : course.done.length || course.day > (course.from ?? 0) ? _t("Продолжить") : _t("Начать занятие")}</button>
       )}
     </div>
-  );
-}
-
-/** What the mentor planned for Arabic today, when the person has the mentor on with this direction. */
-function MentorLine({ state, today, onMentor }: { state: AppState; today: string; onMentor?: () => void }) {
-  const m = state.mentor;
-  if (!m?.on || m.paused || !m.dirs.includes('arabic')) return null;
-  const items = (m.days.find((d) => d.d === today)?.items ?? []).filter((x) => x.dir === 'arabic');
-  if (!items.length) return null;
-  const name = dirOf('arabic')?.name() ?? '';
-  return (
-    <button type="button" className="la-nud" onClick={onMentor}>
-      <span className="la-av" aria-hidden="true" />
-      <span><b>{_t("Наставник")}:</b> {items.map((x) => x.t).join(' · ')}{items.every((x) => x.done === 1) ? ' ✓' : ''}<small>{name} · {_t("открыть план")}</small></span>
-    </button>
   );
 }
 

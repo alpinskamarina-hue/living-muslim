@@ -1,0 +1,216 @@
+<!-- /mentor and /en/mentor (30.12.2026): the landing of «Наставник», the helper for all services. Pain → choose a service and see
+     who the Mentor becomes → four steps, what it does not do → the way by weeks. Built by scripts/landing.mjs. -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-ph { justify-self: center; width: 300px; background: var(--bg); color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.al-ph .t { font-family: var(--f-serif); font-size: 22px; font-weight: 700; }
+.al-ph small { color: var(--ink-2); font-size: 12px; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-tl { border-left: 2px solid var(--gold-2); margin: 20px 0 22px 8px; padding-left: 20px; max-width: 560px; }
+.al-tl div { position: relative; margin-bottom: 14px; }
+.al-tl div::before { content: ""; position: absolute; left: -28px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-2); border: 2px solid #0c1f16; }
+.al-tl b { display: block; color: var(--gold-2); font-size: 15px; }
+.al-tl span { font-size: 14.5px; color: rgba(246,236,212,.82); }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+.nk-steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.nk-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px; }
+.nk-steps div::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); font-weight: 800; margin-bottom: 8px; }
+.nk-steps b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.nk-steps span { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.nk-safe { margin-top: 18px; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 18px 20px; }
+.nk-safe h3 { margin: 0 0 10px; font-family: var(--f-serif); font-size: 26px; }
+.nk-safe ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.nk-safe li { font-size: 14.5px; line-height: 1.45; padding-left: 26px; position: relative; }
+.nk-safe li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 900; }
+@media (max-width: 900px) { .nk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .nk-safe ul { grid-template-columns: minmax(0, 1fr); } .nk-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; } .nk-steps div { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 12px; } .nk-steps div::before { grid-row: span 2; margin: 0; } }
+.al-dk { background: radial-gradient(900px 480px at 82% 0%, #1f6a4a 0%, transparent 62%), #0c2119; }
+.al-tl div::before { border-color: #0c2119; }
+.mi { display: block; flex: none; width: 44px; height: 44px; } .mi svg { display: block; width: 100%; height: 100%; }
+.mt-av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 400 19px var(--f-ar); color: #fff; background: radial-gradient(circle at 35% 30%, #f3d58a, #b5832a 60%, #7a5414); }
+.mt-vis { position: relative; justify-self: center; width: 100%; max-width: 430px; border-radius: 30px; overflow: hidden; background: #dfe3dc url(/svc-page/mentor.webp) 50% 30% / cover; padding: 150px 18px 18px; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.2); }
+.mt-card { background: rgba(255,251,244,.96); color: var(--ink); border-radius: 22px; padding: 14px; }
+.mt-top { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 14px; line-height: 1.35; }
+.mt-top b { display: block; font-family: var(--f-serif); font-size: 20px; }
+.mt-row { display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding: 9px 0; }
+.mt-row .mi { width: 36px; height: 36px; }
+.mt-row > div { flex: 1; } .mt-row b { display: block; font-size: 14px; line-height: 1.25; } .mt-row small { font-size: 12.5px; color: var(--ink-2); }
+.mt-row em { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.mt-pain .ic { background: #f3e6cf; }
+.mt-had { font-family: var(--f-serif); font-size: clamp(23px, 3.2vw, 30px); line-height: 1.3; margin: 26px 0 0; max-width: 780px; }
+.mt-had small { display: block; font: 500 14px/1.5 Manrope, system-ui, sans-serif; color: var(--ink-2); margin-top: 6px; }
+.mt-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 22px 0 14px; }
+.mt-tabs button { border: 2px solid var(--line); background: var(--surface); border-radius: 18px; padding: 12px 4px 10px; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); cursor: pointer; display: grid; justify-items: center; gap: 6px; }
+.mt-tabs button[aria-selected="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.mt-pan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px; min-height: 252px; }
+.mt-pan[hidden] { display: none; }
+.mt-pan h3 { font-family: var(--f-serif); font-size: 30px; line-height: 1.1; margin: 0 0 14px; }
+.mt-ask { display: flex; gap: 11px; align-items: flex-start; margin: 0 0 14px; font-size: 16px; line-height: 1.45; } .mt-ask > span { padding-top: 7px; }
+.mt-res { margin: 0; font-weight: 700; color: var(--green); font-size: 15.5px; line-height: 1.45; }
+.mt-day { list-style: none; margin: 0; padding: 0; }
+.mt-day li { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.4; } .mt-day li:last-child { border: 0; }
+.mt-day b { display: block; font-size: 13px; color: var(--gold); }
+.mt-more { margin: 14px 0 0; font-size: 15px; color: var(--ink-2); line-height: 1.5; }
+@media (max-width: 760px) {
+  .mt-vis { padding: 120px 12px 12px; }
+  .mt-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .mt-pan { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 18px; }
+}
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Наставник · личный помощник</span><span lang="en">Mentor · your personal helper</span></p>
+      <h1><span lang="ru">Один помощник <i>для всех твоих целей</i></span><span lang="en">One helper <i>for all your goals</i></span></h1>
+      <p class="lead"><span lang="ru">Умра, Коран, арабский, книга или тренировки. Выбери, что важно сейчас: Наставник составит план по намазам, напишет первым и поможет дойти до конца.</span><span lang="en">Umrah, the Quran, Arabic, a book or workouts. Choose what matters now: the Mentor makes a plan around your prayers, writes first and helps you see it through.</span></p>
+      <div class="al-acts"><a class="btn gold" href="/mentor/app" data-en="/en/mentor/app" data-go="hero"><span lang="ru">Выбрать цель</span><span lang="en">Choose a goal</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Сейчас всё бесплатно.</span><span lang="en">Everything is free now.</span></b><span><span lang="ru">Платные функции появятся позже, предупредим заранее.</span><span lang="en">Paid functions will come later, we will tell you in advance.</span></span></div></div>
+    </div>
+    <div class="mt-vis">
+      <div class="mt-card">
+        <div class="mt-top"><i class="mt-av" aria-hidden="true">ن</i><div><b><span lang="ru">Доброе утро!</span><span lang="en">Good morning!</span></b><span lang="ru">Сегодня три дела на 30 минут.</span><span lang="en">Three things today, 30 minutes.</span></div></div>
+        <div class="mt-row ok"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f7a52"/><stop offset="1" stop-color="#0f4a32"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi6)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M32 22c-5-4-11-5-17-4v27c6-1 12 0 17 4 5-4 11-5 17-4V18c-6-1-12 0-17 4z" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 22v27" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 27c3-.4 7 0 10 1.5M18 33c3-.4 7 0 10 1.5M36 28.5c3-1.5 7-1.9 10-1.5M36 34.5c3-1.5 7-1.9 10-1.5" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/><polygon points="36.00,13.00 34.12,13.88 34.83,15.83 32.88,15.12 32.00,17.00 31.12,15.12 29.17,15.83 29.88,13.88 28.00,13.00 29.88,12.12 29.17,10.17 31.12,10.88 32.00,9.00 32.88,10.88 34.83,10.17 34.12,12.12" fill="#e8c170"/></svg></i><div><b><span lang="ru">Сура 18, аяты 32–44</span><span lang="en">Surah 18, ayahs 32–44</span></b><small><span lang="ru">после Фаджра</span><span lang="en">after Fajr</span></small></div><em>✓</em></div>
+        <div class="mt-row"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f7a52"/><stop offset="1" stop-color="#0f4a32"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi7)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M17 24l15-6 15 6v19l-15 6-15-6z" fill="#f6ecd6" stroke="#f6ecd6" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 24l15 6 15-6M32 30v19" stroke="#c9b48c" stroke-width="1.6" fill="none"/><path d="M17 28.5l15 6 15-6" stroke="#e8c170" stroke-width="3.2" fill="none"/><path d="M17 24l15-6 15 6" fill="#2c2418"/><polygon points="32.00,8.80 32.76,10.17 34.26,9.74 33.83,11.24 35.20,12.00 33.83,12.76 34.26,14.26 32.76,13.83 32.00,15.20 31.24,13.83 29.74,14.26 30.17,12.76 28.80,12.00 30.17,11.24 29.74,9.74 31.24,10.17" fill="#e8c170"/></svg></i><div><b><span lang="ru">Третья строка талбии</span><span lang="en">Third line of the talbiyah</span></b><small><span lang="ru">после Зухра, 5 минут</span><span lang="en">after Dhuhr, 5 minutes</span></small></div></div>
+        <div class="mt-row"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#256a78"/><stop offset="1" stop-color="#123f4a"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi8)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><rect x="15" y="18" width="9" height="32" rx="2" fill="#f6ecd6"/><rect x="26" y="14" width="9" height="36" rx="2" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M38.5 19.5l8.5-2.3 8 30.5-8.5 2.3z" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 50h36" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 22h9M26 42h9" stroke="#e8c170" stroke-width="1.8"/></svg></i><div><b><span lang="ru">Глава 3 и три вопроса</span><span lang="en">Chapter 3 and three questions</span></b><small><span lang="ru">перед сном, 15 минут</span><span lang="en">before sleep, 15 minutes</span></small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pain" class="mt-pain">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
+    <h2><span lang="ru">Намерение есть, <i>а сил на всё не хватает</i></span><span lang="en">The intention is there, <i>the follow-through is hard</i></span></h2>
+    <div class="al-why" style="margin-top:20px">
+      <div class="al-c"><div class="ic" aria-hidden="true">📱</div><div><b><span lang="ru">Приложений много, толку мало</span><span lang="en">Plenty of apps, little progress</span></b><span><span lang="ru">Скачал, открыл три раза, забыл.</span><span lang="en">Downloaded, opened three times, forgotten.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🔁</div><div><b><span lang="ru">Каждый раз «с понедельника»</span><span lang="en">Always “from Monday”</span></b><span><span lang="ru">Начинаешь с жаром, один пропуск, и всё сначала.</span><span lang="en">You start with zeal, miss one day, and it is back to zero.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🕋</div><div><b><span lang="ru">Умра скоро, а в голове каша</span><span lang="en">Umrah is near and it is all a blur</span></b><span><span lang="ru">Документы, обряды, дуа. С чего начать, непонятно.</span><span lang="en">Documents, rites, duas. Hard to know where to start.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">📚</div><div><b><span lang="ru">Книга лежит на третьей главе</span><span lang="en">The book is stuck at chapter three</span></b><span><span lang="ru">Купил, начал, а дальше жизнь закрутила.</span><span lang="en">You bought it, started it, then life got busy.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">💼</div><div><b><span lang="ru">Язык нужен для работы и общения</span><span lang="en">You need a language for work and people</span></b><span><span lang="ru">Репетитор раз в неделю, а между уроками тишина.</span><span lang="en">A tutor once a week, and silence between lessons.</span></span></div></div>
+      <div class="al-c"><div class="ic" aria-hidden="true">🤲</div><div><b><span lang="ru">Никто не спросит, как дела</span><span lang="en">Nobody asks how it is going</span></b><span><span lang="ru">Одному труднее. Нужен тот, кто рядом каждый день.</span><span lang="en">It is harder alone. You need someone there every day.</span></span></div></div>
+    </div>
+    <p class="mt-had"><span lang="ru">«Самые любимые дела у Аллаха те, что совершаются постоянно, даже если их немного».<small>Аль-Бухари, 6464; Муслим, 783</small></span><span lang="en">“The most beloved deeds to Allah are the most constant, even if they are few.”<small>Al-Bukhari 6464; Muslim 783</small></span></p>
+  </div>
+</section>
+
+<section id="who" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Попробуй сам</span><span lang="en">Try it yourself</span></p>
+    <h2><span lang="ru">Выбери сервис, <i>и посмотри, кем он станет</i></span><span lang="en">Pick a service <i>and see who it becomes</i></span></h2>
+    <div class="mt-tabs" role="tablist"><button type="button" role="tab" id="mt-t0" aria-controls="mt-p0" aria-selected="true"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f7a52"/><stop offset="1" stop-color="#0f4a32"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi0)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M17 24l15-6 15 6v19l-15 6-15-6z" fill="#f6ecd6" stroke="#f6ecd6" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 24l15 6 15-6M32 30v19" stroke="#c9b48c" stroke-width="1.6" fill="none"/><path d="M17 28.5l15 6 15-6" stroke="#e8c170" stroke-width="3.2" fill="none"/><path d="M17 24l15-6 15 6" fill="#2c2418"/><polygon points="32.00,8.80 32.76,10.17 34.26,9.74 33.83,11.24 35.20,12.00 33.83,12.76 34.26,14.26 32.76,13.83 32.00,15.20 31.24,13.83 29.74,14.26 30.17,12.76 28.80,12.00 30.17,11.24 29.74,9.74 31.24,10.17" fill="#e8c170"/></svg></i><span lang="ru">Умра</span><span lang="en">Umrah</span></button><button type="button" role="tab" id="mt-t1" aria-controls="mt-p1" aria-selected="false"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f7a52"/><stop offset="1" stop-color="#0f4a32"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi1)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M32 22c-5-4-11-5-17-4v27c6-1 12 0 17 4 5-4 11-5 17-4V18c-6-1-12 0-17 4z" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 22v27" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 27c3-.4 7 0 10 1.5M18 33c3-.4 7 0 10 1.5M36 28.5c3-1.5 7-1.9 10-1.5M36 34.5c3-1.5 7-1.9 10-1.5" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/><polygon points="36.00,13.00 34.12,13.88 34.83,15.83 32.88,15.12 32.00,17.00 31.12,15.12 29.17,15.83 29.88,13.88 28.00,13.00 29.88,12.12 29.17,10.17 31.12,10.88 32.00,9.00 32.88,10.88 34.83,10.17 34.12,12.12" fill="#e8c170"/></svg></i><span lang="ru">Коран</span><span lang="en">Quran</span></button><button type="button" role="tab" id="mt-t2" aria-controls="mt-p2" aria-selected="false"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#256a78"/><stop offset="1" stop-color="#123f4a"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi2)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M26.0 43.4Q29.2 44.4 33.4 44.6Q37.6 44.7 43.0 43.8Q44.7 43.5 44.7 43.9Q44.8 44.6 43.7 45.1L38.8 48.0Q38.2 48.4 37.3 48.6Q36.4 48.8 35.2 48.9Q32.7 49.1 30.7 49.0Q28.7 48.9 27.2 48.5Q18.0 46.2 19.5 35.1Q20.3 29.5 23.8 25.0Q19.8 23.2 20.0 21.5Q20.6 16.2 24.7 13.5Q26.2 12.5 28.1 13.6Q29.5 14.4 30.2 15.5Q30.5 15.9 30.4 16.2Q30.3 16.5 29.3 16.3Q25.3 15.5 21.8 19.4Q24.6 21.6 27.9 21.4Q28.3 21.3 29.4 20.7Q31.0 19.6 32.1 18.9Q33.2 18.2 33.8 17.9Q35.5 16.9 35.2 18.3L34.0 21.1Q33.8 21.7 33.3 21.9Q30.6 23.2 26.8 25.9Q21.5 29.7 20.9 35.6Q20.4 41.4 26.0 43.4Z" fill="#f6ecd6"/><polygon points="46.00,13.00 46.95,14.71 48.83,14.17 48.29,16.05 50.00,17.00 48.29,17.95 48.83,19.83 46.95,19.29 46.00,21.00 45.05,19.29 43.17,19.83 43.71,17.95 42.00,17.00 43.71,16.05 43.17,14.17 45.05,14.71" fill="#e8c170"/></svg></i><span lang="ru">Арабский</span><span lang="en">Arabic</span></button><button type="button" role="tab" id="mt-t3" aria-controls="mt-p3" aria-selected="false"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#256a78"/><stop offset="1" stop-color="#123f4a"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi3)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><rect x="15" y="18" width="9" height="32" rx="2" fill="#f6ecd6"/><rect x="26" y="14" width="9" height="36" rx="2" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M38.5 19.5l8.5-2.3 8 30.5-8.5 2.3z" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 50h36" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 22h9M26 42h9" stroke="#e8c170" stroke-width="1.8"/></svg></i><span lang="ru">Книги</span><span lang="en">Books</span></button><button type="button" role="tab" id="mt-t4" aria-controls="mt-p4" aria-selected="false"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b0643a"/><stop offset="1" stop-color="#7a3d1f"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi4)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M32 22c-9 0-15 6-15 14s6.5 14 15 14 15-6 15-14-6-14-15-14z" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 22l-2-5 4 2 2-4 2 4 4-2-2 5" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="27" cy="36" r="2" fill="#f6ecd6"/><circle cx="34" cy="33" r="2" fill="#f6ecd6"/><circle cx="36" cy="41" r="2" fill="#f6ecd6"/><circle cx="29" cy="43" r="2" fill="#f6ecd6"/></svg></i><span lang="ru">Питание</span><span lang="en">Food</span></button><button type="button" role="tab" id="mt-t5" aria-controls="mt-p5" aria-selected="false"><i class="mi" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="mi5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b0643a"/><stop offset="1" stop-color="#7a3d1f"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#mi5)"/><path d="M12 54V30C12 18 22 11 32 6c10 5 20 12 20 24v24z" fill="#fff" opacity=".06"/><path d="M32 49S14 38 14 26a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 12-18 23-18 23z" fill="none" stroke="#e8c170" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 34h8l3-6 4 11 3-8 2 3h10" stroke="#f6ecd6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span lang="ru">Тренировки</span><span lang="en">Workouts</span></button></div>
+<div class="mt-pan" role="tabpanel" id="mt-p0" aria-labelledby="mt-t0">
+<div class="mt-l"><h3><span lang="ru">Готовит к умре</span><span lang="en">Prepares you for umrah</span></h3><p class="mt-ask"><i class="mt-av" aria-hidden="true">ن</i><span lang="ru">«До вылета 40 дней. Что сейчас труднее: документы или обряды?»</span><span lang="en">“40 days to the flight. What is harder now: documents or rites?”</span></p><p class="mt-res"><span lang="ru">Ты едешь спокойным: документы готовы, обряды знаешь.</span><span lang="en">You travel calm: documents ready, rites known.</span></p></div>
+<ul class="mt-day"><li><b><span lang="ru">После Фаджра</span><span lang="en">After Fajr</span></b><span lang="ru">Строка талбии наизусть, 5 минут</span><span lang="en">One line of the talbiyah by heart, 5 minutes</span></li><li><b><span lang="ru">После Зухра</span><span lang="en">After Dhuhr</span></b><span lang="ru">Проверить срок паспорта</span><span lang="en">Check the passport date</span></li><li><b><span lang="ru">После Магриба</span><span lang="en">After Maghrib</span></b><span lang="ru">Порядок тавафа, шаг за шагом</span><span lang="en">The order of tawaf, step by step</span></li></ul></div>
+<div class="mt-pan" role="tabpanel" id="mt-p1" aria-labelledby="mt-t1" hidden>
+<div class="mt-l"><h3><span lang="ru">Держит чтение каждый день</span><span lang="en">Keeps you reading every day</span></h3><p class="mt-ask"><i class="mt-av" aria-hidden="true">ن</i><span lang="ru">«Сколько аятов даётся легко, даже в трудный день?»</span><span lang="en">“How many ayahs are easy even on a hard day?”</span></p><p class="mt-res"><span lang="ru">Хатм идёт в своём темпе, без рывков и чувства вины.</span><span lang="en">Your khatm moves at your own pace, with no rush and no guilt.</span></p></div>
+<ul class="mt-day"><li><b><span lang="ru">После Фаджра</span><span lang="en">After Fajr</span></b><span lang="ru">13 аятов с места, где остановился</span><span lang="en">13 ayahs from where you stopped</span></li><li><b><span lang="ru">В дороге</span><span lang="en">On the road</span></b><span lang="ru">Послушать ту же страницу</span><span lang="en">Listen to the same page</span></li><li><b><span lang="ru">После Иши</span><span lang="en">After Isha</span></b><span lang="ru">Один аят и его смысл</span><span lang="en">One ayah and its meaning</span></li></ul></div>
+<div class="mt-pan" role="tabpanel" id="mt-p2" aria-labelledby="mt-t2" hidden>
+<div class="mt-l"><h3><span lang="ru">Учит арабскому</span><span lang="en">Teaches you Arabic</span></h3><p class="mt-ask"><i class="mt-av" aria-hidden="true">ن</i><span lang="ru">«Зачем тебе язык: намаз, Коран или разговор?»</span><span lang="en">“Why do you need it: prayer, the Quran or talking?”</span></p><p class="mt-res"><span lang="ru">Начинаешь узнавать слова в намазе.</span><span lang="en">You start to recognise words in your prayer.</span></p></div>
+<ul class="mt-day"><li><b><span lang="ru">После Фаджра</span><span lang="en">After Fajr</span></b><span lang="ru">Урок дня, 10 минут</span><span lang="en">Lesson of the day, 10 minutes</span></li><li><b><span lang="ru">Днём</span><span lang="en">Daytime</span></b><span lang="ru">5 слов, которые вчера забыл</span><span lang="en">5 words you forgot yesterday</span></li><li><b><span lang="ru">Вечером</span><span lang="en">Evening</span></b><span lang="ru">Сказать вслух и сравнить</span><span lang="en">Say it aloud and compare</span></li></ul></div>
+<div class="mt-pan" role="tabpanel" id="mt-p3" aria-labelledby="mt-t3" hidden>
+<div class="mt-l"><h3><span lang="ru">Дочитывает книгу с тобой</span><span lang="en">Finishes the book with you</span></h3><p class="mt-ask"><i class="mt-av" aria-hidden="true">ن</i><span lang="ru">«Чем смирение отличается от слабости? Глава как раз об этом.»</span><span lang="en">“How is humility different from weakness? This chapter is about it.”</span></p><p class="mt-res"><span lang="ru">Книга дочитана, и главное из неё ты помнишь.</span><span lang="en">The book is finished, and you remember what matters.</span></p></div>
+<ul class="mt-day"><li><b><span lang="ru">После Зухра</span><span lang="en">After Dhuhr</span></b><span lang="ru">10 минут чтения</span><span lang="en">10 minutes of reading</span></li><li><b><span lang="ru">Сразу после</span><span lang="en">Right after</span></b><span lang="ru">3 вопроса по главе</span><span lang="en">3 questions on the chapter</span></li><li><b><span lang="ru">В пятницу</span><span lang="en">On Friday</span></b><span lang="ru">Карточки: что осталось в голове</span><span lang="en">Cards: what stayed with you</span></li></ul></div>
+<div class="mt-pan" role="tabpanel" id="mt-p4" aria-labelledby="mt-t4" hidden>
+<div class="mt-l"><h3><span lang="ru">Помогает есть по мере</span><span lang="en">Helps you eat in measure</span></h3><p class="mt-ask"><i class="mt-av" aria-hidden="true">ن</i><span lang="ru">«Когда чаще срываешься: днём на работе или вечером?»</span><span lang="en">“When do you slip most: at work or in the evening?”</span></p><p class="mt-res"><span lang="ru">Меньше тяжести, больше сил на намаз и семью.</span><span lang="en">Less heaviness, more strength for prayer and family.</span></p></div>
+<ul class="mt-day"><li><b><span lang="ru">Утром</span><span lang="en">Morning</span></b><span lang="ru">Завтрак из твоего меню</span><span lang="en">Breakfast from your menu</span></li><li><b><span lang="ru">В обед</span><span lang="en">Lunch</span></b><span lang="ru">Фото тарелки, он подскажет</span><span lang="en">A photo of the plate, it advises</span></li><li><b><span lang="ru">До Иши</span><span lang="en">Before Isha</span></b><span lang="ru">Лёгкий ужин</span><span lang="en">A light dinner</span></li></ul></div>
+<div class="mt-pan" role="tabpanel" id="mt-p5" aria-labelledby="mt-t5" hidden>
+<div class="mt-l"><h3><span lang="ru">Ведёт как тренер</span><span lang="en">Coaches you</span></h3><p class="mt-ask"><i class="mt-av" aria-hidden="true">ن</i><span lang="ru">«Есть 12 минут утром? Колено беспокоит?»</span><span lang="en">“Do you have 12 minutes in the morning? Any knee trouble?”</span></p><p class="mt-res"><span lang="ru">Три тренировки в неделю становятся привычкой.</span><span lang="en">Three workouts a week become a habit.</span></p></div>
+<ul class="mt-day"><li><b><span lang="ru">После Фаджра</span><span lang="en">After Fajr</span></b><span lang="ru">Зарядка с голосом, 12 минут</span><span lang="en">A voice-led workout, 12 minutes</span></li><li><b><span lang="ru">Днём</span><span lang="en">Daytime</span></b><span lang="ru">Вода и пройтись</span><span lang="en">Water and a walk</span></li><li><b><span lang="ru">Перед сном</span><span lang="en">Before sleep</span></b><span lang="ru">Лечь вовремя, чтобы встать на Фаджр</span><span lang="en">Sleep on time to wake for Fajr</span></li></ul></div>
+    <p class="mt-more"><span lang="ru">Ещё он ведёт английский, азкары, Рамадан, Сиру, курсы, садаку, путь нового мусульманина и расставание с вредной привычкой. А киблу, халяль-сканер, дуа или режим поездки предложит, когда они понадобятся.</span><span lang="en">It also leads adhkar, Ramadan, courses, sadaqa, the path of a new Muslim and quitting a bad habit. And it offers the qibla, the halal scanner, duas or travel mode when you need them.</span></p>
+  </div>
+</section>
+
+<section id="how" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Как это работает</span><span lang="en">How it works</span></p>
+    <h2><span lang="ru">От желания до дела <i>за одно нажатие</i></span><span lang="en">From wish to action <i>in one tap</i></span></h2>
+    <div class="nk-steps">
+      <div><b><span lang="ru">Выбери сервис</span><span lang="en">Pick a service</span></b><span><span lang="ru">Один или до четырёх сразу. Можно сказать своими словами: «хочу в умру и дочитать книгу».</span><span lang="en">One, or up to four at once. Or say it in your own words: “umrah, and finish my book”.</span></span></div>
+      <div><b><span lang="ru">Получи план по намазам</span><span lang="en">Get a plan around the prayers</span></b><span><span lang="ru">Небольшие дела на 15–60 минут в день, столько, сколько есть у тебя.</span><span lang="en">Small tasks for 15 to 60 minutes a day, as much as you have.</span></span></div>
+      <div><b><span lang="ru">Нажми «Открыть»</span><span lang="en">Tap “Open”</span></b><span><span lang="ru">Сразу нужный аят, урок или глава. Сделал, и отметка ставится сама.</span><span lang="en">Straight to the ayah, lesson or chapter. Do it, and it is ticked by itself.</span></span></div>
+      <div><b><span lang="ru">В пятницу итог</span><span lang="en">On Friday, the review</span></b><span><span lang="ru">Что получилось, что застряло и почему. Новый план принимаешь сам.</span><span lang="en">What worked, what got stuck and why. You approve the new plan yourself.</span></span></div>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">Ему можно довериться</span><span lang="en">You can rely on it</span></h3>
+      <ul><li><span lang="ru">Не даёт фетв. С вопросом по фикху отправит к знающему человеку.</span><span lang="en">No fatwas. For a fiqh question it sends you to a person of knowledge.</span></li><li><span lang="ru">Не заменяет врача: про еду и нагрузки даёт только общие советы.</span><span lang="en">Not a doctor: on food and exercise it gives general advice only.</span></li><li><span lang="ru">Не читает твои личные чаты, круги и переписку в Никахе.</span><span lang="en">It does not read your private chats, circles or Nikah messages.</span></li><li><span lang="ru">Видишь всё, что он о тебе помнит, и стираешь одним нажатием.</span><span lang="en">You see all it remembers about you and erase it with one tap.</span></li><li><span lang="ru">Не стыдит за пропуск, а делает следующий шаг меньше.</span><span lang="en">No shaming for a missed day: it makes the next step smaller.</span></li><li><span lang="ru">Можно поставить на паузу в любой день.</span><span lang="en">You can pause it any day.</span></li></ul>
+    </div>
+    <div class="al-acts"><a class="btn green" href="/mentor/app" data-en="/en/mentor/app" data-go="how"><span lang="ru">Составить план</span><span lang="en">Make my plan</span></a></div>
+  </div>
+</section>
+
+<section class="al-dk" id="end">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что изменится</span><span lang="en">What changes</span></p>
+    <h2><span lang="ru">Понемногу, <i>но каждый день</i></span><span lang="en">A little, <i>but every day</i></span></h2>
+    <div class="al-end">
+      <div class="al-tl">
+        <div><b><span lang="ru">Первый день</span><span lang="en">Day one</span></b><span><span lang="ru">Две-три цели превращаются в понятные дела на сегодня.</span><span lang="en">Two or three goals turn into clear tasks for today.</span></span></div>
+        <div><b><span lang="ru">Первая неделя</span><span lang="en">Week one</span></b><span><span lang="ru">Видно, в какое время у тебя получается лучше. План подстраивается.</span><span lang="en">You see what time works best for you. The plan adjusts.</span></span></div>
+        <div><b><span lang="ru">Месяц</span><span lang="en">A month</span></b><span><span lang="ru">Чтение, урок или зарядка стоят на своём месте между намазами, ин шаа Аллах.</span><span lang="en">Reading, a lesson or exercise has its own place between the prayers, in sha Allah.</span></span></div>
+      </div>
+      <div class="faq" id="faq">
+        <details><summary><span lang="ru">Чем он отличается от Юсуфа и Марьям?</span><span lang="en">How is it different from Yusuf and Maryam?</span></summary><p><span lang="ru">Юсуф и Марьям отвечают на вопросы и помогают разобраться в приложении. Наставник ведёт к цели: составляет план, пишет первым и проверяет, как идёт.</span><span lang="en">Yusuf and Maryam answer questions and help you around the app. The Mentor leads you to a goal: it makes the plan, writes first and checks how it is going.</span></p></details>
+        <details><summary><span lang="ru">Это живой человек?</span><span lang="en">Is it a real person?</span></summary><p><span lang="ru">Нет, это помощник на искусственном интеллекте. Он может ошибиться, поэтому в вопросах религии и здоровья сверяйся со знающими людьми.</span><span lang="en">No, it is an AI helper. It can be wrong, so on religion and health check with people who know.</span></p></details>
+        <details><summary><span lang="ru">На чём основаны его советы?</span><span lang="en">What are its tips based on?</span></summary><p><span lang="ru">Для каждого сервиса у него своя папка знаний из серьёзных источников: питание и спорт по рекомендациям ВОЗ, языки и книги по исследованиям о памяти, вера по Корану и достоверным хадисам. Фетв он не даёт и врача не заменяет.</span><span lang="en">For each service it has its own folder of knowledge from serious sources: food and sport by WHO advice, languages and books by research on memory, faith by the Quran and authentic hadith. It gives no fatwas and does not replace a doctor.</span></p></details>
+        <details><summary><span lang="ru">Сколько сервисов можно вести сразу?</span><span lang="en">How many services at once?</span></summary><p><span lang="ru">До четырёх. Советуем начать с одного или двух, чтобы удержать.</span><span lang="en">Up to four. We advise starting with one or two so that it lasts.</span></p></details>
+        <details><summary><span lang="ru">Он будет много писать?</span><span lang="en">Will it message me a lot?</span></summary><p><span lang="ru">Утром план, вечером один вопрос, иногда одна подсказка о другом сервисе. Время выбираешь сам, вечерний вопрос и подсказки можно выключить.</span><span lang="en">A plan in the morning, one question in the evening, sometimes one hint about another service. You choose the time and can turn the evening one and the hints off.</span></p></details>
+        <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p><span lang="ru">Сейчас всё бесплатно, до 50 сообщений в день. Платные функции появятся позже, предупредим заранее.</span><span lang="en">Everything is free now, up to 50 messages a day. Paid functions will come later, and we will tell you in advance.</span></p></details>
+      </div>
+    </div>
+    <div class="al-fin"><a class="btn gold" href="/mentor/app" data-en="/en/mentor/app" data-go="end"><span lang="ru">Выбрать цель</span><span lang="en">Choose a goal</span></a><p><span lang="ru">Бесплатно · нужен вход по почте или через Google</span><span lang="en">Free · sign in by email or Google</span></p></div>
+  </div>
+</section>
+
+</div>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"На чём основаны его советы?","acceptedAnswer":{"@type":"Answer","text":"Для каждого сервиса у него своя папка знаний из серьёзных источников: питание и спорт по рекомендациям ВОЗ, языки и книги по исследованиям о памяти, вера по Корану и достоверным хадисам. Фетв он не даёт и врача не заменяет."}},{"@type":"Question","name":"Чем он отличается от Юсуфа и Марьям?","acceptedAnswer":{"@type":"Answer","text":"Юсуф и Марьям отвечают на вопросы и помогают разобраться в приложении. Наставник ведёт к цели: составляет план, пишет первым и проверяет, как идёт."}},{"@type":"Question","name":"Это живой человек?","acceptedAnswer":{"@type":"Answer","text":"Нет, это помощник на искусственном интеллекте. Он может ошибиться, поэтому в вопросах религии и здоровья сверяйся со знающими людьми."}},{"@type":"Question","name":"Сколько сервисов можно вести сразу?","acceptedAnswer":{"@type":"Answer","text":"До четырёх. Советуем начать с одного или двух, чтобы удержать."}},{"@type":"Question","name":"Он будет много писать?","acceptedAnswer":{"@type":"Answer","text":"Утром план, вечером один вопрос, иногда одна подсказка о другом сервисе. Время выбираешь сам, вечерний вопрос и подсказки можно выключить."}},{"@type":"Question","name":"Сколько это стоит?","acceptedAnswer":{"@type":"Answer","text":"Сейчас всё бесплатно, до 50 сообщений в день. Платные функции появятся позже, предупредим заранее."}}]}</script>
+<script>
+(function () {
+  var t = [].slice.call(document.querySelectorAll('.mt-tabs button'));
+  function pick(i, focus) { t.forEach(function (b, j) { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; document.getElementById('mt-p' + j).hidden = i !== j; }); if (focus) t[i].focus(); }
+  t.forEach(function (b, i) {
+    b.tabIndex = i ? -1 : 0;
+    b.addEventListener('click', function () { pick(i); });
+    b.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick((i + d + t.length) % t.length, true); } });
+  });
+})();
+</script>

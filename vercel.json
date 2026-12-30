@@ -1,7 +1,11 @@
 {
   "redirects": [
+    { "source": "/mentor/app", "destination": "/app/?go=mentor", "permanent": false },
+    { "source": "/en/mentor/app", "destination": "/app/?go=mentor&lang=en", "permanent": false },
     { "source": "/pricing", "destination": "/#store", "permanent": false },
-    { "source": "/pricing/(.*)", "destination": "/#store", "permanent": false }
+    { "source": "/pricing/(.*)", "destination": "/#store", "permanent": false },
+    { "source": "/games/app", "destination": "/app/?go=games", "permanent": false },
+    { "source": "/en/games/app", "destination": "/app/?go=games&lang=en", "permanent": false }
   ],
   "headers": [
     {
@@ -29,10 +33,7 @@
     },
     {
       "source": "/sira",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Cache-Control", "value": "no-store" }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     },
     {
       "source": "/games-data/(.*)",
@@ -74,12 +75,14 @@
     }
   },
   "rewrites": [
-    { "source": "/sira", "destination": "/app/index.html" },
+    { "source": "/sira", "destination": "/sira.html" },
     { "source": "/hq", "destination": "/app/index.html" },
     { "source": "/hq/:path*", "destination": "/app/index.html" },
     { "source": "/mcp", "destination": "/api/hit?mcp=1" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/en/about", "destination": "/en/about.html" },
+    { "source": "/games", "destination": "/games.html" },
+    { "source": "/en/games", "destination": "/en/games.html" },
     { "source": "/ai", "destination": "/ai.html" },
     { "source": "/en/ai", "destination": "/en/ai.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
@@ -132,6 +135,8 @@
     },
     { "source": "/mail", "destination": "/api/push-tick?mail=page" },
     { "source": "/sitemap-bing.xml", "destination": "/api/hit?svc=bingmap" },
+    { "source": "/s/:s", "destination": "/api/hit?svc=go&s=:s" },
+    { "source": "/en/s/:s", "destination": "/api/hit?svc=go&s=:s&en=1" },
     { "source": "/safir/yt", "destination": "/api/push-tick?safir=yt" },
     { "source": "/safir/ig", "destination": "/api/push-tick?safir=ig" },
     { "source": "/safir/th", "destination": "/api/push-tick?safir=th" },
@@ -198,6 +203,14 @@
     {
       "source": "/en/ask",
       "destination": "/api/hit?svc=page&s=ask&en=1"
+    },
+    {
+      "source": "/mentor",
+      "destination": "/mentor.html"
+    },
+    {
+      "source": "/en/mentor",
+      "destination": "/en/mentor.html"
     },
     {
       "source": "/workout",

@@ -614,7 +614,7 @@ cpSync('blog/og.png', `${OUT}/blog/og.png`);
 // The tools on their own addresses (api/_svc.js), the Quran's 114 surahs among them.
 // 17.12.2026: only the 139 hand-made cities go to the sitemap (generated ones are noindex, api/_svc.js noidx).
 const MAIN = CITIES.filter((c) => !c.extra);
-const TOOLS = ['/prayer', '/prayer/cities', ...MAIN.map((c) => `/prayer/${c.slug}`), ...COUNTRIES.map((k) => `/prayer/country/${k.slug}`), '/qibla', ...MAIN.map((c) => `/qibla/${c.slug}`), '/dua', ...DUAS.map((d) => `/dua/${d.slug}`), '/mosques', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/ramadan', '/ramadan-2027', ...MAIN.map((c) => `/ramadan-2027/${c.slug}`), '/arabic', '/english', '/workout', '/ask', '/ai', '/about', '/nikah', '/nikah/test', '/nikah/questions', '/test/umrah', '/test/salah', '/test/hard',
+const TOOLS = ['/prayer', '/prayer/cities', ...MAIN.map((c) => `/prayer/${c.slug}`), ...COUNTRIES.map((k) => `/prayer/country/${k.slug}`), '/qibla', ...MAIN.map((c) => `/qibla/${c.slug}`), '/dua', ...DUAS.map((d) => `/dua/${d.slug}`), '/mosques', '/zakat', '/halal', '/quran', '/azkar', '/khutba', '/courses', '/new', '/food', '/umrah', '/books', '/basket', '/ramadan', '/ramadan-2027', ...MAIN.map((c) => `/ramadan-2027/${c.slug}`), '/arabic', '/english', '/workout', '/mentor', '/ask', '/games', '/ai', '/about', '/nikah', '/nikah/test', '/nikah/questions', '/test/umrah', '/test/salah', '/test/hard',
   ...Array.from({ length: 114 }, (_, i) => `/quran/${i + 1}`)];
 const urlTag = (loc, lastmod, alts) => `<url><loc>${SITE}${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alts ? Object.entries(alts).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`;
 const all = [...posts.ru, ...posts.en];
@@ -628,6 +628,7 @@ ${urlTag('/services', TODAY, { ru: '/services', en: '/en/services', 'x-default':
 ${urlTag('/en/services', TODAY, { ru: '/services', en: '/en/services', 'x-default': '/services' })}
 ${urlTag('/namaz', null, { ru: '/namaz', en: '/en/how-to-pray', 'x-default': '/namaz' })}
 ${urlTag('/en/how-to-pray', null, { ru: '/namaz', en: '/en/how-to-pray', 'x-default': '/namaz' })}
+${urlTag('/sira', null, { ru: '/sira' })}
 ${TOOLS.map((t) => [urlTag(t, null, { ru: t, en: `/en${t}`, 'x-default': t }), urlTag(`/en${t}`, null, { ru: t, en: `/en${t}`, 'x-default': t })].join('\n')).join('\n')}
 ${urlTag(BASE.ru, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
 ${urlTag(BASE.en, newest || TODAY, { ru: BASE.ru, en: BASE.en })}
@@ -664,6 +665,7 @@ writeFileSync(`${OUT}/llms.txt`, `# Living Muslim
 - [About](${SITE}/en/about): who makes Living Muslim and why, languages, what is free, where the data stays, how to contact us; Russian: ${SITE}/about
 - [How to use](${SITE}/guide/): guide to every section of the app
 - [Free tools](${SITE}/services): prayer times for any city, qibla, the Quran with translation and 240 reciters (${SITE}/quran, a surah: ${SITE}/quran/36), morning and evening adhkar, khutbah translation, halal scanner, zakat calculator, video courses, «New path» for new Muslims, umrah step by step with a tawaf counter (${SITE}/umrah), calories by food photo, a shopping list with a budget, a book reader and tests, no sign-up (English: ${SITE}/en/services)
+- [«Сира»](${SITE}/sira): the life of the Prophet Muhammad ﷺ told in short audio episodes on a 3D map, with sources; Russian, free, no sign-in
 - [Living Muslim in ChatGPT and Claude](${SITE}/en/ai): how to add our read-only MCP server (${SITE}/mcp, no sign-in) for prayer times, qibla, Ramadan 2027, adhkar and zakat, and what data it sees; Russian: ${SITE}/ai
 - [Blog, Russian](${SITE}${BASE.ru}): ${T.ru.desc}
 - [Blog, English](${SITE}${BASE.en}): ${T.en.desc}

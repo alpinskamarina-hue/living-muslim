@@ -1,5 +1,5 @@
 // After the app build: the landing becomes the site root, the app moves to /app/.
-import { copyFileSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
 for (const f of readdirSync('dist')) if (/^quran-.*\.json$/.test(f)) copyFileSync(`dist/${f}`, `dist/app/${f}`);
@@ -156,10 +156,20 @@ const LANG_LANDINGS = {
     ru: { title: 'Тренировки дома по 12 минут: таймер с голосом, «как правильно», серия недели · Living Muslim', desc: 'Сила для поклонения, семьи и работы: тренировки дома без инвентаря по 12 минут, таймер говорит голосом, живое фото «как правильно», цель недели и серия, мягкие тренировки для сестёр, сон, вода и посты сунны. Бесплатно.', og: 'Тренировки дома по 12 минут · Living Muslim' },
     en: { title: 'Home workouts in 12 minutes: a voice timer, “how to do it”, a weekly streak · Living Muslim', desc: 'Strength for worship, family and work: home workouts with no equipment in 12 minutes, a timer that speaks, live photos of how to do it, a weekly goal and streak, gentle workouts for sisters, sleep, water and sunnah fasts. Free.', og: 'Home workouts in 12 minutes · Living Muslim' },
   },
+  mentor: {
+    langs: ['ru', 'en'], icon: ['Наставник', 'Mentor'], svcName: ['Наставник', 'Mentor'],
+    ru: { title: 'Наставник: личный помощник по умре, Корану, арабскому и книгам · Living Muslim', desc: 'Один помощник для всех целей: выбери умру, Коран, арабский, книгу, питание или тренировки. Наставник составит план по намазам, напишет первым, проверит и подстроит. Сейчас бесплатно.', og: 'Наставник: один помощник для всех целей · Living Muslim' },
+    en: { title: 'Mentor: a personal helper for umrah, the Quran, Arabic and books · Living Muslim', desc: 'One helper for all your goals: choose umrah, the Quran, Arabic, a book, food or workouts. The Mentor makes a plan around your prayers, writes first, checks in and adjusts. Free now.', og: 'Mentor: one helper for all your goals · Living Muslim' },
+  },
   ai: {
     langs: ['ru', 'en'], noGuest: true, icon: ['ChatGPT и Claude', 'ChatGPT & Claude'], svcName: ['Living Muslim в ChatGPT и Claude', 'Living Muslim in ChatGPT and Claude'],
     ru: { title: 'Living Muslim в ChatGPT и Claude: время намаза, кибла, азкары, закят', desc: 'Как добавить Living Muslim в ChatGPT и Claude: один адрес, без регистрации. Время намаза в 1 259 городах, кибла, Рамадан 2027, азкары и закят со ссылкой для проверки.', og: 'Living Muslim в ChatGPT и Claude' },
     en: { title: 'Living Muslim in ChatGPT and Claude: prayer times, qibla, adhkar, zakat', desc: 'How to add Living Muslim to ChatGPT and Claude: one address, no sign-up. Prayer times in 1,259 cities, qibla, Ramadan 2027, adhkar and zakat, with a link to check.', og: 'Living Muslim in ChatGPT and Claude' },
+  },
+  games: { // 29.12.2026: the children's game, for parents who come from outside
+    langs: ['ru', 'en'], noGuest: true, noMeet: true, ogImg: true, icon: ['Город света', 'City of Light'], svcName: ['Детские игры', 'Kids’ games'],
+    ru: { title: '«Город света»: 3D-игра для мусульманских детей 6–9 лет, без рекламы и музыки · Living Muslim', desc: 'Бесплатная исламская 3D-игра для детей 6–9 лет: построить мечеть, сад, мост и рынок, узнать арабские буквы, доли и счёт. Прямо в браузере, без регистрации, рекламы и музыки.', og: '«Город света»: город, который зажигает твой ребёнок' },
+    en: { title: 'City of Light: a 3D game for Muslim kids 6–9, no ads, no music · Living Muslim', desc: 'A free Islamic 3D game for children aged 6–9: build a mosque, a garden, a bridge and a market, learn Arabic letters, fractions and counting. In the browser, no sign-up, no ads, no music.', og: 'City of Light: a city your child lights up' },
   },
   about: {
     langs: ['ru', 'en'], noGuest: true, noMeet: true, icon: ['О Living Muslim', 'About Living Muslim'], svcName: ['О Living Muslim', 'About Living Muslim'],
@@ -188,7 +198,7 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
       '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
       `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
       `<meta property="og:url" content="https://living-muslim.app${path}">`,
-      `<meta property="og:image" content="https://living-muslim.app/api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}">`,
+      `<meta property="og:image" content="https://living-muslim.app/${cfg.ogImg ? `${svc}-page/og-${l}.jpg` : existsSync(`public/svc-page/og-${svc}-${l}.jpg`) ? `svc-page/og-${svc}-${l}.jpg` : `api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}`}">`,
       '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
       '<meta name="twitter:card" content="summary_large_image">',
     ].join('\n'));
@@ -227,4 +237,4 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${section}</main>\n${tail}`));
   }
 }
-console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout');
+console.log('landing at /, app at /app/, tools at /services, language landings at /arabic, /english, /nikah, /umrah, /food, /books, /workout, the game at /games');

@@ -12,7 +12,7 @@
 //   - «Bot Protection» may be «Challenge»: Vercel itself lets verified robots through; «Режим атаки» too;
 //   - no rule of our own (deny, challenge, limit) names their User-Agent; robots.txt opens the site to all;
 //   - a check of ours (Turnstile) stands only on forms, never on a page.
-// Hakim looks every round (aiShut) and raises «sec:aibots»; scripts/check-nojs.mjs guards robots.txt and vercel.json in the build.
+// Hakim looks every round (aiShut) and raises «sec:aibots», and once a day counts their visits (aiVisits, «sec:aivisits»); scripts/check-nojs.mjs guards robots.txt and vercel.json in the build.
 export const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Bingbot', 'Applebot', 'meta-externalagent', 'meta-webindexer', 'ExaSearchBot'];
 const SHUT = new Set(['deny', 'challenge', 'rate_limit']);
 /** What in the Firewall's settings closes the site to robots of AI: names for people, [] when nothing does. */
@@ -31,6 +31,45 @@ export function aiShut(c) {
     }));
     if (hit) out.push(`правило «${r.name}»`);
   }
+  return out;
+}
+
+// «Стратегия» 4.5 (30.12.2026): how often robots of AI come, and a word at once when it is half as often. Vercel counts every
+// request by the robot's name, so nothing is stored here. Compared is a USUAL day (the median of 7), not the sum: on 17.12
+// they took the whole site in one day (18 000 requests of 25 000 in that week), and a sum would cry wolf a week later.
+export const AI_WHO = [
+  ['ChatGPT', ['gptbot', 'oai-searchbot', 'chatgpt-user']],
+  ['Claude', ['claudebot', 'claude-user', 'claude-searchbot']],
+  ['Perplexity', ['perplexitybot', 'perplexity-user']],
+];
+const mid = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1] || 0;
+const DAY = 86400e3;
+/** The last 7 full days (UTC) and the 7 before: { usual, before, who: [{ t, n, was, days, wasDays }] }. Throws when Vercel does not answer. */
+export async function aiVisits(now = Date.now()) {
+  const end = Math.floor(now / DAY) * DAY; const iso = (t) => `${new Date(t).toISOString().slice(0, 19)}Z`;
+  const j = await vercel('/v1/observability/metrics', 'POST', {
+    metrics: { n: { metric: 'vercel.request.count', aggregation: 'count' } }, scope: { ownerId: TEAM, projectIds: [PROJECT] },
+    timeRange: { start: iso(end - 14 * DAY), end: iso(end) }, bucketSeconds: 86400, groupBy: ['botName'],
+    filter: `botName:(${AI_WHO.flatMap((w) => w[1]).map((x) => `"${x}"`).join(' or ')})`,
+    seriesSelection: { limit: 20, rankBy: [{ metric: 'n', direction: 'desc' }] },
+  });
+  if (j.na) throw new Error(j.na);
+  if (!Array.isArray(j.series?.timestamps) || !Array.isArray(j.series.groups)) throw new Error('Vercel не прислал дни');
+  const at = j.series.timestamps.map((t) => Math.round((Date.parse(t) - (end - 14 * DAY)) / DAY));
+  const all = Array(14).fill(0);
+  const who = AI_WHO.map(([t, names]) => {
+    const d = Array(14).fill(0);
+    for (const g of j.series.groups) if (names.includes(g.dimensions?.botName)) (g.values?.n || []).forEach((v, i) => { if (at[i] >= 0 && at[i] < 14) { d[at[i]] += v || 0; all[at[i]] += v || 0; } });
+    const sum = (x) => x.reduce((s, v) => s + v, 0); const seen = (x) => x.filter(Boolean).length;
+    return { t, n: sum(d.slice(7)), was: sum(d.slice(0, 7)), days: seen(d.slice(7)), wasDays: seen(d.slice(0, 7)) };
+  });
+  return { usual: mid(all.slice(7)), before: mid(all.slice(0, 7)), who };
+}
+/** What got worse, for people: [] when nothing. Under 20 a day before is too few to judge. */
+export function aiDrop(v) {
+  const out = [];
+  if (v.before >= 20 && v.usual <= v.before / 2) out.push(`в обычный день ${v.usual} заходов, неделей раньше было ${v.before}`);
+  for (const w of v.who) if (w.wasDays >= 4 && !w.days) out.push(`${w.t} не заходил ни разу за неделю, неделей раньше заходил ${w.wasDays} дн. из 7`);
   return out;
 }
 
@@ -69,7 +108,7 @@ async function rpc(fn, args, token) {
  * One security look for hakimRound. `raise(k, level, row, extra)` and `settle(k)` are Hakim's own (api/_hakim.js).
  * Returns null when security-watch.sql is not run yet.
  */
-export async function secRound(secret, raise, settle) {
+export async function secRound(secret, raise, settle, now = Date.now()) {
   const s = await rpc('lm_hakim_security', { p_secret: secret }).catch(() => null);
   if (!s) return null;
   const L = SEC_LIMITS;
@@ -94,6 +133,13 @@ export async function secRound(secret, raise, settle) {
     const shut = aiShut(c);
     if (shut.length) await raise('sec:aibots', 'yellow', null, { title: 'Роботы ИИ не могут зайти на сайт', sample: `Закрывает: ${shut.join(', ')}`, todo: 'Vercel → Firewall: вернуть «AI Bots» в «Allow» или убрать правило. Иначе ChatGPT и Claude перестанут нас советовать.' });
     else await settle('sec:aibots');
+  }
+  // Do they come at all: once a day (the rounds of one hour), over the last 7 full days. No answer: nothing is said either way.
+  if (new Date(now).getUTCHours() === 4) {
+    const v = await aiVisits(now).catch((e) => { console.error('aiVisits', String(e?.message || e).slice(0, 160)); return null; });
+    const less = v && aiDrop(v);
+    if (less?.length) await raise('sec:aivisits', 'yellow', null, { title: 'Роботы ИИ стали заходить реже', sample: less.join('; '), todo: 'Claude в ближайшем разборе посмотрит, открываются ли им страницы и что меняли на сайте за неделю.' });
+    else if (v) await settle('sec:aivisits');
   }
   return s;
 }
@@ -150,7 +196,7 @@ export async function secOwner(res, b, token) {
     if (r.na) return res.status(502).json({ error: r.na, url: FW });
     return res.json({ ok: true, fw: await firewall() });
   }
-  const [s, fw] = await Promise.all([rpc('lm_admin_security', {}, token).catch(() => null), firewall().catch((e) => ({ na: String(e?.message || e).slice(0, 80), url: FW }))]);
+  const [s, fw, bots] = await Promise.all([rpc('lm_admin_security', {}, token).catch(() => null), firewall().catch((e) => ({ na: String(e?.message || e).slice(0, 80), url: FW })), aiVisits().catch((e) => ({ na: String(e?.message || e).slice(0, 80) }))]);
   if (!s) return res.status(503).json({ error: 'nosql' });
-  return res.json({ ...s, top: (s.top || []).map((x) => ({ ...x, name: KIND[x.kind] || x.kind, shown: mask(x.who), ip: isIp(x.who) ? x.who : null })), fw, limits: SEC_LIMITS });
+  return res.json({ ...s, top: (s.top || []).map((x) => ({ ...x, name: KIND[x.kind] || x.kind, shown: mask(x.who), ip: isIp(x.who) ? x.who : null })), fw, bots, limits: SEC_LIMITS });
 }

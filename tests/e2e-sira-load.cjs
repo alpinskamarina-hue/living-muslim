@@ -1,12 +1,13 @@
 // How «Сира» loads (28.12.2026, src/siraFiles.ts): the map opens with a small picture while the server is still thinking, the next episode
 // comes before the tap, the second time nothing is downloaded, a lost connection is said and tried again. No database: the server's
-// answer is made up, the keys are real. Run: npm run build; LM_SIRA_KEYS=<file.sql> node tests/e2e-sira-load.cjs
+// answer is made up, the keys are real. The build has no open keys (src/siraOpen.json is {}).
+// Run: npm run build; LM_SIRA_KEYS=<file.sql> node tests/e2e-sira-load.cjs
 const L = require('./e2e-lib.cjs'); const fs = require('fs');
 const LIST = require('../src/siraList.json'); const PORT = 5263, BASE = `http://localhost:${PORT}`;
 const keys = Object.fromEntries([...fs.readFileSync(process.env.LM_SIRA_KEYS, 'utf8').matchAll(/\((\d+), '([^']+)'\)/g)].map((m) => [m[1], m[2]]));
 let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if (!c) fails++; };
 (async () => {
-  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/app/index.html'; });
+  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/sira.html'; });
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const c = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU', serviceWorkers: 'block' });
   const p = await c.newPage(); p.setDefaultTimeout(30000); p.on('pageerror', (e) => ok(false, 'page: ' + e.message.slice(0, 200)));
@@ -51,9 +52,6 @@ let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if 
     // no net at all: the map and a clear word, then the keys come
     answer = null; await p.reload(); await map(); await p.locator('.sra-card .sra-b').click(); await p.locator('.sira-wait .sira-btn').waitFor(); answer = { ok: true, keys };
     await p.locator('.sira-wait .sira-btn').click(); await f.locator('#go:not([disabled])').waitFor(); ok(true, 'no net at the start: «Повторить» asks for the keys again');
-
-    answer = { ok: false }; await p.goto(BASE + '/sira'); await p.locator('text=доступ пока не открыт').waitFor(); ok(await p.locator('.sra').count() === 0, 'the access is closed: the door is closed at once');
-    asked = []; await p.reload(); await p.locator('text=доступ пока не открыт').waitFor(); await p.waitForTimeout(500); ok(asked.length === 0, 'and the next time nothing is loaded');
   } catch (e) { ok(false, e.message); await p.screenshot({ path: '/tmp/sira-load-fail.png' }); }
   await br.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
 })();

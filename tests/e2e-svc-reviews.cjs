@@ -74,10 +74,10 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet{display:none!important}'; // windows
     ok(await a.locator('.svs-row').count() === 8 && /бесплатно навсегда/.test(await a.locator('.svs-coll.big').innerText()), 'the whole shelf: 8');
     ok(!(await a.locator('.rv-line').count()), 'no stars while there are no ratings'); await shot(a, '2-shelf');
     await a.locator('.svs-row', { hasText: 'Кибла' }).locator('.svs-rt').click(); await a.locator('.rv-none').waitFor();
-    ok(/Намаз и Коран/i.test(await a.locator('.pro-back').innerText()) && /Ещё в «Намаз и Коран»/i.test(await a.locator('.svs-page').innerText()), 'back goes to the shelf');
+    ok(/Намаз и Коран/i.test(await a.locator('.pro-back, .gsh-cover button').innerText()) && /Ещё в «Намаз и Коран»/i.test(await a.locator('.svs-page').innerText()), 'back goes to the shelf');
     await shot(a, '3-empty', true);
     await a.locator('.rv-wr').click(); ok(/Сначала открой/.test(await a.locator('.rv-msg').innerText()), 'not used yet: try it first');
-    await a.locator('.pro-back').click(); await a.locator('.svs-row').first().waitFor(); await a.locator('.pro-back').click();
+    await a.locator('.pro-back, .gsh-cover button').click(); await a.locator('.svs-row').first().waitFor(); await a.locator('.pro-back, .gsh-cover button').click();
 
     console.log('the question and a review');
     ok(/Как тебе «Арабский»/.test(await a.locator('.rv-ask').innerText()), 'after 4 days of use: one gentle question');
@@ -89,7 +89,7 @@ const HIDE = '.ai-nudge,.nkt-dim,.nkt-sheet{display:none!important}'; // windows
     await until(async () => /на проверке/.test(await a.locator('.rv-mine').innerText()), 'waits for the check');
     await until(async () => !(await a.locator('.rv-mine .rv-state').count()), 'checked by itself in a moment');
     ok((await q(`select stars, status from lm_svc_reviews where uid = $1`, [A.uid]))[0].status === 'ok', 'saved');
-    await a.locator('.pro-back').click(); ok(!(await a.locator('.rv-ask').count()), 'not asked again');
+    await a.locator('.pro-back, .gsh-cover button').click(); ok(!(await a.locator('.rv-ask').count()), 'not asked again');
 
     console.log('low stars');
     await icon(a, 'health', 'Фокус').click(); await a.locator('.svs-cta .svs-b1').click(); await wait(600);

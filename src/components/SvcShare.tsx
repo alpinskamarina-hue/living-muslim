@@ -8,22 +8,31 @@ import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, syncRefName, with
 import { track } from '../usage';
 import { cardFrom, InShare, type InStep } from './InShare';
 
-export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'namaz';
+export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'namaz' | 'games';
+/** What a link may lead to: also «Сира» (its own page) and /s/<id>, a service that lives only in the app. */
+export type ShareKey = SvcKey | 'sira' | 's';
 export type TestKey = 'umrah' | 'salah' | 'hard';
 
 /** The path of a service: /prayer, /test/umrah, /quran/94/5, /course/<id>… (wave 2 adds the rest). */
-export const svcPath = (s: SvcKey, k?: string) => `/${s === 'test' ? `test/${k ?? 'umrah'}` : k ? `${s}/${k}` : s}`;
+export const svcPath = (s: ShareKey, k?: string) => `/${s === 'test' ? `test/${k ?? 'umrah'}` : k ? `${s}/${k}` : s}`;
 
 /** The service's address on the main site (the friend may not have the app). */
-export function svcUrl(s: SvcKey, k?: string, q?: Record<string, string>): string {
+export function svcUrl(s: ShareKey, k?: string, q?: Record<string, string>): string {
   const host = /^(www\.)?living-muslim\.(app|vercel\.app)$/.test(location.hostname) ? 'https://living-muslim.app' : location.origin;
   // r=s: opened from a shared link (the owner's «Сервисы» counts friends who came this way).
   const qs = `?${new URLSearchParams({ ...(q ?? {}), r: 's' })}`;
-  return `${host}${LANG === 'en' ? '/en' : ''}${svcPath(s, k)}${qs}`;
+  return `${host}${LANG === 'en' && s !== 'sira' ? '/en' : ''}${svcPath(s, k)}${qs}`;
 }
 
+/** The picture of the game's page /games, the same one messengers show under its link. */
+export const gamesPic = () => `/games-page/og-${LANG === 'en' ? 'en' : 'ru'}.jpg`;
+
 /** The picture under the link, as a file to send. */
-async function picture(s: SvcKey, k?: string, q?: Record<string, string>): Promise<File | null> {
+async function picture({ s, k, q, pic }: ShareSpec): Promise<File | null> {
+  if (pic) {
+    const g = await fetch(pic);
+    return g.ok ? new File([await g.blob()], `living-muslim-${s === 's' ? k : s}.jpg`, { type: 'image/jpeg' }) : null;
+  }
   const p = new URLSearchParams({ svc: 'img', s, ...(k ? { k } : {}), ...(LANG === 'en' ? { en: '1' } : {}), ...(q ?? {}) });
   const r = await fetch(`/api/hit?${p}`);
   if (!r.ok) return null;
@@ -45,7 +54,7 @@ export const ShareIc = () => (
 );
 
 export interface ShareSpec {
-  s: SvcKey;
+  s: ShareKey;
   /** The part after the service: a test, «94/5» for an ayah, a course id. */
   k?: string;
   /** Extra address parameters (prayer: the place, so the preview shows its times). */
@@ -62,6 +71,8 @@ export interface ShareSpec {
   sec: string;
   /** A title over the sheet («Поделиться аятом»). */
   head?: string;
+  /** The picture of the page behind the link, instead of the green head of the card. */
+  pic?: string;
   /** No «Отправить картинкой» (the page has no picture of its own). */
   noPic?: boolean;
   /** The page behind the link does not show who sent it: only the count is promised. */
@@ -137,7 +148,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
     track(spec.sec, 'share_image');
     setBusy(true); setMsg('');
     try {
-      const f = await picture(spec.s, spec.k, spec.q);
+      const f = await picture(spec);
       if (!f) throw new Error('img');
       if ('share' in navigator && nav.canShare?.({ files: [f] })) { try { await nav.share({ files: [f], text: `${text} ${url}` }); } catch { /* closed */ } }
       else {
@@ -158,7 +169,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
         {spec.head && <b className="sv-sh-h">{spec.head}</b>}
         <small className="fd-lbl">{_t("Так увидит друг")}</small>
         <div className="hs-pcard" ref={box}>
-          <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>
+          {spec.pic ? <img className="hs-pc-pic" src={spec.pic} alt="" width={1200} height={630} /> : <div className="hs-pc-hd"><span><Moon />{spec.kick}</span><b>Living Muslim</b></div>}
           <div className="hs-pc-bd sv-pc-bd">{spec.body}</div>
           <div className="hs-pc-ft"><span>{spec.foot}</span><span>{short}</span></div>
         </div>

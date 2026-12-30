@@ -1,8 +1,8 @@
 {
  "1": {
-  "page": "1-83bdc4a6fd.bin",
-  "voice": "1-e9f5a1db55.bin",
-  "extra": "1-0f4a52efa1.bin",
+  "page": "1-26c1f79a0b.bin",
+  "voice": "1-b7259e7df9.bin",
+  "extra": "1-b8c0e9bcb0.bin",
   "maps": [
    "base",
    "thawr",
@@ -10,9 +10,9 @@
   ]
  },
  "2": {
-  "page": "2-d6f53ed04c.bin",
-  "voice": "2-6dda755287.bin",
-  "extra": "2-0e78070c57.bin",
+  "page": "2-9154561084.bin",
+  "voice": "2-c8884aec41.bin",
+  "extra": "2-c216f08b19.bin",
   "maps": [
    "base",
    "thawr",
@@ -83,9 +83,9 @@
   ]
  },
  "9": {
-  "page": "9-c4098b6114.bin",
-  "voice": "9-df90f5fec3.bin",
-  "extra": "9-fd51a82318.bin",
+  "page": "9-28de8578a8.bin",
+  "voice": "9-ddbd68325d.bin",
+  "extra": "9-1ef005fccd.bin",
   "maps": [
    "base",
    "thawr",
@@ -123,6 +123,59 @@
    "thawr"
   ]
  },
+ "13": {
+  "page": "13-ab0214da02.bin",
+  "voice": "13-bb75787cb1.bin",
+  "extra": "13-536b87f145.bin",
+  "maps": [
+   "base",
+   "thawr"
+  ]
+ },
+ "14": {
+  "page": "14-43374f6eaf.bin",
+  "voice": "14-cbc4786566.bin",
+  "extra": "14-795671a81c.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina"
+  ]
+ },
+ "15": {
+  "page": "15-1d77ff1553.bin",
+  "voice": "15-32c5f78df1.bin",
+  "extra": "15-09f1001232.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "taif",
+   "qarn",
+   "nakhla"
+  ]
+ },
+ "16": {
+  "page": "16-dd4b1906a8.bin",
+  "voice": "16-959df78b71.bin",
+  "extra": "16-594834fd60.bin",
+  "maps": [
+   "base",
+   "thawr",
+   "wide",
+   "quds"
+  ]
+ },
+ "17": {
+  "page": "17-16cc99c07f.bin",
+  "voice": "17-04fb673e35.bin",
+  "extra": "17-a170b69283.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina",
+   "wide"
+  ]
+ },
  "18": {
   "page": "18-f56644f807.bin",
   "voice": "18-d89550c8d6.bin",
@@ -153,9 +206,9 @@
   ]
  },
  "21": {
-  "page": "21-ee9e6b867d.bin",
-  "voice": "21-cebbbaa332.bin",
-  "extra": "21-a4ed8866b3.bin",
+  "page": "21-82351facff.bin",
+  "voice": "21-66a2f03dad.bin",
+  "extra": "21-21d7a62e83.bin",
   "maps": [
    "big",
    "thawr",
@@ -182,6 +235,39 @@
    "medina"
   ]
  },
+ "24": {
+  "page": "24-3785f3433a.bin",
+  "voice": "24-4f9ed3b769.bin",
+  "extra": "24-487821527f.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina",
+   "wide",
+   "quds"
+  ]
+ },
+ "25": {
+  "page": "25-f2c8f500de.bin",
+  "voice": "25-69776bbc8e.bin",
+  "extra": "25-50a31ad65a.bin",
+  "maps": [
+   "big",
+   "badr",
+   "medina",
+   "wide"
+  ]
+ },
+ "26": {
+  "page": "26-497808f68f.bin",
+  "voice": "26-9361ce02ca.bin",
+  "extra": "26-c5d696dd46.bin",
+  "maps": [
+   "big",
+   "medina",
+   "wide"
+  ]
+ },
  "tex": {
   "big.jpg": "big-95919221c7.webp",
   "big_h.png": "big_h-9ef4888ab3.webp",
@@ -204,7 +290,17 @@
   "sham.jpg": "sham-6daae7a32c.webp",
   "sham_h.png": "sham_h-f6c1263286.webp",
   "aksum.jpg": "aksum-22ff808f73.webp",
-  "aksum_h.png": "aksum_h-054e149826.webp"
+  "aksum_h.png": "aksum_h-054e149826.webp",
+  "taif.jpg": "taif-8b4e19d5ee.webp",
+  "taif_h.png": "taif_h-c37b020000.webp",
+  "qarn.jpg": "qarn-851fc08987.webp",
+  "qarn_h.png": "qarn_h-fbd421b195.webp",
+  "nakhla.jpg": "nakhla-6901da8ad4.webp",
+  "nakhla_h.png": "nakhla_h-5c679141d5.webp",
+  "quds.jpg": "quds-4e91524328.webp",
+  "quds_h.png": "quds_h-ed15180ae2.webp",
+  "badr.jpg": "badr-1d492be1fe.webp",
+  "badr_h.png": "badr_h-3c66970d64.webp"
  },
  "first": "map-4620658290.webp",
  "size": {
@@ -230,13 +326,23 @@
   "sham_h-f6c1263286.webp": 220734,
   "aksum-22ff808f73.webp": 410188,
   "aksum_h-054e149826.webp": 277504,
+  "taif-8b4e19d5ee.webp": 143368,
+  "taif_h-c37b020000.webp": 84360,
+  "qarn-851fc08987.webp": 158900,
+  "qarn_h-fbd421b195.webp": 91824,
+  "nakhla-6901da8ad4.webp": 153584,
+  "nakhla_h-5c679141d5.webp": 98482,
+  "quds-4e91524328.webp": 441142,
+  "quds_h-ed15180ae2.webp": 197330,
+  "badr-1d492be1fe.webp": 116258,
+  "badr_h-3c66970d64.webp": 86700,
   "map-4620658290.webp": 334416,
-  "1-83bdc4a6fd.bin": 153256,
-  "1-e9f5a1db55.bin": 3617509,
-  "1-0f4a52efa1.bin": 7117,
-  "2-d6f53ed04c.bin": 156094,
-  "2-6dda755287.bin": 3530051,
-  "2-0e78070c57.bin": 7173,
+  "1-26c1f79a0b.bin": 153630,
+  "1-b7259e7df9.bin": 3628481,
+  "1-b8c0e9bcb0.bin": 7131,
+  "2-9154561084.bin": 156497,
+  "2-c8884aec41.bin": 3544471,
+  "2-c216f08b19.bin": 7188,
   "3-8a54b35285.bin": 154342,
   "3-27944c2092.bin": 3543217,
   "3-eae62daac5.bin": 7516,
@@ -255,9 +361,9 @@
   "8-40c2fb0e2c.bin": 155693,
   "8-6c45a28a0f.bin": 4842861,
   "8-f28b729dc7.bin": 8800,
-  "9-c4098b6114.bin": 155092,
-  "9-df90f5fec3.bin": 4186456,
-  "9-fd51a82318.bin": 7960,
+  "9-28de8578a8.bin": 155297,
+  "9-ddbd68325d.bin": 4197114,
+  "9-1ef005fccd.bin": 7969,
   "10-76852d7927.bin": 156149,
   "10-9c85c8522a.bin": 4794900,
   "10-8cde75f23a.bin": 9452,
@@ -267,6 +373,21 @@
   "12-12fb731a32.bin": 156524,
   "12-d012008ce7.bin": 4948500,
   "12-fa14572b06.bin": 9685,
+  "13-ab0214da02.bin": 156523,
+  "13-bb75787cb1.bin": 4738476,
+  "13-536b87f145.bin": 9797,
+  "14-43374f6eaf.bin": 156073,
+  "14-cbc4786566.bin": 4881104,
+  "14-795671a81c.bin": 10385,
+  "15-1d77ff1553.bin": 156734,
+  "15-32c5f78df1.bin": 5218397,
+  "15-09f1001232.bin": 10833,
+  "16-dd4b1906a8.bin": 156312,
+  "16-959df78b71.bin": 5428422,
+  "16-594834fd60.bin": 11381,
+  "17-16cc99c07f.bin": 160255,
+  "17-04fb673e35.bin": 6368203,
+  "17-a170b69283.bin": 13197,
   "18-f56644f807.bin": 152223,
   "18-d89550c8d6.bin": 3356076,
   "18-e989a3081d.bin": 5914,
@@ -276,14 +397,23 @@
   "20-3cd313b154.bin": 153151,
   "20-dda7257a2d.bin": 4012481,
   "20-0de5646a23.bin": 7322,
-  "21-ee9e6b867d.bin": 152495,
-  "21-cebbbaa332.bin": 3184608,
-  "21-a4ed8866b3.bin": 6744,
+  "21-82351facff.bin": 152995,
+  "21-66a2f03dad.bin": 3209686,
+  "21-21d7a62e83.bin": 6760,
   "22-fe3f44d9e8.bin": 154744,
   "22-67db39e100.bin": 4252598,
   "22-daac5573fd.bin": 7763,
   "23-e50c4799ec.bin": 153684,
   "23-b8dcbd11b3.bin": 3296203,
-  "23-9142bc619f.bin": 6924
+  "23-9142bc619f.bin": 6924,
+  "24-3785f3433a.bin": 156348,
+  "24-4f9ed3b769.bin": 4211534,
+  "24-487821527f.bin": 9098,
+  "25-f2c8f500de.bin": 158221,
+  "25-69776bbc8e.bin": 5530299,
+  "25-50a31ad65a.bin": 10700,
+  "26-497808f68f.bin": 158012,
+  "26-9361ce02ca.bin": 5568856,
+  "26-c5d696dd46.bin": 10941
  }
 }

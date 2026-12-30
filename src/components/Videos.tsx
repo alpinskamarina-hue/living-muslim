@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { payMode } from '../svcStore';
 import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
@@ -155,6 +156,7 @@ export function Videos({ state, update, habitName, onExit, onFinish, open, page,
       {!page && <button type="button" className="link-btn pro-back" onClick={onExit}><IcT t={_t("← Развитие")} /></button>}
       <h1 className="page-h">{_t("Курсы")}</h1>
       <p className="page-sub">{_t("Короткие уроки, заметки, практика и тесты. В конце сертификат, которым можно поделиться.")}</p>
+      <MentorStrip state={state} dir="courses" today={today()} />
 
       {[MAIN, VIDEO_CATS.map((c) => c.id).filter((id) => !MAIN.includes(id))].map((ids, row) => (row === 1 && !more && !ids.includes(cat as VideoCat)) ? null : (
         <div key={row} className={`vtopics${row ? ' sm' : ''}`}>

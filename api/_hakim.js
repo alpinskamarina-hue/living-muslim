@@ -27,7 +27,7 @@ import { SVC, svcRpc } from './_svc_owner.js';
 import { linkTask } from './_link_task.js';
 import { teamUse } from './_team_use.js';
 import { phWeek, phCheck, phOn } from './_posthog.js';
-import { secRound } from './_security.js';
+import { aiVisits, secRound } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -46,6 +46,7 @@ export const SERVICES = [
   { k: 'investors', name: 'Для инвесторов', path: '/investors/', expect: 'Living Muslim', sql: ['invest', 'founders', 'founders-badges'], deps: ['brevo', 'telegram', 'stripe'], note: 'landing/investors.html, заявки api/invest.js → rpc lm_invest_lead + Telegram + письмо с PDF через Brevo; Stripe-ключи ещё не заданы.' },
   { k: 'services', name: 'Страница «Сервисы»', path: '/services', expect: 'Living Muslim', sql: ['store-pay'], deps: [], note: 'Собирается scripts/landing.mjs из landing/services-section.html.' },
   { k: 'about', name: 'О Living Muslim', path: '/about', expect: 'hello@living-muslim.app', sql: [], deps: [], note: 'Страница «О Living Muslim»: scripts/landing.mjs из landing/about-section.html.' },
+  { k: 'games-page', name: 'Страница «Город света»', path: '/games', expect: '/games/app', sql: [], deps: [], note: 'Страница детской игры для родителей: scripts/landing.mjs из landing/games-section.html, картинки и голоса в public/games-page.' },
   { k: 'ai', name: 'Living Muslim в ChatGPT и Claude', path: '/ai', expect: 'living-muslim.app/mcp', sql: [], deps: [], note: 'Страница о сервере /mcp: scripts/landing.mjs из landing/ai-section.html. Сам сервер: api/_mcp.js.' },
   { k: 'blog', name: 'Блог', path: '/blog/', expect: 'Living Muslim', sql: ['blog-visits', 'blog-comments', 'blog-approve', 'author-voice'], deps: ['github', 'vercel-hook', 'gsc', 'indexnow'], note: 'Статьи blog/ru и blog/en пишет проект «Living Muslim SEO Geo», собираются scripts/blog.mjs. С 06.12 каждая статья выходит только после «Утвердить» владельца (Катиба → «Статьи блога», api/_blog.js, таблица blog_articles, сборка спрашивает lm_blog_public). В дату выхода в 08:00 Амстердам сайт пересобирается (BLOG_DEPLOY_HOOK); с 08:15 я проверяю, что статья на сайте, отправляю её в IndexNow (Bing/Яндекс), через сутки проверяю Google (Search Console, URL Inspection), раз в неделю ИИ-поиск. «Поправить» уходит авторам через blog/_review.json (GitHub Action blog-review.yml). С 17.12 «Мнение автора»: голос владельца к статье (author-voice.sql, api/_voice.js), новая статья без него не утверждается; вопросы недели Рашида по понедельникам 08:10.' },
   { k: 'guide', name: 'Гид', path: '/guide/', expect: 'Living Muslim', sql: [], deps: [], note: 'landing/guide.html.' },
@@ -75,6 +76,7 @@ export const SERVICES = [
   { k: 'circlewatch', name: 'Проверка Круга', path: null, sql: ['circle-watch'], deps: [], note: 'api/_circle_watch.js: два тестовых участника пишут, шлют голосовое и фото, открывают Чаты и Ленту, звонят. В 06:30 полностью, каждый час коротко, повтор через 15 минут, тревога после второго сбоя. Участники и всё их удаляются в конце проверки. src/circleHits.ts: числа с телефонов без людей (lm_cw_days). Отчёт: Штаб → Хаким → «Круг».' },
   { k: 'appwatch', name: 'Проверка приложения', path: null, sql: ['app-watch'], deps: ['github'], note: 'api/_app_watch.js: робот scripts/app-watch.mjs на GitHub (.github/workflows/app-watch.yml, ответ в ветке app-watch) открывает «Сегодня», «Развитие», «Цели», «Сервисы» и каждый сервис как новый человек и смотрит, тот ли экран. В 06:30 полностью, каждый час коротко, повтор через 15 минут, тревога после двух сбоев подряд' },
   { k: 'asst', name: 'Проверка ответов Юсуфа и Марьям', path: null, sql: ['assistants-report'], deps: ['anthropic'], note: 'api/_asst.js: после ответа (api/ask.js, api/_guest.js) код считает человека и вопрос, Haiku отмечает тему и качество; переписка не хранится, вера и личное только числом. Строка в утренней сводке Хадиджи, плохие ответы задачей Claude (from kh:asst), после выкладки перепроверка; 3 ответа подряд не дошли или опасный ответ = срочно (kind asst). push-tick asstCron: каждые 5 минут отвечает ли /api/ask. Экран: Штаб → Хадиджа → «Юсуф и Марьям» (lm_admin_ar).' },
+  { k: 'mentor', name: 'Наставник (личный помощник по сервисам)', path: '/mentor', expect: '<html', sql: ['mentor'], deps: ['anthropic'], note: 'api/_mentor.js: план и ответы (api/ask.js op mentor, Sonnet, 50 сообщений в день), сервисы и места в src/mentorDirs.js, план и память человека на его телефоне (src/mentor.ts, src/mentorSvc.ts). api/_mentor_check.js: проверяющий на Haiku, строка в утренней сводке Хадиджи, твоя техническая проверка в 05:50, 13:50 и 21:50 Амстердам (настоящий план, ответ и напоминание, тревога со второго промаха подряд). Лендинг /mentor и /en/mentor. Комната: Штаб → Наставник.' },
   { k: 'katiba', name: 'Марьям Катиба (главный круг)', path: null, sql: ['katiba', 'post-views'], deps: ['anthropic', 'github'], note: 'api/_katiba.js: черновики постов общего круга в 07:30 Амстердам (push-tick, Sonnet), «Для владельца» → Катиба (api/ask.js op katiba), автопубликация в 12:00 только если включена; таблицы katiba_drafts, katiba_cfg; просмотры и нажатия постов circle_post_hits (28.12, post-views.sql: только люди и только пост, который был на экране; роботы и тестовые ссылки не считаются, старые отложены в circle_post_hits_other).' },
   { k: 'plans', name: 'Планы (календарь)', path: null, sql: ['plans'], deps: [], note: 'Календарь, ссылка для Google/Apple api/plans-ics.js.' },
   { k: 'sadaqa', name: 'Садака и поддержка', path: null, sql: ['sadaqa'], deps: ['stripe'], note: 'Stripe ещё не настроен, оплат нет.' },
@@ -90,8 +92,8 @@ export const SERVICES = [
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
   { k: 'hq', name: 'Штаб команды', path: '/hq', expect: '<div id="root"', sql: ['team', 'team-owner-call-2', 'bashir', 'safir', 'safir-social', 'kutubi', 'muallim', 'muallim-yt', 'khabar', 'rashid', 'muhtasib', 'hq-users', 'team-pause', 'model-routing'], deps: ['anthropic'], note: 'Приложение /app на адресе /hq: «Штаб» владельца и команды (роли и права team.sql, журнал; «Аналитика» и «Пользователи» hq-users.sql: lm_hq_stats, lm_hq_users; пауза и выключение помощников team-pause.sql: lm_admin_agent_pause, lm_agent_pause_srv), помощники Хадиджа, Хаким, Катиба, Амин, Хазин, Хабар (khabar.sql), Башир (bashir.sql), Рашид SEO и GEO (rashid.sql), Мухтасиб модератор (muhtasib.sql), Сафир соцсети (safir.sql, safir-social.sql: Facebook, свои тексты и время у сетей), Кутуби библиотекарь (kutubi.sql: книги из Telegram и открытых библиотек; вебхук Telegram /api/push-tick?tg=kutubi, его отвечает 401 без секрета — это нормально).' },
-  { k: 'sira', name: 'Сира (закрытый раздел)', path: '/sira', expect: '<div id="root"', sql: ['sira', 'sira-nick', 'sira-app'], deps: ['supabase'], note: 'Приложение /app на адресе /sira: карта Мекка–Медина и серии. Вход у владельца и приглашённых по нику; серии зашифрованы в public/sira-data, ключи в базе.' },
-  { k: 'kids-games', name: 'Детские игры (закрытый раздел)', path: null, sql: ['kids-games', 'kids-games-pay'], deps: ['nowpayments'], note: '«Город света» внутри «Сервисов»: доступ по нику (lm_games_invite), подписка €2,99 в месяц или €23,99 в год открывает все игры, мечеть бесплатно (kids-games-pay.sql). Игры зашифрованы в public/games-data, ключи в базе lm_games_keys.' },
+  { k: 'sira', name: 'Сира', path: '/sira', expect: '<div id="root"', sql: ['sira', 'sira-nick', 'sira-app'], deps: ['supabase'], note: 'Страница dist/sira.html (scripts/sira-page.mjs) с приложением: карта Мекка–Медина и серии. С 29.12 открыта всем без входа: ключи вышедших серий в src/siraOpen.json, ключи невышедших в базе, их видят владелец и приглашённые по нику.' },
+  { k: 'kids-games', name: 'Детские игры', path: null, sql: ['kids-games', 'kids-games-open', 'kids-games-pay'], deps: ['nowpayments'], note: '«Город света» внутри «Сервисов»: с 29.12 открыты всем и бесплатно, без приглашения и входа (kids-games-open.sql, ключи отдаёт lm_games_all). Подписка €2,99 в месяц или €23,99 в год с бесплатной мечетью готова, но выключена до слова Ильгиза (GAMES_PAY_ON, kids-games-pay.sql). Игры зашифрованы в public/games-data, ключи в базе lm_games_keys.' },
   { k: 'uposts', name: 'Лента постов людей', path: null, sql: ['user-posts', 'reactions8', 'stories-video', 'upost-auto', 'post-social', 'post-parts', 'video-storage', 'world-share'], deps: ['anthropic'], note: '«Всему миру» (world-share.sql): лента «Мир» по отклику lm_world_feed, свои статьи до 10 000 знаков, ♥ отдельно от слов, «Кто ответил» lm_soc_who, просмотры lm_upost_seen, перевод постов lm_upost_tr. Лайки, комментарии, вложения и опросы у постов, карточка поста в чате круга (post-social.sql: lm_soc_open, lm_soc_add, lm_upost_new, lm_upost_file_up; комментарии «для всех» сначала читает Мухтасиб). Посты каждого человека в «Круг» → «Лента» (user-posts.sql: lm_upost_feed, lm_upost_add, жалобы lm_upost_report, проверка владельцем lm_admin_uposts), 8 реакций (reactions8.sql), видео-сторис до 30 с (stories-video.sql). Видео постов, сторис и чатов лежат в Supabase Storage, закрытый bucket media (video-storage.sql: lm_media_open, lm_media_dead); файлы удалённых постов стирает api/push-tick.js каждую минуту (шаг media).' },
   { k: 'crypto', name: 'Оплата криптой (NOWPayments)', path: null, sql: ['crypto-pay', 'crypto-more', 'crypto-monthly'], deps: ['nowpayments'], note: 'Pro/семья криптой (crypto-pay.sql), круг основателей и садака криптой (crypto-more.sql), «каждый месяц криптой» с напоминанием (crypto-monthly.sql); статусы оплат обновляет Хазин.' },
   { k: 'analytics', name: 'Аналитика владельца', path: null, sql: ['admin', 'usage', 'svc-stats', 'funnel', 'ga', 'visits-clean', 'ref-links', 'hakim'], deps: ['ga', 'posthog'], note: '«Для владельца»: Аналитика, Разделы, Сервисы, недельная сводка GA (api/_ga.js, понедельник 07:00), Хаким (api/_hakim.js). PostHog (api/_posthog.js, HogQL, ключ POSTHOG_PERSONAL_API_KEY): воронка новых (лендинг → приложение → вход → первая привычка → отметка → вернулся завтра), удержание, живые и затихшие разделы; события шлёт src/usage.ts (section_open, signed_in, first_habit, first_mark) только после согласия на cookies.' },
@@ -116,7 +118,7 @@ export const SQL_FNS = {
   'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats', 'safir-find': 'lm_safir_fd_list',
   'mail-letters': 'lm_mail_friday', 'mail-watch': 'lm_mail_health', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'visits-net': 'lm_hq_sweep', 'online': 'lm_online_ping',
   // 28.12: «Детские игры» по нику и по подписке (#530, #533).
-  'kids-games': 'lm_games_find', 'kids-games-pay': '_lm_games_until',
+  'kids-games': 'lm_games_find', 'kids-games-open': 'lm_games_all', 'kids-games-pay': '_lm_games_until',
   // 27.12: «Сира», чаты (пересылка, медиа, писать всем) и круги (приглашения, выйти и вернуть 7 дней) (#500–#526).
   sira: 'lm_sira_me', 'sira-nick': 'lm_sira_find', 'sira-app': 'lm_sira_prog', 'chat-forward': 'lm_chat_forward', 'chat-mentions': 'lm_chat_men', 'chat-media': 'lm_chat_media',
   'dm-free': 'lm_dm_open', 'circle-invite': 'lm_circle_people', 'circle-leave': 'lm_circle_leave',
@@ -145,7 +147,7 @@ export const SQL_FNS = {
   'rate-guard': 'lm_rate_srv', 'security-watch': 'lm_admin_security',
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
   // 28.12: фото и видео кругов, новые комментарии, «Стратегия» Штаба, отчёт о Юсуфе и Марьям.
-  'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note',
+  'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note', mentor: 'lm_admin_mt',
   // 29.12: кто пишет посты в круге.
   'post-writers': 'lm_post_writers',
 };
@@ -182,6 +184,7 @@ export const CHECKS = {
   'sec:signups': { name: 'Много новых входов', who: 'похоже на роботов-регистраторов', todo: 'Хаким → Безопасность → «Режим атаки»; Штаб → Пользователи.' },
   'sec:db': { name: 'Место в базе', who: 'при 500 МБ бесплатная база перестаёт сохранять у всех', todo: 'Supabase → Database → размер таблиц.' },
   'sec:ai': { name: 'Попытка обойти лимит помощника', who: 'расход на ИИ', todo: 'Хаким → Безопасность.' },
+  'sec:aivisits': { name: 'Роботы ИИ заходят реже', who: 'ChatGPT, Claude и другие реже читают сайт и могут реже советовать нас', todo: 'Claude в ближайшем разборе найдёт причину.' },
   'sec:aibots': { name: 'Роботы ИИ закрыты', who: 'ChatGPT, Claude и другие не читают сайт и не советуют нас', todo: 'Vercel → Firewall: «AI Bots» = «Allow».' },
 };
 const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
@@ -704,8 +707,8 @@ export async function registryGaps() {
     gh('contents/supabase').catch(() => null),
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
-  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents, the server for ChatGPT and Claude (/mcp, api/_mcp.js: it answers only POST).
-  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts', 'mcp'].forEach((x) => known.add(x));
+  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents, the server for ChatGPT and Claude (/mcp, api/_mcp.js: it answers only POST), the short link that opens a service (/s/<service>, api/hit.js svc=go).
+  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts', 'mcp', 's'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
@@ -750,6 +753,8 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const learn = learnText(S);
   // PostHog only on Mondays: the weekly «где теряем людей» (one set of queries a week, no extra model calls).
   const ph = weekly && phOn() ? await phWeek({ fresh: true }).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : null;
+  // Mondays: how often robots of AI came («Стратегия» 4.5). A drop is told the same day by secRound (sec:aivisits).
+  const robots = weekly ? await aiVisits().catch(() => null) : null;
   const input = {
     today: a.day, weekday: a.dow, monday_weekly: weekly,
     yesterday: k,
@@ -760,6 +765,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     checks_last_24h: state.day, checks_now: state.last, open_incidents: openInc, incidents_35d: data.incidents,
     ga_weeks: (data.ga || []).slice(0, 2),
     posthog_week: ph,
+    ai_robots_week: robots ? { usual_day: robots.usual, usual_day_week_before: robots.before, week: robots.who.map((w) => ({ who: w.t, visits: w.n, days: w.days })) } : null,
     commits_last_24h: commits,
     unknown_to_hakim: gaps,
     feedback_from_people: feedback,
@@ -784,6 +790,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
 4d) «Оплаты:» one sentence from payments.line (and payments.alerts if any): is everything paid, the nearest charge, how long Claude's money lasts. Skip if payments is null.
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
 ${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
+${robots ? '6b) «Роботы ИИ:» one sentence from ai_robots_week: a usual day (usual_day) against the week before, and who came (ChatGPT, Claude, Perplexity). It is the robots of the assistants reading the site, not people.' : ''}
 ${ph && !ph.error ? `7) «Где теряем людей:» from posthog_week (PostHog, only people who accepted cookies; it started on ${ph.since}, so say when the numbers are still too few to judge, under about 20 people): the step of funnel_new_14d with the biggest drop (with the numbers «из N дошли M»), next_day_new_14d and retention (d1, w1, m1; skip a part whose base is 0), 2–3 sections_live and any sections_quiet (opened the week before, nobody this week), how many people used sections_new_14d. End with one concrete suggestion what to fix first, starting «Советую:». No invented causes.` : ''}
 At most about ${weekly ? (ph && !ph.error ? 280 : 180) : 130} words in total. Data:
 ${JSON.stringify(input).slice(0, 60000)}` }],

@@ -15,7 +15,7 @@ ok(cats.every((c) => c.top.length <= 4 && c.top.every((x) => c.ids.includes(x)))
 ok(picks.length >= 8 && picks.every((x) => tiles.includes(x)), 'the choice of the week exists');
 // how many people use it (supabase/svc-people.sql, src/svcPeople.ts)
 const sql = readFileSync(new URL('../supabase/svc-people.sql', import.meta.url), 'utf8'), pp = readFileSync(new URL('../src/svcPeople.ts', import.meta.url), 'utf8');
-const arr = (n) => list(sql.slice(sql.indexOf(`function public.${n}()`)).match(/array\[([\s\S]*?)\]/)[1]), CLOSED = ['sira', 'games'];
+const arr = (n) => list(sql.slice(sql.indexOf(`function public.${n}()`)).match(/array\[([\s\S]*?)\]/)[1]), CLOSED = ['sira'];
 const same = (a, b) => [...a].sort().join() === [...b].sort().join();
 ok(same(arr('_lm_svc_ids'), tiles.filter((t) => !CLOSED.includes(t))), 'the server counts every open service');
 ok(same([...arr('_lm_svc_private'), ...CLOSED], list(pp.match(/const PRIVATE = \[(.*?)\]/)[1])), 'the private ones are the same on both sides');

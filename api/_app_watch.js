@@ -37,7 +37,7 @@ const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 // ===== what it means =====
 
-const MANY = ['goals', 'services', 's:azkar', 's:mosques', 's:videos', 's:books', 's:tests', 'c:games'];
+const MANY = ['goals', 'services', 's:azkar', 's:mosques', 's:videos', 's:books', 's:tests', 's:games', 'c:games'];
 const nameOf = (k, p) => (k === 'services' ? '«Сервисы»' : `«${p?.t || k}»`);
 const opens = (k) => (MANY.includes(k) ? 'открываются' : 'открывается');
 /** «Закят» не открывается, or how many when there are more than three. */

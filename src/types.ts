@@ -688,7 +688,13 @@ export interface BasketState {
 }
 
 /** «Наставник» (src/mentor.ts). done: 1 done, 2 partly, 0 not done, missing = not told yet. */
-export type MentorItem = { id: string; dir: string; t: string; done?: 0 | 1 | 2 };
+export type MentorItem = {
+  id: string; dir: string; t: string; done?: 0 | 1 | 2;
+  /** Which prayer it goes after ('sleep' = before sleep), the place it opens (src/voiceSections.ts), minutes. */
+  at?: string; go?: string; min?: number;
+  /** The time (HH:MM) the service itself showed it done; '' = the person took that tick off, leave it. */
+  auto?: string;
+};
 export type MentorDay = { d: string; items: MentorItem[] };
 export type MentorState = {
   on: boolean;
@@ -704,6 +710,16 @@ export type MentorState = {
   days: MentorDay[];
   mem: string[];
   paused?: boolean;
+  /** The answers of the acquaintance, per service: «question: answer». */
+  ask?: Record<string, string[]>;
+  /** «Хочу в умру в Рамадан и дочитать книгу»: what the person wrote when choosing. */
+  wish?: string;
+  /** What each service showed when the day began: a difference means the task was done there. */
+  snap?: { d: string; v: Record<string, string> };
+  /** The same at the start of the week, for «35% → 48%». */
+  base?: Record<string, string>;
+  /** false = no hints about other services. */
+  hints?: boolean;
   /** The review of the week that just ended, shown with the next plan until accepted. */
   review?: { week: number; review: string[]; changes: string[]; done: number; total: number; next: { goal: string; days: MentorDay[]; hello: string } };
 };

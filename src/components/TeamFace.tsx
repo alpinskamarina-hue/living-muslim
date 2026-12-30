@@ -31,6 +31,8 @@ export const TEAM: Record<string, TeamMember> = {
   kutubi: { name: 'Кутуби', role: 'библиотекарь', c1: '#9a5aa6', c2: '#43174f', sign: 'book', look: 'brother2' },
   // Муаллим, the teacher (hired 13.12.2026): deep teal, a scholar's cap
   muallim: { name: 'Муаллим', role: 'учитель: курсы', c1: '#2c8a86', c2: '#0e3d3f', sign: 'cap', look: 'brother3' },
+  // Наставник, the personal helper for all services (in the team since 30.12.2026)
+  mentor: { name: 'Наставник', role: 'личный помощник людей', c1: '#c99a3f', c2: '#6b4712', sign: 'list', look: 'brother' },
   rashid: { name: 'Рашид', role: 'SEO и GEO', c1: '#8a5fb8', c2: '#3d2260', sign: 'seo', look: 'brother' },
   // Мухтасиб, the moderator (hired 07.12.2026)
   muhtasib: { name: 'Мухтасиб', role: 'модератор', c1: '#8a5a24', c2: '#4a2c0c', sign: 'scales', look: 'brother3' },

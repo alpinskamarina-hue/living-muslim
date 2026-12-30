@@ -80,7 +80,7 @@ function PlainBody({ x, by }: { x: RsTask; by: string }) {
 
 // ===== «Решить» =====
 export interface RsCard { key: string; /** whose card it is in «Решить» (23.12.2026: not everything is Рашид's) */ agent?: AgentId; tag: [string, string]; rank: number; node: JSX.Element }
-const CARD_OF: readonly string[] = ['khadija', 'hakim', 'katiba', 'amin', 'muhtasib', 'khazin', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'rashid'];
+const CARD_OF: readonly string[] = ['khadija', 'hakim', 'katiba', 'amin', 'muhtasib', 'khazin', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'mentor', 'rashid'];
 /** The assistant whose card a task is; the blog authors have no room, Катиба brings their articles. */
 const cardOf = (id: string): AgentId => (id === 'blog' ? 'katiba' : CARD_OF.includes(id) ? id as AgentId : 'rashid');
 /** What of Рашид waits for the owner: the weekly steps to confirm, his skill proposals. */

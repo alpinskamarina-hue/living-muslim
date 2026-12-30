@@ -29,7 +29,7 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
   ok((await prog(3, '')).done.join() === '18,19', 'another device gets the same path');
   const w = await prog(1, '20', 't1', O); ok(w.done.join() === '20' && w.host === null && w.people.map((x) => `${x.name}${x.n}`).join() === 'Марат2,Рустам0', 'the owner sees the people he invited'); await q('delete from lm_sira_done where uid = $1', [uid(1)]);
 
-  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/app/index.html'; });
+  const srv = L.server(PORT); srv.prependListener('request', (r) => { if (/^\/sira(\?|$)/.test(r.url)) r.url = '/sira.html'; });
   const br = await L.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const open = async (n, email, size) => {
     const p = await L.phone(br, 'p' + n); if (size) await p.setViewportSize(size); p.setDefaultTimeout(20000); await p.emulateMedia({ reducedMotion: 'reduce' });
@@ -49,8 +49,8 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
   try {
     if (part !== '2') {
       const p = await open(2); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a0-first');
-      ok((await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама' && await p.locator('.sra-prog', { hasText: '1–12 и 18–23' }).count() === 1, 'the path starts from episode 1, two groups are open');
-      await p.evaluate(() => localStorage.setItem('lm.sira.done', '[1,2,3,4,5,6,7,8,9,10,11,12]')); await p.reload(); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a1-map');
+      ok((await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама' && await p.locator('.sra-prog', { hasText: '1–26' }).count() === 1, 'the path starts from episode 1, all in one row are open');
+      await p.evaluate(() => localStorage.setItem('lm.sira.done', '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]')); await p.reload(); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a1-map');
       ok(await p.evaluate(() => document.querySelector('link[rel=manifest]').getAttribute('href')) === '/sira.webmanifest', 'its own icon and name when installed');
       await p.locator('.sra-pin', { hasText: 'Мекка' }).click(); await p.locator('.sra-card h2', { hasText: 'Мекка' }).waitFor(); await p.waitForTimeout(700); await shot(p, 'a2-place');
       await p.locator('.sra-cx').click();
@@ -63,32 +63,32 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
       await p.locator('.sra-stop > section > .sra-b').click(); await mapOk(p, '.sra-qmap'); await p.waitForTimeout(500); await shot(p, 'a4-question');
       await p.locator('.sra-pin', { hasText: 'Савр' }).click(); await p.locator('.sra-ok', { hasText: 'Верно' }).waitFor(); await p.waitForTimeout(300); await shot(p, 'a5-right');
       await p.locator('.sra-quiz > .sra-b').click(); await p.locator('.sra-opts button', { hasText: 'Четыре дня' }).click(); await p.locator('.sra-ok.sra-no').waitFor(); await shot(p, 'a6-wrong'); ok(await p.locator('text=вернётся завтра').count() === 1, 'a mistake comes back tomorrow');
-      await p.locator('.sra-quiz > .sra-b').click(); await p.locator('.sra-take').waitFor(); await p.locator('.sra-act .sra-b').click(); for (let i = 0; i < 11; i++) await p.locator('.sra-take .sra-row').click();
-      ok((await p.locator('.sra-row strong').textContent()) === '10/10', 'ten salawat'); await shot(p, 'a7-take');
+      await p.locator('.sra-quiz > .sra-b').click(); await p.locator('.sra-take').waitFor(); await p.locator('.sra-act .sra-b').click(); for (let i = 0; i < 11; i++) await p.locator('.sra-take .sra-row', { hasText: 'Салават' }).click();
+      ok((await p.locator('.sra-take .sra-row strong').textContent()) === '10/10', 'ten salawat'); await shot(p, 'a7-take');
       await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-chip', { hasText: 'Дело на сегодня' }).waitFor(); await mapOk(p); await p.waitForTimeout(500); await shot(p, 'a8-map2');
       await p.locator('.sra-chip button').click(); ok(await p.locator('.sra-chip').count() === 0, 'the deed is done');
       ok((await p.locator('.sra-card h2').textContent()) === 'Пещера Савр', 'the next episode waits on the map');
-      ok((await q('select eps from lm_sira_done where uid = $1', [uid(2)]))[0].eps.join() === '1,2,3,4,5,6,7,8,9,10,11,12,18', 'the finished episode is kept with the profile');
+      ok((await q('select eps from lm_sira_done where uid = $1', [uid(2)]))[0].eps.join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18', 'the finished episode is kept with the profile');
       await p.evaluate(() => { const m = JSON.parse(localStorage['lm.sira.q']); for (const k in m) m[k].due = 0; localStorage['lm.sira.q'] = JSON.stringify(m); }); await p.reload();
       await p.locator('.sra-chip', { hasText: '2 вопроса' }).click(); await p.locator('.sra-quiz').waitFor(); ok(true, 'the questions come back'); await p.goBack();
       await p.context().close();
     }
     if (part !== '1') {
-      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 18, '40 episodes, 18 are open');
+      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 26, '40 episodes, 26 are open');
       ok(await p.locator('.sra-part em').count() === 2, 'the path of another device is here'); ok(await wide(p) <= 0, 'nothing is wider than the phone');
       await p.locator('.sra-part.now li button', { hasText: 'Дорога в Медину' }).click(); await p.locator('.sra-sheet').waitFor(); await p.waitForTimeout(400); await shot(p, 'b2-episode');
       ok(await p.locator('.sra-row', { hasText: 'Аят' }).isDisabled(), 'the questions open after the episode'); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read p').first().waitFor(); await shot(p, 'b3-read');
       await p.keyboard.press('Escape'); await p.locator('.sra-full').waitFor({ state: 'detached' });
-      // episode 12 is the last of its group: its stop and what comes after it
-      await p.locator('.sra-part.now li button', { hasText: 'Хамза и Умар' }).click(); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read > .sra-b').click();
-      await p.locator('.sra-stop').waitFor(); await p.waitForTimeout(400); await shot(p, 'b3a-stop12'); await p.locator('.sra-stop > section > .sra-b').click();
-      for (const w of ['К тому, кто быстро', 'аль-Ас ибн Ваиль']) { await p.locator('.sra-opts button', { hasText: w }).click(); await p.locator('.sra-ok', { hasText: 'Верно' }).waitFor(); await p.locator('.sra-quiz > .sra-b').click(); }
-      await p.locator('.sra-soon', { hasText: 'Три года в ущелье' }).waitFor(); ok(await p.locator('.sra-take .sra-b', { hasText: 'Пока: серия 18. Ночь ухода' }).count() === 1, 'episode 13 is being prepared, the next open one is offered'); await shot(p, 'b3b-take12'); await p.locator('.sra-full .sra-x').click(); p.ayat = [];
+      // the stop of episode 15 and what comes after it
+      await p.locator('.sra-part.now li button', { hasText: 'Таиф' }).click(); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read > .sra-b').click();
+      await p.locator('.sra-stop').waitFor(); await p.waitForTimeout(400); await shot(p, 'b3a-stop15'); await p.locator('.sra-stop > section > .sra-b').click();
+      for (const w of ['Что надеется на их', 'Аль-Мутима ибн Ади']) { await p.locator('.sra-opts button', { hasText: w }).click(); await p.locator('.sra-ok', { hasText: 'Верно' }).waitFor(); await p.locator('.sra-quiz > .sra-b').click(); }
+      await p.locator('.sra-take .sra-b', { hasText: 'Исра и Мирадж' }).waitFor(); ok(await p.locator('.sra-soon').count() === 0, 'after episode 15 comes 16'); await shot(p, 'b3b-take15'); await p.locator('.sra-full .sra-x').click(); p.ayat = [];
       await tab(p, 'Откровения'); await shot(p, 'b4-revelation'); await p.locator('.sra-su button').first().click(); await p.waitForTimeout(300); ok(p.ayat?.[0] === '105001.mp3', 'a passage is read from its first ayah');
       await tab(p, 'Вместе'); await p.locator('.sra-men li', { hasText: 'Ильгиз' }).waitFor(); await shot(p, 'b5-together'); ok(await p.locator('.sira-guests').count() === 0 && await p.locator('.sra-men li').count() === 2, 'a guest sees only the owner and himself'); await p.context().close();
       const o = await open(1, O); await tab(o, 'Вместе'); await o.locator('.sra-men li', { hasText: 'Марат' }).waitFor(); await o.locator('.sira-people li').first().waitFor(); await o.screenshot({ path: `${OUT}b6-owner.png`, fullPage: true }); ok(await o.locator('.sra-men li').count() === 3 && await wide(o) <= 0, 'the owner sees who has gone how far, and the access by nick'); await o.context().close();
       const d = await open(1, O, { width: 1360, height: 820 }); await mapOk(d); await d.waitForTimeout(1000); await shot(d, 'c1-desktop'); await tab(d, 'Путь'); await d.waitForTimeout(400); await shot(d, 'c2-desktop-path'); await d.context().close();
-      const x = await open(7, S); await x.locator('text=доступ пока не открыт').waitFor(); ok(await x.locator('.sra').count() === 0, 'a stranger does not enter');
+      const x = await open(7, S); await x.locator('.sra-card').waitFor(); ok(true, 'a stranger enters too');
     }
   } catch (e) { ok(false, e.message.slice(0, 900)); const pg = br.contexts().at(-1)?.pages()[0]; if (pg) await shot(pg, 'fail').catch(() => {}); }
   const bad = L.errors.filter((e) => !/permission denied|ERR_FAILED/.test(e)); ok(bad.length === 0, 'no errors on the page ' + bad.slice(0, 5).join(' | '));
