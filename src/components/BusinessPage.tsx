@@ -39,7 +39,9 @@ const K_SAVED = 'lm.biz.saved', K_ZAKAT = 'lm.biz.zakat', K_DOCS = 'lm.biz.docs'
 const readSaved = () => { const v = rd<unknown>(K_SAVED, []); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && isBusiness(x)) : []; };
 
 type View = { v: 'home' | 'all' | 'claims' | 'saved' | 'deal' | 'zakat' | 'docs' | 'cons' } | { v: 'card' | 'doc'; s: string } | { v: 'ask'; s?: string };
-const first = (k?: string): View[] => [{ v: 'home' }, ...(k && isBusiness(k) ? [{ v: 'card' as const, s: k }] : [])];
+/** «Проверить сделку» on the landing leads to /business/app?v=deal. */
+const toDeal = () => /\/business\/app\/?$/.test(location.pathname) && new URLSearchParams(location.search).get('v') === 'deal';
+const first = (k?: string): View[] => [{ v: 'home' }, ...(k && isBusiness(k) ? [{ v: 'card' as const, s: k }] : toDeal() ? [{ v: 'deal' as const }] : [])];
 
 const Grd = ({ g }: { g: Grade }) => <span className={`tb-gd ${g === 'mixed' ? 'weak' : g === 'weak' ? 'not' : g}`}>{L(GRADES[g])}</span>;
 const Said = ({ ids }: { ids: string[] }) => <>{ids.map((k) => { const x = SAID[k]; return <div key={k} className="tb-card"><p className="tb-q">{L(x.t)}</p>{x.g !== 'quran' && <Grd g={x.g} />}<small className="tb-r">{L(x.src)}</small></div>; })}</>;
