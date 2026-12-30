@@ -15,6 +15,14 @@ Not for them: the rooms of the team (Штаб); never write secrets, keys or any
 
 The owner's Хаким learns separately: see «Хаким» in `README.md`.
 
+## A finished point of «Стратегия» closes itself
+
+Work on a point of «Штаб → Стратегия» (`src/strategy.ts`) is over only when its task is closed too. Ильгиз does not tick it for us. Put one hidden line into the description of the pull request that finishes the point (it counts when the pull request is on the site); when nothing on the site changes (a form sent, a setting switched on), into a GitHub issue that you then close as completed:
+
+`<!-- lm-strategy {"1.6":"Опубликовано в каталоге Claude","1.7":{"wait":"ждём, когда OpenAI проверит компанию"}} -->`
+
+Words in simple Russian, he reads them on the card. Write a point only when its «Готово, когда» is true; `wait` when it is not finished and we wait for somebody. `api/_task_pr.js` closes the tasks, `stSync` in `src/strategy.ts` ticks the plan.
+
 ## Robots of AI go through, and can read the answer
 
 ChatGPT, Claude and Perplexity name us only if their robots can open and read our pages («Стратегия», 4.4 and 4.8).

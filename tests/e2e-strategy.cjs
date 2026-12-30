@@ -19,8 +19,8 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
 (async () => {
   await new Promise((r) => srv.listen(5198, r));
   const b = await chromium.launch();
-  const open = async (vp, { tz = 'Europe/Amsterdam', sql = true, day = '2026-12-28', url = '/hq?v=strategy', data = {}, theme } = {}) => {
-    const c = await b.newContext({ viewport: vp, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: tz, colorScheme: theme || 'light' }); const db = { ...data }, tasks = [], calls = []; let down = false;
+  const open = async (vp, { tz = 'Europe/Amsterdam', sql = true, day = '2026-12-28', url = '/hq?v=strategy', data = {}, theme, list = [], wait = '.stg h2, .stg .hq-empty' } = {}) => {
+    const c = await b.newContext({ viewport: vp, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: tz, colorScheme: theme || 'light' }); const db = { ...data }, tasks = list.map((x) => ({ ...x })), calls = []; let down = false;
     await c.clock.setFixedTime(new Date(`${day}T12:00:00Z`));
     await c.addInitScript((day) => { localStorage.setItem('lm.auth', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Date.parse(`${day}T12:00:00Z`) + 36e5, user: { id: 'u1', email: 'owner@test.dev', name: 'Ильгиз' } })); }, day);
     await c.route(/supabase\.co|\/api\//, (r) => { const u = r.request().url().split('/').pop(); let a = {}; try { a = r.request().postDataJSON() || {}; } catch { /* a beacon */ } calls.push([u, a]);
@@ -34,7 +34,7 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
       if (u === 'lm_team_me') return say({ role: 'super', fresh: true, email: 'owner@test.dev', name: 'Ильгиз', perms: {}, countries: [] });
       return say(null); });
     const p = await c.newPage(); Object.assign(p, { errs: [], db, tasks, calls, down: (x) => { down = x; } }); p.on('pageerror', (e) => p.errs.push(e.message)); p.on('dialog', (d) => { p.said = d.message(); return p.no ? d.dismiss() : d.accept(); });
-    await p.goto('http://localhost:5198' + url); await p.locator('.stg h2, .stg .hq-empty').first().waitFor({ timeout: 15000 }); await p.waitForTimeout(400); return p;
+    await p.goto('http://localhost:5198' + url); await p.locator(wait).first().waitFor({ timeout: 15000 }); await p.waitForTimeout(400); return p;
   };
   const fits = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && ![...document.querySelectorAll('.stg *')].some((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }));
   const text = (p) => p.locator('.stg').innerText();
@@ -87,6 +87,17 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
     p.tasks[0].st = 'done'; await p.reload(); await p.locator('.stg-card.you').waitFor(); t = await text(p); ok(/Я отправил заявку/.test(t) && /Работу она не запускает/.test(t) && /Ждёт тебя/.test(t), 'prepared: now it is his turn'); await p.screenshot({ path: OUT + '14-tvoy-shag.png', fullPage: true });
     await p.locator('.stg-btn', { hasText: 'Я отправил' }).click(); await p.waitForTimeout(150); ok(p.db['i:1.7'].me, 'marked'); ok(await fits(p) && !p.errs.length, 'turn: fits, no errors ' + p.errs);
   };
+  const self = async () => {
+    const D = '2026-12-28T11:00:00Z', X = (id, n, o = {}) => ({ id, to: 'hakim', from: 'strategy', code: true, t: `Стратегия, пункт ${n}: x`, why: '', st: 'took', at: D, sent: D, took: D, ...o });
+    const list = [X('s6', '1.6', { st: 'done', done: D, proof: { st: 'ok', note: 'Опубликовано', at: D, pt: '1.6' } }), X('s4', '1.4'), X('s7', '1.7', { hold: 'ждём, когда OpenAI проверит компанию', by: 'ждём, когда OpenAI проверит компанию' })];
+    const data = () => ({ 'i:1.6': { tk: 's6', tks: ['s6'] }, 'i:1.4': { done: '2026-12-28', tk: 's4', tks: ['s4'] }, 'i:1.7': { tk: 's7', tks: ['s7'] } });
+    const p = await open({ width: 390, height: 844 }, { data: data(), list }); await p.waitForTimeout(500);
+    ok(p.db['i:1.6'].done === '2026-12-28' && p.tasks.find((x) => x.id === 's4').st === 'done', 'finished work ticks the point; a ticked point closes its task');
+    ok(p.tasks.find((x) => x.id === 's7').st === 'took' && /ждём, когда OpenAI проверит компанию/.test(await p.locator('.stg-now').innerText()), 'not finished: it says what we wait for'); ok(await fits(p), 'self: fits'); await p.screenshot({ path: OUT + '15-samo.png', fullPage: true });
+    await p.goto('http://localhost:5198/hq?v=strategy&st=1.6'); await p.locator('.stg-btn', { hasText: 'Вернуть в работу' }).click(); await p.waitForTimeout(400); ok(p.db['i:1.6'].done === null, '«Вернуть в работу» stays');
+    const h = await open({ width: 390, height: 844 }, { data: data(), list, url: '/hq', wait: '.hqx' }); for (let i = 0; i < 30 && h.tasks.find((x) => x.id === 's4').st !== 'done'; i++) await h.waitForTimeout(250);
+    ok(h.db['i:1.6'].done && h.tasks.find((x) => x.id === 's4').st === 'done', 'the same when he opens only the Штаб'); ok(!p.errs.length && !h.errs.length, 'self: no errors ' + p.errs + h.errs);
+  };
   const nosql = async () => {
     const p = await open({ width: 390, height: 844 }, { sql: false, url: '/hq?v=strategy&st=4' }); await p.locator('.stg-row [role=checkbox]').first().click(); await p.waitForTimeout(150); await p.reload(); await p.locator('.stg-row').first().waitFor();
     ok(await p.locator('.stg-row.done').count() === 4, 'before the SQL a tick survives a reload'); await p.locator('.stg-top button').click(); ok(/только в этом браузере/.test(await text(p)), 'and he is told'); 
@@ -100,6 +111,6 @@ const ANS = 'ИТОГ: Нас назвали 4 раза, люди пришли �
     await p.locator('.stg-btn', { hasText: 'Согласен' }).click(); await p.waitForTimeout(150); ok(p.db['i:3.4']?.off && await p.locator('.stg-drop').count() === 0, 'dropped with his consent'); ok(!p.errs.length, 'review: no errors ' + p.errs);
   };
   const run = (f) => f().catch((e) => { ok(false, e.message.slice(0, 400)); });
-  await Promise.all([desk, phone, turn, nosql, itog].map(run));
+  await Promise.all([desk, phone, turn, self, nosql, itog].map(run));
   await b.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

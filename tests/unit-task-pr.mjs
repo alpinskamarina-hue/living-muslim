@@ -114,5 +114,39 @@ console.error = ce;
 check(/конфликт/.test(r3.body.failed.find((f) => f.n === 310)?.why), 'конфликт с main называется конфликтом');
 check(/Pull requests/.test(r3.body.failed.find((f) => f.n === 311)?.why), 'нет права — говорит, какое право включить');
 
+console.log('9. Пункт «Стратегии» закрывается сам');
+{
+  const say = (o) => `<!-- lm-strategy ${JSON.stringify(o)} -->`;
+  const S = (id, p, o = {}) => ({ id, to: 'hakim', from: 'strategy', t: `Стратегия, пункт ${p}: x`, st: 'took', code: true, at: iso(700), sent: iso(700), ...o });
+  let issues = [], prs = [], live = true;
+  global.fetch = async (url, o = {}) => {
+    const u = String(url); const J = (v, s = 200) => new Response(JSON.stringify(v), { status: s });
+    if (u.includes('/rpc/lm_rashid_recent')) return J({ cfg: { hired: true }, tasks: { list } });
+    if (u.includes('/rpc/lm_rashid_save')) { list = JSON.parse(o.body).p_kv[0].v.list; return J(null); }
+    if (u.includes('/pulls?state=all')) return J(prs);
+    if (u.includes('/issues?state=all')) return J(issues);
+    if (u.includes('/compare/')) return J({ status: live ? 'ahead' : 'behind' });
+    return J({}, 404);
+  };
+  const start = () => { list = [S('s6', '1.6'), S('s7', '1.7'), S('s1', '1.1'), { ...S('k6', '1.6'), from: 'hakim:rest', parent: 's6', t: 'остаток' }, { ...S('n6', '1.6'), from: 'hakim:note', parent: 's6', t: 'подсказка' }]; };
+  const issue = (o = {}) => ({ number: 700, state: 'closed', state_reason: 'completed', closed_at: iso(5), user: { login: 'alpinskamarina-hue' }, body: say({ 1.6: 'Опубликовано', 1.7: { wait: 'ждём OpenAI' }, 5.4: 'Страница есть' }), ...o });
+  const by = (id) => list.find((x) => x.id === id);
+  start(); issues = [issue({ user: { login: 'stranger' } })]; await M.taskPrCron('s', 1);
+  check(by('s6').st === 'took' && list.length === 5, 'чужой issue ничего не закрывает');
+  issues = [issue({ state: 'open', closed_at: null })]; await M.taskPrCron('s', 1);
+  check(by('s6').st === 'took', 'открытый issue тоже');
+  issues = [issue()]; await M.taskPrCron('s', 1);
+  check(by('s6').st === 'done' && by('s6').proof.pt === '1.6' && by('s6').res === 'Опубликовано' && by('k6').st === 'done', '1.6 закрыт вместе с остатком');
+  check(by('n6').st === 'took' && by('s1').st === 'took', 'подсказка соседу и другой пункт не тронуты');
+  check(by('s7').st === 'took' && by('s7').hold === 'ждём OpenAI', '1.7: видно, чего ждём');
+  check(by('st5x4n700')?.proof.pt === '5.4', 'пункт без задачи: запись, чтобы план узнал');
+  const was = JSON.stringify(list); check(await M.taskPrCron('s', 1) === 'no change' && JSON.stringify(list) === was, 'второй раз ничего не меняет');
+  list = list.map((x) => (x.id === 's6' ? S('s6', '1.6', { sent: iso(1) }) : x)); await M.taskPrCron('s', 1);
+  check(by('s6').st === 'took', 'начал заново позже: новый круг не закрывается');
+  start(); issues = []; prs = [{ number: 701, state: 'closed', merged_at: iso(5), merge_commit_sha: 'q', created_at: iso(60), html_url: 'u', head: { ref: 'claude/x', sha: 's' }, body: say({ 1.6: 'Готово' }) }];
+  live = false; await M.taskPrCron('s', 1); check(by('s6').st === 'took', 'PR слит, но ещё не на сайте: ждём');
+  live = true; await M.taskPrCron('s', 1); check(by('s6').st === 'done', 'PR на сайте: закрыт');
+}
+
 console.log(fails ? `\n${fails} проверок не прошло` : '\nВсё прошло');
 process.exit(fails ? 1 : 0);
