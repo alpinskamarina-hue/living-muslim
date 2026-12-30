@@ -174,7 +174,7 @@ export function SvcShare({ spec, onClose }: { spec: ShareSpec; onClose: () => vo
           <div className="hs-pc-ft"><span>{spec.foot}</span><span>{short}</span></div>
         </div>
         </div>
-        {!spec.noIn && <InShare card={() => cardFrom(box.current, spec.kick, spec.foot)} url={spec.url ?? svcUrl(spec.s, spec.k, spec.q)} sec={spec.sec} step={inn} onStep={setInn} onSent={onClose} />}
+        {!spec.noIn && <InShare card={() => cardFrom(box.current, spec.kick, spec.foot)} foot={spec.foot} url={spec.url ?? svcUrl(spec.s, spec.k, spec.q)} sec={spec.sec} step={inn} onStep={setInn} onSent={onClose} />}
         {!inn && <>
         {!spec.noIn && isCloud && <small className="fd-lbl">{_t("В другие приложения")}</small>}
         {isCloud && (

@@ -157,7 +157,7 @@ export function upostShareItem(p: UPost, wide = false): ShareItem | null {
   // someone's «look at this» without a word of their own: the article itself goes on, not the post around it
   if (open && p.sh && !p.sh.gone && p.sh.k === 'b' && p.sh.u && !p.body.trim()) return { k: 'b', u: p.sh.u, from: LANG === 'en' ? 'Living Muslim Blog' : 'Living Muslim Блог', h: p.sh.h || '', url: location.origin + p.sh.u };
   const ph = p.files?.find((f) => f.kind === 'photo');
-  return { k: 'u', id: p.id, from: p.art ? _t("Статья · {0}", p.by || _t("Участник")) : _t("Пост · {0}", p.by || _t("Участник")), h: p.t || p.body.replace(/\s+/g, ' ').trim(), pic: p.photo ? () => upostPhoto(p.id) : ph ? () => fileUrl(ph.id) : undefined,
+  return { k: 'u', id: p.id, from: p.art ? _t("Статья · {0}", p.by || _t("Участник")) : _t("Пост · {0}", p.by || _t("Участник")), h: p.t || p.body.replace(/\s+/g, ' ').trim() || p.link?.t || '', pic: p.photo ? () => upostPhoto(p.id) : ph ? () => fileUrl(ph.id) : undefined,
     mine: p.mine && open, own: own || undefined, priv: own || undefined, only: open || own ? undefined : p.in.map((c) => c.code), url: own ? null : `${location.origin}/app/?post=u${p.id}` };
 }
 

@@ -12,6 +12,8 @@ import { storyPhoto } from '../stories';
 import { minutes, useBlogItem } from '../world';
 import { plural } from '../dates';
 import type { UPost } from '../userPosts';
+import { nameOf, openLabel, openSvc, svcOf } from '../svcCard';
+import { picOf } from '../svcShop';
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export function useFile(id: number | null | undefined) {
@@ -124,6 +126,18 @@ function DocRow({ f }: { f: PostFile }) {
   );
 }
 
+/** A service of ours told to the world: its picture and a button that opens it here (30.12.2026). */
+function SvcTold({ l, x }: { l: PostLink; x: NonNullable<ReturnType<typeof svcOf>> }) {
+  const pic = picOf(x.s);
+  return (
+    <button type="button" className="soc-svc" onClick={() => openSvc(x.to)}>
+      {pic && <img src={pic} alt="" width={1200} height={630} loading="lazy" />}
+      <span><small>☾ {nameOf(x.s)}</small>{l.t && l.t !== nameOf(x.s) && <b dir="auto">{l.t}</b>}{l.s && <em dir="auto">{l.s}</em>}</span>
+      <strong>{openLabel(x.s, x.k)} ›</strong>
+    </button>
+  );
+}
+
 export function LinkCard({ l, pic }: { l: PostLink; pic?: string }) {
   return (
     <a className="soc-link" href={l.u} target="_blank" rel="noopener noreferrer nofollow">
@@ -207,6 +221,7 @@ export function ArticleView({ p, t, b, open, onOpen }: { p: UPost; t: string; b:
 /** Everything attached to a post, in the order people look at it. */
 export function PostExtras({ p, onChange, noCover }: { p: UPost; onChange: (p: UPost) => void; /** the first photo is already shown as the cover of an article */ noCover?: boolean }) {
   const fs = p.files ?? [];
+  const svc = p.link ? svcOf(p.link.u) : null;
   const of = (k: PostFile['kind']) => fs.filter((f) => f.kind === k);
   const photos = of('photo').slice(noCover ? 1 : 0);
   return (
@@ -216,7 +231,7 @@ export function PostExtras({ p, onChange, noCover }: { p: UPost; onChange: (p: U
       {of('voice').map((f) => <VoiceLine key={f.id} id={f.id} sec={f.sec ?? 0} bars={f.bars} />)}
       {p.poll && <Poll q={p.poll} id={p.id} onVote={onChange} />}
       {of('doc').map((f) => <DocRow key={f.id} f={f} />)}
-      {p.link && <LinkOf l={p.link} f={of('link')[0]} />}
+      {p.link && (svc ? <SvcTold l={p.link} x={svc} /> : <LinkOf l={p.link} f={of('link')[0]} />)}
       {p.sh && <SharedCard s={p.sh} also={p.shn} />}
     </>
   );
