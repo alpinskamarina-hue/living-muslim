@@ -1,6 +1,6 @@
 // api/_call.js without the network: who gets what, the relay's servers, the texts. Run: node tests/unit-call-api.mjs
 import webpush from 'web-push';
-import { callApi, callText, iceServers, roomText } from '../api/_call.js';
+import { AGAIN, callApi, callText, iceServers, roomText } from '../api/_call.js';
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
 const U = '00000000-0000-4000-a000-000000000001', C = '00000000-0000-4000-a000-0000000000aa';
 let call = { status: 'ring', out: true }, pushed = [], marks = 0, turn = null;
@@ -13,6 +13,7 @@ globalThis.fetch = async (u, o) => {
   if (u.endsWith('lm_chat_push_mark')) marks++;
   return json(null);
 };
+AGAIN.every = 20; // 7 seconds in life
 webpush.setVapidDetails = () => {}; webpush.sendNotification = async (s, t, o) => { pushed.push([s.endpoint, JSON.parse(t), o]); };
 const run = async (op, body, secret = 's', pray = false) => { const r = { h: {}, setHeader() {}, status(c) { this.c = c; return this; }, json(j) { this.j = j; return this; }, end() { return this; } }; await callApi({ method: 'POST', query: { call: op }, body }, r, secret, () => pray); return r; };
 const me = { uid: U, token: 'good', call: C };
@@ -32,6 +33,12 @@ ok(!/Абдуллах|звон/i.test(pushed[1][1].title + pushed[1][1].body), '
 pushed = []; await run('ring', me, 's', true); ok(pushed[0][1].silent === true, 'after the adhan it comes without sound');
 call = { status: 'ring', out: false }; pushed = []; ok((await run('ring', me)).j.n === 0 && !pushed.length, 'the one being called cannot send the push');
 pushed = []; await run('end', me); ok(pushed[0][1].title === 'Пропущенный звонок' && marks >= 2, 'a missed call replaces it and the cron does not repeat it');
+// nobody answers: the phone sounds again and again, like a call
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+await nap(200); call = { status: 'ring', out: true }; pushed = []; await run('ring', me); ok(pushed.length === 2, 'the answer does not wait for the repeats');
+await nap(300); ok(pushed.length === 12 && pushed.every((p) => p[1].tag === 'chat-abc' && p[1].id === C) && pushed[11][2].TTL === 6, 'then five more to each phone, in the same notification');
+pushed = []; await run('ring', me); call = { status: 'talk', out: true }; await nap(150); ok(pushed.length === 2, 'answered: no more');
+call = { status: 'ring', out: true }; pushed = []; await run('ring', me, 's', true); await nap(150); ok(pushed.length === 2, 'after the adhan it does not repeat');
 ok(callText('ring', 'Ali', { lang: 'en' }).title === 'Ali is calling', 'English');
 
 // ---------- conversations in circles ----------

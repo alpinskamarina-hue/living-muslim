@@ -1,4 +1,5 @@
 import { useHere } from '../hqHere';
+import { SoundPicks } from './SoundPicks';
 import { RegLine } from './RegStatus';
 import { RefLinks } from './RefLinks';
 import { refDot } from '../refLink';
@@ -716,6 +717,9 @@ function RemindPage({ s, set, times }: { s: AppState['settings']; set: SetFn; ti
         {row(_t("Новый курс"), freq === 'fri' ? notNow : '', freq !== 'fri' && r.courses !== false, (v) => setR({ courses: v }), freq === 'fri')}
         {row(_t("Сообщения в кругу"), _t("во время намаза ждут"), r.chat !== false, (v) => setR({ chat: v }))}
       </div>
+
+      <div className="pf-h">{_t("Звуки")}</div>
+      <SoundPicks />
 
       <details className="rmd-more">
         <summary>{_t("Точная настройка")}</summary>

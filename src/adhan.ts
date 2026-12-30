@@ -1,4 +1,5 @@
 // Adhan: reciters with an open licence, the user's own recording, a short sound, and the words to repeat after the muezzin.
+import { soundHush } from './sounds';
 import type { AdhanMode, AdhanPrefs, Anchor, Settings } from './types';
 import { ANCHORS } from './types';
 import { deleteFile, getFile, putFile } from './idb';
@@ -75,7 +76,7 @@ let on = false;
 let objUrl = '';
 const subs = new Set<() => void>();
 export const onAdhanChange = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-const changed = () => subs.forEach((f) => f());
+const changed = () => { soundHush('adhan', on); subs.forEach((f) => f()); };
 export const isPlaying = () => on;
 export const progress = () => (el && on && el.duration ? el.currentTime / el.duration : 0);
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';

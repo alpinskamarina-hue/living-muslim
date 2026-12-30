@@ -4,6 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { isCloud, meRpc, serverHas } from './cloud';
 import { listen, onTyping } from './calls';
 import { _t } from './i18n';
+import { soundHush } from './sounds';
 
 export type TypingKind = 't' | 'v';
 export interface Typer { uid: string; name: string; kind: TypingKind }
@@ -95,6 +96,7 @@ export function iStop(code: string | undefined, topic: string | undefined, sent 
 }
 /** Repeats «записывает голосовое…» for as long as the recording goes on. */
 export function useIRecord(code: string | undefined, topic: string | undefined, on: boolean) {
+  useEffect(() => { if (!on) return; soundHush('rec', true); return () => soundHush('rec', false); }, [on]);
   useEffect(() => {
     if (!on) return;
     iType(code, topic, 'v');

@@ -3,11 +3,13 @@
 //   ice  — the servers that help two phones find each other. With CF_TURN_KEY_ID and CF_TURN_KEY_TOKEN (Cloudflare
 //          Realtime → TURN) a relay is added: mobile networks often do not let phones connect directly.
 //   ring — a push to the person being called, at once (the minute cron would be too late).
+//          Nobody answers: the same push goes out again every 7 seconds, so the phone sounds like a call, not like a message.
 //   end  — nobody answered: the same notification turns into «Пропущенный звонок».
 // Conversations in circles (supabase/circle-calls.sql, src/room.ts) come with { uid, token, room } instead of call:
 //   ice  — the same servers for somebody who is inside or may come in.
 //   room — one push per conversation to the circle: «Ильгиз начал разговор».
 import webpush from 'web-push';
+import { later } from './_asst.js';
 import { dropSub } from './_hakim.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -71,25 +73,40 @@ async function pushRoom(secret, room, inPrayer) {
   return n;
 }
 
-async function push(secret, call, what, inPrayer) {
+/** The call rings for 45 seconds (src/calls.ts RING_MS): the first push and up to five more. */
+export const AGAIN = { every: 7000, times: 5 };
+/** `rings()`: does it still ring? Asked before every push, so an answered or declined call is quiet at once. */
+async function ringAgain(list, rings) {
+  for (let i = 0; i < AGAIN.times && list.length; i++) {
+    await new Promise((r) => setTimeout(r, AGAIN.every));
+    if (!(await rings())) return;
+    const ok = await Promise.all(list.map(([s, text]) => webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, text, { TTL: 6, urgency: 'high' }).then(() => true, () => false)));
+    list = list.filter((_, k) => ok[k]);
+  }
+}
+
+async function push(secret, call, what, inPrayer, rings) {
   const p = await rpc('lm_call_push', { p_secret: secret, p_call: call, p_what: what });
   if (!p) return null;
   let n = 0;
+  const loud = [];
   await Promise.all((p.subs || []).map(async (s) => {
     const prefs = s.prefs || {};
     const silent = p.muted || (p.quiet && inPrayer(prefs, Date.now()));
     const t = callText(what, p.from, prefs);
+    const text = JSON.stringify({ ...t, call: what, id: call, silent: Boolean(silent), tag: `chat-${p.code}`, url: `/app/?chat=${p.code}` });
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ ...t, call: what, silent: Boolean(silent), tag: `chat-${p.code}`, url: `/app/?chat=${p.code}` }),
-        { TTL: what === 'ring' ? 40 : 3600 * 12, urgency: 'high' });
+        text, { TTL: what === 'ring' ? 40 : 3600 * 12, urgency: 'high' });
       n++;
+      if (what === 'ring' && !silent) loud.push([s, text]);
       // the minute cron does not repeat the missed call
       if (what !== 'ring' && p.msg) await rpc('lm_chat_push_mark', { p_secret: secret, p_endpoint: s.endpoint, p_code: p.code, p_id: p.msg }).catch(() => {});
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, s.endpoint, err.statusCode, 'call');
     }
   }));
+  if (rings && loud.length) void later(ringAgain(loud, rings));
   return n;
 }
 
@@ -100,7 +117,8 @@ export async function callApi(req, res, secret, inPrayer) {
   if (b.room) return roomApi(req, res, b, secret, inPrayer);
   const id = String(b.call || '');
   if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(String(b.uid || ''))) return res.status(400).json({ error: 'bad' });
-  const r = await rpc('lm_call_poll', { p_uid: b.uid, p_token: String(b.token || ''), p_call: id, p_dev: '', p_after: -1 }).catch(() => null);
+  const poll = () => rpc('lm_call_poll', { p_uid: b.uid, p_token: String(b.token || ''), p_call: id, p_dev: '', p_after: -1 }).catch(() => null);
+  const r = await poll();
   const c = r?.call;
   if (!c) return res.status(403).json({ error: 'no' });
   const op = req.query.call;
@@ -108,7 +126,7 @@ export async function callApi(req, res, secret, inPrayer) {
   // A test link has no keys for pushes: say nothing about them
   if (!secret || !process.env.VAPID_PRIVATE) return res.status(204).end();
   webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
-  if (op === 'ring') return res.status(200).json({ n: c.out ? (await push(secret, id, 'ring', inPrayer).catch(() => null)) ?? 0 : 0 });
+  if (op === 'ring') return res.status(200).json({ n: c.out ? (await push(secret, id, 'ring', inPrayer, async () => (await poll())?.call?.status === 'ring').catch(() => null)) ?? 0 : 0 });
   if (op === 'end') return res.status(200).json({ n: (await push(secret, id, 'miss', inPrayer).catch(() => null)) ?? 0 });
   return res.status(400).json({ error: 'op' });
 }
