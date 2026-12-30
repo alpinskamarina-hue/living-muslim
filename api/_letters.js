@@ -65,14 +65,23 @@ const card = (label, title, sub) => `<table role="presentation" width="100%" sty
 const first = (name) => String(name || '').trim().split(/\s+/)[0].replace(/[<>"]/g, '').slice(0, 30);
 export const appLink = (kind, go) => `${HOME}/app/?${go ? `go=to&s=${go}&` : ''}from=mail_${kind}`;
 
-/** kind: back2 | back7 | friday. p: a row of lm_mail_list; d: the Friday letter. */
+/** kind: welcome | back2 | back7 | friday. p: a row of lm_mail_list; d: the Friday letter. welcome: api/_welcome.js,
+ *  p.tok only when the button «Да, пишите мне» can be offered. */
 export function letter(kind, p, d) {
   const en = p.lang === 'en', nm = first(p.name), she = p.she === true;
   const hi = en ? `As-salamu alaykum${nm ? `, ${esc(nm)}` : ''}!` : `Ассаляму алейкум${nm ? `, ${esc(nm)}` : ''}!`;
   const P = (t) => `<p style="margin:0 0 14px">${t}</p>`;
-  let subject, h, body, btn, go = '', why, less = 'fri';
+  let subject, h, body, btn, go = '', why, less = kind === 'welcome' ? '' : 'fri';
   const dt = kind === 'back2' ? daysText(p.days, en) : null;
-  if (kind === 'back2') {
+  if (kind === 'welcome') {
+    subject = en ? `${nm ? `${nm}, your` : 'Your'} path has begun` : `${nm ? `${nm}, твой` : 'Твой'} путь начался`;
+    h = en ? 'Your account is ready' : 'Твой аккаунт готов';
+    body = P(hi) + P(en ? 'Now your marks, habits and goals will not be lost: sign in on any phone, and everything is in its place.' : 'Теперь отметки, привычки и цели не потеряются: войдёшь с любого телефона, и всё на месте.')
+      + (she ? card(en ? 'First step' : 'Первый шаг', en ? 'Mark your first habit' : 'Отметь первую привычку', en ? 'one tap, and the first day has begun' : 'одно нажатие, и первый день начат')
+        : card(en ? 'First step' : 'Первый шаг', en ? 'Mark the next prayer' : 'Отметь ближайший намаз', en ? 'one tap, and the first day has begun' : 'одно нажатие, и первый день начат'));
+    btn = en ? 'Open Living Muslim' : 'Открыть Living Muslim';
+    why = en ? 'This letter comes once, after you register.' : 'Это письмо приходит один раз, после регистрации.';
+  } else if (kind === 'back2') {
     subject = en ? `${nm ? `${nm}, shall` : 'Shall'} we go on from the same place?` : `${nm ? `${nm}, продолжим` : 'Продолжим'} с того же места?`;
     h = en ? 'Your path is saved' : 'Твой путь сохранён';
     // A sister may be in days without prayer, so her letters never ask for a prayer.
@@ -102,12 +111,14 @@ export function letter(kind, p, d) {
   }
   const u = (a) => `${HOME}/mail?k=${p.tok}&a=${a}${en ? '&l=en' : ''}`;
   const link = (a, t) => `<a href="${u(a)}" style="color:${G}">${t}</a>`;
+  const yes = kind === 'welcome' && p.tok ? `<p style="margin:22px 0 10px">${en ? 'Shall we send you an ayah and one deed for the day on Fridays? And a reminder if you are away: on day 2 and day 7, then silence.' : 'Хочешь, по пятницам будем присылать аят и одно дело на день? И напомним, если пропадёшь: на 2-й и 7-й день, потом тишина.'}</p>
+<p style="margin:0 0 18px"><a href="${`${u('yes')}${p.tz ? `&z=${encodeURIComponent(p.tz)}` : ''}`.replace(/&/g, '&amp;')}" style="display:block;text-align:center;border:2px solid ${G};color:${G};text-decoration:none;padding:12px 18px;border-radius:14px;font-weight:bold">${en ? 'Yes, write to me' : 'Да, пишите мне'}</a></p>` : '';
   const html = `<!doctype html><html lang="${en ? 'en' : 'ru'}"><body style="margin:0;background:#f4eee2;padding:20px 10px"><table role="presentation" width="100%"><tr><td align="center"><table role="presentation" width="100%" style="max-width:520px;background:#fffdf8;border-radius:16px;text-align:left"><tr><td style="padding:26px 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#2b2219">
 <h1 style="font-family:Georgia,serif;font-size:25px;line-height:1.2;color:${G};margin:0 0 14px">${h}</h1>
 ${body}
-<p style="margin:18px 0"><a href="${appLink(kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
-${kind === 'back2' ? `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'If something was unclear, just reply to this letter.' : 'Если что-то было непонятно, просто ответь на это письмо.'}</p>` : ''}
-<p style="border-top:1px solid #e7dcc6;margin:18px 0 0;padding-top:12px;font-size:12px;color:#6b5b47">${why}<br>${less ? `${link(less, en ? 'Write less often' : 'Писать реже')} · ` : ''}${link('stop', en ? 'Unsubscribe' : 'Отписаться')}<br>Living Muslim · living-muslim.app</p>
+<p style="margin:18px 0"><a href="${kind === 'welcome' ? `${HOME}/app/?src=mail-welcome` : appLink(kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
+${yes}${kind === 'back2' ? `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'If something was unclear, just reply to this letter.' : 'Если что-то было непонятно, просто ответь на это письмо.'}</p>` : ''}
+<p style="border-top:1px solid #e7dcc6;margin:18px 0 0;padding-top:12px;font-size:12px;color:#6b5b47">${why}<br>${less ? `${link(less, en ? 'Write less often' : 'Писать реже')} · ` : ''}${kind === 'welcome' ? '' : `${link('stop', en ? 'Unsubscribe' : 'Отписаться')}<br>`}Living Muslim · living-muslim.app</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, html, unsub: u('stop') };
 }
@@ -168,7 +179,7 @@ export async function lettersCron(secret, now = Date.now()) {
   return `${sent} sent of ${list.length}${bad ? `, ${bad} failed` : ''}`;
 }
 
-/** Штаб → «Прислать мне пробные»: the three letters to the owner's own address. body.d: the text on the screen now. */
+/** Штаб → «Прислать мне пробные»: the four letters to the owner's own address. body.d: the text on the screen now. */
 export async function lettersTest(jwt, body) {
   const [ur, admin] = await Promise.all([
     fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${jwt}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -181,7 +192,7 @@ export async function lettersTest(jwt, body) {
   const d = body?.d?.ru && body?.d?.en ? body.d : fridayDraft(next);
   // The key of a test letter belongs to nobody: its «Отписаться» changes nothing.
   const p = { lang: body?.lang === 'en' ? 'en' : 'ru', name: ur.user_metadata?.name || '', she: false, remind: true, tok: '0'.repeat(32) };
-  const ok = await Promise.all(['back2', 'back7', 'friday'].map((k) => { const m = letter(k, p, d); return brevoQuiet(payload(ur.email, { ...m, subject: `[проба] ${m.subject}` }, sender), 'letters test'); }));
+  const ok = await Promise.all(['welcome', 'back2', 'back7', 'friday'].map((k) => { const m = letter(k, p, d); return brevoQuiet(payload(ur.email, { ...m, subject: `[проба] ${m.subject}` }, sender), 'letters test'); }));
   return { sent: ok.filter(Boolean).length };
 }
 
@@ -192,21 +203,23 @@ export async function lettersTest(jwt, body) {
  */
 export async function mailPage(req, res) {
   const q = req.query || {}, tok = /^[0-9a-f]{32}$/.test(q.k || '') ? q.k : '', en = q.l === 'en';
-  const act = ['stop', 'fri', 'month', 'nk', 'meet'].includes(q.a) ? q.a : 'stop';
+  const act = ['stop', 'fri', 'month', 'nk', 'meet', 'yes'].includes(q.a) ? q.a : 'stop';
+  const tz = /^[A-Za-z0-9_+/-]{2,40}$/.test(q.z || '') ? q.z : '';
   let done = false, fail = false;
   if (req.method === 'POST' && tok) {
-    try { done = tok === '0'.repeat(32) || Boolean(await (act === 'nk' || act === 'meet' ? nkMailOff(tok) : rpc('lm_mail_click', { p_tok: tok, p_act: act }))); fail = !done; } catch { fail = true; }
+    try { done = tok === '0'.repeat(32) || Boolean(await (act === 'nk' || act === 'meet' ? nkMailOff(tok) : act === 'yes' ? rpc('lm_mail_yes', { p_tok: tok, p_tz: tz, p_lang: en ? 'en' : 'ru' }) : rpc('lm_mail_click', { p_tok: tok, p_act: act }))); fail = !done; } catch { fail = true; }
   }
   const T = {
     stop: en ? ['Unsubscribe?', 'No more letters with reminders and news. Sign-in codes and receipts will still come.', 'Unsubscribe', 'Done, no more letters', 'Your path in the app stays as it is.'] : ['Отписаться от писем?', 'Больше не будет писем с напоминаниями и новостями. Коды входа и чеки приходить будут.', 'Отписаться', 'Готово, больше не пишем', 'Твой путь в приложении на месте.'],
     fri: en ? ['Only on Fridays?', 'We will not write when you are away, only the Friday letter once a week.', 'Only on Fridays', 'Done, only on Fridays', 'You can change it in the app: Profile → Settings → Notifications.'] : ['Писать только по пятницам?', 'Не будем писать, если тебя давно нет. Останется одно письмо в неделю.', 'Только по пятницам', 'Готово, только по пятницам', 'Изменить можно в приложении: Профиль → Настройки → Уведомления.'],
     month: en ? ['Once a month?', 'Instead of every Friday, one letter at the start of the month.', 'Once a month', 'Done, once a month', 'You can change it in the app: Profile → Settings → Notifications.'] : ['Писать раз в месяц?', 'Вместо каждой пятницы одно письмо в начале месяца.', 'Раз в месяц', 'Готово, раз в месяц', 'Изменить можно в приложении: Профиль → Настройки → Уведомления.'],
+    yes: en ? ['Shall we write to you?', 'On Fridays: an ayah and one deed for the day. If you are away: a reminder on day 2 and day 7, then silence. You can unsubscribe in any letter.', 'Yes, write to me', 'Done, we will write', 'The first letter comes on Friday morning. You can change it in the app: Profile → Settings → Notifications.'] : ['Писать тебе?', 'По пятницам: аят и одно дело на день. Если пропадёшь: напомним на 2-й и 7-й день, потом тишина. Отписаться можно в любом письме.', 'Да, пишите мне', 'Готово, будем писать', 'Первое письмо придёт в пятницу утром. Изменить можно в приложении: Профиль → Настройки → Уведомления.'],
     nk: en ? ['Turn off letters about interest?', 'We will no longer write when someone is interested in your profile. You will see it in the app.', 'Turn off', 'Done, no more such letters', 'You will see new interest in the app, in Nikah.'] : ['Отключить письма об интересе?', 'Больше не будем писать, когда твоя анкета кого-то заинтересовала. Это будет видно в приложении.', 'Отключить', 'Готово, таких писем больше не будет', 'Новый интерес увидишь в приложении, в разделе «Никах».'],
     meet: en ? ['Cancel your sign-up?', 'We will not send reminders of this meeting.', 'Cancel my sign-up', 'Done, your sign-up is cancelled', 'You can sign up again on the meeting page.'] : ['Отменить запись на встречу?', 'Напоминаний об этой встрече больше не будет.', 'Отменить запись', 'Готово, запись отменена', 'Записаться снова можно на странице встречи.'],
   }[act];
   const err = en ? ['It did not work', 'The link is old or there is no connection. Write to hello@living-muslim.app and we will do it by hand.'] : ['Не получилось', 'Ссылка устарела или нет связи. Напиши на hello@living-muslim.app, и мы сделаем это вручную.'];
   const [h, t] = !tok || fail ? err : done ? [T[3], T[4]] : [T[0], T[1]];
-  const self = (a) => `/mail?k=${tok}&amp;a=${a}${en ? '&amp;l=en' : ''}`;
+  const self = (a) => `/mail?k=${tok}&amp;a=${a}${a === 'yes' && tz ? `&amp;z=${encodeURIComponent(tz)}` : ''}${en ? '&amp;l=en' : ''}`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex'); res.setHeader('Referrer-Policy', 'no-referrer');
-  return res.status(!tok ? 404 : fail ? 502 : 200).send(`<!doctype html><html lang="${en ? 'en' : 'ru'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${h} · Living Muslim</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4eee2;color:#2b2219;font:17px/1.5 system-ui,sans-serif}main{max-width:400px;margin:20px;padding:28px 24px;background:#fffdf8;border-radius:20px;text-align:center}h1{font:600 27px/1.2 Georgia,serif;color:#11553a;margin:0 0 10px}p{margin:0 0 20px}button,.b{display:block;box-sizing:border-box;width:100%;padding:14px;border:0;border-radius:14px;background:#11553a;color:#fffdf8;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.l{display:block;margin-top:14px;color:#11553a}</style></head><body><main><h1>${h}</h1><p>${t}</p>${tok && !done && !fail ? `<form method="post" action="${self(act)}"><button>${T[2]}</button></form>${act === 'stop' ? '' : `<a class="l" href="${self('stop')}">${en ? 'Unsubscribe from all' : 'Отписаться совсем'}</a>`}` : `<a class="b" href="${HOME}/app/">Living Muslim</a>`}</main></body></html>`);
+  return res.status(!tok ? 404 : fail ? 502 : 200).send(`<!doctype html><html lang="${en ? 'en' : 'ru'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${h} · Living Muslim</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4eee2;color:#2b2219;font:17px/1.5 system-ui,sans-serif}main{max-width:400px;margin:20px;padding:28px 24px;background:#fffdf8;border-radius:20px;text-align:center}h1{font:600 27px/1.2 Georgia,serif;color:#11553a;margin:0 0 10px}p{margin:0 0 20px}button,.b{display:block;box-sizing:border-box;width:100%;padding:14px;border:0;border-radius:14px;background:#11553a;color:#fffdf8;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.l{display:block;margin-top:14px;color:#11553a}</style></head><body><main><h1>${h}</h1><p>${t}</p>${tok && !done && !fail ? `<form method="post" action="${self(act)}"><button>${T[2]}</button></form>${act === 'stop' || act === 'yes' ? '' : `<a class="l" href="${self('stop')}">${en ? 'Unsubscribe from all' : 'Отписаться совсем'}</a>`}` : `<a class="b" href="${HOME}/app/">Living Muslim</a>`}</main></body></html>`);
 }
