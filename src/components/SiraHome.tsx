@@ -9,6 +9,9 @@ import type { Pad, Pin, SiraMap } from '../siraMap3d';
 import { MECCAN, MEDINAN, PARTS, PLACES, TOTAL, WHOLE, WHOLE_WIDE, type PlaceId, type Sura, type View } from '../siraPlan';
 import { Guests } from './SiraGuests';
 import { Ava } from './Nick';
+import { SvcShare, type ShareSpec } from './SvcShare';
+import { ogPic } from '../svcShop';
+import { createPortal } from 'react-dom';
 
 // «Сира» as its own app (27.12.2026), by the mockup /mnt/project-files/sira/mockup.png: Карта · Путь · Откровения · Вместе.
 // An episode is followed by a stop (the ayah, how surely it is known), questions on the map and one deed for today.
@@ -446,16 +449,18 @@ function RevTab() {
 
 // ---- together ----
 
-const LINK = 'https://living-muslim.app/sira';
-/** Sends the link of «Сира»: the sheet of the phone, on a computer a copy. */
+/** «Поделиться» of «Сира»: the same sheet as at every service (30.12.2026), an episode by its name. */
+const siraSpec = (ep?: Episode): ShareSpec => ({
+  s: 'sira', sec: 'sira', noName: true, pic: ogPic('sira'), kick: 'Сира', foot: 'Бесплатно, без входа',
+  body: <><b className="sv-pc-h">{ep ? `«${ep.title}», серия ${ep.n}` : 'Жизнь Пророка Мухаммада ﷺ на живой карте'}</b><small>{ep ? 'Жизнь Пророка Мухаммада ﷺ на живой карте' : 'Рассказ голосом, карта пути, аяты и источники.'}</small></>,
+  text: ep ? `«${ep.title}», серия ${ep.n} из «Сиры»: жизнь Пророка Мухаммада ﷺ на живой карте` : '«Сира»: жизнь Пророка Мухаммада ﷺ на живой карте',
+});
 function Share({ ep }: { ep?: Episode }) {
-  const [ok, setOk] = useState(false);
-  const send = async () => {
-    const text = ep ? `«${ep.title}», серия ${ep.n} из «Сиры»: жизнь Пророка Мухаммада ﷺ на живой карте` : '«Сира»: жизнь Пророка Мухаммада ﷺ на живой карте';
-    try { if (navigator.share) { await navigator.share({ text, url: LINK }); return; } } catch (e) { if ((e as Error).name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(`${text} ${LINK}`); setOk(true); } catch { /* not allowed */ }
-  };
-  return <button type="button" className="sra-row" onClick={() => void send()}><span><b>Поделиться «Сирой»</b><small role="status">{ok ? 'Ссылка скопирована' : 'Отправь ссылку тому, кому это близко'}</small></span><Svg d={NEXT} /></button>;
+  const [on, setOn] = useState(false);
+  return <>
+    <button type="button" className="sra-row" onClick={() => setOn(true)}><span><b>Поделиться «Сирой»</b><small>{cloudMe() ? 'Всему миру, своим кругам или в другие приложения' : 'Отправь ссылку тому, кому это близко'}</small></span><Svg d={NEXT} /></button>
+    {on && createPortal(<SvcShare spec={siraSpec(ep)} onClose={() => setOn(false)} />, document.body)}
+  </>;
 }
 /** For whoever came from outside and has no Living Muslim yet: one quiet line, after an episode and in «Вместе». */
 const More = () => (cloudMe() ? null : <a className="sra-row" href="/app/"><span><b>Living Muslim</b><small>Намаз, Коран, азкары и привычки в одном приложении, бесплатно</small></span><Svg d={NEXT} /></a>);

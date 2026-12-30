@@ -7,7 +7,8 @@ import { cloudMe, ensureMe, isDm, myCircles, signupName } from '../cloud';
 import { avatarUrl } from '../avatar';
 import { dmReady, dmsCached, loadDms, type Dm } from '../dm';
 import { openPostFor, openStoryFor, sendCard, shareText, toast, upostNew, useSocReady, type ShareItem } from '../social';
-import { upostHandOver, useUPostsReady } from '../userPosts';
+import { useUPostsReady } from '../userPosts';
+import { worldAfter, worldErr } from '../tellWorld';
 import { myCc } from '../world';
 import { useLayer } from '../layer';
 import { ShareRow } from './ShareRow';
@@ -55,11 +56,8 @@ export function ShareSheet({ it, onClose }: { it: ShareItem; onClose: () => void
     const r = myPost ? await openPostFor(it.id!, true, [], cc)
       : it.k === 't' ? await upostNew(shareText(it, words).slice(0, 1000), [], true, [], { cc })
         : await upostNew(words.trim(), [], true, [], { sh: { k: it.k, u: it.u, h: it.h.slice(0, 160), id: it.id }, cc });
-    if (r.r !== 'ok') return r.r === 'often' ? myPost || it.k === 't' ? _t("На сегодня хватит: свои посты миру можно показать до 3 раз в день.") : _t("На сегодня хватит: миру можно рассказать до 10 раз в день.") : r.r === 'muted' ? _t("Сейчас ты не можешь писать посты.") : r.r === 'talk' ? _t("Под этим постом уже есть ответы круга, они написаны только для своих. Для всех лучше написать новый пост.") : r.r === 'gone' ? _t("Этот пост удалён или закрыт для тебя.") : r.r === 'link' ? _t("В словах для всего мира ссылки и ники нельзя.") : r.r === 'share' ? _t("Этот пост нельзя переслать дальше.") : _t("Нет связи. Попробуй ещё раз");
-    const show = () => { window.dispatchEvent(new Event('lm-uposts')); if (it.k === 's') window.dispatchEvent(new Event('lm-stories')); };
-    show();
-    if (r.status === 'review' && r.id) void upostHandOver(r.id).then((v) => { show(); toast(v === 'ok' ? _t("Готово. Твой пост видит весь мир.") : _t("Пост ждёт проверки командой. После неё его увидит весь мир.")); });
-    else setTimeout(() => toast(_t("Готово. Твой пост видит весь мир.")), 0);
+    if (r.r !== 'ok') return worldErr(r.r, myPost || it.k === 't');
+    worldAfter(r, toast, () => { if (it.k === 's') window.dispatchEvent(new Event('lm-stories')); });
     return '';
   };
   const send = async () => {

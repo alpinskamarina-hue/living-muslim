@@ -48,7 +48,8 @@ export const saveSort = (s: WorldSort) => { try { localStorage.setItem(SORT, s);
 
 /** The same article or post shared by several people is one card: the first of them, my own if there is one (it says «поделились ещё N»). */
 export function oneShare(list: UPost[]): UPost[] {
-  const key = (p: UPost) => (p.sh && !p.sh.gone && p.aud === 'all' ? (p.sh.k === 'b' ? `b${p.sh.u}` : `${p.sh.k}${p.sh.id}`) : '');
+  const key = (p: UPost) => (p.sh && !p.sh.gone && p.aud === 'all' ? (p.sh.k === 'b' ? `b${p.sh.u}` : `${p.sh.k}${p.sh.id}`)
+    : p.aud === 'all' && !p.body.trim() && p.link?.u.startsWith('https://living-muslim.app/') ? `l${p.link.u}` : ''); // a service without words of one's own
   const pick = new Map<string, UPost>();
   for (const p of list) { const k = key(p); if (k && (!pick.has(k) || (p.mine && !pick.get(k)!.mine))) pick.set(k, p); }
   return list.filter((p) => { const k = key(p); return !k || pick.get(k) === p; });

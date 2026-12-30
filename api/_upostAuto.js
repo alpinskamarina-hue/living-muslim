@@ -165,7 +165,7 @@ export async function upostAuto(secret, client, id = null, video = false) {
       const content = [
         ...(img ? [img] : []),
         ...(await Promise.all(files.map((f) => fileParts(secret, f)))).flat(),
-        ...(x.link ? [{ type: 'text', text: `The link: ${clip(x.link.u, 500)} «${clip(x.link.t, 160)}» ${clip(x.link.s, 240)}` }] : []),
+        ...(x.link ? [{ type: 'text', text: `${/^https:\/\/living-muslim\.app\//.test(x.link.u) ? 'A link to a service of our own app (telling others about it is welcome, it is not advertising or a shop)' : 'The link'}: ${clip(x.link.u, 500)} «${clip(x.link.t, 160)}» ${clip(x.link.s, 240)}` }] : []),
         ...(x.poll ? [{ type: 'text', text: `A poll, the answers: ${x.poll.map((o) => `«${clip(o, 80)}»`).join(', ')}` }] : []),
         ...(x.sh ? [{ type: 'text', text: x.sh.k === 'b' ? `It shares an article of our own blog: «${clip(x.sh.h, 160)}»` : 'It shares another post that is already shown to everyone.' }] : []),
         { type: 'text', text: `The post${img || files.length ? ' (with what is above)' : ''}.${who}\n\n${x.art ? `An article. The title: «${clip(x.t, 160)}»\n\n` : ''}«${clip(p.body, x.art ? 10000 : 1000) || '(no text)'}»` },
