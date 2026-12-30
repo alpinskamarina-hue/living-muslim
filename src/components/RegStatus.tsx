@@ -14,6 +14,10 @@ import { useInvites } from './Nick';
 import { cameBack, setWelcomeHere, dayMonth, profileFilled, regAt, regDateOnce, signOutAsk, useMe, viaGoogle, welcomeCall, welcomeDue, welcomeSeen, type WelcomeInfo } from '../regStatus';
 import { GoogleG } from './EmailSheet';
 import { PathNums, pathSaved } from './SavePath';
+import { AiFace } from '../aiLook';
+import { dayKey } from '../dates';
+import { mailAskDue, mailAsked, mailOn, mailRemind } from '../mailRemind';
+import { track } from '../usage';
 
 const onClaude = () => typeof location !== 'undefined' && /claude|anthropic/.test(location.hostname);
 
@@ -93,18 +97,24 @@ export function WelcomeHost({ name, she, s, state, set }: { name: string; she: b
   const me = useMe();
   const [due, setDue] = useState(false);
   const [info, setInfo] = useState<WelcomeInfo | null>(null);
+  const [ask, setAsk] = useState<'' | 'due' | 'open'>(''); // «Писать тебе по пятницам?» after this screen
   const [path] = useState(pathSaved); // came from «Сохрани свой путь» through Google (a new page)
   useEffect(() => { setWelcomeHere(!onClaude()); return () => setWelcomeHere(false); }, []);
   useEffect(() => {
     if (onClaude()) return;
-    setInfo(null);
+    setInfo(null); setAsk('');
     if (welcomeDue()) {
       setDue(true);
-      void welcomeCall(LANG).then(setInfo);
+      let live = true;
+      // the letter is sent first, the tick «раз в месяц» of the sign-in is saved by then
+      void welcomeCall(LANG, she).then((x) => { if (live) setInfo(x); return mailAskDue(); }).then((x) => { if (live && x) setAsk((a) => a || 'due'); });
+      return () => { live = false; };
     } else regDateOnce(LANG);
   }, [me?.id]);
-  if (!due || !me) return null;
-  const close = () => { pathSaved(true); welcomeSeen(); setDue(false); };
+  if (!me) return null;
+  if (ask === 'open') return <MailAsk s={s} email={me.email} onClose={() => setAsk('')} />;
+  if (!due) return null;
+  const close = () => { pathSaved(true); welcomeSeen(); setDue(false); if (ask === 'due' && !mailOn()) { mailAsked(); track('push', 'mail_ask'); setAsk('open'); } else setAsk(''); };
   const n = (name || me.name || '').trim().split(/\s+/)[0];
   const back = cameBack();
   const returning = back || Boolean(info && !info.fresh);
@@ -147,6 +157,32 @@ export function WelcomeHost({ name, she, s, state, set }: { name: string; she: b
           </div>}
       </div>
     </div>, document.body);
+}
+
+/** One question, once: letters on Fridays and when the person is away. */
+function MailAsk({ s, email, onClose }: { s: Settings; email: string; onClose: () => void }) {
+  const [st, setSt] = useState<'' | 'busy' | 'fail' | 'on'>('');
+  const yes = async () => { setSt('busy'); setSt((await mailRemind(true, s, dayKey(new Date()), 'signin')) ? 'on' : 'fail'); };
+  const no = () => { track('push', 'mail_no'); onClose(); };
+  return createPortal(
+    <>
+      <div className="dim" />
+      <div className="sheet em-sheet rmd-sheet ma-sheet" role="dialog" aria-modal="true" aria-labelledby="ma-h">
+        <span className="em-grab" aria-hidden="true" />
+        <div className="rmd-head"><AiFace s={s} size={52} /><h3 id="ma-h">{st === 'on' ? _t("Готово!") : _t("Писать тебе по пятницам?")}</h3></div>
+        {st === 'on' ? <>
+          <p className="em-p" role="status">{_t("Письмо придёт в пятницу утром. Если тебя давно нет, напишем на 2-й и 7-й день, потом тишина.")}</p>
+          <button type="button" className="pri-btn big-btn" onClick={onClose}>{_t("Хорошо")}</button>
+          <p className="em-note">{_t("Изменить или выключить: Профиль → Настройки → Уведомления.")}</p>
+        </> : <>
+          <p className="em-p">{_t("Утром в пятницу: аят и одно дело на день. Если пропадёшь, напомним на 2-й и 7-й день, потом тишина.")}</p>
+          {st === 'fail' && <p className="em-err" role="alert">{_t("Не получилось связаться с сервером. Проверь интернет и попробуй ещё раз.")}</p>}
+          <button type="button" className="pri-btn big-btn" disabled={st === 'busy'} onClick={() => void yes()}>{st === 'busy' ? _t("Включаю…") : _t("Да, пишите мне")}</button>
+          <button type="button" className="link-btn em-later" onClick={no}>{_t("Нет, спасибо")}</button>
+          <p className="em-note">{_t("На {0}. Отписаться можно в любом письме.", email)}</p>
+        </>}
+      </div>
+    </>, document.body);
 }
 
 /** Back in an account: what is waiting there. */
