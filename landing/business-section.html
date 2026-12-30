@@ -1,0 +1,217 @@
+<!-- /business and /en/business (30.12.2026): the landing of «Исламский бизнес». Familiar moments → pick a situation and see the answer →
+     what is inside → who helps and what it costs. Built by scripts/landing.mjs; the situations ({{BIZ:…}}) come from src/business.js,
+     so the page and the app never say different things. The service itself opens at /business/app. -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-ph { justify-self: center; width: 300px; background: var(--bg); color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.al-ph .t { font-family: var(--f-serif); font-size: 22px; font-weight: 700; }
+.al-ph small { color: var(--ink-2); font-size: 12px; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-tl { border-left: 2px solid var(--gold-2); margin: 20px 0 22px 8px; padding-left: 20px; max-width: 560px; }
+.al-tl div { position: relative; margin-bottom: 14px; }
+.al-tl div::before { content: ""; position: absolute; left: -28px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-2); border: 2px solid #0c1f16; }
+.al-tl b { display: block; color: var(--gold-2); font-size: 15px; }
+.al-tl span { font-size: 14.5px; color: rgba(246,236,212,.82); }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+.nk-steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.nk-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px; }
+.nk-steps div::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); font-weight: 800; margin-bottom: 8px; }
+.nk-steps b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.nk-steps span { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.nk-safe { margin-top: 18px; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 18px 20px; }
+.nk-safe h3 { margin: 0 0 10px; font-family: var(--f-serif); font-size: 26px; }
+.nk-safe ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.nk-safe li { font-size: 14.5px; line-height: 1.45; padding-left: 26px; position: relative; }
+.nk-safe li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 900; }
+@media (max-width: 900px) { .nk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .nk-safe ul { grid-template-columns: minmax(0, 1fr); } .nk-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; } .nk-steps div { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 12px; } .nk-steps div::before { grid-row: span 2; margin: 0; } }
+.al-dk { background: radial-gradient(900px 480px at 82% 0%, #1f6a4a 0%, transparent 62%), #0c2119; }
+.al-tl div::before { border-color: #0c2119; }
+.bz-ay { font: 400 30px/1.7 var(--f-ar); color: var(--gold-2); margin: 14px 0 2px; }
+.bz-ay + p { margin: 0 0 18px; font-size: 14.5px; color: rgba(246,236,212,.84); }
+.li { flex: none; display: block; }
+.bz-vis { justify-self: center; width: 100%; max-width: 430px; border-radius: 30px; background: #2b2219 url(/svc-page/business.webp) 50% 38% / cover; padding: 170px 16px 16px; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.2); }
+.bz-card { background: rgba(255,251,244,.97); color: var(--ink); border-radius: 22px; padding: 15px 16px; }
+.bz-card h3 { font-family: var(--f-serif); font-size: 22px; line-height: 1.15; margin: 0 0 3px; } .bz-card > small { color: var(--ink-2); font-size: 13px; }
+.bz-card ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.bz-card li { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--line); padding: 9px 0; font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+.bz-card li small { display: block; font-weight: 500; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.bz-m { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; font-style: normal; color: #fff; background: #1f7a4d; } .bz-m.x { background: #a5392d; }
+.bz-fx { background: var(--green-soft); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.4; margin-top: 4px; } .bz-fx b { color: var(--green); }
+.bz-l .ic { color: var(--green); }
+.mt-had { font-family: var(--f-serif); font-size: clamp(23px, 3.2vw, 30px); line-height: 1.3; margin: 26px 0 0; max-width: 780px; }
+.mt-had small { display: block; font: 500 14px/1.5 Manrope, system-ui, sans-serif; color: var(--ink-2); margin-top: 6px; }
+.bz-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 22px 0 14px; }
+.bz-tabs button { border: 2px solid var(--line); background: var(--surface); border-radius: 18px; padding: 13px 6px 11px; font: inherit; font-weight: 700; font-size: 13.5px; line-height: 1.25; color: var(--ink); cursor: pointer; display: grid; justify-items: center; align-content: start; gap: 7px; } .bz-tabs .li { color: var(--green); }
+.bz-tabs button[aria-selected="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.bz-pan { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px; } .bz-pan[hidden] { display: none; }
+.bz-pan h3 { font-family: var(--f-serif); font-size: 30px; line-height: 1.1; margin: 0 0 8px; }
+.bz-say { font-family: var(--f-serif); font-size: 21px; line-height: 1.3; margin: 0 0 14px; } .bz-say small { display: block; font: 500 13px/1.5 Manrope, system-ui, sans-serif; color: var(--ink-2); }
+.bz-yn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bz-yn > div { border-radius: 17px; padding: 13px 16px; border: 1.5px solid; font-size: 14.5px; line-height: 1.45; } .bz-yn ul { margin: 5px 0 0; padding-left: 18px; } .bz-yn li { margin: 4px 0; }
+.bz-yn .y { background: #e3ecd6; color: #174f35; border-color: #a9c695; } .bz-yn .n { background: #fbe6df; color: #7c1d16; border-color: #d98d7e; }
+.bz-src { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin: 12px 0 0; } .bz-src a, .bz-go { color: var(--green); font-weight: 700; }
+.bz-dis { background: var(--gold-soft); color: #4a3510; border-radius: 14px; padding: 11px 14px; font-size: 14px; line-height: 1.45; margin: 12px 0 0; } .bz-dis p { margin: 5px 0 0; }
+.bz-all { margin-top: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.bz-all > summary { cursor: pointer; padding: 16px 20px; font-weight: 800; font-size: 16px; color: var(--green); }
+.bz-in { padding: 0 20px 14px; } .bz-in h3 { font-family: var(--f-serif); font-size: 24px; margin: 14px 0 4px; }
+.bz-in details { border-top: 1px solid var(--line); } .bz-in summary { cursor: pointer; padding: 13px 0; font-weight: 700; font-size: 15.5px; } .bz-in details > div { padding: 0 0 16px; }
+.bz-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.bz-shots figure { margin: 0; } .bz-shots img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 2; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 14px 30px rgba(43,34,25,.12); }
+.bz-shots b { display: block; font-size: 16px; margin: 12px 0 3px; } .bz-shots span { font-size: 14px; line-height: 1.45; color: var(--ink-2); } .bz-shots b span { font-size: 16px; color: var(--ink); }
+.bz-who { display: grid; gap: 10px; } .bz-who > div { display: flex; gap: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.13); border-radius: 18px; padding: 14px; } .bz-who .li { color: var(--gold-2); margin-top: 2px; }
+.bz-who b { display: block; font-size: 16px; } .bz-who em { font-style: normal; font-size: 12px; font-weight: 700; background: rgba(243,213,138,.18); color: var(--gold-2); border-radius: 9px; padding: 2px 8px; margin-left: 6px; } .bz-who p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.45; color: rgba(246,236,212,.84); }
+.bz-who > .bz-pay { background: #2c2513; border: 1px solid #5a4824; border-radius: 18px; padding: 15px 16px; color: #f1dfb4; } .bz-pay b { display: block; font-family: var(--f-serif); font-variant-numeric: lining-nums; font-size: 23px; } .bz-pay p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.45; color: #d9c9a0; }
+@media (max-width: 760px) {
+  .bz-vis { padding: 130px 11px 11px; }
+  .bz-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .bz-pan { padding: 18px 16px; } .bz-yn { grid-template-columns: minmax(0, 1fr); }
+  .bz-shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 20px -20px 0; padding: 0 20px 6px; gap: 13px; scrollbar-width: none; } .bz-shots figure { flex: 0 0 66%; scroll-snap-align: center; }
+}
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Исламский бизнес</span><span lang="en">Islamic business</span></p>
+      <h1><span lang="ru">Сделка вызывает вопрос? <i>Проверь до подписи</i></span><span lang="en">A deal raises a question? <i>Check before you sign</i></span></h1>
+      <p class="lead"><span lang="ru">Кредит, партнёр, рассрочка, сотрудники, закят. Что можно по исламу, чего нельзя и как исправить, с источником в каждой карточке.</span><span lang="en">A loan, a partner, instalments, staff, zakat. What Islam allows, what it does not and how to fix it, with a source on every card.</span></p>
+      <p class="bz-ay" lang="ar" dir="rtl" style="text-align:left">وَأَحَلَّ ٱللَّهُ ٱلْبَيْعَ وَحَرَّمَ ٱلرِّبَوٰا</p>
+      <p><span lang="ru">«Аллах дозволил торговлю и запретил лихоимство». Коран, 2:275</span><span lang="en">“Allah has permitted trade and forbidden usury.” Quran 2:275</span></p>
+      <div class="al-acts"><a class="btn gold" href="/business/app?v=deal" data-en="/en/business/app?v=deal" data-go="hero"><span lang="ru">Проверить сделку</span><span lang="en">Check a deal</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Платный сервис. Пока бесплатно.</span><span lang="en">A paid service. Free for now.</span></b><span><span lang="ru">Идёт развитие. Цену назовём заранее.</span><span lang="en">We are still developing it. We will name the price in advance.</span></span></div></div>
+    </div>
+    <div class="bz-vis">
+      <div class="bz-card">
+        <h3><span lang="ru">Станок в рассрочку</span><span lang="en">A machine in instalments</span></h3><small><span lang="ru">Пример проверки</span><span lang="en">An example of a check</span></small>
+        <ul>
+          <li><i class="bz-m" aria-hidden="true">✓</i><div><span lang="ru">Товар дозволен и уже у продавца</span><span lang="en">The goods are lawful and already with the seller</span></div></li>
+          <li><i class="bz-m" aria-hidden="true">✓</i><div><span lang="ru">Одна цена, 12 платежей</span><span lang="en">One price, 12 payments</span></div></li>
+          <li><i class="bz-m x" aria-hidden="true">✕</i><div><span lang="ru">Пеня за каждый день просрочки</span><span lang="en">A penalty for each late day</span><small><span lang="ru">Это риба, даже если она записана в договоре</span><span lang="en">It is riba even if the contract says so</span></small></div></li>
+        </ul>
+        <div class="bz-fx"><b><span lang="ru">Как исправить:</span><span lang="en">How to fix it:</span></b> <span lang="ru">убери пеню, попроси залог или поручителя.</span><span lang="en">drop the penalty, ask for a pledge or a guarantor.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pain">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
+    <h2><span lang="ru">Хочешь честно, <i>а спросить некого</i></span><span lang="en">You want it right, <i>with no one to ask</i></span></h2>
+    <div class="al-why" style="margin-top:20px">
+      <div class="al-c bz-l"><div class="ic">{{LI:cash}}</div><div><b><span lang="ru">Банк предлагает кредит</span><span lang="en">The bank offers a loan</span></b><span><span lang="ru">Деньги нужны сейчас, а там процент.</span><span lang="en">You need the money now, and it comes with interest.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:people}}</div><div><b><span lang="ru">Партнёр просит твёрдую сумму</span><span lang="en">A partner wants a fixed sum</span></b><span><span lang="ru">«Каждый месяц по 500 €, а убытки твои». Так нельзя, а как можно?</span><span lang="en">“500 € every month, the losses are yours.” Not allowed. So what is?</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:clock}}</div><div><b><span lang="ru">Клиент не платит третий месяц</span><span lang="en">A client is three months late</span></b><span><span lang="ru">Хочется вписать пеню, но не риба ли это?</span><span lang="en">You want to add a penalty, but is it riba?</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:link}}</div><div><b><span lang="ru">Договор с братом из другой страны</span><span lang="en">A deal with a brother abroad</span></b><span><span lang="ru">Познакомились в чате, доверие есть, на бумаге ничего.</span><span lang="en">You met in a chat, there is trust, and nothing on paper.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:box}}</div><div><b><span lang="ru">Продаёшь то, чего ещё нет</span><span lang="en">Selling what you do not have yet</span></b><span><span lang="ru">Заказ принят, товар у поставщика.</span><span lang="en">The order is taken, the goods are still with the supplier.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:coin}}</div><div><b><span lang="ru">Закят с товара</span><span lang="en">Zakat on your stock</span></b><span><span lang="ru">Считать полки, кассу, долги? И по какой цене?</span><span lang="en">Count the shelves, the till, the debts? And at what price?</span></span></div></div>
+    </div>
+    <p class="mt-had"><span lang="ru">«Если оба они были правдивы и разъясняли, сделка их будет благословенной».<small>О продавце и покупателе. Аль-Бухари, 2079</small></span><span lang="en">“If both speak the truth and make things clear, their deal is blessed.”<small>About the seller and the buyer. Al-Bukhari 2079</small></span></p>
+  </div>
+</section>
+
+<section id="try" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Попробуй сам</span><span lang="en">Try it yourself</span></p>
+    <h2><span lang="ru">Выбери ситуацию, <i>и ответ сразу здесь</i></span><span lang="en">Pick a situation, <i>the answer is right here</i></span></h2>
+{{BIZ:tabs}}
+{{BIZ:all}}
+  </div>
+</section>
+
+<section id="inside" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что внутри</span><span lang="en">What is inside</span></p>
+    <h2><span lang="ru">От вопроса <i>до правильного договора</i></span><span lang="en">From a question <i>to a sound contract</i></span></h2>
+    <div class="bz-shots">
+      <figure><img src="/svc-page/business-2-ru.webp" data-n="2" width="780" height="1560" loading="lazy" alt="Ответ на одном экране"><b><span lang="ru">Ответ на одном экране</span><span lang="en">The answer on one screen</span></b><span><span lang="ru">Аят или хадис, что можно, чего нельзя и что сделать.</span><span lang="en">The ayah or hadith, what is allowed, what is not, what to do.</span></span></figure>
+      <figure><img src="/svc-page/business-3-ru.webp" data-n="3" width="780" height="1560" loading="lazy" alt="Проверка сделки"><b><span lang="ru">Проверка сделки</span><span lang="en">A deal check</span></b><span><span lang="ru">5 вопросов, около минуты. Видно слабое место и как его исправить.</span><span lang="en">5 questions, about a minute. You see the weak point and how to fix it.</span></span></figure>
+      <figure><img src="/svc-page/business-4-ru.webp" data-n="4" width="780" height="1560" loading="lazy" alt="Закят с бизнеса"><b><span lang="ru">Закят с бизнеса</span><span lang="en">Zakat on a business</span></b><span><span lang="ru">Товар, касса и долги. Нисаб по сегодняшней цене золота или серебра.</span><span lang="en">Stock, cash and debts. The nisab at today’s gold or silver price.</span></span></figure>
+      <figure><img src="/svc-page/business-1-ru.webp" data-n="1" width="780" height="1560" loading="lazy" alt="Договоры и хадисы"><b><span lang="ru">Договоры и хадисы</span><span lang="en">Contracts and hadith</span></b><span><span lang="ru">4 черновика, которые ловят запретное условие. И «Правда ли это хадис?».</span><span lang="en">4 drafts that catch a forbidden term. And “Is it really a hadith?”.</span></span></figure>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">Почему этому можно доверять</span><span lang="en">Why you can trust it</span></h3>
+      <ul><li><span lang="ru">Источник в каждой карточке: аят, хадис с оценкой или решение Международной академии фикха.</span><span lang="en">A source on every card: an ayah, a hadith with its grade or a resolution of the International Fiqh Academy.</span></li><li><span lang="ru">Где учёные расходятся, видишь оба мнения и кто так считает.</span><span lang="en">Where scholars differ, you see both opinions and who holds them.</span></li><li><span lang="ru">Это справка, а не фетва. Свой случай покажи учёному, а договор юристу.</span><span lang="en">A reference, not a fatwa. Take your own case to a scholar, and the contract to a lawyer.</span></li><li><span lang="ru">Суммы закята, черновики и вопросы остаются на твоём телефоне.</span><span lang="en">Zakat sums, drafts and questions stay on your phone.</span></li></ul>
+    </div>
+    <div class="al-acts"><a class="btn green" href="/business/app" data-en="/en/business/app" data-go="inside"><span lang="ru">Открыть справочник</span><span lang="en">Open the reference</span></a></div>
+  </div>
+</section>
+
+<section class="al-dk" id="end">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Кто поможет</span><span lang="en">Who helps</span></p>
+    <h2><span lang="ru">Справочник, помощник <i>и живой человек</i></span><span lang="en">A reference, a helper <i>and a real person</i></span></h2>
+    <div class="al-end" style="margin-top:20px">
+      <div class="bz-who">
+        <div>{{LI:people}}<div><b><span lang="ru">Наставник</span><span lang="en">Mentor</span><em><span lang="ru">уже работает</span><span lang="en">works now</span></em></b><p><span lang="ru">Помощник на искусственном интеллекте. Составит план на неделю: посчитать закят, записать долг, поговорить с партнёром. И напомнит.</span><span lang="en">An AI helper. It makes a plan for the week: count the zakat, write down a debt, talk to a partner. And it reminds you.</span></p></div></div>
+        <div>{{LI:chat}}<div><b><span lang="ru">Консультанты</span><span lang="en">Consultants</span><em><span lang="ru">скоро</span><span lang="en">soon</span></em></b><p><span lang="ru">Знающий человек разберёт именно твою сделку. Это платно, цену увидишь до записи. Пока их нет, подготовь вопрос и отправь своему учёному или юристу.</span><span lang="en">A person of knowledge looks at your own deal. It is paid, and you see the price before booking. Until then, prepare the question and send it to your scholar or lawyer.</span></p></div></div>
+        <div class="bz-pay" style="display:block"><b><span lang="ru">Сейчас 0 €</span><span lang="en">0 € now</span></b><p><span lang="ru">Сервис платный, но пока открыт бесплатно: идёт развитие. Цену назовём заранее.</span><span lang="en">The service is paid, but open for free while we develop it. We will name the price in advance.</span></p></div>
+      </div>
+      <div class="faq" id="faq">
+        <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p><span lang="ru">Сервис платный. Сейчас он открыт бесплатно, потому что идёт развитие. Цену назовём заранее, без согласия ничего не спишем.</span><span lang="en">It is a paid service. For now it is open for free, because we are still developing it. We will name the price in advance and charge nothing without your consent.</span></p></details>
+        <details><summary><span lang="ru">Это фетва?</span><span lang="en">Is it a fatwa?</span></summary><p><span lang="ru">Нет. Мы показываем общие правила и откуда они взяты. Решение по твоей сделке даёт знающий человек, который видел все условия.</span><span lang="en">No. We show the general rules and where they come from. A ruling on your own deal comes from a scholar who has seen all its terms.</span></p></details>
+        <details><summary><span lang="ru">Можно ли продавать в рассрочку дороже?</span><span lang="en">May I charge more for instalments?</span></summary><p><span lang="ru">Да, если до сделки выбрали одну цену и один срок, и потом сумма не растёт. Пеня за просрочку запретна. Так решила Международная академия фикха (решение 51).</span><span lang="en">Yes, if one price and one term are chosen before the deal and the sum does not grow later. A late penalty is forbidden. This is resolution 51 of the International Fiqh Academy.</span></p></details>
+        <details><summary><span lang="ru">Можно ли обещать инвестору процент от вложенного?</span><span lang="en">May I promise an investor a percentage of the money invested?</span></summary><p><span lang="ru">Нет. Делят прибыль: например, 60 на 40. Обещать твёрдую сумму или гарантировать возврат всех денег нельзя.</span><span lang="en">No. You share the profit, for example 60 to 40. You may not promise a fixed sum or guarantee all the money back.</span></p></details>
+        <details><summary><span lang="ru">Нужна ли регистрация?</span><span lang="en">Do I need to sign up?</span></summary><p><span lang="ru">Нет, справочник открывается сразу. Вход нужен только для Наставника.</span><span lang="en">No, the reference opens at once. Only the Mentor needs signing in.</span></p></details>
+      </div>
+    </div>
+    <div class="al-fin"><a class="btn gold" href="/business/app?v=deal" data-en="/en/business/app?v=deal" data-go="end"><span lang="ru">Проверить сделку</span><span lang="en">Check a deal</span></a><p><span lang="ru">Без регистрации · около минуты</span><span lang="en">No sign-up · about a minute</span></p></div>
+  </div>
+</section>
+
+</div>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Сколько это стоит?", "acceptedAnswer": {"@type": "Answer", "text": "Сервис платный. Сейчас он открыт бесплатно, потому что идёт развитие. Цену назовём заранее, без согласия ничего не спишем."}}, {"@type": "Question", "name": "Это фетва?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Мы показываем общие правила и откуда они взяты. Решение по твоей сделке даёт знающий человек, который видел все условия."}}, {"@type": "Question", "name": "Можно ли продавать в рассрочку дороже?", "acceptedAnswer": {"@type": "Answer", "text": "Да, если до сделки выбрали одну цену и один срок, и потом сумма не растёт. Пеня за просрочку запретна. Так решила Международная академия фикха (решение 51)."}}, {"@type": "Question", "name": "Можно ли обещать инвестору процент от вложенного?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Делят прибыль: например, 60 на 40. Обещать твёрдую сумму или гарантировать возврат всех денег нельзя."}}, {"@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": {"@type": "Answer", "text": "Нет, справочник открывается сразу. Вход нужен только для Наставника."}}]}</script>
+<script>
+(function () {
+  var t = [].slice.call(document.querySelectorAll('.bz-tabs button'));
+  function pick(i, focus) { t.forEach(function (b, j) { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; document.getElementById('bz-p' + j).hidden = i !== j; }); if (focus) t[i].focus(); }
+  t.forEach(function (b, i) {
+    b.tabIndex = i ? -1 : 0;
+    b.addEventListener('click', function () { pick(i); });
+    b.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick((i + d + t.length) % t.length, true); } });
+  });
+  // The pictures of the screens follow the language of the page.
+  function pics() { var l = document.documentElement.getAttribute('data-l') === 'en' ? 'en' : 'ru'; [].forEach.call(document.querySelectorAll('.bz-shots img'), function (i) { var s = '/svc-page/business-' + i.getAttribute('data-n') + '-' + l + '.webp'; if (i.getAttribute('src') !== s) i.setAttribute('src', s); }); }
+  pics(); new MutationObserver(pics).observe(document.documentElement, { attributes: true, attributeFilter: ['data-l'] });
+})();
+</script>
