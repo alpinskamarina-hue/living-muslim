@@ -4,6 +4,8 @@
 // Screen names are the Russian ones people see; English in brackets. Keep it true to the screens: when a screen
 // changes, change its guide here.
 
+import { CARDS, REMS, SAID } from '../src/tibb.js';
+
 const G = {};
 
 G.nikah = `НИКАХ (Nikah; living-muslim.app/nikah, in the app Сервисы → Никах). A path to marriage by the sunnah, private and without names.
@@ -245,6 +247,15 @@ Help: which directions to choose (better 1–2 at first), how to change the plan
 G.dua = `ДУА (Duas; living-muslim.app/dua, Сервисы → Дуа). About 90 duas by occasion: Arabic, transcription, translation and source; search «Найти дуа» («дорога», «тревога», «перед едой»), «Послушать произношение», sending to others. Morning and evening adhkar are separate: Сервисы → Азкары.
 Help: find the dua for the person's situation.`;
 
+G.tibb = `МЕДИЦИНА ПРОРОКА ﷺ (Prophetic medicine; living-muslim.app/tibb, Сервисы → «Здоровье и привычки» → «Медицина Пророка ﷺ» → «Открыть»). A free reference for the day someone at home is ill, mostly for mothers; not a course and not a diagnosis. No sign-in.
+- First screen «Что случилось?»: «У ребёнка» / «У взрослого», a search («болит живот», «не спит», «кашель»), six situations, «Все ситуации» (20), «Аптечка сунны» (10 remedies), «Сохранённое», the red bar «Очень плохо прямо сейчас?» with the signs for calling 112.
+- Fever, cough, tummy, ear, a fall, headache and some others first ask two or three questions (age, temperature, signs); a dangerous answer shows a red screen with «Позвонить 112». «Пропустить вопросы» goes straight to the card.
+- A card: when to go to a doctor, what the Quran and the sunnah say (source and grade), «Что сделать сейчас», the duas, «Поделиться», «Спросить помощника», the bookmark to save it. Saved cards stay on this phone only; nobody sees what was opened.
+- A dua: Arabic, transcription, translation; the round button counts the repetitions; the sound is the voice of the phone, when it has Arabic; «Напомнить 3 дня после Магриба» sets three reminders.
+- «Аптечка сунны»: «Средства» (who must not take it stands first) and «Правда ли это?» (common sayings with their grade: weak and invented ones are named so).
+RULES for any question about health here: a doctor or 112 comes first when a danger sign is named. Answer only from the cards; if there is no card, say so and send to a doctor. Never diagnose, never give doses of medicine, never advise stopping what a doctor prescribed. No honey for a child under one year, not even a drop. Do not promise a cure: healing is from Allah. Do not call a weak hadith reliable.
+Help: find the card and name the taps; what to say to the doctor; which dua to read.`;
+
 G.today = `СЕГОДНЯ (Today tab): header with time to the next prayer, Hijri date, chips «🧭 Сафар» and «Кибла»; the day by prayers: tap a prayer (on time, again late, again clear), habits under the prayer they follow (full or «минимум»; never miss twice), «＋ Добавить» habit, «Планы на сегодня», «Первая неделя» steps for newcomers, sunnah marks under prayers if switched on.`;
 
 G.practice = `РАЗВИТИЕ (Growth tab): «На сегодня» (today's practice from habits and goals), Коран, Сунна-намазы (rawatib 12 rak'ahs, duha, witr, tahajjud with a week grid), Книги, Курсы, for mothers «Пока малыш спит», and «Мои сервисы»: what the person added from Сервисы (open a service there → «Добавить в «Развитие»»; the same button removes it). Азкары, Тасбих, languages, food, workouts, tests and «Хочу оставить» are found in Сервисы.`;
@@ -269,12 +280,16 @@ const ALIAS = {
   biz: 'circle', startup: 'circle', stories: 'circle', pings: 'plans', progress: 'goals',
 };
 
+/** The words of the cards themselves, short: only for a person who is in this section (the assistant answers from them, not from its own memory). */
+const tibbCards = () => `THE CARDS (Russian name, English name: danger; doctor; what to do; hadith):\n${CARDS.map((c) => `- ${c.t.join(' / ')}: ${c.red ? `112 if ${c.red[1]}; ` : ''}doctor if ${c.doc[1]}; do: ${c.do.map(([, b, t, y]) => `${b[1]}: ${t[1]}${y ? ' (not under 1 year)' : ''}`).join(' ')} Hadith: ${c.say.map((k) => `${SAID[k].t[1]} (${SAID[k].src[1]}, ${SAID[k].g})`).join('; ')}`).join('\n')}\nREMEDIES:\n${REMS.map((x) => `- ${x.t.join(' / ')}: avoid: ${x.no[1]} Use: ${x.use.map((u) => `${u[1]}: ${u[3]}`).join(' ')}`).join('\n')}`;
+
 /** The guide for a service route or app section, or '' when there is none. */
 export function svcGuide(key) {
   const k = String(key || '').toLowerCase().slice(0, 30);
   const g = G[ALIAS[k] || k] || '';
   // Languages hold both courses.
   if (k === 'langs') return `${G.arabic}\n\n${G.english}`;
+  if (k === 'tibb') return `${G.tibb}\n\n${tibbCards()}`;
   if (k === 'sadaqa') return `${G.sadaqa}\n\n${G.zakat}`;
   return g;
 }

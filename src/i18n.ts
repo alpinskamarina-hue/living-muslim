@@ -47,7 +47,7 @@ function startLang(): Lang {
   try {
     const p = location.pathname;
     if (/^\/en(\/|$)/.test(p) || (/^\/app\/?$/.test(p) && new URLSearchParams(location.search).get('lang') === 'en')) return 'en';
-    if (/^\/(halal|nikah|dua|mosques|namaz|how-to-pray|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(p)) { const h = localStorage.getItem('lm.halal.lang'); if (h === 'ru' || h === 'en') return h; }
+    if (/^\/(halal|nikah|dua|tibb|mosques|namaz|how-to-pray|prayer|qibla|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|workout|ask)(\/|$)/.test(p)) { const h = localStorage.getItem('lm.halal.lang'); if (h === 'ru' || h === 'en') return h; }
   } catch { /* no location */ }
   try {
     const raw = localStorage.getItem('qadam.v1') ?? localStorage.getItem('istiqama.v1');

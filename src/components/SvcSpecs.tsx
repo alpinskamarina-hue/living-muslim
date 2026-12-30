@@ -67,6 +67,15 @@ export function duaSpec(): ShareSpec {
   };
 }
 
+/** «Медицина Пророка ﷺ» as a whole. */
+export function tibbSpec(): ShareSpec {
+  return {
+    s: 'tibb', sec: 'tibb', kick: _t("Медицина Пророка ﷺ"), foot: _t("Когда к врачу, сунна и дуа"),
+    body: <><b className="sv-pc-h">{_t("Что делать, если дома кто-то заболел")}</b><small>{_t("20 ситуаций, каждый хадис с источником. Без входа.")}</small></>,
+    text: _t("Если дома кто-то заболел: когда к врачу, что советовал Пророк ﷺ и какую дуа читать:"),
+  };
+}
+
 // ───── Wave 2: Quran, azkar, khutba, courses, «Новый путь» ─────
 
 /** A surah, or one ayah of it (the card shows the Arabic and the translation; the picture draws them too). */

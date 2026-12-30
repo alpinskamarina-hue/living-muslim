@@ -14,6 +14,7 @@ import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/ci
 import { bingOpen, amsDay, openCount, BING_ORDER, BING_START, PER_DAY } from '../src/bingOpen.js';
 import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import { AZKAR_ROWS } from '../src/azkarData.js';
+import * as TB from '../src/tibb.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
 import { surahTr } from './_quranTr.js';
@@ -24,7 +25,7 @@ import QRCode from 'qrcode';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah', 'dua', 'namaz'];
+export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah', 'dua', 'tibb', 'namaz'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -80,6 +81,7 @@ const T = {
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', by: '{0} зовёт тебя в круг', byNamed: '{0} зовёт тебя в круг «{1}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
     namaz: { kick: 'КАК СОВЕРШАТЬ НАМАЗ', foot: 'По шагам, с картинками', h: 'Как совершать намаз: по шагам, с картинками', title: 'Как совершать намаз: пошагово с картинками для начинающих (брат и сестра) · Living Muslim', d: 'Как правильно совершать намаз по шагам: омовение, такбир, Фатиха, руку, суджуд, ташаххуд и салам. Слова на арабском с транскрипцией и переводом, 2, 3 и 4 ракаата, для братьев и сестёр, ханафи и шафии.', steps: 'Намаз по шагам', plan: 'Сколько ракаатов и что читать', read: 'Что читать в намазе', wudu: 'Омовение (вуду) по шагам', after: 'После омовения скажи:', madhab: 'Ханафи и шафии: в чём разница', hanafi: 'Ханафи', shafii: 'Шафии', mistakes: 'Частые ошибки новичков', faq: 'Частые вопросы', sister: 'Сестре', fard: 'фард', test: 'Тест «Намаз и Коран»', newp: 'Новый путь для новых мусульман', duas: 'Дуа на каждый случай', prayer: 'Время намаза', home: 'Как совершать намаз' },
+    tibb: { kick: 'МЕДИЦИНА ПРОРОКА ﷺ', foot: 'Когда к врачу · сунна · дуа', h: 'Медицина Пророка ﷺ: что делать, если дома кто-то заболел', title: 'Медицина Пророка ﷺ: что делать, если дома кто-то заболел · Living Muslim', d: '20 ситуаций на каждый день: жар у ребёнка, кашель, живот, бессонница, тревога. Когда к врачу, достоверный хадис с источником, что сделать дома и дуа. Мёд, чёрный тмин, тальбина: кому нельзя. Бесплатно.', one: '{0}: сунна, что сделать дома и дуа · Living Muslim', rem: '{0} в сунне: как применяют и кому нельзя · Living Muslim', home: 'Медицина Пророка ﷺ', all: 'Все ситуации', kit: 'Аптечка сунны', cl: 'Правда ли это?', sos: 'Когда звонить 112', red: 'Срочно к врачу или 112, если', doc: 'Покажись врачу, если', say: 'Коран и сунна', do: 'Что сделать сейчас', duas: 'Дуа', no: 'Кому нельзя', use: 'Как применяют дома', dis: 'Учёные расходятся', warn: 'Это справочник, он не ставит диагноз и не заменяет врача. Лекарства, которые назначил врач, не отменяй.' },
     dua: { kick: 'ДУА', foot: 'Арабский · транскрипция · перевод', h: 'Дуа на каждый случай', title: 'Дуа на каждый случай: {0} дуа с транскрипцией и переводом · Living Muslim', d: '{0} дуа из «Крепости мусульманина» и Корана по разделам: дом, еда, сон, дорога, намаз, погода, трудности, Рамадан. Текст на арабском, транскрипция, перевод и источник. Бесплатно.', one: '{0}: текст на арабском, транскрипция и перевод · Living Muslim', oneD: '{0} Перевод: «{1}» Источник: {2}.', src: 'Источник', note: 'Как читать', all: 'Все дуа', more: 'Ещё в разделе «{0}»', home: 'Дуа', azkar: 'Утренние и вечерние азкары' },
     qc: { kick: 'КИБЛА', foot: 'Кибла из твоего города', h: 'Кибла {0}', title: 'Кибла {0}: {1}°, {2} · Living Muslim', d: 'Направление на Каабу {0}: {1}° от севера по часовой стрелке ({2}), до Мекки {3} км. Компас онлайн в телефоне, бесплатно.', faq: 'Частые вопросы',
       q1: 'В какую сторону кибла {0}?', a1: '{0}° от севера по часовой стрелке, это {1}.', q2: 'Сколько километров до Мекки, если ты {0}?', a2: 'Около {0} км по прямой (по дуге большого круга).',
@@ -158,6 +160,7 @@ const T = {
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', by: '{0} invites you to a circle', byNamed: '{0} invites you to the circle «{1}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
     namaz: { kick: 'HOW TO PRAY', foot: 'Step by step, with pictures', h: 'How to pray in Islam: step by step, with pictures', title: 'How to pray Salah: a step-by-step guide with pictures for beginners (men and women) · Living Muslim', d: 'How to perform the Muslim prayer step by step: wudu, takbir, al-Fatiha, ruku, sujud, tashahhud and salam. The words in Arabic with transliteration and meaning, 2, 3 and 4 rak‘ahs, for brothers and sisters, Hanafi and Shafi‘i.', steps: 'The prayer step by step', plan: 'How many rak‘ahs and what to recite', read: 'What to recite in the prayer', wudu: 'Wudu step by step', after: 'After wudu say:', madhab: 'Hanafi and Shafi‘i: the differences', hanafi: 'Hanafi', shafii: 'Shafi‘i', mistakes: 'Common beginner mistakes', faq: 'Questions', sister: 'For sisters', fard: 'fard', test: 'Test: Prayer and Quran', newp: 'New path for new Muslims', duas: 'Duas for every occasion', prayer: 'Prayer times', home: 'How to pray' },
+    tibb: { kick: 'PROPHETIC MEDICINE', foot: 'When to see a doctor · sunnah · dua', h: 'Prophetic medicine: what to do when someone at home is ill', title: 'Prophetic medicine (Tibb an-Nabawi): what to do when someone is ill · Living Muslim', d: '20 everyday situations: a child with a fever, cough, stomach ache, sleeplessness, anxiety. When to see a doctor, an authentic hadith with its source, what to do at home and duas. Honey, black seed, talbina: who must not take them. Free.', one: '{0}: the sunnah, what to do at home and duas · Living Muslim', rem: '{0} in the sunnah: how it is used and who should avoid it · Living Muslim', home: 'Prophetic medicine', all: 'All situations', kit: 'Sunnah remedies', cl: 'Is it true?', sos: 'When to call 112', red: 'Urgently to a doctor, or call 112, if', doc: 'See a doctor if', say: 'The Quran and sunnah', do: 'What to do now', duas: 'Duas', no: 'Who should avoid it', use: 'How it is used at home', dis: 'Scholars differ', warn: 'This is a reference: it does not diagnose and does not replace a doctor. Do not stop medicine your doctor prescribed.' },
     dua: { kick: 'DUA', foot: 'Arabic · transliteration · meaning', h: 'Duas for every occasion', title: 'Duas for every occasion: {0} duas with transliteration and translation · Living Muslim', d: '{0} duas from Hisn al-Muslim and the Quran by section: home, food, sleep, travel, prayer, weather, hardship, Ramadan. Arabic text, transliteration, meaning and source. Free.', one: '{0}: Arabic text, transliteration and meaning · Living Muslim', oneD: '{0} Meaning: “{1}” Source: {2}.', src: 'Source', note: 'How to say it', all: 'All duas', more: 'More in “{0}”', home: 'Duas', azkar: 'Morning and evening adhkar' },
     qc: { kick: 'QIBLA', foot: 'Qibla from your city', h: 'Qibla direction in {0}', title: 'Qibla in {0}: {1}°, {2} · Living Muslim', d: 'The direction of the Kaaba from {0}: {1}° clockwise from north ({2}), {3} km to Mecca. A compass online on your phone, free.', faq: 'Questions',
       q1: 'Which way is the qibla in {0}?', a1: '{0}° clockwise from north, that is {1}.', q2: 'How far is Mecca from {0}?', a2: 'About {0} km in a straight line (along the great circle).',
@@ -621,6 +624,15 @@ async function look(req) {
     const x = t.namaz;
     return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: lang === 'en' ? NZ.NAMAZ_PATH_EN : NZ.NAMAZ_PATH, namazQ: true };
   }
+  if (s === 'tibb') {
+    // «Медицина Пророка ﷺ» (30.12.2026): /tibb is for search; /tibb/<slug> is only a friend's link (noindex, until Ильгиз decides otherwise)
+    const x = t.tibb, i = lang === 'en' ? 1 : 0, slug = clean(req.query.d || req.query.k, 60).toLowerCase();
+    if (!slug) return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: TB.TIBB_PATH, tibbQ: true };
+    const own = (o) => Object.prototype.hasOwnProperty.call(o, slug), c = own(TB.CARD) ? TB.CARD[slug] : null, r = own(TB.REM) ? TB.REM[slug] : null;
+    if (!c && !r) return null;
+    const y = c ?? r;
+    return { lang, s, kick: x.kick, foot: x.foot, h: y.t[i], title: fill(c ? x.one : x.rem, y.t[i]), d: cut(TB.SAID[y.say[0]].t[i], 200), k: slug, path: `${TB.TIBB_PATH}/${slug}`, tibbQ: true, noindex: true };
+  }
   if (s === 'dua') {
     // «Дуа на каждый случай» (SEO step 2.1, 06.12.2026): /dua and /dua/<slug> (the picture asks with k=<slug>)
     const x = t.dua, en = lang === 'en', i = en ? 1 : 0;
@@ -673,8 +685,8 @@ async function look(req) {
 
 // Шаг 4 (05.12.2026): an icon of one service on the home screen opens that service, under its own short name.
 const SHORT = {
-  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах', dua: 'Дуа', namaz: 'Намаз' },
-  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah', dua: 'Duas', namaz: 'How to pray' },
+  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах', dua: 'Дуа', tibb: 'Медицина ﷺ', namaz: 'Намаз' },
+  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah', dua: 'Duas', tibb: 'Tibb', namaz: 'How to pray' },
 };
 const shortOf = (lang, s) => SHORT[lang][s] || 'Living Muslim';
 
@@ -964,6 +976,19 @@ function duaText(L) {
   return `<noscript><h1>${esc(d.t[i])}</h1><p lang="ar" dir="rtl">${esc(d.ar).replace(/\n/g, '<br>')}</p><p>${esc(d.tr[i])}</p><p>${esc(d.m[i])}</p><p>${esc(x.src)}: ${esc(d.src[i])}</p>${d.note ? `<h2>${esc(x.note)}</h2><p>${esc(d.note[i])}</p>` : ''}<h2>${esc(fill(x.more, cat ? (en ? cat[3] : cat[2]) : ''))}</h2><p>${more}</p><p><a href="${pre}${DUA_PATH}">${esc(x.all)}</a></p></noscript>\n`;
 }
 
+/** /tibb: every situation, remedy and dua in full, the same words as on the screen (src/tibb.js); /tibb/<slug>: one of them. */
+function tibbText(L) {
+  const x = T[L.lang].tibb, i = L.lang === 'en' ? 1 : 0, pre = i ? '/en' : '', p = (t) => `<p>${esc(t)}</p>`;
+  const say = (l) => l.map((k) => { const q = TB.SAID[k]; return `<blockquote>${p(q.t[i])}${p(`${q.src[i]}${q.g === 'quran' ? '' : ` (${TB.GRADES[q.g][i]})`}`)}</blockquote>`; }).join('');
+  const dua = (k) => { const d = TB.TDUA[k]; return `<h4>${esc(d.t[i])}</h4><p lang="ar" dir="rtl">${esc(d.ar)}</p>${p(d.tr[i])}${p(`${d.m[i]} (${d.src[i]})`)}`; };
+  const card = (c, full) => `<h3>${esc(c.t[i])}</h3>${c.red ? p(`${x.red}: ${c.red[i]}.`) : ''}${p(`${x.doc}: ${c.doc[i]}.`)}${say(c.say)}<ul>${c.do.map(([, b, t]) => `<li><b>${esc(b[i])}:</b> ${esc(t[i])}</li>`).join('')}</ul>${c.note ? p(`${c.note[0][i]} ${c.note[1][i]}`) : ''}${full ? `<h3>${esc(x.duas)}</h3>${c.duas.map(dua).join('')}` : p(`${x.duas}: ${c.duas.map((k) => TB.TDUA[k].t[i]).join(', ')}`)}`;
+  const rem = (r) => `<h3>${esc(r.t[i])}</h3>${p(`${x.no}: ${r.no[i]}`)}${say(r.say)}<ul>${r.use.map((u) => `<li><b>${esc(u[i])}:</b> ${esc(u[i + 2])}</li>`).join('')}</ul>${r.note ? p(r.note[i]) : ''}`;
+  const foot = `${p(x.warn)}<p>${L.k ? `<a href="${pre}${TB.TIBB_PATH}">${esc(x.home)}</a> · ` : ''}<a href="${pre}${DUA_PATH}">${esc(T[L.lang].dua.home)}</a></p>`;
+  if (L.k) return `<noscript><h1>${esc(L.h)}</h1>${TB.CARD[L.k] ? card(TB.CARD[L.k], true) : rem(TB.REM[L.k])}${foot}</noscript>\n`;
+  const groups = TB.GROUPS.map((g) => `<h2>${esc(g[i + 1])}</h2>${TB.CARDS.filter((c) => c.g === g[0]).map((c) => card(c)).join('')}`).join('');
+  return `<noscript><h1>${esc(L.h)}</h1>${p(L.d)}<h2>${esc(x.sos)}</h2><ul>${TB.SOS.map((v) => `<li>${esc(v[i])}</li>`).join('')}</ul>${groups}<h2>${esc(x.kit)}</h2>${TB.REMS.map(rem).join('')}<h2>${esc(x.cl)}</h2>${TB.CLAIMS.map((c) => p(`${c.t[i]} ${c.dis ? x.dis : TB.GRADES[c.g][i]}. ${c.d[i]}`)).join('')}<h2>${esc(x.duas)}</h2>${Object.keys(TB.TDUA).map(dua).join('')}${foot}</noscript>\n`;
+}
+
 /** /azkar: the adhkar themselves, not only about them (29.12.2026, «Стратегия» 4.8): Arabic, how it sounds, the meaning, how many times. */
 function azkarText(L) {
   const en = L.lang === 'en', i = en ? 1 : 0;
@@ -981,6 +1006,7 @@ async function seoText(L) {
   if (ab && !(L.s === 'quran')) return ab;
   if (L.cityQ) return cityText(L);
   if (L.duaQ) return duaText(L);
+  if (L.tibbQ) return tibbText(L);
   if (L.namazQ) return namazText(L);
   if (L.zakatQ) return zakatText(L);
   if (L.s !== 'quran') return '';
@@ -1036,7 +1062,7 @@ function suraFaq(L) {
 }
 
 /** Services with a picture of their own (public/svc-page/og-<id>-<ru|en>.jpg, the ids of src/svcShop.ts): the same one the app shows in «Поделиться». */
-const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tasbih', 'khutba', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'courses']);
+const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tibb', 'tasbih', 'khutba', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'courses']);
 const ogOf = (s, lang) => `/svc-page/og-${s === 'courses' ? 'videos' : s}-${lang === 'en' ? 'en' : 'ru'}.jpg`;
 
 /** /s/<id>: a friend's link to a service that lives only in the app. Not a page for search (noindex): words and a picture
