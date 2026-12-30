@@ -10,6 +10,7 @@ import { ResultShare } from './ResultShare';
 import { ReturnTomorrow } from './ReturnTomorrow';
 import { posterHit } from '../poster';
 import { PrayerCityBody, CitiesBody, MosquePrayerBody, isCity, cityLead } from './CityPrayer';
+import { RamadanMail } from './RamadanMail';
 import { RamadanCityBody, RamadanCitiesBody, isRmCity, rmLead } from './RamadanCity';
 import { QiblaCityBody, isQiblaCity, qiblaLead } from './QiblaCity';
 import { JobsApp, jobsLead } from './JobsPage';
@@ -739,6 +740,7 @@ function RamadanBody({ state, update, today }: { state: St; update: Upd; today: 
           adv={_t("время ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })}
           fallback={<ShareBtn label={_t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />} />
       ) : <ShareBtn label={mon.state === 'next' ? _tj("«Рамадан через {0}» другу", days(mon.daysTo)) : _t("Поделиться временем ифтара")} spec={ramadanSpec(s, { state: mon.state, daysTo: mon.daysTo, day, suhoor, iftar: t.maghrib })} />}
+      <RamadanMail s={s} />
       {isCloud && <div className="sv-tg"><TgStart k="fast" state={state} today={today} /></div>}
       <div className="sv-sess"><Ramadan page state={state} update={update} today={today} onClose={() => undefined} /></div>
       <a className="link-btn ct-all" href={`${pre()}/ramadan-2027`}>{_t("Рамадан 2027 по городам ›")}</a>

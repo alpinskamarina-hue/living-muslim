@@ -10,6 +10,7 @@ import { RM_PATH, RM_YEAR, fastLen, ramadanNow, ramadanTable, rmDatesText } from
 import { track } from '../usage';
 import { ShareBtn, type ShareSpec } from './SvcShare';
 import { CalSheet } from './ReturnTomorrow';
+import { RamadanMail } from './RamadanMail';
 
 const pre = () => (LANG === 'en' ? '/en' : '');
 const nameOf = (c: typeof CITIES[number]) => (LANG === 'en' ? c.en : c.ru);
@@ -98,6 +99,7 @@ export function RamadanCityBody({ slug, state }: { slug: string; state: AppState
         {!calDone && <button type="button" className="ghost-btn" onClick={() => { track('ramadan', 'city_cal'); setCal(true); }}>{_t("В календарь")}</button>}
         <button type="button" className="ghost-btn" onClick={() => { track('ramadan', 'city_print'); window.print(); }}>{_t("Распечатать")}</button>
       </div>
+      <RamadanMail s={state.settings} slug={c.slug} />
       <ShareBtn ghost label={_tj("Поделиться: {0}", nameOf(c))} spec={spec} />
       {cal && <CalSheet cal="ramadan" sec="ramadan" state={cs} zone={c.tz} title={_tj("Сухур и ифтар {0} в календарь", inOf(c))} onClose={() => setCal(false)} onDone={() => { setCal(false); setCalDone(true); }} />}
       <h2 className="ct-h">{_t("Частые вопросы")}</h2>

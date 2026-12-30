@@ -260,7 +260,7 @@ function ReachCard({ days }: { days: number }) {
   useEffect(() => { let live = true; reachNow().then((x) => { if (live) setTo(x); }).catch(() => { /* tg-remind.sql not run yet */ }); return () => { live = false; }; }, []);
   if (!d) return null;
   const n = (k: string) => d[k] ?? 0;
-  const back: [string, string][] = [['tap_prayer', 'время намаза'], ['tap_habits', 'привычки после намаза'], ['tap_azkar', 'азкары'], ['tap_tip', 'сообщение Юсуфа или Марьям'], ['tap_friday', 'польза в пятницу'], ['tap_back2', 'день 2 без приложения'], ['tap_back7', 'день 7 без приложения'], ['tap_circle', '«Тебя ждут в круге»'], ['tap_month', '«Что нового за месяц»']];
+  const back: [string, string][] = [['tap_prayer', 'время намаза'], ['tap_habits', 'привычки после намаза'], ['tap_azkar', 'азкары'], ['tap_tip', 'сообщение Юсуфа или Марьям'], ['tap_friday', 'польза в пятницу'], ['tap_back2', 'день 2 без приложения'], ['tap_back7', 'день 7 без приложения'], ['tap_circle', '«Тебя ждут в круге»'], ['tap_month', '«Что нового за месяц»'], ['tap_ramadan', 'письма о Рамадане']];
   return (
     <div className="hqx-st-card">
       <b>Возвращаем людей за {days} дн.</b>
@@ -307,52 +307,74 @@ function CodesCard() {
 /** «Письма» (25.12.2026): the Friday letter waits here for the owner's «Отправить»; without it nothing goes out. */
 const LT_F: [keyof LetterText, string][] = [['ayah', 'Аят'], ['src', 'Откуда'], ['deed', 'Дело на сегодня'], ['deedSub', 'Пояснение'], ['app', 'В приложении'], ['appSub', 'Пояснение']];
 const LT_M: [keyof LetterText, string][] = [['head', 'Заголовок'], ['n1', 'Первое'], ['s1', 'Пояснение'], ['n2', 'Второе'], ['s2', 'Пояснение'], ['n3', 'Третье'], ['s3', 'Пояснение'], ['ayah', 'Аят'], ['src', 'Откуда']];
+const LT_R: [keyof LetterText, string][] = [['head', 'Заголовок'], ['ayah', 'Аят'], ['src', 'Откуда'], ['lead', 'Текст'], ['n1', 'Первое'], ['s1', 'Пояснение'], ['n2', 'Второе'], ['s2', 'Пояснение'], ['n3', 'Третье'], ['s3', 'Пояснение']];
+const LT_NAME = { week: 'Рамадан через неделю', ten: 'Последние десять ночей', eid: 'Ид мубарак' };
+const LT_AT = { week: '9:00', ten: '12:00', eid: '7:00' };
+const ltDate = (k: string) => new Date(`${k}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 function LettersCard() {
   const [x, setX] = useState<Letters | null>(null);
-  const [d, setD] = useState<Letter | null>(null);
-  const [l, setL] = useState<'ru' | 'en'>('ru');
-  const [edit, setEdit] = useState(false);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const take = (r: Letters | null) => { if (r) { setX(r); setD(r.list[0]?.d ?? null); } return Boolean(r); };
+  const take = (r: Letters | null) => { if (r) setX(r); return Boolean(r); };
   const [off, setOff] = useState(false); // mail-letters.sql is not run yet: only the test letters work
   useEffect(() => { letters().then(take).catch(() => setOff(true)); }, []);
   if (!x && !off) return null;
-  const top = x?.list[0];
-  const date = (k: string) => new Date(`${k}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  const live = Boolean(top && top.day >= new Date().toISOString().slice(0, 10));
-  const go = async (act: 'ok' | 'skip' | 'wait' | 'save') => {
-    if (!top) return;
-    setBusy(true); setMsg('');
-    const ok = await letters(top.day, act, d ?? undefined).then(take).catch(() => false);
-    setMsg(!ok ? 'Не получилось. Проверь интернет и попробуй ещё раз.' : act === 'save' ? 'Текст сохранён.' : ''); if (ok) setEdit(false);
-    setBusy(false);
-  };
-  const test = async () => { setBusy(true); setMsg(''); const n = await lettersTest(d ?? undefined, l).catch(() => 0); setMsg(n ? `Отправлено писем: ${n}. Проверь свою почту, и папку «Спам» тоже.` : 'Не отправилось. Попробуй ещё раз.'); setBusy(false); };
+  // A letter of Ramadan may stand next to a Friday one: every letter that is still ahead is here, the nearest first.
+  const live = (x?.list ?? []).filter((r) => r.day >= new Date().toISOString().slice(0, 10)).reverse();
+  const test = async (d?: Letter, l = 'ru') => { setBusy(true); setMsg(''); const n = await lettersTest(d, l).catch(() => 0); setMsg(n ? `Отправлено писем: ${n}. Проверь свою почту, и папку «Спам» тоже.` : 'Не отправилось. Попробуй ещё раз.'); setBusy(false); };
   return (
     <div className="hqx-st-card hqx-lt">
       <b>Письма</b>
       {x && <><div className="hqx-nd-row"><span>Каждую пятницу и на 2-й, 7-й день</span><b>{x.week}</b></div>
       <div className="hqx-nd-row"><span>Раз в месяц (старое согласие)</span><b>{x.month}</b></div>
+      {x.ram !== undefined && <div className="hqx-nd-row"><span>Попросили расписание Рамадана</span><b>{x.ram}</b></div>}
       <div className="hqx-nd-row"><span>Отписались</span><b>{x.stopped}</b></div></>}
-      {live && top && d ? (
-        <>
-          <b>Пятница, {date(top.day)}: {top.st === 'ok' ? (top.sent ? `отправлено ${top.sent}` : 'уйдёт в 9:00 по времени человека') : top.st === 'skip' ? 'не отправляем' : 'ждёт твоего решения'}</b>
-          <div className="seg3" role="radiogroup" aria-label="Язык письма">{(['ru', 'en'] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={l === k} onClick={() => setL(k)}>{k === 'ru' ? 'По-русски' : 'По-английски'}</button>)}</div>
-          {d.m && !edit && <p className="tiny">Первая пятница месяца: «{d[l].head}». Его получат и те, кто согласился на «раз в месяц».</p>}
-          {edit ? (d.m ? LT_M : LT_F).map(([k, t]) => <label key={k} className="field"><span>{t}</span><textarea rows={k === 'ayah' ? 3 : 2} maxLength={300} value={d[l][k] ?? ''} onChange={(e) => setD({ ...d, [l]: { ...d[l], [k]: e.target.value } })} /></label>)
-            : (d.m ? [['1', d[l].n1, d[l].s1], ['2', d[l].n2, d[l].s2], ['3', d[l].n3, d[l].s3], ['Аят', d[l].ayah, d[l].src]] : [['Аят', d[l].ayah, d[l].src], ['Дело на сегодня', d[l].deed, d[l].deedSub], ['В приложении', d[l].app, d[l].appSub]]).map(([t, a, b]) => <div key={t} className="hqx-lt-c"><small>{t}</small><b>{a}</b><small>{b}</small></div>)}
-          {edit ? <button type="button" className="hqx-btn g" disabled={busy} onClick={() => void go('save')}>Сохранить текст</button> : <>
-            {top.st !== 'ok' && <button type="button" className="hqx-btn g" disabled={busy} onClick={() => void go('ok')}>Отправить в пятницу</button>}
-            {top.st === 'ok' && <button type="button" className="hqx-btn red" disabled={busy} onClick={() => void go('wait')}>{top.sent ? 'Остановить отправку' : 'Отменить отправку'}</button>}
-            {!top.sent && <button type="button" className="hqx-btn o" disabled={busy} onClick={() => setEdit(true)}>Изменить текст</button>}
-            {top.st === 'wait' && <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void go('skip')}>В эту пятницу не отправлять</button>}
-          </>}
-        </>
-      ) : off ? <p className="tiny">Рассылка ещё не включена в базе. Пробные письма уже можно посмотреть.</p> : <p className="tiny">Письмо на ближайшую пятницу появится здесь в четверг в 10:00. Без твоего «Отправить» оно не уйдёт.</p>}
-      <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void test()}>Прислать мне пробные письма</button>
+      {live.map((r) => <LetterDraft key={r.day} top={r} take={take} test={test} />)}
+      {!live.length && <>
+        <p className="tiny">{off ? 'Рассылка ещё не включена в базе. Пробные письма уже можно посмотреть.' : 'Письмо на ближайшую пятницу появится здесь в четверг в 10:00. Без твоего «Отправить» оно не уйдёт.'}</p>
+        <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void test()}>Прислать мне пробные письма</button>
+      </>}
       {msg && <p className="tiny" role="status">{msg}</p>}
       <p className="tiny">Письма 2-го и 7-го дня и «Тебя ждут в круге» уходят сами, только тем, кто включил «Почту» и не получает напоминания на телефон или в Telegram.</p>
+    </div>
+  );
+}
+
+/** One letter that waits for «Отправить». */
+function LetterDraft({ top, take, test }: { top: Letters['list'][number]; take: (r: Letters | null) => boolean; test: (d: Letter, l: string) => Promise<void> }) {
+  const [d, setD] = useState<Letter>(top.d);
+  const [l, setL] = useState<'ru' | 'en'>('ru');
+  const [edit, setEdit] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const go = async (act: 'ok' | 'skip' | 'wait' | 'save') => {
+    setBusy(true); setMsg('');
+    const r = await letters(top.day, act, d).catch(() => null); const ok = take(r);
+    if (ok) { setD(r!.list.find((q) => q.day === top.day)?.d ?? d); setEdit(false); }
+    setMsg(!ok ? 'Не получилось. Проверь интернет и попробуй ещё раз.' : act === 'save' ? 'Текст сохранён.' : '');
+    setBusy(false);
+  };
+  const tryIt = async () => { setBusy(true); await test(d, l); setBusy(false); };
+  const t = d[l], date = ltDate(top.day);
+  const fields = (d.r ? LT_R : d.m ? LT_M : LT_F).filter(([k]) => !d.r || t[k]);
+  const rows: [string, string | undefined, string | undefined][] = d.r ? [...(t.ayah ? [['Аят', t.ayah, t.src] as [string, string, string]] : []), ...([1, 2, 3] as const).filter((i) => t[`n${i}`]).map((i): [string, string | undefined, string | undefined] => [t[`l${i}`] || String(i), t[`n${i}`], t[`s${i}`]])]
+    : d.m ? [['1', t.n1, t.s1], ['2', t.n2, t.s2], ['3', t.n3, t.s3], ['Аят', t.ayah, t.src]] : [['Аят', t.ayah, t.src], ['Дело на сегодня', t.deed, t.deedSub], ['В приложении', t.app, t.appSub]];
+  return (
+    <div className="hqx-lt">
+      <b>{d.r ? `«${LT_NAME[d.r]}»` : 'Пятница'}, {date}: {top.st === 'ok' ? (top.sent ? `отправлено ${top.sent}` : `уйдёт в ${d.r ? LT_AT[d.r] : '9:00'} по времени человека`) : top.st === 'skip' ? 'не отправляем' : 'ждёт твоего решения'}</b>
+      <div className="seg3" role="radiogroup" aria-label="Язык письма">{(['ru', 'en'] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={l === k} onClick={() => setL(k)}>{k === 'ru' ? 'По-русски' : 'По-английски'}</button>)}</div>
+      {d.m && !edit && <p className="tiny">Первая пятница месяца: «{t.head}». Его получат и те, кто согласился на «раз в месяц».</p>}
+      {d.r && !edit && <><p className="tiny">{d.r === 'week' ? 'Получат все, кто согласился на письма. Кому известен город, увидит его время сухура и ифтара.' : 'Получат те, кто включил «Почту», и те, кто попросил расписание.'}{d.r === 'eid' ? ' Нажми «Отправить», когда Ид объявят. Если он на день позже, не отправляй: завтра появится черновик на следующий день.' : ''}</p><p className="tiny">«{t.head}». {t.lead}</p></>}
+      {edit ? fields.map(([k, n]) => <label key={k} className="field"><span>{n}</span><textarea rows={k === 'ayah' || k === 'lead' ? 3 : 2} maxLength={300} value={t[k] ?? ''} onChange={(e) => setD({ ...d, [l]: { ...t, [k]: e.target.value } })} /></label>)
+        : rows.map(([a, b, c]) => <div key={a} className="hqx-lt-c"><small>{a}</small><b>{b}</b><small>{c}</small></div>)}
+      {edit ? <button type="button" className="hqx-btn g" disabled={busy} onClick={() => void go('save')}>Сохранить текст</button> : <>
+        {top.st !== 'ok' && <button type="button" className="hqx-btn g" disabled={busy} onClick={() => void go('ok')}>{d.r ? `Отправить ${date}` : 'Отправить в пятницу'}</button>}
+        {top.st === 'ok' && <button type="button" className="hqx-btn red" disabled={busy} onClick={() => void go('wait')}>{top.sent ? 'Остановить отправку' : 'Отменить отправку'}</button>}
+        {!top.sent && <button type="button" className="hqx-btn o" disabled={busy} onClick={() => setEdit(true)}>Изменить текст</button>}
+        {top.st === 'wait' && <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void go('skip')}>{d.r ? 'Не отправлять' : 'В эту пятницу не отправлять'}</button>}
+        <button type="button" className="hqx-btn o" disabled={busy} onClick={() => void tryIt()}>Прислать мне пробные письма</button>
+      </>}
+      {msg && <p className="tiny" role="status">{msg}</p>}
     </div>
   );
 }

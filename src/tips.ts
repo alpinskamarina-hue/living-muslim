@@ -12,7 +12,7 @@ const DAY = 864e5;
 export const TIP_GO: Record<string, GoTo> = {
   habits: { tab: 'today' }, add_habit: { add: true }, quran: { practice: 'quran' }, goals: { tab: 'progress' }, books: { practice: 'books' },
   languages: { practice: 'langs' }, courses: { practice: 'videos' }, azkar: { practice: 'azkar' }, circle: { tab: 'circle' }, sadaqa: { practice: 'sadaqa' },
-  tests: { practice: 'tests' }, halal: { open: 'halal' }, ai: { assistant: true },
+  tests: { practice: 'tests' }, halal: { open: 'halal' }, ai: { assistant: true }, ramadan_nights: { ramadan: true },
 };
 
 /** Two topics the person has started, then one they have not tried, and so on; the server takes the next one each day. */

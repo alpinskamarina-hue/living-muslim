@@ -49,7 +49,7 @@ await ok('Friday: only an approved letter, from 9:00 local; monthly people only 
 });
 const d1 = L.fridayDraft('2027-01-08');
 await ok('the draft: every week full in both languages, no Russian in English', () => {
-  for (let i = 0; i < 60; i++) { const d = L.fridayDraft(new Date(at(FRI) + i * 7 * 864e5).toISOString().slice(0, 10)); if (d.m) continue; assert.ok(L.GO.includes(d.go)); for (const l of ['ru', 'en']) { assert.equal(Object.values(d[l]).filter((x) => x && x.length < 200).length, 6); } assert.doesNotMatch(JSON.stringify(d.en), /[А-Яа-я]/); }
+  for (let i = 0; i < 60; i++) { const d = L.fridayDraft(new Date(at(FRI) + i * 7 * 864e5).toISOString().slice(0, 10)); if (d.m || d.r) continue; assert.ok(L.GO.includes(d.go)); for (const l of ['ru', 'en']) { assert.equal(Object.values(d[l]).filter((x) => x && x.length < 200).length, 6); } assert.doesNotMatch(JSON.stringify(d.en), /[А-Яа-я]/); }
 });
 await ok('the text: name escaped, links counted, both links and the one-click header, no dashes, no Russian in English', () => {
   mkdirSync('tests/shots/letters', { recursive: true });
@@ -109,6 +109,45 @@ await ok('the round: draft on Thursday, nothing before «ok», then once, 25 at 
   assert.equal(new Set(mails.map((m) => m.to[0].email)).size, 30); assert.ok(mails.every((m) => m.to.length === 1), 'nobody sees another address');
   list = 'none'; assert.equal(await L.lettersCron('S', at('2027-01-01T06:33:00Z')), 'no sql');
 });
+const D = (day) => L.fridayDraft(day), WEEK = '2027-02-01', TEN = '2027-02-27', EID = '2027-03-09', EID2 = '2027-03-10';
+await ok('Ramadan: the days, both languages, a sister, the times of the city, only our own pages', () => {
+  assert.deepEqual([WEEK, TEN, EID, EID2, '2027-02-05', '2027-02-08'].map(L.occOf), ['week', 'ten', 'eid', 'eid', '', '']);
+  for (const day of [WEEK, TEN, EID]) for (const lang of ['ru', 'en']) for (const she of [false, true]) for (const ram of [undefined, '', 'kazan', 'x"><script>']) {
+    const m = L.letter('friday', { ...base, lang, she, ram, name: lang === 'en' ? 'Tim' : 'Тимур' }, D(day)), all = m.html + m.subject;
+    assert.doesNotMatch(all, /—|undefined|null|<script/); assert.match(m.html, /a=stop/); if (lang === 'en') assert.doesNotMatch(all, /[А-Яа-я]/); if (she) assert.doesNotMatch(all, /намаз|prayer/i, day);
+    for (const h of m.html.match(/href="[^"]+"/g)) assert.match(h, /^href="https:\/\/living-muslim\.app\//);
+    assert.match(m.html, day === WEEK ? (ram === 'kazan' ? /ramadan-2027\/kazan\?src=mail-ramadan/ : /\/ramadan\?src=mail-ramadan/) : /from=mail_ramadan/);
+    if (ram === 'kazan' || ram === undefined) writeFileSync(`tests/shots/letters/ram-${L.occOf(day)}-${lang}${she ? '-she' : ''}${ram ? '-city' : ''}.html`, m.html);
+  }
+  const k = L.letter('friday', { ...base, ram: 'kazan' }, D(WEEK)); assert.equal(k.subject, 'Рамадан через неделю: сухур и ифтар в Казани'); assert.match(k.html, /8 февраля: сухур до \d\d:\d\d, ифтар в \d\d:\d\d/);
+  const late = L.letter('friday', { ...base, ram: 'kazan', late: true }, D(WEEK)); assert.doesNotMatch(late.html + late.subject, /через неделю|Успей|уже близко/);
+  const own = D(EID); own.ru.lead = 'Свой текст'; assert.match(L.letter('friday', { ...base, she: true }, own).html, /Свой текст/);
+});
+await ok('Ramadan: who gets which letter and when', () => {
+  const msk = (d, h) => at(`${d}T${String(h - 3).padStart(2, '0')}:10:00Z`), ap = (...x) => Object.fromEntries(x.map((d) => [d, D(d)])), quiet = { ...base, seen: null };
+  const news = { ...quiet, remind: false, news: true }, ram = { ...quiet, remind: false, ram: 'kazan' }, rare = { ...quiet, back: false }, noFri = { ...quiet, friday: false };
+  for (const [p, w] of [[quiet, 1], [news, 1], [ram, 1], [rare, 1], [noFri, 0]]) { assert.equal(Boolean(L.dueOf(p, msk(WEEK, 9), ap(WEEK))), Boolean(w)); assert.equal(L.dueOf(p, msk(WEEK, 9), {}), null, 'not approved'); }
+  for (const [day, h] of [[TEN, 12], [EID, 7]]) { for (const [p, w] of [[quiet, 1], [news, 0], [ram, 1], [rare, 0], [noFri, 0]]) assert.equal(Boolean(L.dueOf(p, msk(day, h), ap(day))), Boolean(w), day); assert.equal(L.dueOf(quiet, msk(day, h - 1), ap(day)), null, 'too early'); }
+  assert.equal(L.dueOf({ ...quiet, sent: [`fri:${EID}`] }, msk(EID2, 8), ap(EID, EID2)), null, 'one Eid letter');
+  const got = [`fri:${WEEK}`];
+  assert.equal(L.dueOf({ ...news, sent: got }, msk('2027-02-05', 10), ap('2027-02-05')), null, 'once a month: the letter about Ramadan is the one of February'); assert.ok(L.dueOf(news, msk('2027-02-05', 10), ap('2027-02-05'))); assert.ok(L.dueOf({ ...news, sent: got }, msk('2027-03-05', 10), ap('2027-03-05')));
+  assert.equal(L.dueOf({ ...rare, sent: got }, msk('2027-02-05', 10), ap('2027-02-05')), null, '«Писать реже»: one a week'); assert.ok(L.dueOf({ ...rare, sent: got }, msk('2027-02-12', 10), ap('2027-02-12'))); assert.ok(L.dueOf({ ...quiet, sent: got }, msk('2027-02-05', 10), ap('2027-02-05')));
+  assert.equal(L.dueOf(ram, msk('2027-02-12', 10), ap('2027-02-12')), null, 'asked only for Ramadan: no Friday letters');
+  assert.deepEqual(L.dueOf(ram, msk('2027-02-10', 10), ap(WEEK)), ['friday', `fri:${WEEK}`], 'asked later'); assert.equal(L.dueOf({ ...ram, sent: got }, msk('2027-02-10', 10), ap(WEEK)), null); assert.equal(L.dueOf(ram, msk('2027-02-27', 10), ap(WEEK)), null);
+  // from any day of absence, with every letter approved and a circle that always writes: one a day, two in seven days
+  for (let a = 0; a < 60; a++) { let q = { ...base, ram: 'kazan', seen: new Date(at('2027-01-10') + a * 864e5).toISOString().slice(0, 10), sent: [] }; const days = [], sent = {};
+    for (let i = 1; i < 80; i++) { const day = new Date(at(q.seen) + i * 864e5).toISOString().slice(0, 10); if (new Date(day).getUTCDay() === 5 || L.occOf(day)) sent[day] = D(day); for (const h of [7, 9, 12, 19]) { const x = L.dueOf(q, msk(day, h), sent, 2); if (x) { days.push(i); q = { ...q, sent: [...q.sent, x[1]].slice(-30) }; } } }
+    assert.equal(new Set(days).size, days.length, `one a day ${q.seen} ${q.sent}`); if (q.seen <= WEEK || q.seen > '2027-02-27') for (const i of days) assert.ok(days.filter((n) => n > i - 7 && n <= i).length <= 2, `two a week ${q.seen} ${q.sent}`); }
+});
+await ok('Ramadan: the draft comes the day before, the second day of Eid only without the first', async () => {
+  const people = [{ ...base, seen: null, ram: 'kazan' }]; list = people; mails = []; claims = new Set(); fridays = {};
+  await L.lettersCron('S', at('2027-01-31T08:30:00Z')); assert.equal(fridays[WEEK], undefined, '9:30'); await L.lettersCron('S', at('2027-01-31T09:30:00Z')); assert.equal(fridays[WEEK].st, 'wait');
+  await L.lettersCron('S', at('2027-02-01T08:30:00Z')); assert.equal(mails.length, 0, 'waits for the owner'); fridays[WEEK].st = 'ok'; await L.lettersCron('S', at('2027-02-01T08:35:00Z')); await L.lettersCron('S', at('2027-02-01T08:40:00Z')); assert.equal(mails.length, 1); assert.match(mails[0].subject, /через неделю.*в Казани/);
+  list = [{ ...base, email: 'late@y.z', seen: null, remind: false, ram: 'moscow' }]; await L.lettersCron('S', at('2027-02-10T09:35:00Z')); assert.equal(mails[1].subject, 'Рамадан: время сухура и ифтара в Москве');
+  await L.lettersCron('S', at('2027-03-08T09:30:00Z')); assert.equal(fridays[EID].st, 'wait'); await L.lettersCron('S', at('2027-03-09T09:30:00Z')); assert.equal(fridays[EID2].st, 'wait', 'not sent for the 9th: a draft for the 10th');
+  delete fridays[EID2]; fridays[EID].st = 'ok'; await L.lettersCron('S', at('2027-03-09T09:30:00Z')); assert.equal(fridays[EID2], undefined, 'sent for the 9th');
+  mails = []; fridays = {}; claims = new Set();
+});
 await ok('/mail: opening the link changes nothing, the button does; the mail program\'s one click too', async () => {
   const call = async (method, query) => { const o = { h: {} }; await L.mailPage({ method, query }, { setHeader(k, v) { o.h[k] = v; }, status(c) { o.code = c; return this; }, send(x) { o.html = x; } }); return o; };
   let r = await call('GET', { k: TOK, a: 'stop' }); assert.equal(clicks.length, 0); assert.match(r.html, /<form method="post"/); assert.match(r.html, /Отписаться/);
@@ -121,7 +160,7 @@ await ok('/mail: opening the link changes nothing, the button does; the mail pro
   r = await call('GET', { k: TOK, a: 'month', l: 'en' }); assert.doesNotMatch(r.html, /[А-Яа-я]/);
 });
 await ok('test letters: only the owner, only to the owner\'s address', async () => {
-  mails = []; assert.deepEqual(await L.lettersTest('J', {}), { sent: 5 }); assert.ok(mails.every((m) => m.to[0].email === 'owner@x.y' && /^\[проба\]/.test(m.subject)));
+  mails = []; assert.deepEqual(await L.lettersTest('J', {}), { sent: 8 }); assert.ok(mails.every((m) => m.to[0].email === 'owner@x.y' && /^\[проба\]/.test(m.subject)));
   admin = false; mails = []; assert.deepEqual(await L.lettersTest('J', {}), { error: 'auth' }); assert.equal(mails.length, 0);
 });
 console.log(n, 'ok');
