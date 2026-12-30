@@ -114,19 +114,20 @@ const ASK_HAKIM = {
 // new assistant added there is reachable from her chat with no change here.
 // Хадиджа asks every assistant (09.12.2026, «Команда Штаба», mockup /mnt/project-files/team-structure/mockup.png screen 2).
 // hakim, fb, amin, khazin answer through teamAnswer (api/_hakim.js); the rest through their own «Спросить» (api/_agent_ask.js).
-const TEAM_WHO = ['hakim', 'fb', 'amin', 'khazin', 'katiba', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'rashid', 'muhtasib'];
+const TEAM_WHO = ['hakim', 'fb', 'amin', 'khazin', 'katiba', 'khabar', 'bashir', 'safir', 'kutubi', 'muallim', 'mentor', 'rashid', 'muhtasib'];
 const VIA_HAKIM = new Set(['hakim', 'fb', 'amin', 'khazin']);
 const TEAM_MORE = `- [khabar] Хабар, the news of the Muslim world (Living Muslim News): items, what waits for the owner's «Опубликовать».
 - [bashir] Башир, the marketer: finds questions of people in social networks and writes replies; the owner posts them himself.
 - [safir] Сафир, the social accounts (Instagram Reels, YouTube Shorts, the Telegram channel): the weekly plan, videos that wait for «Опубликовать».
 - [kutubi] Кутуби, the librarian: books from the owner's Telegram and open libraries, the rights check, two shelves.
 - [muallim] Муаллим, the teacher: makes our own short video courses (text, voice, pictures, video) from books and expert videos; a course goes to people only after the owner's «Опубликовать».
+- [mentor] Наставник, the personal helper of the people for all services: how many use him, which services they choose, weak answers, whether he works. Their talks are not stored.
 - [rashid] Рашид, SEO and GEO: Google, AI search, the articles of the blog, tasks for the team.
 - [muhtasib] Мухтасиб, the moderator: complaints, nikah profiles, guides, halal signs, posts; decisions wait for the owner.`;
-const TEAM_NAME = { katiba: 'Марьям Катиба', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб' };
+const TEAM_NAME = { katiba: 'Марьям Катиба', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', mentor: 'Наставник', rashid: 'Рашид', muhtasib: 'Мухтасиб' };
 
 // «@Сафир …» / «Сафир, …» at the start of the owner's question in «Штаб» → «Спросить».
-const TEAM_STEM = [['katiba', /^(катиб|марьям катиб)/i], ['khabar', /^хабар/i], ['bashir', /^башир/i], ['safir', /^сафир/i], ['kutubi', /^кутуби/i], ['muallim', /^муаллим/i], ['rashid', /^рашид/i], ['muhtasib', /^мухтасиб/i]];
+const TEAM_STEM = [['katiba', /^(катиб|марьям катиб)/i], ['khabar', /^хабар/i], ['bashir', /^башир/i], ['safir', /^сафир/i], ['kutubi', /^кутуби/i], ['muallim', /^муаллим/i], ['mentor', /^наставник/i], ['rashid', /^рашид/i], ['muhtasib', /^мухтасиб/i]];
 function teamWhoNamed(q) {
   const t = String(q || '').trim().replace(/^@/, '');
   for (const [id, re] of TEAM_STEM) if (re.test(t)) return id === 'katiba' ? null : id; // Катиба answers in teamAnswer with her data
@@ -534,7 +535,7 @@ export default async function handler(req, res) {
   if (b.op === 'mentor') {
     const t = await rpc('lm_ai_take', { p_limit: MENTOR_LIMIT }, token).catch(() => ({ status: 0 }));
     if (t.body && t.body.ok === false) return res.status(429).json({ error: t.body.reason || 'limit', limit: t.body.limit });
-    return mentor(res, b, AI.mentor, t.body);
+    return mentor(res, b, AI.mentor, t.body, { uid: user.id, token }, AI.hq);
   }
   // «Разговор» of the English mini-app (api/_talk.js): its own daily count of AI turns, not the assistant's questions.
   if (b.op === 'talk') {

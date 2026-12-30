@@ -15,7 +15,7 @@ import { isSister } from '../sisters';
 import { listen, sttAvailable } from '../speech';
 import { access, eur, META, payMode, startTrial, storeSync, trialLeft, TRIAL_DAYS } from '../svcStore';
 import { uid } from '../store';
-import { dirOf } from '../mentor';
+import { MentorStrip } from './MentorStrip';
 import { ADAB_IDS, FREE_PHOTOS, HIJRI_MONTHS, SLOT_ICON, SLOT_NAMES, SVC, appOf, call, eatenKcal, fastOn, firstWeightOf, forecast, isFail, itemOfMeal, lastWeightOf, nextWhiteDays, personCtx, planDates, planDay, planDaysCtx, planLive, plannedKcal, reviewCtx, reviewDue, trend, weekFrom, type Fail } from '../foodApp';
 import { DUAS, RULES, SUNNA, THIRD, fastingInfo, foodOf, ruleLabel, ruleStreak } from './Food';
 import { ModeSetup } from './FoodPlan';
@@ -180,7 +180,7 @@ export function FoodApp({ state, update, today, onExit, onMentor, onBasket, page
           )}
           <Eaten f={f} today={today} slotName={slotName} onDel={delItem} onAll={() => setView({ k: 'log' })} />
           <AdabLine f={f} today={today} update={update} onDua={() => setTab('sunna')} />
-          <MentorLine state={state} today={today} onMentor={onMentor} />
+          <MentorStrip state={state} dir="food" today={today} />
           <p className="tiny la-c fa-foot">{_t("Цифры примерные, ±20%. Это ориентир, а не медицинский совет.")}</p>
         </>
       )}
@@ -430,19 +430,6 @@ function AdabLine({ f, today, update, onDua }: { f: FoodState; today: string; up
       <div className="la-chips fa-chips">{C.map((c) => <button key={c.id} type="button" aria-pressed={on(c.id)} onClick={() => toggle(c.id)}>{on(c.id) ? '✓ ' : ''}{c.l}</button>)}</div>
       <small className="fa-muted">{_t("Остановись, пока хочется ещё: треть еды, треть воды, треть воздуха.")}</small>
     </div>
-  );
-}
-
-function MentorLine({ state, today, onMentor }: { state: AppState; today: string; onMentor?: () => void }) {
-  const m = state.mentor;
-  if (!m?.on || m.paused || !m.dirs.includes('food')) return null;
-  const items = (m.days.find((d) => d.d === today)?.items ?? []).filter((x) => x.dir === 'food');
-  if (!items.length) return null;
-  return (
-    <button type="button" className="la-nud" onClick={onMentor}>
-      <span className="la-av" aria-hidden="true" />
-      <span><b>{_t("Наставник")}:</b> {items.map((x) => x.t).join(' · ')}{items.every((x) => x.done === 1) ? ' ✓' : ''}<small>{dirOf('food')?.name()} · {_t("открыть план")}</small></span>
-    </button>
   );
 }
 

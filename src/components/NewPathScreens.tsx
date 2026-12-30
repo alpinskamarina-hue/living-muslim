@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { Anchor, AppState } from '../types';
@@ -58,6 +59,7 @@ export function PathScreen({ state, update, today, prayer, start, onClose, onGo,
         <div><b>{title}</b><small>{view.v === 'list' && p.np.on ? _t("День {0} из 40 · по шагу в день", p.day) : _t("Для тех, кто недавно принял ислам")}</small></div>
       </div>
       <div className="h-wrap">
+        {view.v === 'list' && <MentorStrip state={state} dir="newpath" today={today} />}
         {view.v === 'list' && <PathList state={state} update={update} today={today} open={open} f={f} locked={locked} />}
         {view.v === 'lesson' && <LessonView state={state} update={update} today={today} n={view.n} open={open} onGo={onGo} f={f} />}
         {view.v === 'poses' && <Poses f={f} />}

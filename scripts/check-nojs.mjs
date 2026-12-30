@@ -11,6 +11,7 @@ const svc = (q) => ({ svc: 'page', ...q });
 const PAGES = {
   '/': ['index.html', ['намаз', 'Коран'], ['prayer', 'Quran']],
   '/services': ['services', ['Кибла', 'Закят'], ['Qibla', 'Zakat']],
+  '/mentor': ['mentor.html', ['Наставник', 'Умра', 'намаз'], ['Mentor', 'Umrah', 'prayer']],
   '/ai': ['ai.html', ['ChatGPT', 'Claude'], ['ChatGPT', 'Claude']],
   '/about': ['about.html', ['Living Muslim', 'бесплатно'], ['Living Muslim', 'free']],
   '/prayer': [svc({ s: 'prayer' }), ['Фаджр', 'Магриб'], ['Fajr', 'Maghrib']],

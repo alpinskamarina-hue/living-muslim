@@ -48,6 +48,7 @@ export function rsFrom(from?: string) {
   if (f === 'mine') return 'ты, из «Моих задач»';
   if (f === 'strategy') return 'ты, из «Стратегии»';
   if (f === FB_FROM) return 'ты, из «Обращений»';
+  if (f === 'kh:mentor') return 'Хадиджа, ответы Наставника';
   if (f === 'kh:asst') return 'Хадиджа, ответы Юсуфа и Марьям';
   if (f === 'kh:week') return 'ты, из итога недели Юсуфа и Марьям';
   if (f === 'stale') return 'ты, из «Старых заготовок»';

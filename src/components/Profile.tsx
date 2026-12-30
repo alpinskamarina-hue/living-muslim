@@ -158,7 +158,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
   if (page === 'dm') return <Sub title={_t("Личные сообщения")} onBack={back} label={bl}><DmSettingsPage /></Sub>;
-  if (page === 'nikah') return nikahApp ? <NikahApp onExit={back} /> : <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;
+  if (page === 'nikah') return nikahApp ? <NikahApp onExit={back} state={state} /> : <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;
   if (page === 'admin') return <Sub title={_t("Для владельца")} onBack={back} label={bl}><AdminPage /><HereBeat /></Sub>;
   if (page === 'guide') return <Sub title={_t("Как пользоваться")} onBack={back} label={bl}><GuidePage go={(t) => onGo?.(t)} /></Sub>;
   if (page === 'assistant') return <Sub title={aiName(s)} onBack={back} label={bl}><AssistantSettings s={s} set={set} admin={admin} onOpen={() => onGo?.({ assistant: true })} /></Sub>;

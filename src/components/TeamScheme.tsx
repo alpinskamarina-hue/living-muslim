@@ -8,7 +8,7 @@ import type { HakimState } from './AdminHakim';
 import type { AgentId } from '../hq';
 
 type Who = { id: AgentId; n: string; r?: string };
-const PEOPLE: Who[] = [{ id: 'amin', n: 'Амин' }, { id: 'muhtasib', n: 'Мухтасиб' }, { id: 'fb', n: 'Обращения' }];
+const PEOPLE: Who[] = [{ id: 'amin', n: 'Амин' }, { id: 'muhtasib', n: 'Мухтасиб' }, { id: 'fb', n: 'Обращения' }, { id: 'mentor', n: 'Наставник' }];
 const GROWTH: Who[] = [{ id: 'katiba', n: 'Катиба' }, { id: 'khabar', n: 'Хабар' }, { id: 'rashid', n: 'Рашид' }, { id: 'safir', n: 'Сафир' }, { id: 'bashir', n: 'Башир' }, { id: 'kutubi', n: 'Кутуби' }, { id: 'muallim', n: 'Муаллим' }];
 export const SCHEME_RULES = [
   'Отчёты к тебе только через Хадиджу.',

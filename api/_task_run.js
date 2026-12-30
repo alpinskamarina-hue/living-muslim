@@ -99,7 +99,7 @@ export const pointLine = (x) => (!isPoint(x) ? '' : x.then === 'claude'
 
 /** The assistant's answer in its own chat, with the task rules and the live checks. Returns the text or ''. */
 async function answerOf(x, facts, token, AI, secret, oidc) {
-  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : x.from === 'strategy' ? 'Ильгиз, из «Стратегии»' : x.from === 'kh:asst' ? 'Хадиджа, она следит за Юсуфом и Марьям' : x.from === 'amin:mail' ? 'Амин, письмо по твоему каналу' : String(x.from || '').endsWith(':note') ? `${NOM[x.from.slice(0, -5)] || 'помощник'}, подсказка соседу` : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
+  const from = String(x.from || '').startsWith('chat:') ? 'Ильгиз в чате' : x.from === 'strategy' ? 'Ильгиз, из «Стратегии»' : x.from === 'kh:mentor' ? 'Хадиджа, ответы Наставника' : x.from === 'kh:asst' ? 'Хадиджа, она следит за Юсуфом и Марьям' : x.from === 'amin:mail' ? 'Амин, письмо по твоему каналу' : String(x.from || '').endsWith(':note') ? `${NOM[x.from.slice(0, -5)] || 'помощник'}, подсказка соседу` : String(x.from || '').endsWith(':auto') ? `${NOM[x.from.slice(0, -5)] || 'помощник'} сам` : 'Рашид';
   const q = `Задача (дал: ${from}): ${x.t}${pointLine(x)}${x.why ? `\nЗачем: ${x.why}` : ''}`;
   if (x.to === 'hakim') {
     const r = await hakimAnswer(token, [{ role: 'user', content: q }], AI.hakim, { via: 'task', facts });

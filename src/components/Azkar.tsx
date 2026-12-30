@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { useEffect, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
@@ -73,6 +74,7 @@ export function Azkar({ state, update, today, onExit, page }: Props) {
         <div><b>{title}</b><small>{part === nowInfo.part ? nowInfo.line : part === 'm' ? _t("Лучшее время: от Фаджра до восхода") : _t("Лучшее время: от Асра до Магриба")}</small></div>
       </div>
 
+      <MentorStrip state={state} dir="azkar" today={today} />
       <div className="az-seg" role="tablist">
         {(['m', 'e'] as Part[]).map((p) => (
           <button key={p} type="button" role="tab" aria-selected={part === p} onClick={() => setPart(p)}>
