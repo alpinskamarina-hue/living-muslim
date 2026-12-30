@@ -19,7 +19,7 @@ revoke all on public.lm_svc_used, public.lm_svc_people_kept from anon, authentic
 
 -- Services counted for everyone: all but the rooms by invitation (sira). tests/unit-svc-cats.mjs compares it with the app.
 create or replace function public._lm_svc_ids() returns text[] language sql immutable as $$
-  select array['prayer', 'quran', 'azkar', 'dua', 'tibb', 'qibla', 'mosques', 'tasbih', 'khutba', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'english',
+  select array['prayer', 'quran', 'azkar', 'dua', 'tibb', 'business', 'qibla', 'mosques', 'tasbih', 'khutba', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'english',
     'videos', 'books', 'mentor', 'new', 'tests', 'nikah', 'basket', 'halal', 'food', 'workout', 'quit', 'focus', 'games'] $$;
 -- Private: never kept by account.
 create or replace function public._lm_svc_private() returns text[] language sql immutable as $$ select array['nikah', 'quit', 'new', 'tests', 'mentor', 'tibb'] $$;

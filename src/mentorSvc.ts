@@ -92,6 +92,9 @@ export const MSVC: MSvc[] = [
   { id: 'nikah', ic: 'nikah', name: _t("Никах"), re: /никах|жени|замуж|брак|nikah|marr/i,
     sees: () => _t("анкету и переписку не читаю"), now: () => '',
     qs: () => [{ k: 'step', q: _t("С чем помочь?"), opts: [_t("Заполнить анкету"), _t("Вопросы для знакомства"), _t("Разговор с родителями")] }] },
+  { id: 'business', ic: 'business', name: _t("Исламский бизнес"), re: /бизнес|торгов|предприним|магазин|business|trade|startup|стартап/i,
+    sees: () => _t("суммы и договоры не читаю"), now: () => '',
+    qs: () => [{ k: 'step', q: _t("Что навести в порядок первым?"), opts: [_t("Договоры и долги"), _t("Закят с бизнеса"), _t("Намаз на работе"), _t("Отношения с партнёром")] }] },
   { id: 'sunnah', ic: 'sunnah', name: _t("Сунна-намазы"), re: /сунна-намаз|тахаджуд|витр|tahajjud/i,
     sees: (s, t) => seven(Object.keys(s.sunnah ?? {}).filter((d) => s.sunnah![d]?.length), t), now: () => '', qs: () => [] },
   { id: 'sleep', ic: 'health', name: _t("Сон"), re: /$^/, sees: () => '', now: () => '', qs: () => [] },
@@ -102,7 +105,7 @@ export const mName = (id: string) => svcOf(id)?.name ?? '';
 export const M_GROUPS: { t: string; ids: string[] }[] = [
   { t: _t("Поклонение"), ids: ['umrah', 'quran', 'azkar', 'ramadan'] },
   { t: _t("Учёба"), ids: ['books', 'arabic', 'english', 'sira', 'courses', 'newpath'] },
-  { t: _t("Здоровье и жизнь"), ids: ['workout', 'food', 'sadaqa', 'quit', 'nikah'] },
+  { t: _t("Здоровье и жизнь"), ids: ['workout', 'food', 'sadaqa', 'quit', 'nikah', 'business'] },
 ];
 /** «Хочу в умру в Рамадан и дочитать книгу» → umrah, ramadan, books. */
 export const guessDirs = (t: string): string[] => MSVC.filter((x) => !M_DIRS[x.id]?.legacy && x.re.test(t)).map((x) => x.id);

@@ -5,6 +5,7 @@ import { type Lang, tr, _t } from '../i18n';
 import { ShareBtn } from './SvcShare';
 import { ResultShare } from './ResultShare';
 import { zakatSpec } from './SvcSpecs';
+import { ISO, NISAB_G, metal, type Metal } from '../metal';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 const zOf = (s: AppState): ZakatState => ({ basis: s.settings.madhab === 'hanafi' ? 'silver' : 'gold', gold: 0, silver: 0, items: {}, paid: [], ...(s.sadaqa?.zakat ?? {}) });
@@ -24,15 +25,6 @@ const ITEMS: { id: string; t: [string, string]; minus?: boolean }[] = [
   { id: 'owed', t: [_t("Тебе должны и вернут"), 'Money owed to you that will be repaid'] },
   { id: 'debts', t: [_t("Твои долги к оплате сейчас"), 'Your debts due now'], minus: true },
 ];
-export const NISAB_G = { gold: 85, silver: 595 };
-
-// Today's gold and silver price (SEO step 2.3, 06.12.2026): api/hit?svc=metal gives USD per gram and rates; the person
-// can still type their own price (z.manual).
-type Metal = { at: string; gold: number; silver: number; rates: Record<string, number> };
-let metalP: Promise<Metal | null> | null = null;
-const metal = () => (metalP ??= fetch('/api/hit?svc=metal').then((r) => (r.ok ? r.json() : null)).catch(() => null));
-const ISO: Record<string, string> = { '€': 'EUR', '$': 'USD', '₽': 'RUB', '£': 'GBP', '₸': 'KZT', 'сум': 'UZS', 'sum': 'UZS', '₺': 'TRY', AED: 'AED', SAR: 'SAR' };
-
 /** Zakat al-mal: nisab by gold or silver, 2.5% of what you hold for a lunar year. */
 export function Zakat({ state, update, l }: { state: AppState; update: Update; l: Lang }) {
   const t = tr(l);

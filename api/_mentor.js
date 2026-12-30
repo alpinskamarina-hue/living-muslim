@@ -5,7 +5,7 @@
 // Everything (plan, chat, memory) lives on the phone; this file only asks Claude and returns structured answers.
 // Called from api/ask.js with op: 'mentor' (one more function would pass Vercel's limit). Each call counts in the
 // person's daily AI questions with a limit of 50 (the mentor's own: «до 50 сообщений в день»).
-// 30.12.2026 (макет /mnt/project-files/mentor-all/mockup.png утверждён): it leads 15 services (src/mentorDirs.js), its tasks
+// 30.12.2026 (макет /mnt/project-files/mentor-all/mockup.png утверждён): it leads 16 services (src/mentorDirs.js), its tasks
 // stand by the prayers and open a place of the app. Its answers are checked and counted by api/_mentor_check.js.
 import { SONNET, logUsage } from './_route.js';
 import { M_DIRS as DIRS, M_OFFER, M_MAX, M_SLOTS } from '../src/mentorDirs.js';
