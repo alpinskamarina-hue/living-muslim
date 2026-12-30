@@ -14,6 +14,7 @@ import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
 import { rdPhase } from '../src/redditPlan.js';
 import { aboutRun, bashirRu, bashirStory } from './_bashir_reddit.js';
+import { postAct, postCron, subsLearn } from './_bashir_post.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -327,6 +328,9 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
     st.ask_at = now;
     await notify(secret, 'Башир', `За 7 дней ты не ответил ни на один из ${num(wk.skipped) + num(wk.drafts)} вопросов. Искать реже или в других местах? Настрой в моей комнате: часы и площадки.`, { url: '/app/?go=bashir', agent: 'bashir', kind: 'ask' }).catch(() => {});
   }
+  // Where a subreddit forbids text by AI, his card shows only thoughts (src/redditPlan.js noAi).
+  const reds = items.filter((x) => x.plat === 'reddit').map((x) => x.place);
+  if (reds.length) st.subs = await subsLearn(st0.subs, reds);
   const saved = await rpc('lm_bashir_save', { p_secret: secret, p_items: items, p_seen: seenList, p_st: st });
   const a = amsterdam();
   if (saved > 0 && cfg.push !== false && a.hh >= 8 && a.hh < 22) {
@@ -349,7 +353,8 @@ export async function bashirCron(secret, client) {
   const run = await bashirRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`);
   // Once a day: who talks about us («Reddit» → «О нас», 30.12.2026).
   const about = await aboutRun(secret, client).catch((e) => `about error: ${String(e?.message || e).slice(0, 160)}`);
-  return `${run} · ${about}`;
+  const post = await postCron(secret, client).catch((e) => `post error: ${String(e?.message || e).slice(0, 160)}`);
+  return `${run} · ${about} · ${post}`;
 }
 
 /** st.ru = { id: { post?, reply? } }: translations made later than the find; the newest 40 stay. */
@@ -415,10 +420,10 @@ export async function bashirOwner(res, b, token, client, secret) {
       if (!secret) return res.status(400).json({ error: 'nosecret' });
       return res.status(200).json({ r: await bashirRun(secret, client, { force: true }) });
     }
-    if (['about', 'story', 'ru'].includes(b.act)) {
+    if (['about', 'story', 'ru', 'post'].includes(b.act)) {
       if (!secret) return res.status(400).json({ error: 'nosecret' });
       if (b.act === 'about') return res.status(200).json({ r: await aboutRun(secret, client, { force: true }) });
-      const r = b.act === 'ru' ? await bashirRu(token, client, secret, b.id) : await bashirStory(token, client, secret, String(b.ask || '').slice(0, 600));
+      const r = b.act === 'post' ? await postAct(secret, client, b) : b.act === 'ru' ? await bashirRu(token, client, secret, b.id) : await bashirStory(token, client, secret, String(b.ask || '').slice(0, 600));
       return res.status(r.error ? 400 : 200).json(r);
     }
   } catch (e) {

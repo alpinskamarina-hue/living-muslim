@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { AiWork } from './Prog';
-import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsQuiet, bsRdCount, bsRu, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
+import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsNoAi, bsQuiet, bsRdCount, bsRu, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
 export const ago = (iso: string | null) => {
   if (!iso) return '';
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -76,6 +76,8 @@ const MODES: [BsItem['mode'], string][] = [['none', 'Без ссылки'], ['en
 /** One find as the owner checks it: in «Решить» and in the room. */
 export function FindCard({ x, reload, s, full = false }: { x: BsItem; reload: () => void; s?: BashirState | null; full?: boolean }) {
   const quiet = bsQuiet(x, s);
+  // r/islam and others forbid text by AI: only the thoughts in Russian, nothing to copy.
+  const no = x.plat === 'reddit' && x.status === 'draft' && bsNoAi(x.place, s);
   const [mode0, setMode] = useState<BsItem['mode']>(() => bsMode(x));
   const mode = quiet ? 'none' : mode0;
   const ru = bsRu(x, s);
@@ -128,22 +130,22 @@ export function FindCard({ x, reload, s, full = false }: { x: BsItem; reload: ()
           {MODES.map(([m, t]) => <button key={m} type="button" aria-pressed={mode === m} disabled={m === 'end' && !x.link_line} onClick={() => pickMode(m)}>{t}</button>)}
         </div>}
       </>}
-      <div className="bs-rep">
+      {no ? <p className="bs-warn"><b>Правила {x.place}:</b> тексты, написанные ИИ, запрещены. Напиши своими словами, мысли ниже только в помощь.</p> : <div className="bs-rep">
         <div className="bs-rh"><span>Ответ · {x.lang === 'en' ? 'EN' : 'RU'}</span><small>голос Ильгиза · {words(bsText(x, mode))} слов</small></div>
         <p>{x.reply}</p>
         {mode === 'end' && x.link_line && <p className="bs-link">{x.link_line}</p>}
-      </div>
-      {x.lang !== 'ru' && (ru.reply ? <p className="bs-ru"><b>Ответ по-русски:</b> {ru.reply}</p>
-        : x.status === 'draft' && <button type="button" className="link-btn" disabled={ruBusy} onClick={toRu}>{ruBusy ? 'Перевожу…' : 'Перевести на русский'}</button>)}
+      </div>}
+      {x.lang !== 'ru' && (ru.reply ? <p className="bs-ru"><b>{no ? 'Мысли для ответа:' : 'Ответ по-русски:'}</b> {ru.reply}</p>
+        : x.status === 'draft' && <button type="button" className="link-btn" disabled={ruBusy} onClick={toRu}>{ruBusy ? 'Перевожу…' : no ? 'Показать мысли по-русски' : 'Перевести на русский'}</button>)}
       {x.status === 'draft' && mode === 'none' && x.link_line && <p className="tiny">Ответ без ссылки: польза сразу, а кто заглянет в твой профиль, увидит Living Muslim.</p>}
       {x.status === 'draft' && mode === 'profile' && <p className="tiny">Ссылку поставь в описание своего профиля на этой площадке, в ответе её не будет.</p>}
       {x.status === 'draft' && (
         <>
-          <button type="button" className="pri-btn big-btn bs-btn" onClick={copyOpen}>{copied ? '✓ Скопировано, вставь в ответ' : 'Скопировать и открыть пост'}</button>
+          {no ? <a className="pri-btn big-btn bs-btn" href={x.url} target="_blank" rel="noopener noreferrer">Открыть пост</a> : <button type="button" className="pri-btn big-btn bs-btn" onClick={copyOpen}>{copied ? '✓ Скопировано, вставь в ответ' : 'Скопировать и открыть пост'}</button>}
           {fix && <Fix x={x} onSaved={reload} />}
           <div className="kt-acts">
             <button type="button" className="p" disabled={busy} onClick={() => act('done')}>Я ответил ✓</button>
-            <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>
+            {!no && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
             <button type="button" disabled={busy} onClick={() => act('skip')}>Не подходит</button>
           </div>
         </>

@@ -9350,7 +9350,7 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .kh-tag.bs-k.ok { background: #e3f1e7; color: #1f6a3f; } .kh-tag.bs-k.q { background: #fbefc9; color: #6b4f0e; } .kh-tag.bs-k.bad { background: #fde3dd; color: #a2321e; }
 .bs-in { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 4px 0 8px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
 .bs-rd .bs-rep, .bs-rd > .bs-ru, .bs-rd > .bs-warn { margin: 8px 0; }
-.bs-rd .bs-ab { margin: 10px 0; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
+.bs-rd .bs-ab { margin: 10px 0; } .bs-rd .bs-post, .bs-rd .bs-posted { margin: 10px 0; } .bs-ans { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 8px; } .bs-ans .bs-rep { margin: 0; } a.bs-btn { text-decoration: none; text-align: center; } .bs-rd .bs-warn a { color: inherit; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
 /* 06.12 Ильгиз: inside an open circle chat (and its «Данные круга») no profile strip above the green header */
 .screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info) > .me-bar { display: none; }
 

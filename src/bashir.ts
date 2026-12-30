@@ -2,7 +2,7 @@
 // (supabase/bashir.sql) and his server actions (api/ask.js op 'bashir' → api/_bashir.js).
 // He finds questions online and drafts replies; the owner posts them himself. Nothing is posted by the app.
 import { accessToken } from './auth';
-import { rdPhase } from './redditPlan.js';
+import { noAi, rdPhase } from './redditPlan.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -38,11 +38,14 @@ export interface BsCfg {
 }
 export type BsKind = 'question' | 'praise' | 'complaint' | 'idea' | 'link';
 export interface BsAbout { k: string; url: string; plat: BsPlat; place: string; author: string; text: string; kind: BsKind; ru: string; reply: string; ru_reply: string; at: string; posted: string }
+export interface BsPost { id: string; sub: string; title: string; body: string; ru_title: string; ru: string; topic: string; check: string; at: string }
+export interface BsPostReply { k: string; author: string; text: string; url: string; ru: string; reply: string; ru_reply: string; at: string; s: '' | 'done' | 'skip' }
+export interface BsPosted { id: string; sub: string; title: string; ru_title?: string; url: string; at: string; ups?: number; n?: number; seen?: string; err?: string | null; replies?: BsPostReply[] }
 export interface BsStory { title: string; body: string; ru: string; at: string }
 export interface BashirState {
   cfg: BsCfg;
   st: { last?: string; read?: number; errors?: Record<string, string>; error?: string | null; week?: { from: string; usd: number }; stopped?: string[];
-    about?: BsAbout[]; about_at?: string; about_err?: string | null; about_miss?: string[]; story?: BsStory; ru?: Record<string, { post?: string; reply?: string }> };
+    about?: BsAbout[]; about_at?: string; about_err?: string | null; about_miss?: string[]; story?: BsStory; subs?: Record<string, { ai: boolean; at: string }>; post?: BsPost | null; posts?: BsPosted[]; ru?: Record<string, { post?: string; reply?: string }> };
   items: BsItem[];
   week: { found: number; brought: number; done: number; links: number; clicks: number; app: number; by: Partial<Record<BsPlat, { done: number; clicks: number }>>; off: Record<string, number> };
   today: Partial<Record<BsPlat, number>>;
@@ -98,3 +101,8 @@ export const bsRdCount = (s: BashirState, d: 1 | -1) => {
   const start = s.cfg.rd?.start || (d > 0 ? new Date().toISOString().slice(0, 10) : undefined);
   return bashirCfgSet({ rd: n ? { start, n } : {} });
 };
+/** This subreddit forbids text written by AI: thoughts only, nothing to copy. */
+export const bsNoAi = (place: string, s?: BashirState | null) => noAi(place, s?.st?.subs);
+export const bsPostWait = (p: BsPosted) => (p.replies ?? []).filter((x) => !x.s);
+/** What waits in «Посты»: the draft of the week and the answers under his posts. */
+export const bsPostsWait = (s: BashirState | null) => (s?.st?.post ? 1 : 0) + (s?.st?.posts ?? []).reduce((n, p) => n + bsPostWait(p).length, 0);
