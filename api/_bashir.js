@@ -12,13 +12,15 @@ import { kzSpend } from './_kzspend.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
+import { rdPhase } from '../src/redditPlan.js';
+import { aboutRun, bashirRu, bashirStory } from './_bashir_reddit.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const TZ = 'Europe/Amsterdam';
 const SITE = 'living-muslim.app';
 
-async function rpc(fn, args, token) {
+export async function rpc(fn, args, token) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
     method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${token || KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
     signal: AbortSignal.timeout(15000),
@@ -32,7 +34,7 @@ function amsterdam(at = new Date()) {
   const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, hh: +p.hour, mm: +p.minute };
 }
-const clip = (s, n) => String(s ?? '').replace(/\s+\n/g, '\n').trim().slice(0, n);
+export const clip = (s, n) => String(s ?? '').replace(/\s+\n/g, '\n').trim().slice(0, n);
 
 // ---------- what he looks for ----------
 // Queries per topic, Russian and English. Each round takes a few of them in turn (the round number), not all.
@@ -67,7 +69,7 @@ const LINKS = [
 // ---------- Treg ----------
 let spent = 0;
 /** One call through Treg (https://treg.to/docs): POST /call/<endpoint>, X-Treg-Token. Returns the provider's body. */
-async function treg(endpoint, params, { get = false, max = 0.02 } = {}) {
+export async function treg(endpoint, params, { get = false, max = 0.02 } = {}) {
   const tok = process.env.TREG_TOKEN;
   if (!tok) throw new Error('notoken');
   await guardBudget('bashir', 'bashir.find'); // «Доли бюджета»: Treg is in the share too
@@ -106,7 +108,7 @@ export function ageMs(v) {
 }
 export const keyOf = (u) => { try { const x = new URL(u); return `${x.host.replace(/^www\.|^old\.|^m\./, '')}${x.pathname.replace(/\/$/, '')}${x.searchParams.get('v') ? `?v=${x.searchParams.get('v')}` : ''}${x.searchParams.get('lc') ? `&lc=${x.searchParams.get('lc')}` : ''}`.slice(0, 380); } catch { return String(u).slice(0, 380); } };
 const lang = (s) => (/[а-яё]/i.test(String(s)) ? 'ru' : 'en');
-const arr = (x, ...keys) => { for (const k of keys) { const v = k.split('.').reduce((o, p) => o?.[p], x); if (Array.isArray(v)) return v; } return Array.isArray(x) ? x : []; };
+export const arr = (x, ...keys) => { for (const k of keys) { const v = k.split('.').reduce((o, p) => o?.[p], x); if (Array.isArray(v)) return v; } return Array.isArray(x) ? x : []; };
 
 // Each search → candidates {plat, topic, url, place, author, title, body, stats, posted(ms ago)}.
 async function searchReddit(q, topic) {
@@ -182,7 +184,7 @@ function plan(cfg, round) {
 }
 
 // ---------- the voice ----------
-const VOICE = (cfg) => `You are «Башир» (Bashir), the marketer of Living Muslim (${SITE}), an app for Russian- and English-speaking Muslims: habits, prayer times, Quran, adhkar, Umrah step by step, Ramadan, halal scanner, circles of brothers and sisters. You find people who ask for help online and write a reply for the owner, Ильгиз, who posts it HIMSELF from his own account after reading it. You never post.
+export const VOICE = (cfg) => `You are «Башир» (Bashir), the marketer of Living Muslim (${SITE}), an app for Russian- and English-speaking Muslims: habits, prayer times, Quran, adhkar, Umrah step by step, Ramadan, halal scanner, circles of brothers and sisters. You find people who ask for help online and write a reply for the owner, Ильгиз, who posts it HIMSELF from his own account after reading it. You never post.
 How Ильгиз writes: like a brother who has been there, warm and simple, «брат» / «сестра» (brother / sister), short (up to 80 words), the help first: concrete steps from his own experience, no lecture. A short dua at the end is welcome (May Allah make it easy for you). In the language of the person (Russian or English).
 Never: rulings or fatwas (say «уточни у имама своей мечети» if a ruling is asked), disputes about madhhabs and groups, politics, judging the person, promises, prices, private messages, the same text twice, pretending to be someone else. If the person is in pain (grief, family trouble, illness) the reply is only support and dua, never a link.
 The link is NEVER in the reply itself. You write it separately as link_line: one natural sentence that says it is his own app, honestly («я делаю приложение для этого, вдруг пригодится: …» / «I'm building a free app for exactly this, in case it helps: …»), with one of the allowed links. Only when the app really answers the question; else link_line is empty.
@@ -208,6 +210,8 @@ const PICK_TOOL = {
             score: { type: 'integer', description: '1–100: how much a short reply really helps this person now and how likely they read it (fresh, a real question, few good answers yet)' },
             reply: { type: 'string', description: 'the reply, without any link' },
             link_line: { type: 'string', description: 'one sentence with the link, or empty' },
+            ru_post: { type: 'string', description: 'only when the post is not in Russian: a plain Russian translation of what the person asks, up to 60 words; else empty' },
+            ru_reply: { type: 'string', description: 'only when the reply is not in Russian: an exact plain Russian translation of the reply, so that Ильгиз sees what he posts; else empty' },
             link: { type: 'string', description: 'the allowed path used in link_line, e.g. /new, or empty' },
           },
           required: ['id', 'why', 'lang', 'score', 'reply', 'link_line'],
@@ -291,6 +295,7 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
   for (const s of Array.isArray(out.skip) ? out.skip : []) if (byId.has(s.id)) verdict.set(s.id, s.v);
   const items = [];
   const left = { ...room };
+  const quiet = rdPhase(cfg).on; // the first 21 days on Reddit: no links and no word about the app
   const finds = (Array.isArray(out.finds) ? out.finds : []).sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
   for (const f of finds) {
     const c = byId.get(f.id);
@@ -301,9 +306,9 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
     const linkOk = c.plat === 'x' || c.plat === 'web';
     items.push({
       plat: c.plat, topic: c.topic, url: c.url, k: c.k, place: clip(c.place, 160), author: clip(c.author, 80), title: clip(c.title, 300), body: clip(c.body, 1500),
-      stats: { ...(c.stats || {}), rank: Math.max(1, Math.min(100, Math.round(Number(f.score) || 50))) }, posted: c.age != null ? new Date(Date.now() - c.age).toISOString() : '', lang: f.lang === 'en' ? 'en' : lang(f.reply),
+      stats: { ...(c.stats || {}), rank: Math.max(1, Math.min(100, Math.round(Number(f.score) || 50))), ru_post: clip(f.ru_post, 900), ru_reply: clip(f.ru_reply, 1500) }, posted: c.age != null ? new Date(Date.now() - c.age).toISOString() : '', lang: f.lang === 'en' ? 'en' : lang(f.reply),
       why: clip(f.why, 300), rules: PLATS[c.plat].rules.replace(/^[^:]+: /, ''), link_ok: linkOk, reply: clip(f.reply, 2000),
-      link_line: clip(withCode(f.link_line, cd), 400), code: cd,
+      link_line: c.plat === 'reddit' && quiet ? '' : clip(withCode(f.link_line, cd), 400), code: cd,
     });
   }
   // «Ссылка не чаще 1 из N»: the link sentence stays only on the best few (where the place allows links first).
@@ -341,8 +346,14 @@ export async function bashirCron(secret, client) {
   if (!cfg.hired || cfg.off) return 'off';
   const at = Array.isArray(cfg.at) && cfg.at.length ? cfg.at.map(Number) : [9, 18];
   if (!at.includes(a.hh)) return 'skip';
-  return bashirRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`);
+  const run = await bashirRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`);
+  // Once a day: who talks about us («Reddit» → «О нас», 30.12.2026).
+  const about = await aboutRun(secret, client).catch((e) => `about error: ${String(e?.message || e).slice(0, 160)}`);
+  return `${run} · ${about}`;
 }
+
+/** st.ru = { id: { post?, reply? } }: translations made later than the find; the newest 40 stay. */
+export const ruPut = (was, id, v) => Object.fromEntries(Object.entries({ ...(was || {}), [id]: { ...(was?.[id] || {}), ...v } }).sort((a, b) => Number(b[0]) - Number(a[0])).slice(0, 40));
 
 // ===== the owner: «Поправить», «Искать сейчас» (api/ask.js op 'bashir') =====
 const FIX_TOOL = {
@@ -356,12 +367,13 @@ const FIX_TOOL = {
       link_line: { type: 'string', description: 'the sentence with the link (keep the link as it is), or empty if he asked without a link' },
       remember: { type: 'string', description: 'Only if his words are a general rule for all future replies (e.g. «в X без смайликов»): that rule in Russian, short. Else empty.' },
       say: { type: 'string', description: 'One short line to him in Russian: what you changed' },
+      ru: { type: 'string', description: 'When the reply is not in Russian: its exact plain Russian translation. Else empty.' },
     },
     required: ['reply', 'lang', 'link_line', 'remember', 'say'],
   },
 };
 
-export async function bashirFix(token, client, id, ask) {
+export async function bashirFix(token, client, id, ask, secret) {
   const st = await rpc('lm_bashir_state', { p_days: 7 }, token);
   if (!st) return { error: 'owner' };
   const d = (st.items || []).find((x) => x.id === Number(id));
@@ -379,6 +391,8 @@ Link sentence now: ${d.link_line || '(none)'}` }],
   if (!u?.reply) return { error: 'model' };
   const line = u.link_line ? (/src=b/.test(u.link_line) ? u.link_line : withCode(u.link_line, d.code || code())) : '';
   const item = await rpc('lm_bashir_edit', { p_id: d.id, p_patch: { reply: clip(u.reply, 2000), lang: u.lang === 'en' ? 'en' : 'ru', link_line: clip(line, 400) } }, token);
+  // The translation next to the reply must be of the new text (st.ru, by the id of the find).
+  if (secret) await rpc('lm_bashir_save', { p_secret: secret, p_items: [], p_seen: [], p_st: { ru: ruPut(st.st?.ru, d.id, { reply: u.lang === 'en' ? clip(u.ru, 1500) : '' }) } }).catch(() => {});
   let remembered = '';
   const rule = clip(u.remember, 160);
   if (rule) {
@@ -394,12 +408,18 @@ export async function bashirOwner(res, b, token, client, secret) {
   if (!owner) return res.status(403).json({ error: 'owner' });
   try {
     if (b.act === 'fix') {
-      const r = await bashirFix(token, client, b.id, String(b.ask || '').slice(0, 600));
+      const r = await bashirFix(token, client, b.id, String(b.ask || '').slice(0, 600), secret);
       return res.status(r.error ? 400 : 200).json(r);
     }
     if (b.act === 'run') {
       if (!secret) return res.status(400).json({ error: 'nosecret' });
       return res.status(200).json({ r: await bashirRun(secret, client, { force: true }) });
+    }
+    if (['about', 'story', 'ru'].includes(b.act)) {
+      if (!secret) return res.status(400).json({ error: 'nosecret' });
+      if (b.act === 'about') return res.status(200).json({ r: await aboutRun(secret, client, { force: true }) });
+      const r = b.act === 'ru' ? await bashirRu(token, client, secret, b.id) : await bashirStory(token, client, secret, String(b.ask || '').slice(0, 600));
+      return res.status(r.error ? 400 : 200).json(r);
     }
   } catch (e) {
     console.error('bashir', e?.status, e?.message);

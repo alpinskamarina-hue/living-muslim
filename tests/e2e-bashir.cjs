@@ -45,13 +45,29 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
     'links in comments are often hidden by the spam filter. Better without a link.', false,
     E'Брат, у меня было так же. Считай пальцами: один ракаат, один палец. И читай вслух шёпотом, так легче держать счёт. Пусть Аллах облегчит тебе', '', 'h4n6xyz')`;
 
+const H = (h) => new Date(Date.now() - h * 36e5).toISOString();
+const ABOUT = [
+  { k: 'a1', url: 'https://www.reddit.com/r/MuslimLounge/comments/9/app/', plat: 'reddit', place: 'r/MuslimLounge', author: 'u/one', text: 'Living Muslim app keeps showing the wrong Asr time for me in Rotterdam, anyone else?', kind: 'complaint', ru: 'Приложение показывает неверное время Асра в Роттердаме.', reply: 'Assalamu alaikum, I am the founder. Asr depends on the madhhab: please check it in the settings, and tell me if it is still wrong.', ru_reply: 'Ассаляму алейкум, я основатель. Аср зависит от мазхаба: проверьте его в настройках и напишите, если время всё ещё неверное.', at: H(1), posted: H(5) },
+  { k: 'a2', url: 'https://site.example/best-muslim-apps', plat: 'web', place: 'site.example', author: '', text: 'Ten Muslim apps without ads: Living Muslim …', kind: 'link', ru: 'Список приложений без рекламы, мы в нём есть.', reply: '', ru_reply: '', at: H(1), posted: '' },
+  { k: 'a3', url: 'https://www.threads.com/@our.own/post/Z1', plat: 'web', place: 'threads.com', author: 'our.own', text: 'Living Muslim: new Quran page', kind: 'praise', ru: 'Рассказ о новой странице Корана.', reply: 'JazakAllahu khairan!', ru_reply: 'ДжазакАллаху хайран!', at: H(1), posted: H(20) }];
+
+async function consent(pg) {
+  const go = pg.locator('button', { hasText: 'Согласен, продолжить' });
+  await go.first().waitFor({ timeout: 6000 }).catch(() => {});
+  if (!(await go.count())) return;
+  for (const x of await pg.locator('.cs-sheet .cs-chk input').all()) await x.check({ force: true }).catch(() => {});
+  await go.click().catch(() => {}); await wait(1200);
+}
+
 (async () => {
   await L.db.connect();
   await L.q('truncate users cascade');
   await L.q('delete from bashir_items');
+  await L.q("delete from lm_team_tasks where data::text like '%Башир нашёл упоминание%'");
   await L.q('delete from bashir_seen');
   await L.q(`update bashir_cfg set cfg = '{}'::jsonb, st = '{}'::jsonb`);
   await L.q("insert into lm_admins(email) values ('owner@test.dev') on conflict do nothing");
+  await L.q('delete from lm_team'); await L.q("insert into lm_team(email, name, role, perms, joined_at) values ('owner@test.dev', 'Ильгиз', 'super', '{}', now())");
   await L.q("delete from visits where utm like 'b%'");
   const srv = L.server(PORT);
   const br = await L.chromium.launch();
@@ -71,6 +87,19 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
         }
         return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: 'read 64, saved 3, $0.021' }) });
       }
+      if (b.act === 'ru') {
+        await L.q(`update bashir_cfg set st = st || jsonb_build_object('ru', jsonb_build_object($1::text, jsonb_build_object('post', 'Как вы на самом деле научились молиться после принятия ислама?', 'reply', 'Брат, ты не один. Учи по одному намазу.')))`, [String(b.id)]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ru":{}}' });
+      }
+      if (b.act === 'about') {
+        await L.q(`update bashir_cfg set st = st || $1::jsonb`, [JSON.stringify({ about_at: new Date().toISOString(), about: ABOUT })]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: '{"r":"about: new 3"}' });
+      }
+      if (b.act === 'story') {
+        const story = { title: 'I built a free Muslim habit app with no ads. Here is what I learned', body: 'Assalamu alaikum. I am the founder.\n\n[how many people use it now]\n\nWhat would you change?', ru: 'Ассаляму алейкум. Я основатель.\n\n[сколько людей пользуются сейчас]\n\nЧто бы вы изменили?', at: new Date().toISOString() };
+        await L.q(`update bashir_cfg set st = st || $1::jsonb`, [JSON.stringify({ story })]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ story }) });
+      }
       if (b.act === 'fix') {
         fixAsk = b.ask;
         await L.q(`update bashir_items set reply = E'Сестра, машаАллах! Возьми удобную обувь, коврик, бутылку для замзама и пауэрбанк. Дуа выпиши заранее.', edited = now() where id = $1`, [b.id]);
@@ -82,7 +111,7 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
     await signup(O, 'Ильгиз', 'owner@test.dev');
 
     // 1. Hire
-    await O.goto(BASE + '/app/?go=bashir'); await wait(3500);
+    await O.goto(BASE + '/app/?go=bashir'); await wait(3500); await consent(O);
     check(await O.locator('.hq-room.r-bashir').count() === 1, 'a push link opens Башир\'s room');
     check(await O.locator('.bs-hire').count() === 1, 'not hired yet: the hire screen');
     check(await O.locator('.kh-tog').count() >= 5, 'places with switches');
@@ -98,8 +127,8 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
 
     // 2. A Reddit find: the rules warn, no link by default
     const rd = O.locator('.bs-dr', { hasText: 'r/reverts' });
-    check(await rd.locator('.bs-warn').count() === 1, 'Reddit: the rules warn about links');
-    check(await rd.locator('.bs-modes button[aria-pressed="true"]', { hasText: 'Без ссылки' }).count() === 1, 'Reddit: «Без ссылки» by default');
+    check(await rd.locator('.bs-warn', { hasText: '21 день' }).count() === 1, 'Reddit: the first 21 days go without a link');
+    check(await rd.locator('.bs-modes').count() === 0, 'Reddit: no link choice in the 21 days');
     check(await rd.locator('.bs-link').count() === 0, 'no link line in the reply');
     // X: link at the end by default, the link carries the code
     const xx = O.locator('.bs-dr', { hasText: '@amina_k' });
@@ -128,7 +157,7 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
 
     // 5. Я ответил (with the link), skip YouTube
     await O.locator('.bs-dr', { hasText: '@amina_k' }).locator('.kt-acts button.p').click(); await wait(1800);
-    await O.locator('.bs-dr', { hasText: 'YouTube' }).locator('.kt-acts button', { hasText: 'Пропустить' }).click(); await wait(1800);
+    await O.locator('.bs-dr', { hasText: 'YouTube' }).locator('.kt-acts button', { hasText: 'Не подходит' }).click(); await wait(1800);
     const st = await L.q("select plat, status, mode from bashir_items order by id");
     check(st.find((x) => x.plat === 'x').status === 'done' && st.find((x) => x.plat === 'x').mode === 'end', 'db: X answered, with the link');
     check(st.find((x) => x.plat === 'youtube').status === 'skipped', 'db: YouTube skipped');
@@ -143,6 +172,50 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
     check(await O.locator('.bs-bars').count() === 1, 'by place');
     check(await O.locator('.bs-res .kh-off', { hasText: 'Реклама' }).count() === 1, 'what he left out by himself');
     await shot(O, 'bs-4-results', true);
+
+    // 6b. «Reddit»: the translation, the 21 days, mentions, posts
+    const tab = (t) => O.locator('.bs-rd > .kh-chips').first().locator('button', { hasText: t }).click().then(() => wait(400));
+    const cfgNow = async () => (await L.q('select cfg from bashir_cfg'))[0].cfg;
+    await O.locator('.bs-room .hk-tabs button', { hasText: 'Reddit' }).click(); await wait(500);
+    check(await O.locator('.bs-rd .bs-card', { hasText: 'Счёт начнётся с твоего первого ответа' }).count() === 1, '21 days: not begun before the first reply');
+    check(await O.locator('.bs-rd .bs-dr').count() === 1, 'only Reddit finds here');
+    await O.locator('.bs-rd button', { hasText: 'Перевести на русский' }).click(); await wait(2000);
+    check(await O.locator('.bs-rd .bs-ru', { hasText: 'ты не один' }).count() === 1, 'the translation of the reply is shown');
+    await shot(O, 'bs-r1-reply', true);
+    await tab('Посты');
+    check(await O.locator('.bs-rd button', { hasText: 'Написать черновик' }).count() === 0, 'the story is closed in the 21 days');
+    await O.locator('.bs-rd button', { hasText: 'Письмо модераторам' }).click(); await wait(300);
+    await shot(O, 'bs-r2-posts-closed', true);
+    await tab('Ответы');
+    await O.locator('.bs-rd .kt-acts button.p').click(); await wait(2500);
+    let c = await cfgNow();
+    check(c.rd?.n === 1 && c.rd.start === new Date().toISOString().slice(0, 10), 'db: the first reply begins the 21 days');
+    check(await O.locator('.bs-rd .bs-card', { hasText: 'день 1 из 21' }).count() === 1, '«день 1 из 21»');
+    await shot(O, 'bs-r3-day1', true);
+    await tab('О нас');
+    await O.locator('.bs-rd button', { hasText: 'Искать упоминания' }).click(); await wait(2500);
+    check(await O.locator('.bs-ab').count() === 3, 'three mentions');
+    await shot(O, 'bs-r4-about', true);
+    const ab = (t) => O.locator('.bs-ab', { hasText: t });
+    await ab('Роттердам').locator('button', { hasText: 'Отдать Хакиму' }).click(); await wait(2000);
+    check(await ab('Роттердам').locator('p[role=status]', { hasText: 'Задача поставлена' }).count() === 1, 'a complaint goes to Хаким as a task');
+    await ab('Роттердам').locator('.kt-acts button.p').click(); await wait(2000);
+    await ab('странице Корана').locator('button', { hasText: 'Это мы' }).click(); await wait(2000);
+    c = await cfgNow();
+    check(c.about?.a1 === 'done' && c.about?.a3 === 'skip' && c.own?.[0] === 'threads.com/@our.own/' && c.rd?.n === 1 && c.hired, 'db: answered, «Это мы», the rest of cfg is kept');
+    check(await O.locator('.bs-ab').count() === 1, 'only the new one stays');
+    await L.q(`update bashir_cfg set cfg = cfg || jsonb_build_object('rd', jsonb_build_object('start', (current_date - 30)::text, 'n', 12))`);
+    await O.goto(BASE + '/app/?go=bashir'); await wait(3500);
+    await O.locator('.bs-room .hk-tabs button', { hasText: 'Reddit' }).click(); await wait(500);
+    check(await O.locator('.bs-rd .bs-card', { hasText: 'Знакомство с Reddit закончено' }).count() === 1, 'after 21 days: over');
+    await tab('Посты');
+    await O.locator('.bs-rd button', { hasText: 'Написать черновик' }).click(); await wait(2000);
+    check(await O.locator('.bs-rd .bs-warn', { hasText: 'квадратных скобках' }).count() === 1, 'the story with its gaps marked');
+    check(await O.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out to the side');
+    await shot(O, 'bs-r5-story', true);
+    // back to a waiting Reddit find for «Решить»
+    await L.q("update bashir_items set status = 'draft', done_at = null where plat = 'reddit'");
+    await O.goto(BASE + '/app/?go=bashir'); await wait(3500);
 
     // 7. Where: a Telegram channel, the hours
     await O.locator('.bs-room .hk-tabs button', { hasText: 'Где искать' }).click(); await wait(300);
@@ -168,7 +241,8 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
     // 10. «Решить»: the Reddit find waits there
     await O.locator('.hq-back').click(); await wait(500);
     await O.locator('button', { hasText: 'Решить' }).first().click(); await wait(2500);
-    check(await O.locator('.hq-dec', { hasText: 'Башир' }).locator('.bs-dr', { hasText: 'r/reverts' }).count() === 1, '«Решить» shows the Reddit find');
+    await O.locator('button.pri-btn, .hq-now button, main button', { hasText: /^Решить$/ }).last().click(); await wait(1200);
+    check(await O.locator('.bs-dr', { hasText: 'r/reverts' }).count() === 1, '«Решить» shows the Reddit find');
     await shot(O, 'bs-8-inbox', true);
     // Команда: Башир is there
     await O.locator('button', { hasText: 'Команда' }).first().click(); await wait(800);
