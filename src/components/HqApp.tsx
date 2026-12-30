@@ -9,6 +9,7 @@ import {
 } from '../team';
 import { deskInbox, type DeskInbox } from '../desk';
 import { hereText, secName, useHere, type Here, type HereAll } from '../hqHere';
+import { hqLoad } from '../hqCache';
 import { useNgN } from '../nkGrow';
 import { Dot, MemberDesk, MyChat, MyDay, MyNikah, MySafir, useDesk } from './Desk';
 
@@ -486,6 +487,9 @@ export function HqApp() {
   const news = useIdeaNews(Boolean(me && me !== 'nosql' && me.fresh && me.role));
   const grow = useNgN(Boolean(me && me !== 'nosql' && me.fresh && (me.role === 'super' || me.perms?.nikahdesk === 'do')));
   const team = useTeam(Boolean(me && me !== 'nosql' && me.fresh && me.role === 'super'));
+  // «Стратегия»: what is finished gets its tick and leaves the lists of the assistants, also when he does not open the plan
+  const boss = Boolean(me && me !== 'nosql' && me.fresh && me.role === 'super');
+  useEffect(() => { if (boss) void import('../strategy').then((m) => m.stSyncAll()).then(async (n) => { if (n) { const r = await import('../rashid'); await hqLoad('rashid', () => r.rashidLoad(8), true); } }).catch(() => { /* the next opening tries again */ }); }, [boss]);
   // «first» / «forgot» wait for the new password even after a reload of the page
   const [why, setWhy] = useState<Why>(() => { try { return (sessionStorage.getItem('lm.hqWhy') as Why) || 'pw'; } catch { return 'pw'; } });
   const [hasPw, setHasPw] = useState<boolean | null>(null);

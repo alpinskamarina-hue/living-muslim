@@ -8,8 +8,8 @@ import { listen, sttAvailable, type Listening } from '../speech';
 import { rashidLoad, RS_TO, rsAnswerable, rsTaskRun, rsTasksAdd, rsTasksAnswer, rsTasksPatch, rsTasksStart, type RashidState, type RsTask, type RsTo } from '../rashid';
 import { tkPrevUrl, tkReady, tkWhere } from '../teamTasks';
 import {
-  MAX_WORK, ST_ALL, ST_DIRS, ST_DOC, ST_PILL, ST_STAGES, ST_WHO, stAsks, stBefore, stByDue, stDay, stDir, stDone, stDue, stGoes, stItem, stLastMonth, stLoad, stMark, stMissing,
-  stMonthName, stNums, stOpen, stParse, stParts, stReviewTask, stSave, stStage, stState, stTasks, stTeam, stToday, stWhen, type StData, type StItem, type StMark, type StMonth, type StNum, type StSt,
+  MAX_WORK, ST_ALL, ST_DIRS, ST_DOC, ST_PILL, ST_STAGES, ST_WHO, stAsks, stBefore, stByDue, stDay, stDir, stDone, stDue, stFinished, stGoes, stItem, stLastMonth, stLoad, stMark, stMissing,
+  stMonthName, stNums, stOpen, stParse, stParts, stReviewTask, stSave, stStage, stState, stSync, stTasks, stTeam, stToday, stWhen, type StData, type StItem, type StMark, type StMonth, type StNum, type StSt,
 } from '../strategy';
 
 const now = () => new Date().toISOString();
@@ -55,6 +55,16 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
   };
 
   const team = rs?.tasks?.list ?? [];
+  // what the work finished is ticked here by itself, and a ticked point leaves nothing on the lists of the assistants
+  const syncing = useRef(false);
+  useEffect(() => {
+    if (!d || !rs?.tasks || here || syncing.current) return;
+    syncing.current = true;
+    void stSync(cur.current, rs.tasks.list).then(({ marks, closed }) => {
+      if (Object.keys(marks).length) { cur.current = { ...cur.current, ...marks }; setD(cur.current); }
+      if (closed) void loadRs();
+    }).catch(() => { /* the next look tries again */ }).finally(() => { syncing.current = false; });
+  }, [d, rs, here]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = stToday();
   const tasks = (x: StItem) => stTasks(stMark(d ?? {}, x.id), team);
   const going = (x: StItem) => { const m = stMark(d ?? {}, x.id); return !m.off && !stDone(x, m) && tasks(x).length > 0; };
@@ -65,7 +75,7 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
     if (!stDone(x, m0) && !m0.me && !stTasks(m0, team).length && !confirm(`Пункт ${x.id} уже сделан? «Готово» только закрывает пункт. Чтобы работа началась, нужна кнопка «Начать».`)) return;
     const m = stMark(cur.current, x.id);
     // a point done in the plan itself needs an explicit «not done»
-    if (stDone(x, m)) return mark(x.id, { done: x.done ? null : undefined, ...(onlyHis(x) ? { me: undefined } : {}) });
+    if (stDone(x, m)) return mark(x.id, { done: x.done || stFinished(x, { ...m, done: undefined }, team) ? null : undefined, ...(onlyHis(x) ? { me: undefined } : {}) });
     return mark(x.id, { done: today, off: undefined });
   };
 
@@ -82,7 +92,7 @@ export function HqStrategy({ openRoom }: { openRoom: (id: RsTo) => void }) {
     try {
       let ys: RsTask[];
       try { ys = await rsTasksStart(stParts(x, stMark(cur.current, x.id), to), 'strategy'); } catch { setMsg({ t: 'Не получилось начать. Проверь интернет и попробуй ещё раз.' }); return; }
-      if (!await mark(x.id, { tk: ys[0].id, tks: ys.map((y) => y.id), to: ys[0].to, gave: now(), done: stDone(x, stMark(cur.current, x.id)) && x.done ? null : undefined, off: undefined })) return;
+      if (!await mark(x.id, { tk: ys[0].id, tks: ys.map((y) => y.id), to: ys[0].to, gave: now(), done: x.done ? null : undefined, off: undefined })) return;
       setMsg({ to: ys[0].code ? undefined : ys[0].to, t: `Пункт ${x.id} в работе: ${to ? RS_TO[to] : stGoes(x)}` });
       await loadRs();
       // the ones that answer by themselves begin now; when he closes the page, the server goes on (api/_links.js)

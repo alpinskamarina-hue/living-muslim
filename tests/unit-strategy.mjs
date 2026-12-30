@@ -55,6 +55,20 @@ ok(parts('2.6', {}, 'bashir').length === 1 && S.stGoes(it('2.6')) === 'Кати�
   ok(S.stBefore(it('1.7'), {}).join() === '1.2,1.3,1.4,1.5' && !S.stBefore(it('5.2'), { 'i:5.1': { done: T } }).length, 'what must be ready first');
   ok(S.ST_ALL.every((x) => !x.me || x.me.ok) && S.ST_ALL.every((x) => (x.after ?? []).every((id) => it(id))), 'every button says what it means');
 }
+{
+  // finished work closes the point, a closed point leaves no tasks (30.12)
+  const m = { tk: 'a1', tks: ['a1'], gave: '2026-12-28T10:00:00Z' }, D = '2026-12-29T09:00:00Z';
+  const y = (o) => [task({ to: 'hakim', code: true, st: 'done', done: D, from: 'strategy', t: 'Стратегия, пункт 1.4: Страница', ...o })];
+  const live = { pr: { n: 1, url: '', st: 'live' } }, F = (id, k, t) => S.stFinished(it(id), k, t);
+  ok(F('1.4', m, y(live)) === '2026-12-29' && !F('1.4', m, y({ ...live, st: 'took' })) && !F('1.4', m, y({})), 'on the site = done; still open or only words = not');
+  ok(!F('1.4', { ...m, done: null }, y(live)) && !F('1.4', { ...m, off: D }, y(live)), 'his «Вернуть в работу» wins');
+  ok(!F('1.4', { ...m, gave: '2026-12-30T10:00:00Z' }, y(live)), 'started again: the old round does not close it');
+  ok(!F('4.6', m, y({ to: 'rashid', code: undefined, proof: { st: 'ok', note: 'ответ есть', at: D } })) && F('4.6', m, y({ to: 'rashid', code: undefined, proof: { st: 'ok', note: 'страница открывается', at: D } })), 'an answer alone does not close a point, a check does');
+  ok(!F('1.7', m, y(live)) && F('1.7', { ...m, me: T }, y({})) === '2026-12-29' && !F('3.1', { ...m, me: T }, y({})), 'his last step closes it, a middle one does not');
+  ok(F('1.6', {}, y({ id: 'zz', t: 'Стратегия, пункт 1.6: сделано', proof: { st: 'ok', note: 'x', at: D, pt: '1.6' } })) === '2026-12-29', 'Claude said it is done, nobody pressed «Начать»');
+  const open = [...y({ st: 'took', done: undefined }), task({ id: 'k', parent: 'a1', from: 'hakim:rest' }), task({ id: 'p', parent: 'a1', from: 'hakim:code', pr: { n: 2, url: '', st: 'ready' } }), task({ id: 'other' })];
+  ok(S.stLeft(it('1.4'), {}, open).map((x) => x.id).join() === 'a1,k', 'tasks of a closed point; what waits for «Выложить» stays');
+}
 const q = (named, cited, o = {}) => ({ q: 'q', ru: true, at: T, by: { claude: { named, cited, brands: ['Athan'], hosts: ['rustore.ru'] } }, ...o });
 const geo = (len, at = '2026-12-27T10:00:00Z') => ({ k: 'g', at, v: { at, total: len, named: 2, by_engine: {}, brands: [], res: Array.from({ length: len }, (_, i) => q(i < 2, i === 0)) } });
 const num = (s, d = {}, day = T) => Object.fromEntries(S.stNums(s, d, day).map((x) => [x.k, x]));
