@@ -381,6 +381,14 @@
       "destination": "/api/hit?svc=page&s=tibb&en=1"
     },
     {
+      "source": "/business/app",
+      "destination": "/api/hit?svc=page&s=business"
+    },
+    {
+      "source": "/en/business/app",
+      "destination": "/api/hit?svc=page&s=business&en=1"
+    },
+    {
       "source": "/business/:d([a-z0-9-]{2,60})",
       "destination": "/api/hit?svc=page&s=business&d=:d"
     },
@@ -390,11 +398,11 @@
     },
     {
       "source": "/business",
-      "destination": "/api/hit?svc=page&s=business"
+      "destination": "/business.html"
     },
     {
       "source": "/en/business",
-      "destination": "/api/hit?svc=page&s=business&en=1"
+      "destination": "/en/business.html"
     },
     {
       "source": "/dua/:d([a-z0-9-]{2,60})",

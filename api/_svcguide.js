@@ -265,6 +265,7 @@ RULES: never promise a job, a visa or a salary. Never pay up front for work, a p
 Help: fill the form, how to ask about prayer, how to recognise a scam, what to write about oneself.`;
 
 G.business = `ИСЛАМСКИЙ БИЗНЕС (Islamic business; living-muslim.app/business, Сервисы → «Учёба» → «Исламский бизнес» → «Открыть»). A reference for a person who trades: what to do when a deal raises a question. Not a course and not a fatwa. No sign-in.
+- living-muslim.app/business is a page ABOUT the service: six situations with answers right on it, the other 14 folded under them, the questions people ask. Its button «Проверить сделку» opens the check at once, «Открыть справочник» opens the service (living-muslim.app/business/app).
 - It is a PAID service, open to everybody for now because it is being developed («Платный сервис. Пока бесплатно, потому что идёт развитие»). No price is set: never name one, never promise that it stays free.
 - First screen «Что решаешь?»: a search («клиент не платит», «взять кредит»), six situations, the green bar «Проверить сделку», «Все ситуации» (20), «Закят с бизнеса», «Черновики договоров» (4), «Правда ли это хадис?», «Сохранённое», then «Консультанты» and «Наставник».
 - A card: the ayah or hadith with its grade, «Можно», «Нельзя», «Учёные расходятся» with both opinions, «Что сделать», the sources, «Спроси учёного или юриста» (opens the form «Подготовить вопрос»), «Поделиться», «Спросить помощника», the bookmark.

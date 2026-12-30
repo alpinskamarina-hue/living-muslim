@@ -95,7 +95,7 @@ export function svcRoute(path = location.pathname): Route | null {
   if (tb) return isTibb(tb[1]) ? { s: 'tibb', k: tb[1] } : null;
   // «Исламский бизнес» (30.12.2026): /business and /business/<a situation>
   const bz = path.match(/^\/(?:en\/)?business(?:\/([a-z0-9-]{2,60}))?\/?$/);
-  if (bz) return isBusiness(bz[1]) ? { s: 'business', k: bz[1] } : null;
+  if (bz) return !bz[1] || bz[1] === 'app' ? { s: 'business' } : isBusiness(bz[1]) ? { s: 'business', k: bz[1] } : null; // /business itself is a landing, the service opens at /business/app
   // «Как совершать намаз» (06.12.2026): /namaz, /en/how-to-pray
   if (/^\/(?:en\/)?(?:namaz|how-to-pray)\/?$/.test(path)) return { s: 'namaz' };
   const m = path.match(/^\/(?:en\/)?(prayer|qibla|mosques|zakat|test|quran|azkar|khutba|courses|course|new|food|umrah|basket|books|ramadan|arabic|english|workout|ask|nikah)(?:\/([^?#]*?))?\/?$/);
