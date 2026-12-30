@@ -29,7 +29,8 @@ export interface Room {
   /** when the conversation began, by this phone's clock */ since: number;
   seats: Seat[]; muted: boolean; /** no microphone: only listens */ noMic: boolean; min: boolean; why: string;
   /** the owner allowed the camera and the screen here */ video: boolean; /** I may show my screen */ mayShow: boolean;
-  /** my camera, my screen */ cam: boolean; scr: boolean; /** a short word about the camera or the screen, goes by itself */ say: Say;
+  /** my camera, my screen */ cam: boolean; scr: boolean; /** «Тебя не видно» may be shown: my camera has not been on yet and I have not put the line away */ dark: boolean;
+  /** a short word about the camera or the screen, goes by itself; camno stays until it is answered */ say: Say;
 }
 export type Say = '' | 'camno' | 'camnone' | 'scrno' | 'busy' | 'owner' | 'off';
 interface Sig { o?: string; a?: string; c?: RTCIceCandidateInit[]; r?: 1 }
@@ -354,7 +355,7 @@ function watch() {
 
 // ---------- what the buttons do ----------
 const blank = (code: string, title: string): Room => ({ phase: 'join', id: '', code, title, since: 0, seats: [], muted: false, noMic: false, min: false, why: '',
-  video: false, mayShow: false, cam: false, scr: false, say: '' });
+  video: false, mayShow: false, cam: false, scr: false, dark: true, say: '' });
 
 /** Before coming in: who is there. */
 export function lookRoom(title: string, r: SrvRoom) {
@@ -433,7 +434,7 @@ export async function muteRoom() {
 async function give() { await Promise.all([...peers.values()].map(fill)); }
 
 // ---------- my camera and my screen ----------
-function note(say: Say) { clearTimeout(sayT); put({ say }); if (say) sayT = window.setTimeout(() => put({ say: '' }), 7000); }
+function note(say: Say) { clearTimeout(sayT); put({ say }); if (say && say !== 'camno') sayT = window.setTimeout(() => put({ say: '' }), 7000); }
 const put0 = (s: MediaStream | null) => s?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
 function stopCam() { if (!camS) return; put0(camS); camS = null; if (room) room = { ...room, cam: false }; void give(); }
 function stopScr() { if (!scrS) return; put0(scrS); scrS = null; if (room) room = { ...room, scr: false }; void give(); }
@@ -448,6 +449,8 @@ function show() {
     if (a === 'off') { stopCam(); stopScr(); note('off'); draw(); } else if (a === 'busy' || a === 'owner') { stopScr(); note(a); draw(); if (camS) setTimeout(show); }
   }).catch(() => {}).then(() => { if (my === turn) { showing--; if (!showing) pollSoon(0); } });
 }
+/** «Остаться без камеры» and the cross on «Тебя не видно». */
+export const camLater = () => { clearTimeout(sayT); put({ dark: false, say: '' }); };
 let asking = false;
 /** «Камера». */
 export async function camRoom() {
@@ -463,7 +466,7 @@ export async function camRoom() {
   camS = st;
   // taken away by the phone: the others see the face from the profile again, not a frozen picture
   vid(st)!.onended = () => { stopCam(); draw(); show(); };
-  put({ cam: true, say: '' });
+  clearTimeout(sayT); put({ cam: true, dark: false, say: '' });
   await give(); draw(); show();
 }
 /** «Экран», straight from a tap: the browser itself asks what to show. */

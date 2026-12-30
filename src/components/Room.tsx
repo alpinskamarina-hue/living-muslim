@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
 import { Btn, Down, FoldTab, micHow, mmss, useSec } from './Calls';
-import { currentCircle } from '../cloud';
+import { cloudMe, currentCircle } from '../cloud';
 import { isEn, _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
 import type { Msg } from '../chat';
@@ -81,7 +81,8 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
   // my own face first, then those who came earlier
   const seats = [...r.seats].sort((a, b) => Number(b.me) - Number(a.me) || a.ord - b.ord);
   const free = inside ? Math.max(0, ROOM_MAX - seats.length) : 0;
-  const enter = () => void enterRoom(r.code, r.title, false, false, { video: r.video });
+  const [ask, setAsk] = useState(false);
+  const enter = () => { if (r.video) setAsk(true); else void enterRoom(r.code, r.title); };
   // «В чат» keeps the talk going in the tab. Another circle's chat would need a reload, so there it only folds.
   const toChat = () => { if (inside) foldRoom(true); else closeRoom(); if (here) onChat(r.code); };
   return (
@@ -109,8 +110,27 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
           <Btn label={here ? _t("В чат") : _t("Закрыть")} onClick={toChat}><Ic e="💬" /></Btn>
         </>}
       </div>
+      {ask && <JoinAsk code={r.code} title={r.title} seats={r.seats} onClose={() => setAsk(false)} />}
     </div>
   );
+}
+
+/** «Войти» where there are pictures: with the camera or without, so nobody stays unseen without knowing it (30.12.2026). */
+function JoinAsk({ code, title, seats, onClose }: { code: string; title: string; seats: SrvRoom['seats']; onClose: () => void }) {
+  const go = (cam: boolean) => { onClose(); void enterRoom(code, title, false, false, { cam, video: true }); };
+  const me = cloudMe()?.uid, others = seats.filter((s) => s.uid !== me), names = (l: typeof others) => l.map((s) => s.name.split(' ')[0]).join(', ');
+  const seen = others.filter((s) => s.cam);
+  return createPortal(
+    <div className="vmeet-join">
+      <div className="dim" onClick={onClose} />
+      <div className="sheet vroom-ask" role="dialog" aria-modal="true" aria-label={_t("Войти в созвон?")}>
+        <h3>{_t("Войти в созвон?")}</h3>
+        {others.length > 0 && <p>{_t("Внутри: {0}.", names(others))}{seen.length > 0 && <> {_t("С камерой: {0}.", names(seen))}</>}</p>}
+        <button type="button" className="pri-btn" onClick={() => go(true)}><Ic e="cam" />{_t("Войти с камерой")}</button>
+        <button type="button" className="ghost" onClick={() => go(false)}><Ic e="cam-off" />{_t("Войти без камеры")}</button>
+        <small>{_t("Камеру можно включить и выключить в любой момент.")}</small>
+      </div>
+    </div>, document.body);
 }
 
 /** «Начать разговор в круге?», or «Начать созвон?» with the microphone and the camera to choose. */
@@ -158,14 +178,16 @@ export function RoomCard({ r, title }: { r: SrvRoom; title: string }) {
   const s = useSec(since.current.at);
   const inn = mine?.code === r.code && (mine.phase === 'in' || mine.phase === 'join' || mine.phase === 'lost');
   const who = r.seats.find((x) => x.scr);
+  const [ask, setAsk] = useState(false);
   return (
     <div className="vroom-card">
       <div><i /><b>{r.video ? _t("Идёт созвон") : _t("Идёт разговор")}</b><small>{_t("{0} из {1}", r.seats.length, ROOM_MAX)} · {mmss(s)}</small></div>
       {who && <p className="vmeet-who"><Ic e="screen" />{_t("{0} показывает экран", who.name.split(' ')[0])}</p>}
       <div>
         <span className="vroom-faces" aria-label={r.seats.map((x) => x.name).join(', ')}>{r.seats.map((x) => <Ava key={x.uid} pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={30} />)}</span>
-        <button type="button" onClick={() => (inn ? foldRoom(false) : void enterRoom(r.code, title, false, false, { video: r.video }))}>{inn ? _t("Ты внутри") : JOIN()}</button>
+        <button type="button" onClick={() => { if (inn) foldRoom(false); else if (r.video) setAsk(true); else void enterRoom(r.code, title); }}>{inn ? _t("Ты внутри") : JOIN()}</button>
       </div>
+      {ask && <JoinAsk code={r.code} title={title} seats={r.seats} onClose={() => setAsk(false)} />}
     </div>
   );
 }
