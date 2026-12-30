@@ -365,6 +365,14 @@
       "destination": "/api/hit?svc=page&s=tibb&d=:d&en=1"
     },
     {
+      "source": "/jobs",
+      "destination": "/api/hit?svc=page&s=jobs"
+    },
+    {
+      "source": "/en/jobs",
+      "destination": "/api/hit?svc=page&s=jobs&en=1"
+    },
+    {
       "source": "/tibb",
       "destination": "/api/hit?svc=page&s=tibb"
     },

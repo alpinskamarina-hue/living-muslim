@@ -3,6 +3,7 @@
 // The Claude API key (ANTHROPIC_API_KEY) lives only here, in Vercel settings, never in the browser.
 // The conversation is not stored on the server. After an answer only its topic and whether it was good are counted for
 // Хадиджа's report (api/_asst.js); a question about the app that was answered badly is kept retold in one line, without a name.
+import { jobsAi } from './_jobs.js';
 import { tasksPatch, tasksWrite } from './_tasks_db.js';
 import { fbTaskNew, fbTaskOf } from '../src/fbTaskRules.js';
 import { sectionIds, sectionMap } from './_sections.js';
@@ -553,6 +554,11 @@ export default async function handler(req, res) {
     const kind = b.kind === 'plan' ? 'coach_plan' : 'coach_ai';
     if (!(await rlTake(kind, user.id))) return res.status(429).json({ error: 'limit' });
     return coach(res, b, AI.mentor, null);
+  }
+  // «Работа» (api/_jobs.js): check a pasted ad, translate, letter, CV, rehearsal.
+  if (b.op === 'jobs') {
+    if (!(await rlTake('jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
+    return jobsAi(res, b, AI.mentor);
   }
   // Никах → «Подтвердить фото селфи» (api/_nkselfie.js): 5 tries a day, the selfie is not stored.
   if (b.op === 'nkselfie') {

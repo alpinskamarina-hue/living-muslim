@@ -29,7 +29,7 @@ export const seekNewCount = (f: SeekFeed | null) => (f ? f.items.filter((x) => D
 const canTipTo = (owner: FeedItem, p: DmPerson) => (owner.gender === 'f' ? p.gender === 'f' : p.gender !== 'f' || owner.kind === 'job' || owner.kind === 'biz');
 
 /** The board. `initial` is the first load from the feed (so the badge and the board share one request). */
-export function SeekBoard({ onBack, initial, sister, young, onData }: { onBack?: () => void; initial?: SeekFeed | null; sister: boolean; young?: boolean; onData?: (d: SeekFeed) => void }) {
+export function SeekBoard({ onBack, initial, sister, young, onData, only }: { /** «Работа»: only these topics */ only?: IntentKind[];  onBack?: () => void; initial?: SeekFeed | null; sister: boolean; young?: boolean; onData?: (d: SeekFeed) => void }) {
   const [scope, setScopeV] = useState<Scope>(initial?.scope ?? savedScope());
   const [data, setData] = useState<SeekFeed | null>(initial ?? null);
   const [f, setF] = useState<IntentKind | ''>('');
@@ -48,7 +48,7 @@ export function SeekBoard({ onBack, initial, sister, young, onData }: { onBack?:
     return () => { document.removeEventListener('visibilitychange', f); window.removeEventListener('focus', f); };
   }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const setScope = (s: Scope) => { setScopeV(s); try { localStorage.setItem(SCOPE_KEY, s); } catch { /* */ } };
-  const items = data?.items ?? [];
+  const items = (data?.items ?? []).filter((x) => !only || only.includes(x.kind));
   const kinds = SEEK_KINDS.filter((k) => items.some((x) => x.kind === k));
   const shown = items.filter((x) => !f || x.kind === f);
   const matches = shown.filter((x) => x.match);
@@ -64,7 +64,7 @@ export function SeekBoard({ onBack, initial, sister, young, onData }: { onBack?:
     <div className={onBack ? 'page seekb-page' : 'seekb-page seekb-in'}>
       {onBack && <div className="pp-top"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Ищут")}</b></div>}
       <div className="seekb-me">
-        <b>{_t("Что ты ищешь или чем поможешь?")}</b>
+        <b>{only ? _t("Ищешь работу, работника или мастера?") : _t("Что ты ищешь или чем поможешь?")}</b>
         <small>{sister ? _t("Сёстры подскажут. Телефон и почту никто не видит.") : _t("Братья подскажут. Телефон и почту никто не видит.")}</small>
         <div className="seekb-me-row">
           <button type="button" onClick={() => setAdd({ side: 'seek' })}><IcT t={_t("＋ Ищу")} /></button>
@@ -126,7 +126,7 @@ export function SeekBoard({ onBack, initial, sister, young, onData }: { onBack?:
           <small>{statLine}</small>
         </div>
       )}
-      {add && <SeekAdd side={add.side} kind={add.kind} young={young ?? data?.young ?? false} city={data?.city ?? ''} sister={sister} onClose={() => setAdd(null)}
+      {add && <SeekAdd side={add.side} kind={add.kind ?? only?.[0]} young={young ?? data?.young ?? false} city={data?.city ?? ''} sister={sister} onClose={() => setAdd(null)}
         onDone={(t) => { setAdd(null); setMsg(t); setTimeout(() => setMsg(''), 6000); load(); }} />}
       {tip && <TipSheet x={tip} onClose={() => setTip(null)} onDone={(t) => { setTip(null); setMsg(t); setTimeout(() => setMsg(''), 6000); }} />}
     </div>

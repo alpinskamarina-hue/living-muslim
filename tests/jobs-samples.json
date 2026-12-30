@@ -1,0 +1,1219 @@
+{
+ "himalayas": {
+  "jobs": [
+   {
+    "title": "Computational Mathematician (Lean 4)",
+    "excerpt": "Computational Mathematician (Lean 4) Pay: $60–$120/hour equivalent, paid per accepted task (more details below) Location: Global, fully remote Job Type: Contractor Time Commitment: Approximately 15 hours per week Schedule: Flexible, including weekends.",
+    "companyName": "micro1",
+    "companySlug": "micro1",
+    "employmentType": "Contractor",
+    "minSalary": 60,
+    "maxSalary": 120,
+    "salaryPeriod": "hourly",
+    "seniority": [
+     "Mid-level"
+    ],
+    "currency": "USD",
+    "locationRestrictions": [],
+    "categories": [
+     "Computational-Mathematics",
+     "Mathematical-Software-Developer",
+     "Computational-Scientist",
+     "Algorithms-Developer",
+     "Programmer"
+    ],
+    "parentCategories": [
+     "Developer"
+    ],
+    "description": "Computational Mathematician (Lean 4)Pay: $60–$120/hour equivalent, paid per accepted task (more details below)Location: Global, fully remoteJob Type: ContractorTime Commitment: Approximately 15 hours per weekSchedule: Flexible, including weekends.micro1 is looking for mathematicians and formal verification experts with hands-on experience in mathematical reasoning, theorem proving, and formalizing mathematics using Lean 4.You will create, solve, and validate realistic mathematical tasks involving formal proofs, theorem formalization, and computational reasoning, developing reproducible and verifiable solutions to show us what models today cannot do.What You’ll Work On\nCreate and solve challe",
+    "pubDate": 1798514437,
+    "expiryDate": 1803698437,
+    "applicationLink": "https://himalayas.app/companies/micro1/jobs/computational-mathematician-lean-4?utm_source=api",
+    "guid": "https://himalayas.app/companies/micro1/jobs/computational-mathematician-lean-4"
+   },
+   {
+    "title": "Cold Email & LinkedIn Manager (Georgia) | B2B Lead Generation",
+    "excerpt": "Must have: hands-on command of AI tools such as Claude and GPT, and strong technical aptitude.",
+    "companyName": "Scalify",
+    "companySlug": "scalify",
+    "employmentType": "Contractor",
+    "minSalary": null,
+    "maxSalary": null,
+    "salaryPeriod": "annual",
+    "seniority": [
+     "Mid-level"
+    ],
+    "currency": "USD",
+    "locationRestrictions": [],
+    "categories": [
+     "Cold-Email-Outreach-Specialist",
+     "B2B-Lead-Generation-Specialist",
+     "Administrative-and-LinkedIn-Lead-Generation-Specialist",
+     "B2B-Outreach-Manager",
+     "Cold-Email-Specialist",
+     "Cold-Email-Lead",
+     "Cold-Email-Manager",
+     "Lead-Generation-Manager",
+     "Lead-Generation-Specialist",
+     "Lead-Generation-Executive",
+     "Sales-Development-Manager"
+    ],
+    "parentCategories": [
+     "Growth",
+     "Marketing",
+     "Sales"
+    ],
+    "description": "Must have: hands-on command of AI tools such as Claude and GPT, and strong technical aptitude.At Scalify we book meetings with B2B buyers through cold email and LinkedIn. We are looking for someone who has personally written and run both channels for campaigns targeting the UK or US market and can own the client relationship.You decide who to target, build and check lists, write the messages and follow-ups yourself, run both channels, watch email deliverability and make sure every positive reply gets a next step. You also speak with clients directly, report what is working and say what you will change if a campaign is not delivering.Start your application with a real B2B campaign you ran. Sh",
+    "pubDate": 1798498555,
+    "expiryDate": 1801038381,
+    "applicationLink": "https://himalayas.app/companies/scalify/jobs/cold-email-linkedin-manager-georgia-b2b-lead-generation?utm_source=api",
+    "guid": "https://himalayas.app/companies/scalify/jobs/cold-email-linkedin-manager-georgia-b2b-lead-generation"
+   },
+   {
+    "title": "UGC Content Creator",
+    "excerpt": "You film short vertical videos on your phone and talk to the camera as you would to a friend.",
+    "companyName": "Yestonite LTD",
+    "companySlug": "yestonite-ltd",
+    "employmentType": "Contractor",
+    "minSalary": null,
+    "maxSalary": null,
+    "salaryPeriod": "annual",
+    "seniority": [
+     "Mid-level"
+    ],
+    "currency": "USD",
+    "locationRestrictions": [],
+    "categories": [
+     "UGC-Content-Creator",
+     "UGC-Creator",
+     "UGC-Content-Creation",
+     "UGC-Video-Producer",
+     "UGC-Video-Contributor",
+     "UGC-Producer",
+     "Content-Creator",
+     "Social-Media-Content-Creator",
+     "Video-Producer"
+    ],
+    "parentCategories": [
+     "Content Creator"
+    ],
+    "description": "You film short vertical videos on your phone and talk to the camera as you would to a friend. We send you ideas and short scripts about dating and going out, and you say them in your own words.About YesToniteYesTonite is a dating app for people who want to meet the same evening. On most dating apps you swipe, wait for a match and chat for days. Here there is no matching: you see who is out tonight nearby, write to them straight away and meet in a bar, a café or at an event.We launched in October 2026. YesTonite has more than 4,000 members in over 130 countries, runs on the web and on Android in 44 languages, and has guides to more than 330 cities.Our plan is to grow city by city. First we wa",
+    "pubDate": 1798498554,
+    "expiryDate": 1801028050,
+    "applicationLink": "https://himalayas.app/companies/yestonite-ltd/jobs/ugc-content-creator?utm_source=api",
+    "guid": "https://himalayas.app/companies/yestonite-ltd/jobs/ugc-content-creator"
+   }
+  ]
+ },
+ "jobicy": {
+  "jobs": [
+   {
+    "id": 173315,
+    "url": "https://jobicy.com/jobs/173315-llm-engineer-post-training-remote-italy-2",
+    "jobSlug": "173315-llm-engineer-post-training-remote-italy-2",
+    "jobTitle": "LLM Engineer — Post-Training (Remote - Italy)",
+    "companySlug": "everai",
+    "companyName": "EverAI",
+    "jobIndustry": [
+     "Software Engineering"
+    ],
+    "jobType": [
+     "Contract"
+    ],
+    "jobTypeSlugs": [
+     "contract"
+    ],
+    "jobLevelSlugs": [
+     "director"
+    ],
+    "jobGeo": "Italy,  Portugal",
+    "jobLevel": "Director",
+    "jobExcerpt": "Our Vision & Products  EverAI — Building the Future of AI Companionship One of the Top Largest & Fastest-Growing AI Companies in the World 60 Million Users in 3 years — Help Us Reach 100M first, 500M next At EverAI, we’re shaping what it means to connect with AI. With 60 million users and…",
+    "jobDescription": "Our Vision & Products\n🚀 EverAI — Building the Future of AI Companionship\nOne of the Top Largest & Fastest-Growing AI Companies in the World\n60 Million Users in 3 years — Help Us Reach 100M first, 500M next\n\nAt EverAI, we’re shaping what it means to connect with AI. With 60 million users and counting, we're not just building products — we're creating entirely new categories.\nOur flagship product is the world’s largest AI companionship platform, redefining relationships for millions. It is governed by our proprietary moderation system, EverGuard — an internal AI designed to ensure everything we build is safe, ethical, and human-first.\nAnd we’re only just getting started!\n\nOur Team\nWe are an en",
+    "pubDate": "2026-12-30T02:17:39+00:00",
+    "expiryDate": "2027-01-29T23:59:59+00:00",
+    "salaryMin": 75000,
+    "salaryMax": 125000,
+    "salaryCurrency": "EUR",
+    "salaryPeriod": "yearly"
+   },
+   {
+    "id": 173311,
+    "url": "https://jobicy.com/jobs/173311-llm-engineer-post-training-remote-spain-2",
+    "jobSlug": "173311-llm-engineer-post-training-remote-spain-2",
+    "jobTitle": "LLM Engineer — Post-Training (Remote - Spain)",
+    "companySlug": "everai",
+    "companyName": "EverAI",
+    "jobIndustry": [
+     "Software Engineering"
+    ],
+    "jobType": [
+     "Contract"
+    ],
+    "jobTypeSlugs": [
+     "contract"
+    ],
+    "jobLevelSlugs": [
+     "director"
+    ],
+    "jobGeo": "Spain",
+    "jobLevel": "Director",
+    "jobExcerpt": "Our Vision & Products  EverAI — Building the Future of AI Companionship One of the Top Largest & Fastest-Growing AI Companies in the World 60 Million Users in 3 years — Help Us Reach 100M first, 500M next At EverAI, we’re shaping what it means to connect with AI. With 60 million users and…",
+    "jobDescription": "Our Vision & Products\n🚀 EverAI — Building the Future of AI Companionship\nOne of the Top Largest & Fastest-Growing AI Companies in the World\n60 Million Users in 3 years — Help Us Reach 100M first, 500M next\n\nAt EverAI, we’re shaping what it means to connect with AI. With 60 million users and counting, we're not just building products — we're creating entirely new categories.\nOur flagship product is the world’s largest AI companionship platform, redefining relationships for millions. It is governed by our proprietary moderation system, EverGuard — an internal AI designed to ensure everything we build is safe, ethical, and human-first.\nAnd we’re only just getting started!\n\nOur Team\nWe are an en",
+    "pubDate": "2026-12-30T02:16:57+00:00",
+    "expiryDate": "2027-01-29T23:59:59+00:00",
+    "salaryMin": 75000,
+    "salaryMax": 125000,
+    "salaryCurrency": "EUR",
+    "salaryPeriod": "yearly"
+   },
+   {
+    "id": 172972,
+    "url": "https://jobicy.com/jobs/172972-candidate-experience-specialist-contractor-aus-2",
+    "jobSlug": "172972-candidate-experience-specialist-contractor-aus-2",
+    "jobTitle": "Candidate Experience Specialist, Contractor (AUS)",
+    "companySlug": "gitlab",
+    "companyName": "GitLab",
+    "jobIndustry": [
+     "HR & Recruiting"
+    ],
+    "jobType": [
+     "Contract"
+    ],
+    "jobTypeSlugs": [
+     "contract"
+    ],
+    "jobLevelSlugs": [],
+    "jobGeo": "Australia",
+    "jobLevel": "Any",
+    "jobExcerpt": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster. The same principles built into…",
+    "jobDescription": "GitLab is the intelligent orchestration platform for DevSecOps. GitLab enables organizations to increase developer productivity, improve operational efficiency, reduce security and compliance risk, and accelerate digital transformation. More than 50 million registered users and more than 50% of the Fortune 100* trust GitLab to ship better, more secure software faster.\nThe same principles built into our products are reflected in how our team works: we embrace AI as a core productivity multiplier, with all team members expected to incorporate AI into their daily workflows to drive efficiency, innovation, and impact. GitLab is where careers accelerate, innovation flourishes, and every voice is ",
+    "pubDate": "2026-12-29T03:18:11+00:00",
+    "expiryDate": "2027-01-28T23:59:59+00:00"
+   },
+   {
+    "id": 172889,
+    "url": "https://jobicy.com/jobs/172889-insurance-producer-alexandria-la",
+    "jobSlug": "172889-insurance-producer-alexandria-la",
+    "jobTitle": "Insurance Producer - Alexandria, LA",
+    "companySlug": "horace-mann-educators-corporation",
+    "companyName": "Horace Mann Educators Corporation",
+    "jobIndustry": [
+     "Sales"
+    ],
+    "jobType": [
+     "Contract"
+    ],
+    "jobTypeSlugs": [
+     "contract"
+    ],
+    "jobLevelSlugs": [],
+    "jobGeo": "USA",
+    "jobLevel": "Any",
+    "jobExcerpt": "Join Horace Mann: Empower Educators, Achieve Financial Success Ready to Make a Difference? Join Horace Mann today and take the first step toward achieving your career and financial goals while making a meaningful impact on the educators you serve. Together, we can help educators secure their future while empowering you to achieve your own. As…",
+    "jobDescription": "Join Horace Mann: Empower Educators, Achieve Financial Success\nReady to Make a Difference?\nJoin Horace Mann today and take the first step toward achieving your career and financial goals while making a meaningful impact on the educators you serve. Together, we can help educators secure their future while empowering you to achieve your own.\nAs an Insurance Producer at Horace Mann, you’ll receive mentorship from an experienced agent while gaining hands-on experience in the industry. Our insurance products are tailored to meet the unique needs of educators, and we provide outstanding training, competitive rates, and flexible work options. With an unparalleled compensation structure, exciting in",
+    "pubDate": "2026-12-28T22:16:34+00:00",
+    "expiryDate": "2027-01-27T23:59:59+00:00"
+   }
+  ]
+ },
+ "fourday": {
+  "data": [
+   {
+    "id": "01a2baf4-dbcf-755e-944b-ff6e33d0c97a",
+    "slug": "metal-sales-executive-steel-and-aluminum-at-jobgether-375c5c4d",
+    "title": "Metal Sales Executive – Steel & Aluminum",
+    "description": "This position is listed on behalf of a partner company, which manages all applications and next steps. Our partner is looking for a Metal Sales Executive – Steel & Aluminum (Part-Time / Commission-Based) based in Netherlands.\nThis is an exciting opportunity for an experienced metals sales professional to develop business within the international steel and aluminum trading market. The role focuses on identifying new commercial opportunities, building relationships with buyers, and closing profitable deals across global markets. You will leverage your existing industry network to connect buyers with competitive sourcing solutions. Working remotely and independently, you will have the flexibili",
+    "url": "https://4dayweek.io/job/metal-sales-executive-steel-and-aluminum-at-jobgether-375c5c4d",
+    "category": "sales",
+    "role": "Metal Sales Executive",
+    "level": "mid",
+    "schedule_type": "part_time",
+    "hours_per_week_min": 20,
+    "hours_per_week_max": 20,
+    "work_arrangement": "remote",
+    "locations": [
+     {
+      "country": "Netherlands",
+      "continent": "Europe",
+      "latitude": 52.13,
+      "longitude": 5.29,
+      "work_arrangement": "remote",
+      "is_primary": true
+     }
+    ],
+    "skills": [
+     {
+      "name": "B2B Sales",
+      "slug": "b2b-sales"
+     },
+     {
+      "name": "Business Development",
+      "slug": "business-development"
+     },
+     {
+      "name": "International trade",
+      "slug": "international-trade"
+     },
+     {
+      "name": "Market Analysis",
+      "slug": "market-analysis"
+     },
+     {
+      "name": "Negotiation",
+      "slug": "negotiation"
+     },
+     {
+      "name": "Relationship Building",
+      "slug": "relationship-building"
+     }
+    ],
+    "posted_at": "2026-12-28T04:42:19Z",
+    "expires_at": "2027-04-29T04:29:01Z",
+    "company": {
+     "name": "Jobgether"
+    }
+   },
+   {
+    "id": "01a2baf4-dbc1-7ef8-bcd8-d09d1be3d4c2",
+    "slug": "metal-sales-executive-steel-and-aluminum-at-jobgether-45a838aa",
+    "title": "Metal Sales Executive – Steel & Aluminum",
+    "description": "This position is listed on behalf of a partner company, which manages all applications and next steps. Our partner is looking for a Metal Sales Executive – Steel & Aluminum (Part-Time / Commission-Based) based in Switzerland.\nThis is an exciting opportunity for an experienced metals sales professional to develop business within the international steel and aluminum trading market. The role focuses on identifying new commercial opportunities, building relationships with buyers, and closing profitable deals across global markets. You will leverage your existing industry network to connect buyers with competitive sourcing solutions. Working remotely and independently, you will have the flexibili",
+    "url": "https://4dayweek.io/job/metal-sales-executive-steel-and-aluminum-at-jobgether-45a838aa",
+    "category": "sales",
+    "role": "Sales Executive",
+    "level": "mid",
+    "schedule_type": "part_time",
+    "hours_per_week_min": 20,
+    "hours_per_week_max": 20,
+    "work_arrangement": "remote",
+    "locations": [
+     {
+      "country": "Switzerland",
+      "continent": "Europe",
+      "latitude": 46.82,
+      "longitude": 8.23,
+      "work_arrangement": "remote",
+      "is_primary": true
+     }
+    ],
+    "skills": [
+     {
+      "name": "Account Management",
+      "slug": "account-management"
+     },
+     {
+      "name": "B2B Sales",
+      "slug": "b2b-sales"
+     },
+     {
+      "name": "Business Development",
+      "slug": "business-development"
+     },
+     {
+      "name": "Incoterms",
+      "slug": "incoterms"
+     },
+     {
+      "name": "International trade",
+      "slug": "international-trade"
+     },
+     {
+      "name": "Letters of credit",
+      "slug": "letters-of-credit"
+     },
+     {
+      "name": "Market Analysis",
+      "slug": "market-analysis"
+     },
+     {
+      "name": "Negotiation",
+      "slug": "negotiation"
+     },
+     {
+      "name": "Relationship Building",
+      "slug": "relationship-building"
+     }
+    ],
+    "posted_at": "2026-12-28T04:42:19Z",
+    "expires_at": "2027-04-29T04:29:01Z",
+    "company": {
+     "name": "Jobgether"
+    }
+   },
+   {
+    "id": "01a2baf4-dba8-7af4-9a78-b6657c2ae7c4",
+    "slug": "metal-sales-executive-steel-and-aluminum-at-jobgether-c7834fc6",
+    "title": "Metal Sales Executive – Steel & Aluminum",
+    "description": "This position is listed on behalf of a partner company, which manages all applications and next steps. Our partner is looking for a Metal Sales Executive – Steel & Aluminum (Part-Time / Commission-Based) based in Germany.\nThis is an exciting opportunity for an experienced metals sales professional to develop business within the international steel and aluminum trading market. The role focuses on identifying new commercial opportunities, building relationships with buyers, and closing profitable deals across global markets. You will leverage your existing industry network to connect buyers with competitive sourcing solutions. Working remotely and independently, you will have the flexibility t",
+    "url": "https://4dayweek.io/job/metal-sales-executive-steel-and-aluminum-at-jobgether-c7834fc6",
+    "category": "sales",
+    "role": "Metal Sales Executive",
+    "level": "mid",
+    "schedule_type": "part_time",
+    "hours_per_week_min": 20,
+    "hours_per_week_max": 20,
+    "work_arrangement": "remote",
+    "locations": [
+     {
+      "country": "Germany",
+      "continent": "Europe",
+      "latitude": 51.17,
+      "longitude": 10.45,
+      "work_arrangement": "remote",
+      "is_primary": true
+     }
+    ],
+    "skills": [
+     {
+      "name": "B2B Sales",
+      "slug": "b2b-sales"
+     },
+     {
+      "name": "Business Development",
+      "slug": "business-development"
+     },
+     {
+      "name": "Client prospecting",
+      "slug": "client-prospecting"
+     },
+     {
+      "name": "Incoterms",
+      "slug": "incoterms"
+     },
+     {
+      "name": "International trade",
+      "slug": "international-trade"
+     },
+     {
+      "name": "Letters of credit",
+      "slug": "letters-of-credit"
+     },
+     {
+      "name": "Market Analysis",
+      "slug": "market-analysis"
+     },
+     {
+      "name": "Negotiation",
+      "slug": "negotiation"
+     },
+     {
+      "name": "Relationship Building",
+      "slug": "relationship-building"
+     },
+     {
+      "name": "Telegraphic Transfers",
+      "slug": "telegraphic-transfers"
+     }
+    ],
+    "posted_at": "2026-12-28T04:42:19Z",
+    "expires_at": "2027-04-29T04:29:01Z",
+    "company": {
+     "name": "Jobgether"
+    }
+   },
+   {
+    "id": "01a2baf3-102d-76dc-98a4-f51f6540c385",
+    "slug": "partner-sales-manager-korea-at-amplitude-ebfab372",
+    "title": "Partner Sales Manager (Korea)",
+    "description": "Amplitude is the leading AI analytics platform, helping over 5,200 customers—including Atlassian, Burger King, NBCUniversal, and Square—build better products and digital experiences. With powerful AI Agents embedded across our platform, teams can analyze, test, and optimize user experiences faster than ever. Ranked #1 across multiple categories in G2’s Winter 2026 Report, Amplitude is the best-in-class solution for product, data, and marketing teams. Learn more at [amplitude.com](http://amplitude.com).\n\nAs an organization, we deliver for our customers by living our values. We operate from a place of humility, take ownership of problems and successes, approach challenges with a growth mindset",
+    "url": "https://4dayweek.io/job/partner-sales-manager-korea-at-amplitude-ebfab372",
+    "category": "sales",
+    "role": "Partner Sales Manager",
+    "level": "senior",
+    "schedule_type": "unlimited_pto",
+    "hours_per_week_min": 40,
+    "hours_per_week_max": 40,
+    "work_arrangement": "remote",
+    "locations": [
+     {
+      "city": "Seoul",
+      "country": "South Korea",
+      "continent": "Asia",
+      "latitude": 37.566,
+      "longitude": 126.9784,
+      "work_arrangement": "hybrid",
+      "is_primary": true
+     },
+     {
+      "country": "South Korea",
+      "continent": "Asia",
+      "latitude": 35.91,
+      "longitude": 127.77,
+      "work_arrangement": "remote"
+     }
+    ],
+    "skills": [
+     {
+      "name": "Account Management",
+      "slug": "account-management"
+     },
+     {
+      "name": "Cross-functional Collab",
+      "slug": "cross-functional-collab"
+     },
+     {
+      "name": "Enterprise Sales",
+      "slug": "enterprise-sales"
+     },
+     {
+      "name": "Partner Management",
+      "slug": "partner-management"
+     },
+     {
+      "name": "Renewals management",
+      "slug": "renewals-management"
+     },
+     {
+      "name": "Technical enablement",
+      "slug": "technical-enablement"
+     },
+     {
+      "name": "Territory Planning",
+      "slug": "territory-planning"
+     },
+     {
+      "name": "co-selling",
+      "slug": "co-selling"
+     }
+    ],
+    "tools": [
+     {
+      "name": "AWS",
+      "slug": "aws"
+     },
+     {
+      "name": "Databricks",
+      "slug": "databricks"
+     },
+     {
+      "name": "Google Cloud",
+      "slug": "google-cloud"
+     },
+     {
+      "name": "Salesforce",
+      "slug": "salesforce"
+     },
+     {
+      "name": "Snowflake",
+      "slug": "snowflake"
+     },
+     {
+      "name": "Tableau",
+      "slug": "tableau"
+     }
+    ],
+    "posted_at": "2026-12-28T04:40:21Z",
+    "expires_at": "2027-04-29T04:45:23Z",
+    "company": {
+     "name": "Amplitude"
+    }
+   },
+   {
+    "id": "01a2baf1-921c-798d-bb37-49a34b225ba4",
+    "slug": "account-manager-at-anduin-d41f0f9d",
+    "title": "Account Manager",
+    "description": "The private markets are a multi-trillion-dollar powerhouse that funds everything from tech startups to major infrastructure projects, yet much of it still operates on fragmented, inefficient legacy systems. At Anduin, we're changing that. The Anduin platform is built for the complete investor experience. We're not just improving a process; we're creating a better way for the entire industry to operate.\n\nThe Anduin Platform has supported over $205 billion in capital raised, helping more than 1,180 funds and 64,000 investors transact in a more efficient and investor-friendly way. This remarkable traction is a testament to the powerful, tangible value we deliver to our clients every day, solidi",
+    "url": "https://4dayweek.io/job/account-manager-at-anduin-d41f0f9d",
+    "category": "customer-success",
+    "role": "Account Manager",
+    "level": "entry",
+    "schedule_type": "unlimited_pto",
+    "hours_per_week_min": 40,
+    "hours_per_week_max": 40,
+    "work_arrangement": "remote",
+    "locations": [
+     {
+      "country": "United States",
+      "continent": "North America",
+      "latitude": 39.83,
+      "longitude": -98.58,
+      "work_arrangement": "remote",
+      "is_primary": true
+     }
+    ],
+    "skills": [
+     {
+      "name": "Account Management",
+      "slug": "account-management"
+     },
+     {
+      "name": "Cross-functional collaboration",
+      "slug": "cross-functional-collaboration"
+     },
+     {
+      "name": "Customer Success",
+      "slug": "customer-success"
+     },
+     {
+      "name": "Data Analysis",
+      "slug": "data-analysis"
+     },
+     {
+      "name": "Onboarding",
+      "slug": "onboarding"
+     },
+     {
+      "name": "Relationship Management",
+      "slug": "relationship-management"
+     }
+    ],
+    "tools": [
+     {
+      "name": "ClickUp",
+      "slug": "clickup"
+     },
+     {
+      "name": "Salesforce",
+      "slug": "salesforce"
+     },
+     {
+      "name": "Smartsheet",
+      "slug": "smartsheet"
+     }
+    ],
+    "posted_at": "2026-12-28T04:38:43Z",
+    "expires_at": "2027-04-29T04:17:53Z",
+    "company": {
+     "name": "Anduin"
+    }
+   },
+   {
+    "id": "01a2baf1-920d-7061-8dc8-b026e6e0812a",
+    "slug": "account-manager-at-anduin-c501645b",
+    "title": "Account Manager",
+    "description": "The private markets are a multi-trillion-dollar powerhouse that funds everything from tech startups to major infrastructure projects, yet much of it still operates on fragmented, inefficient legacy systems. At Anduin, we're changing that. The Anduin platform is built for the complete investor experience. We're not just improving a process; we're creating a better way for the entire industry to operate.\n\nThe Anduin Platform has supported over $205 billion in capital raised, helping more than 1,180 funds and 64,000 investors transact in a more efficient and investor-friendly way. This remarkable traction is a testament to the powerful, tangible value we deliver to our clients every day, solidi",
+    "url": "https://4dayweek.io/job/account-manager-at-anduin-c501645b",
+    "category": "customer-success",
+    "role": "Account Manager",
+    "level": "entry",
+    "schedule_type": "unlimited_pto",
+    "hours_per_week_min": 40,
+    "hours_per_week_max": 40,
+    "work_arrangement": "remote",
+    "locations": [
+     {
+      "country": "United Kingdom",
+      "continent": "Europe",
+      "latitude": 55.38,
+      "longitude": -3.44,
+      "work_arrangement": "remote",
+      "is_primary": true
+     }
+    ],
+    "skills": [
+     {
+      "name": "Account Management",
+      "slug": "account-management"
+     },
+     {
+      "name": "Communication",
+      "slug": "communication"
+     },
+     {
+      "name": "Customer Success",
+      "slug": "customer-success"
+     },
+     {
+      "name": "Onboarding",
+      "slug": "onboarding"
+     },
+     {
+      "name": "Problem Solving",
+      "slug": "problem-solving"
+     },
+     {
+      "name": "Relationship Management",
+      "slug": "relationship-management"
+     },
+     {
+      "name": "Stakeholder Management",
+      "slug": "stakeholder-management"
+     }
+    ],
+    "tools": [
+     {
+      "name": "ClickUp",
+      "slug": "clickup"
+     },
+     {
+      "name": "Salesforce",
+      "slug": "salesforce"
+     },
+     {
+      "name": "Smartsheet",
+      "slug": "smartsheet"
+     }
+    ],
+    "posted_at": "2026-12-28T04:38:43Z",
+    "expires_at": "2027-04-29T04:17:53Z",
+    "company": {
+     "name": "Anduin"
+    }
+   }
+  ]
+ },
+ "remotive": {
+  "jobs": [
+   {
+    "id": 1185979,
+    "url": "https://remotive.com/remote-jobs/writing/freelance-writer-1185979",
+    "title": "Freelance Writer",
+    "company_name": "IAPWE",
+    "category": "Writing",
+    "tags": [
+     "REST"
+    ],
+    "job_type": "freelance",
+    "publication_date": "2026-12-04T16:53:08",
+    "candidate_required_location": "Worldwide",
+    "salary": "$50-$75 /hour",
+    "description": "Our organization is seeking content writers to create articles and blog posts on a variety of topics.\n \nThe rate of pay is $20 per 100 words (this comes out to approximately $100 per article or $50 per hour).\n \nSome topics you may be asked to write about include the following (you can always turn down a topic if you do not feel comfortable writing about it, however if you have experience or expertise in a specific area, please let us know):\n \n\nHealth & beauty\nFitness\nHome Decor\nFashion\nSports\nDo it yourself\nFinance\nLegal\nMedical\nFamily/Parenting\nRelationships\nReal Estate\nRestaurants\nContracting (plumbing, pool building, remodeling, etc.)\n\n \nThese are just some of the more general industries "
+   },
+   {
+    "id": 1749306,
+    "url": "https://remotive.com/remote-jobs/writing/freelance-copywriter-1749306",
+    "title": "Freelance Copywriter",
+    "company_name": "Coalition Technologies ",
+    "category": "Writing",
+    "tags": [
+     "accounting",
+     "excel",
+     "research",
+     "data analysis",
+     "bookkeeping",
+     "google sheets",
+     "quickbooks",
+     "data entry",
+     "insurance",
+     "G Suite"
+    ],
+    "job_type": "freelance",
+    "publication_date": "2026-12-02T20:02:27",
+    "candidate_required_location": "Worldwide",
+    "salary": "$20k -$35k",
+    "description": "CT Marketing Agency is seeking skilled Freelance Copywriters to write high-quality, SEO-driven content for eCommerce and lead generation websites. This is a freelance, project-based writing role.\n \nThe ideal candidate has excellent English writing skills, strong research ability, and experience writing content that follows detailed, client-specific guidelines. Projects commonly include category pages, product descriptions, blog posts, SEO landing pages, and website copy.\n \nAbout the Role\nOur client base is constantly evolving, and writers may create content across a wide range of industries, including:\n\nFashion, including mass-market and luxury brands\nSkincare and beauty\nTech and software\nFi"
+   },
+   {
+    "id": 2091165,
+    "url": "https://remotive.com/remote-jobs/software-development/full-stack-developer-2091165",
+    "title": "Full-Stack Developer",
+    "company_name": "Fluence International, Inc.",
+    "category": "Software Development",
+    "tags": [
+     "admin",
+     "api",
+     "AWS",
+     "backend",
+     "cloud",
+     "docker",
+     "frontend",
+     "fullstack",
+     "javascript",
+     "react",
+     "security",
+     "UI/UX",
+     "AI/ML",
+     "automation",
+     "documentation",
+     "healthcare",
+     "Typescript ",
+     "web applications",
+     "SOLID",
+     "JSON",
+     "serverless",
+     "next.js",
+     "github",
+     "REST",
+     "mental health",
+     "BaaS",
+     "datadog"
+    ],
+    "job_type": "contract",
+    "publication_date": "2026-11-29T18:56:57",
+    "candidate_required_location": "Worldwide",
+    "salary": "$3.5k–$5k/month",
+    "description": "We’re looking for a pragmatic, security-minded Full-Stack Developer to help build and scale Fluence’s B2B products used by clinicians, researchers, and organizations in psychedelic-assisted therapy and mental health. You’ll work closely with and report to our Senior AI & Design Lead to turn product requirements into robust, secure, and well-documented applications, as well as maintain existing ones.\nWhat you’ll do\n\n\nBuild and maintain full-stack web applications using React and Next.js.\n\n\nArchitect reliable, performant backends and APIs; familiarity with AWS (Lambda, ECS/Fargate, API Gateway, RDS/DynamoDB, S3, CloudFront, Cognito, etc.) is important. AWS Bedrock and AWS CloudTrail experience"
+   }
+  ]
+ },
+ "se": {
+  "hits": [
+   {
+    "relevance": 1.0,
+    "id": "31818248",
+    "external_id": null,
+    "original_id": null,
+    "label": [
+     "nystartsjobb",
+     "etableringsjobb"
+    ],
+    "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31818248",
+    "headline": "RÖRMOKARE",
+    "application_deadline": "2027-01-04T23:59:59",
+    "number_of_vacancies": 2,
+    "description": {
+     "text": "Vi söker dig som gillar Rör och allt med det , Vi söker dig som vill vara med och utvecklas hela tiden , Vi söker dig som tror på Framtiden , Vi söker dig som gillar ge bra Service i alla lägen , Vi söker dig som kan jobba Själv , men som oxså kan vara med eller leda ett Rör Team . Vi Söker dig som har stora Rör Drömmar , Vi söker dig som tycker Rör är Roligt och förstår hur viktig en Rörmokare är för Samhället  !.  Är detta Du ? Hör av dig !\nÖppen för alla\nVi fokuserar på din kompetens, inte di"
+    },
+    "employment_type": {
+     "concept_id": "kpPX_CNN_gDU",
+     "label": "Tillsvidareanställning (inkl. eventuell provanställning)",
+     "legacy_ams_taxonomy_id": null
+    },
+    "salary_type": {
+     "concept_id": "vVtj_qm6_GQu",
+     "label": "Rörlig ackords- eller provisionslön",
+     "legacy_ams_taxonomy_id": "8"
+    },
+    "salary_description": null,
+    "duration": {
+     "concept_id": "a7uU_j21_mkL",
+     "label": "Tills vidare",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "working_hours_type": {
+     "concept_id": "6YE1_gAC_R2G",
+     "label": "Heltid",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "scope_of_work": {
+     "min": 100,
+     "max": 100
+    },
+    "access": null,
+    "employer": {
+     "name": "Sörmlands rör service trosa AB"
+    },
+    "experience_required": true,
+    "access_to_own_car": false,
+    "driving_license_required": true,
+    "driving_license": [
+     {
+      "concept_id": "VTK8_WRx_GcM",
+      "label": "B",
+      "legacy_ams_taxonomy_id": "3"
+     }
+    ],
+    "occupation": {
+     "concept_id": "ZZTi_v6g_4cZ",
+     "label": "VVS-montör",
+     "legacy_ams_taxonomy_id": "5817"
+    },
+    "occupation_group": {
+     "concept_id": "fLKb_bJ3_69p",
+     "label": "VVS-montörer m.fl.",
+     "legacy_ams_taxonomy_id": "7125"
+    },
+    "occupation_field": {
+     "concept_id": "j7Cq_ZJe_GkT",
+     "label": "Bygg och anläggning",
+     "legacy_ams_taxonomy_id": "2"
+    },
+    "workplace_model": {
+     "concept_id": "L4T8_Z9y_DkN",
+     "label": "Distansarbete"
+    },
+    "workplace_address": {
+     "municipality": null,
+     "municipality_code": null,
+     "municipality_concept_id": null,
+     "region": null,
+     "region_code": null,
+     "region_concept_id": null,
+     "country": "Sverige",
+     "country_code": "199",
+     "country_concept_id": "i46j_HmG_v64",
+     "street_address": null,
+     "postcode": null,
+     "city": null,
+     "coordinates": [
+      null,
+      null
+     ]
+    },
+    "workplace_addresses": [
+     {
+      "municipality": null,
+      "municipality_code": null,
+      "municipality_concept_id": null,
+      "region": null,
+      "region_code": null,
+      "region_concept_id": null,
+      "country": "Sverige",
+      "country_code": "199",
+      "country_concept_id": "i46j_HmG_v64",
+      "street_address": null,
+      "postcode": null,
+      "city": null,
+      "coordinates": [
+       null,
+       null
+      ]
+     }
+    ],
+    "must_have": {
+     "skills": [],
+     "languages": [],
+     "work_experiences": [
+      {
+       "weight": 10,
+       "concept_id": "ZZTi_v6g_4cZ",
+       "label": "VVS-montör",
+       "legacy_ams_taxonomy_id": "5817"
+      }
+     ],
+     "education": [
+      {
+       "weight": 10,
+       "concept_id": "TVjf_K43_Tom",
+       "label": "Samhällsbyggnad och byggnadsteknik",
+       "legacy_ams_taxonomy_id": "17"
+      }
+     ],
+     "education_level": [
+      {
+       "weight": 10,
+       "concept_id": "asZm_TEQ_Srk",
+       "label": "Eftergymnasial utbildning två år eller längre",
+       "legacy_ams_taxonomy_id": "6"
+      }
+     ]
+    },
+    "nice_to_have": {
+     "skills": [
+      {
+       "weight": null,
+       "concept_id": "PinU_qfy_qGv",
+       "label": "Svets Grön, certifikat",
+       "legacy_ams_taxonomy_id": null
+      },
+      {
+       "weight": null,
+       "concept_id": "th2t_DxP_C8m",
+       "label": "Godkänd VVS-utbildning",
+       "legacy_ams_taxonomy_id": "607733"
+      },
+      {
+       "weight": null,
+       "concept_id": "xShN_Vkr_s7D",
+       "label": "Gassvetsning",
+       "legacy_ams_taxonomy_id": "2074"
+      },
+      {
+       "weight": null,
+       "concept_id": "qqjD_EVW_ohZ",
+       "label": "Svets Vit, certifikat",
+       "legacy_ams_taxonomy_id": null
+      },
+      {
+       "weight": null,
+       "concept_id": "WBnc_JXj_MvY",
+       "label": "TIG-svetsning",
+       "legacy_ams_taxonomy_id": "608487"
+      },
+      {
+       "weight": null,
+       "concept_id": "ynW8_Jr4_5tT",
+       "label": "Svetsning och lödning, VVS",
+       "legacy_ams_taxonomy_id": null
+      },
+      {
+       "weight": null,
+       "concept_id": "32kt_xrc_cpE",
+       "label": "Rostfria stål och andra legerade stål, materialkunskap svets",
+       "legacy_ams_taxonomy_id": null
+      },
+      {
+       "weight": null,
+       "concept_id": "DaGA_bsf_rVQ",
+       "label": "Utbildningsbevis, VVS-montör",
+       "legacy_ams_taxonomy_id": "601315"
+      }
+     ],
+     "languages": [
+      {
+       "weight": 5,
+       "concept_id": "NVxJ_hLg_TYS",
+       "label": "Engelska",
+       "legacy_ams_taxonomy_id": "283"
+      },
+      {
+       "weight": 5,
+       "concept_id": "Swhq_4Fg_qfm",
+       "label": "Finska",
+       "legacy_ams_taxonomy_id": "292"
+      }
+     ],
+     "work_experiences": [],
+     "education": [],
+     "education_level": []
+    },
+    "application_contacts": [
+     {
+      "name": "Mattias  Rintsberg",
+      "description": null,
+      "email": "srstrosa@outlook.com",
+      "telephone": "072-3775410",
+      "contact_type": "VD "
+     }
+    ],
+    "publication_date": "2026-12-05T09:27:55",
+    "last_publication_date": "2027-01-04T23:59:59",
+    "removed": false,
+    "removed_date": null,
+    "source_type": "VIA_ANNONSERA",
+    "timestamp": 1796459275727
+   },
+   {
+    "relevance": 1.0,
+    "id": "31666976",
+    "external_id": null,
+    "original_id": null,
+    "label": [],
+    "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31666976",
+    "headline": "Rörmokare",
+    "application_deadline": "2027-04-28T23:59:59",
+    "number_of_vacancies": 1,
+    "description": {
+     "text": "Rörmokare till vår kund i Västerås\nVill du arbeta med varierande VVS-uppdrag där du får ta eget ansvar och lösa problem ute hos kund? Vi söker nu en erfaren rörmokare som vill bli en viktig del av teamet hos vår kund i Västerås.\nI rollen arbetar du med installation, service, underhåll och reparation av VVS-system i fastigheter. Arbetet är varierande och passar dig som trivs med att arbeta självständigt, har ett praktiskt problemlösningstänk och uppskattar kontakten med kunder.\nOm rollen\nSom rörm"
+    },
+    "employment_type": {
+     "concept_id": "PFZr_Syz_cUq",
+     "label": "Vanlig anställning",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_type": {
+     "concept_id": "oG8G_9cW_nRf",
+     "label": "Fast månads- vecko- eller timlön",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_description": null,
+    "duration": {
+     "concept_id": "a7uU_j21_mkL",
+     "label": "Tills vidare",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "working_hours_type": {
+     "concept_id": "6YE1_gAC_R2G",
+     "label": "Heltid",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "scope_of_work": {
+     "min": 100,
+     "max": 100
+    },
+    "access": null,
+    "employer": {
+     "name": "Edge of Talent AB"
+    },
+    "experience_required": true,
+    "access_to_own_car": false,
+    "driving_license_required": true,
+    "driving_license": null,
+    "occupation": {
+     "concept_id": "mvnD_QKo_UPh",
+     "label": "Industrirörmontör",
+     "legacy_ams_taxonomy_id": "5818"
+    },
+    "occupation_group": {
+     "concept_id": "fLKb_bJ3_69p",
+     "label": "VVS-montörer m.fl.",
+     "legacy_ams_taxonomy_id": "7125"
+    },
+    "occupation_field": {
+     "concept_id": "j7Cq_ZJe_GkT",
+     "label": "Bygg och anläggning",
+     "legacy_ams_taxonomy_id": "2"
+    },
+    "workplace_model": {
+     "concept_id": null,
+     "label": null
+    },
+    "workplace_address": {
+     "municipality": "Västerås",
+     "municipality_code": "1980",
+     "municipality_concept_id": "8deT_FRF_2SP",
+     "region": "Västmanlands län",
+     "region_code": "19",
+     "region_concept_id": "G6DV_fKE_Viz",
+     "country": "Sverige",
+     "country_code": "199",
+     "country_concept_id": "i46j_HmG_v64",
+     "street_address": "Centralplan 15",
+     "postcode": "11164",
+     "city": "Stockholm",
+     "coordinates": [
+      16.54481,
+      59.6099
+     ]
+    },
+    "workplace_addresses": [
+     {
+      "municipality": "Västerås",
+      "municipality_code": "1980",
+      "municipality_concept_id": "8deT_FRF_2SP",
+      "region": "Västmanlands län",
+      "region_code": "19",
+      "region_concept_id": "G6DV_fKE_Viz",
+      "country": "Sverige",
+      "country_code": "199",
+      "country_concept_id": "i46j_HmG_v64",
+      "street_address": "Centralplan 15",
+      "postcode": "11164",
+      "city": "Stockholm",
+      "coordinates": [
+       16.54481,
+       59.6099
+      ]
+     }
+    ],
+    "must_have": {
+     "skills": [],
+     "languages": [],
+     "work_experiences": [],
+     "education": [],
+     "education_level": []
+    },
+    "nice_to_have": {
+     "skills": [],
+     "languages": [],
+     "work_experiences": [],
+     "education": [],
+     "education_level": []
+    },
+    "application_contacts": [],
+    "publication_date": "2026-10-30T13:59:33",
+    "last_publication_date": "2027-04-28T23:59:59",
+    "removed": false,
+    "removed_date": null,
+    "source_type": "VIA_JOBPOSTING",
+    "timestamp": 1793706724880
+   },
+   {
+    "relevance": 0.9238787669629831,
+    "id": "31860429",
+    "external_id": null,
+    "original_id": null,
+    "label": [],
+    "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31860429",
+    "headline": "Rörmokare inom service",
+    "application_deadline": "2027-01-15T23:59:59",
+    "number_of_vacancies": 1,
+    "description": {
+     "text": "Vill du arbeta praktiskt med VS, lösa problem och skapa nöjda kunder?\nNu söker vi en rörmokare till vår serviceverksamhet i Halmstad. Vi söker dig som har erfarenhet av VVS-service och vill bli en del av ett engagerat team där vi hjälper varandra, utvecklas tillsammans och har roligt på jobbet. Välkommen med din ansökan!\n \nDitt nya jobb\nSom rörmokare inom service på Bravida i Halmstad blir du en del av ett sammansvetsat team där vi värdesätter gemenskap, yrkesstolthet och en god arbetsmiljö.\nDu "
+    },
+    "employment_type": {
+     "concept_id": "PFZr_Syz_cUq",
+     "label": "Vanlig anställning",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_type": {
+     "concept_id": "oG8G_9cW_nRf",
+     "label": "Fast månads- vecko- eller timlön",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_description": null,
+    "duration": {
+     "concept_id": "a7uU_j21_mkL",
+     "label": "Tills vidare",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "working_hours_type": {
+     "concept_id": "6YE1_gAC_R2G",
+     "label": "Heltid",
+     "legacy_ams_taxonomy_id": "1"
+    },
+    "scope_of_work": {
+     "min": 100,
+     "max": 100
+    },
+    "access": null,
+    "employer": {
+     "name": "Bravida Sverige AB"
+    },
+    "experience_required": true,
+    "access_to_own_car": false,
+    "driving_license_required": true,
+    "driving_license": null,
+    "occupation": {
+     "concept_id": "ZZTi_v6g_4cZ",
+     "label": "VVS-montör",
+     "legacy_ams_taxonomy_id": "5817"
+    },
+    "occupation_group": {
+     "concept_id": "fLKb_bJ3_69p",
+     "label": "VVS-montörer m.fl.",
+     "legacy_ams_taxonomy_id": "7125"
+    },
+    "occupation_field": {
+     "concept_id": "j7Cq_ZJe_GkT",
+     "label": "Bygg och anläggning",
+     "legacy_ams_taxonomy_id": "2"
+    },
+    "workplace_model": {
+     "concept_id": null,
+     "label": null
+    },
+    "workplace_address": {
+     "municipality": "Halmstad",
+     "municipality_code": "1380",
+     "municipality_concept_id": "kUQB_KdK_kAh",
+     "region": "Hallands län",
+     "region_code": "13",
+     "region_concept_id": "wjee_qH2_yb6",
+     "country": "Sverige",
+     "country_code": "199",
+     "country_concept_id": "i46j_HmG_v64",
+     "street_address": null,
+     "postcode": "30244",
+     "city": "Halmstad",
+     "coordinates": [
+      12.894608038282984,
+      56.68350352998436
+     ]
+    },
+    "workplace_addresses": [
+     {
+      "municipality": "Halmstad",
+      "municipality_code": "1380",
+      "municipality_concept_id": "kUQB_KdK_kAh",
+      "region": "Hallands län",
+      "region_code": "13",
+      "region_concept_id": "wjee_qH2_yb6",
+      "country": "Sverige",
+      "country_code": "199",
+      "country_concept_id": "i46j_HmG_v64",
+      "street_address": null,
+      "postcode": "30244",
+      "city": "Halmstad",
+      "coordinates": [
+       12.894608038282984,
+       56.68350352998436
+      ]
+     }
+    ],
+    "must_have": {
+     "skills": [],
+     "languages": [],
+     "work_experiences": [],
+     "education": [],
+     "education_level": []
+    },
+    "nice_to_have": {
+     "skills": [],
+     "languages": [],
+     "work_experiences": [],
+     "education": [],
+     "education_level": []
+    },
+    "application_contacts": [],
+    "publication_date": "2026-12-16T14:00:50",
+    "last_publication_date": "2027-01-15T23:59:59",
+    "removed": false,
+    "removed_date": null,
+    "source_type": "VIA_JOBPOSTING",
+    "timestamp": 1797426050076
+   }
+  ]
+ }
+}

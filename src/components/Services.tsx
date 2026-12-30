@@ -28,7 +28,7 @@ import { SvcIcon } from './SvcIcon';
 import { Hint } from './Guide';
 import { Ic, IcT } from './LIcon';
 import { ShareBtn, SvcShare, Niyyah, ShareIc, type ShareSpec } from './SvcShare';
-import { arabicSpec, duaSpec, englishSpec, foodSpec, gamesSpec, halalSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, servicesSpec, nikahSpec, shopSpec, tibbSpec, businessSpec, umrahSpec, withPic, workoutSpec, zakatSpec } from './SvcSpecs';
+import { arabicSpec, duaSpec, englishSpec, foodSpec, gamesSpec, halalSpec, jobsSpec, khutbaSpec, mosquesSpec, newPathSpec, prayerSpec, qiblaSpec, quranHomeSpec, ramadanSpec, servicesSpec, nikahSpec, shopSpec, tibbSpec, businessSpec, umrahSpec, withPic, workoutSpec, zakatSpec } from './SvcSpecs';
 import { ramadanDay, ramadanMonth } from '../ramadan';
 import { umrahReady } from '../umrah/path';
 import { openPath } from './NewPath';
@@ -44,7 +44,7 @@ import { gamesPay } from '../kidsGames';
 import { META, CATS, catOf, pickOfWeek, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER, LATER_PAID } from '../svcStore';
 
 
-export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'tibb' | 'business' | 'games';
+export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'tibb' | 'jobs' | 'business' | 'games';
 
 export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec: () => ShareSpec; badge?: number; live?: string };
 
@@ -103,6 +103,7 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   add({ id: 'games', ic: 'book', title: _t("Детские игры"), sub: _t("«Город света», 6–9 лет"), open: () => onMode('games', 'play'), spec: gamesSpec });
   add({ id: 'azkar', ic: 'sun', title: _t("Азкары"), sub: az.done ? (az.part === 'm' ? _t("Утренние прочитаны ✓") : _t("Вечерние прочитаны ✓")) : az.line, open: () => onMode('azkar') });
   add({ id: 'dua', ic: 'hands', title: _t("Дуа"), sub: _t("90 дуа на каждый случай"), open: () => onMode('dua'), spec: duaSpec });
+  add({ id: 'jobs', ic: 'jobs', title: _t("Работа"), sub: _t("Вакансии и фриланс без обмана"), open: () => onMode('jobs'), spec: jobsSpec });
   add({ id: 'tibb', ic: 'tibb', title: _t("Медицина Пророка ﷺ"), sub: _t("Если дома кто-то заболел"), open: () => onMode('tibb'), spec: tibbSpec });
   add({ id: 'business', ic: 'business', title: _t("Исламский бизнес"), sub: _t("Если сделка вызывает вопрос"), open: () => onMode('business'), spec: businessSpec });
   add({ id: 'quran', ic: 'book', title: _t("Коран"), sub: state.quran ? _t("Сура {0}, аят {1}", state.quran.surah, state.quran.ayah) : _t("Читать и слушать, 240 чтецов"), open: () => onMode('quran'), spec: quranHomeSpec });
@@ -345,7 +346,7 @@ export function Services({ state, update, today, times, avatar, umPinned, umBadg
     const a = access(id);
     const prem = m?.kind === 'premium';
     const l = trialLeft(id);
-    const status = m?.later ? LATER_PAID() : !prem ? _t("Бесплатно навсегда")
+    const status = m?.later ? LATER_PAID() : id === 'jobs' ? _t("Поиск бесплатный всегда") : !prem ? _t("Бесплатно навсегда")
       : m.paid ? !gamesPay() ? _t("Пока бесплатно для всех") : _tj("Мечеть бесплатно, все игры {0}", priceLabel(m.price))
       : !pm ? `${FREE_NOW()}. ${PAID_LATER()}`
       : m.own ? _tj("Umrah Pass {0} разово, как и раньше", eur(m.price?.once ?? 10))

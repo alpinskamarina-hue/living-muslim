@@ -30,6 +30,7 @@ import { khadijaCron } from './_khadija.js';
 import { asstCron } from './_asst.js';
 import { mentorCron } from './_mentor_check.js';
 import { mentorProbe } from './_mentor.js';
+import { jobsScout } from './_jobs.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
 import { ideasCron } from './_desk.js';
@@ -805,6 +806,8 @@ export default async function handler(req, res) {
   const mentor = await part('mentor', 'hakim', () => mentorCron(secret, { probe: () => mentorProbe(ai('app')), push: () => mentorPushOk(now) }, now));
   const asst = await part('asst', 'khadija', () => asstCron(secret, ai, { minute: new Date(now).getUTCMinutes() }));
   // Хаким отвечает за Круг (29.12): two test members write and call each other, full at 06:30, short every hour (api/_circle_watch.js).
+  // «Работа»: on Mondays a look for new free platforms, a question to the owner for each (api/_jobs.js)
+  await part('jobs', 'hakim', () => jobsScout(secret, ai('hakim'), now));
   const circle = await part('circle', 'hakim', () => circleCron(secret));
   // Хаким следит за приложением (29.12): a robot on GitHub opens the sections and every service, full at 06:30, short every hour (api/_app_watch.js).
   const appw = await part('appwatch', 'hakim', () => appCron(secret));
