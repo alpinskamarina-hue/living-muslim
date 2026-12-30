@@ -95,7 +95,7 @@ export interface RsAsk { q: string; opts?: string[]; by?: string; /** 'due' = Х
 export interface RsPr { n: number; url: string; br?: string; sha?: string; at?: string; did?: string[]; path?: string; st: 'build' | 'ready' | 'fail' | 'merged' | 'live' | 'closed'; prev?: string; ready_at?: string; ship_at?: string; live_at?: string; note?: string; note_at?: string; note_done?: string; told?: string; ship_by?: string }
 export interface RsWeek { at: string; numbers: Record<string, unknown>; head: string; best: string; worst: string; steps: RsTask[]; tasks?: { done: number; ok?: number; total: number; lines: { to: RsTo; t: string; st: RsTaskSt; res: string }[] } }
 export interface RsEngineRes { named?: boolean; cited?: boolean; brands?: string[]; hosts?: string[]; said?: string; error?: string }
-export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes>; ref?: { p: string; src: string } }
+export interface RsGeoQ { q: string; ru: boolean; at: string; by: Record<string, RsEngineRes>; /** the row with the whole answers (30.12.2026) */ full?: string; ref?: { p: string; src: string } }
 /** Real visits from AI assistants in Google Analytics for the 7 days before the round (api/_ai_refs.js, 26.12.2026). */
 export interface RsAiRefs { from: string; to: string; total: number; by: Record<string, number>; pages: { p: string; src: string; n: number; noindex?: boolean | 'all' | 'google' }[] }
 export interface RsGeo { at: string; total: number; named: number; by_engine: Record<string, { named: number; cited: number; asked: number }>; brands: [string, number][]; res: RsGeoQ[]; refs?: RsAiRefs; summary?: string; actions?: { to: RsTo; t: string }[] }
@@ -129,6 +129,9 @@ export async function rashidOp<T = Record<string, unknown>>(body: Record<string,
 }
 
 export const rashidLoad = (days = 8) => rpc<RashidState | null>('lm_rashid_state', { p_days: days });
+/** The whole answers to one question of the AI-search check (supabase/rashid-said.sql, 30.12.2026). */
+export interface RsSaid { q: string; at: string; by: Record<string, { text: string; urls: string[]; cut?: boolean }> }
+export const rashidSaid = (k: string) => rpc<RsSaid | null>('lm_rashid_said', { p_k: k });
 export const rashidCfgSet = (c: RsCfg) => rpc<RsCfg>('lm_rashid_cfg_set', { p_cfg: c });
 export const rashidKvSet = (k: string, v: unknown) => rpc<unknown>('lm_rashid_kv_set', { p_k: k, p_v: v });
 

@@ -177,7 +177,7 @@ const cfg = (await q('select cfg, st from rashid_cfg'))[0];
 check(cfg.cfg.props?.[0]?.t.includes('год'), 'a skill proposal');
 
 console.log('geo');
-await q(`update rashid_cfg set cfg = cfg || '{"qs":["Какое приложение для намаза лучше?","best qibla app"]}'::jsonb`);
+await q(`update rashid_cfg set cfg = cfg || '{"qs":["Какое приложение для намаза лучше?","Living Muslim app отзывы","best qibla app"]}'::jsonb`);
 r = await rashidCron(S, client, 'oidc', { force: 'geo' });
 check(/geo 1\/2/.test(r), `first question (${r})`);
 r = await rashidCron(S, client, 'oidc', { force: 'geo' });
@@ -185,6 +185,11 @@ check(/geo 2\/2/.test(r) && /geo done/.test(r), `second question and the summary
 const geo = (await q("select v from rashid_kv where k like 'geo:%'"))[0]?.v;
 check(geo && geo.total === 2 && geo.named === 2 && geo.by_engine.chatgpt.named === 2 && geo.by_engine.chatgpt.cited === 2 && geo.by_engine.perplexity.named === 0, 'named by ChatGPT (with a link), not by Perplexity');
 check(geo?.brands?.some(([b]) => b === 'Muslim Pro'), 'Muslim Pro named instead');
+check(!geo?.res.some((x) => /living/i.test(x.q)), 'a question with our own name is not asked');
+const sk = geo?.res?.[0]?.full;
+const said = (await q('select v from rashid_kv where k = $1', [sk || '']))[0]?.v;
+check(/^said:\d{4}-\d\d-\d\d:0$/.test(sk || '') && said?.by?.chatgpt?.text.includes('Muslim Pro') && said.by.chatgpt.urls.length > 0, `the whole answer in its own row (${sk})`);
+check(!JSON.stringify(geo).includes('"text"'), 'the row of the round stays small')
 const st = (await q('select st from rashid_cfg'))[0].st;
 check(st.geo?.on === false && st.spent?.treg > 0 && st.spent?.ai > 0, `money counted: ai $${st.spent?.ai}, treg $${st.spent?.treg}`);
 
