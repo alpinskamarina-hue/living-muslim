@@ -12,6 +12,7 @@ import { bellWorks, callLive, callServer, callsSupported, closeCall, getIce, han
 import { _t } from './i18n';
 import { nickGate } from './nickPick';
 import { isIOS } from './push';
+import { roomSound, soundHush, wakeSounds } from './sounds';
 
 export const ROOM_MAX = 6;
 export type RoomWho = 'all' | 'owner' | 'none';
@@ -99,6 +100,8 @@ let dev = '', after = 0, turn = 0, stream: MediaStream | null = null;
 let camS: MediaStream | null = null, scrS: MediaStream | null = null, sayT = 0, showing = 0, showQ: Promise<unknown> = Promise.resolve();
 let ice: { at: number; p: Promise<RTCIceServer[]> } | null = null;
 let sending: Promise<unknown> = Promise.resolve();
+/** The other people in the talk at the last look; null: I have just come in. */
+let others: Set<string> | null = null;
 let pollT = 0, joinT = 0, lostT = 0, lookT = 0, loudT = 0, meLoud = 0, seenAt = 0, enteredAt = 0;
 let awake: { release: () => Promise<void> } | null = null;
 
@@ -241,6 +244,10 @@ function seat(r: SrvRoom) {
   for (const p of [...peers.values()]) if (!r.seats.some((s) => s.uid === p.uid && s.dev === p.dev)) drop(p);
   room = { ...room!, video: Boolean(r.video), mayShow: r.screen !== 'owner' || r.owner === me };
   if ((camS || scrS) && !r.video) { stopCam(); stopScr(); note('off'); } else if (scrS && !room.mayShow) { stopScr(); note('owner'); }
+  const now = new Set(r.seats.filter((s) => s.uid !== me).map((s) => s.uid));
+  // who was here when I came in makes no sound, only the changes after that
+  if (others) { if ([...now].some((u) => !others!.has(u))) roomSound('in'); else if ([...others].some((u) => !now.has(u))) roomSound('out'); }
+  others = now;
   draw(r.seats);
   // the server does not know yet (no answer, or this is a new entry): tell it again
   if (mine && !showing && (Boolean(mine.cam) !== Boolean(camS) || Boolean(mine.scr) !== Boolean(scrS))) show();
@@ -310,6 +317,7 @@ function off() {
   stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); stream = null;
   stopCam(); stopScr(); clearTimeout(sayT); showQ = Promise.resolve(); showing = 0;
   void awake?.release().catch(() => {}); awake = null;
+  others = null; soundHush('room', false);
   dev = ''; after = 0; ice = null; more = false; meLoud = 0;
   sending = Promise.resolve();
 }
@@ -372,12 +380,12 @@ export async function enterRoom(code: string, title: string, fresh = false, call
   stream = st; if (st) mind(st);
   if (st && how.quiet) track()!.enabled = false;
   put({ noMic: !st, muted: !st || Boolean(how.quiet) });
-  listen(); wake();
+  listen(); wake(); wakeSounds(); soundHush('room', true);
   await go(fresh, call);
   if (how.cam && my === turn && room?.video) await camRoom();
 }
 async function go(fresh: boolean, call: boolean) {
-  [...peers.values()].forEach(drop); later.clear(); after = 0;
+  [...peers.values()].forEach(drop); later.clear(); after = 0; others = null;
   dev = 'V' + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(36).padStart(2, '0')).join('');
   const my = turn, d = dev, code = room!.code;
   enteredAt = Date.now();
