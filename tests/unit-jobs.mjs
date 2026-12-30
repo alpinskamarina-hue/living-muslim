@@ -2,7 +2,7 @@
 // tests/jobs-samples.json are real answers of 30.12.2026, shortened. Run: node tests/unit-jobs.mjs
 import { readFileSync } from 'node:fs';
 import { PARSE, merge, parseNo, jobsHealth } from '../api/_jobs.js';
-import { CATS, catsOf, fits, judge, needsLang, saysOf } from '../src/jobsRules.js';
+import { CATS, catsOf, fits, judge, needsLang, saysOf, shapeOf } from '../src/jobsRules.js';
 
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++; console.log('✓', m); };
@@ -33,6 +33,8 @@ for (const [t, x, w] of [['Bartender', '', 'alcohol'], ['Marketing Manager · Pa
 ok(!judge('Designer', 'Benefits: health insurance, dental').doubt.includes('insurance'), 'Медстраховка сотрудника не помечает вакансию');
 ok(judge('Kock · Restaurang Oslo', '').doubt.includes('bar') && !judge('VVS-montör', 'Du är en bra chef').doubt.length, 'Повару подсказка про алкоголь и свинину, сантехнику нет');
 
+{ const a = shapeOf('tr', { title: 'Сантехник', what: 'Ремонт', need: '- права B\n- опыт' }), b = shapeOf('tr', { what: 'x', need: '["a","b"]', give: [{ pay: '30' }] }), c = shapeOf('prep', { q: '[{"q":"Why?","tip":"t"}]' });
+  ok(a.need.join() === 'права B,опыт' && a.give.length === 0 && a.how === '' && b.need.length === 2 && b.give[0] === '30' && c.q[0].q === 'Why?' && shapeOf('tr', { title: 'x' }) === null && shapeOf('check', { halal_why: 'x' }).ask.length === 0, 'ответ модели другого вида не роняет экран'); }
 ok(!catsOf('Chip Design & EDA Expert').includes('design') && !catsOf('English to Slovak UI & Marketing Linguist').includes('design') && catsOf('Senior Product Designer')[0] === 'design', 'чипы и CAD не попадают в «Дизайн»');
 ok(!/\(\?<[!=]/.test(readFileSync(new URL('../src/jobsRules.js', import.meta.url), 'utf8')), 'нет выражений, на которых не откроется старый iPhone');
 ok(catsOf('умею делать отопление, сантехнику, ещё сварка').join() === 'plumber,welder' && catsOf('вожу грузовик, водитель')[0] === 'driver' && catsOf('I translate texts')[0] === 'texts', 'Профессия узнаётся из своих слов');
