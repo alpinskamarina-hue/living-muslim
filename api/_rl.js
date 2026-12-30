@@ -8,6 +8,7 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 export const LIMITS = {
   ai_tool: 150,   // tool rounds of the assistant (the phone reporting what it did) — not counted as questions
   khutba: 600,    // live khutba: one call per piece of the sermon
+  link_card: 400, // previews of links in chats (each is kept on the phone for two weeks)
   translate: 600, // «Перевести» in chats
   remember: 60,   // the assistant's memory note
   food_text: 150, // food guessed from text

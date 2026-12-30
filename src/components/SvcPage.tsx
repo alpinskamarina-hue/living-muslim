@@ -90,7 +90,7 @@ export function svcRoute(path = location.pathname): Route | null {
   const du = path.match(/^\/(?:en\/)?dua(?:\/([a-z0-9-]{2,60}))?\/?$/);
   if (du) return isDua(du[1]) ? { s: 'dua', k: du[1] } : null;
   // «Работа» (30.12.2026)
-  if (/^\/(?:en\/)?jobs\/?$/.test(path)) return { s: 'jobs' };
+  if (/^\/(?:en\/)?jobs(?:\/app)?\/?$/.test(path)) return { s: 'jobs' }; // /jobs itself is a landing, the service opens at /jobs/app
   // «Медицина Пророка ﷺ» (30.12.2026): /tibb and /tibb/<a situation or a remedy>
   const tb = path.match(/^\/(?:en\/)?tibb(?:\/([a-z0-9-]{2,60}))?\/?$/);
   if (tb) return !tb[1] || tb[1] === 'app' ? { s: 'tibb' } : isTibb(tb[1]) ? { s: 'tibb', k: tb[1] } : null; // /tibb itself is a landing, the reference opens at /tibb/app

@@ -294,9 +294,20 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
 type Tab = 'pick' | 'free' | 'own' | 'mine';
 type View = { v: 'form' | 'check' | 'cv' | 'back' } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad } | { v: 'hid'; l: Hidden[] };
 
+/** From the landing: /jobs/app?v=check opens the check of a pasted ad, ?cat=plumber (&move=1) the form with this profession. */
+function asked(a: Answers | null): { check?: true; a0?: Answers } {
+  if (!/\/jobs\/app\/?$/.test(location.pathname)) return {};
+  const q = new URLSearchParams(location.search), c = q.get('cat') ?? '';
+  if (q.get('v') === 'check') return { check: true };
+  if (!CATS.some((x) => x.id === c)) return {};
+  const x = a ?? blank(), way: How = CAT[c].hand ? 'near' : 'remote';
+  return { a0: { ...x, cats: [c], words: '', how: x.how.includes(way) ? x.how : [...x.how, way], move: x.move || q.get('move') === '1' } };
+}
+
 export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () => void; state?: AppState }) {
   const [m, setM] = useState<JobsMine>(readJobs);
-  const [st, setSt] = useState<View[]>(() => [m.a ? { v: 'main', tab: 'pick' } : { v: 'form' }]);
+  const [from] = useState(() => asked(m.a));
+  const [st, setSt] = useState<View[]>(() => [m.a && !from.a0 ? { v: 'main', tab: 'pick' } : { v: 'form' }, ...(from.check ? [{ v: 'check' as const }] : [])]);
   const [f, setF] = useState<Feed | null | undefined>(undefined);
   const [n, setN] = useState({ pick: 8, free: 8 });
   const [again, setAgain] = useState(0);
@@ -361,7 +372,7 @@ export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () =>
   const homeN = a ? HOMES.find((h) => h[0] === a.cc) : undefined;
 
   let body: ReactNode;
-  if (cur.v === 'form') body = <Form a0={a} sister={sister} done={(x) => { up({ a: x }); setN({ pick: 8, free: 8 }); go({ v: 'main', tab: 'pick' }); }} />;
+  if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} done={(x) => { up({ a: x }); setN({ pick: 8, free: 8 }); go({ v: 'main', tab: 'pick' }); }} />;
   else if (cur.v === 'check') body = <CheckView m={m} up={up} go={go} sister={sister} />;
   else if (cur.v === 'cv') body = <CvView m={m} up={up} />;
   else if (cur.v === 'letter') body = <LetterView ad={cur.ad} m={m} up={up} go={go} />;

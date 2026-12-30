@@ -45,7 +45,8 @@ import { isSister } from '../sisters';
 import { canFwd, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
 import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
-import { takeGoto } from '../chatMedia';
+import { firstLink, linkParts, takeGoto } from '../chatMedia';
+import { LinkCard, useLinkOut } from './LinkPrev';
 import { isOut } from '../outbox';
 import { snapGet, snapPut } from '../snap';
 
@@ -571,9 +572,16 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const withMen = (r: MsgRef | null, body: string): MsgRef | null => { const x = menRef(body, picked.current); return x ? { ...(r ?? {}), ...x } : r; };
   /** The words without the names of people: a member called Юсуф is not the assistant Юсуф. */
   const forAi = (body: string) => menSplit(body, menRef(body, picked.current), people).map((x) => (typeof x === 'string' ? x : '')).join('');
+  /** A tap on a link opens it; not after a long press (the menu is open) and not while messages are being chosen. */
+  const goLink = (e: React.MouseEvent) => { if (sel || press.current.held) e.preventDefault(); else e.stopPropagation(); };
+  const linked = (t: string, k: string) => {
+    const l = linkParts(t);
+    return l.length === 1 && typeof l[0] === 'string' ? t : l.map((x, i) => (typeof x === 'string' ? x
+      : <a key={`${k}.${i}`} className="cc-a" href={x.href} target="_blank" rel="noopener noreferrer" draggable={false} onClick={goLink}>{x.t}</a>));
+  };
   const words = (t: string, id: number) => {
     const l = menSplit(t, byId.get(id)?.ref, people);
-    return l.length === 1 && typeof l[0] === 'string' ? t : l.map((x, i) => (typeof x === 'string' ? x : (
+    return l.length === 1 && typeof l[0] === 'string' ? linked(t, '0') : l.map((x, i) => (typeof x === 'string' ? <Fragment key={i}>{linked(x, String(i))}</Fragment> : (
       <span key={i} role="button" tabIndex={0} className={`men${x.uid === me ? ' me' : ''}`} onClick={personOk() && !sel ? (e) => { if (press.current.held) return; e.stopPropagation(); openPerson(x.uid); } : undefined}>{x.t}</span>)));
   };
   const quiet = prayerNow(state);
@@ -681,6 +689,9 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   }, [outSrc, outTo, outNow]); // eslint-disable-line react-hooks/exhaustive-deps
   const prevNow = prev && prev.src === outSrc && prev.to === outTo ? prev : null;
 
+  // a link to a service of ours has its own card (src/svcCard.ts)
+  const linkOut = useLinkOut(text, !blog && !svcInMsg({ kind: 'text', body: text, ref: null, deleted: false }));
+
   const send = async (body = text, kind: 'text' | 'event' = 'text') => {
     const art = kind === 'text' && body === text ? blog : null;
     if (!body.trim() && !art) return;
@@ -704,6 +715,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     }
     const toAi = callsAi(forAi(body), myAi);
     if (kind === 'text') r = withMen(r, out);
+    if (body === text && linkOut.none) r = { ...(r ?? {}), np: 1 };
     if (body === text) { setText(''); picked.current = []; }
     setRef(null);
     const ok = await chat.send(out, r, kind);
@@ -1116,7 +1128,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : m.kind === 'voice' ? <Voice m={m} chat={chat} mine={mine} />
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : m.kind === 'file' && m.file ? <>{isVideo(m.file) ? <Video m={m} chat={chat} onOpen={(u, n) => { setFilm(n); setView(u); }} /> : <FileCard m={m} chat={chat} />}{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
-                  : <TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} />}
+                  : <>{m.kind === 'text' && !m.ref?.np && firstLink(m.body) && <LinkCard href={firstLink(m.body)} onClick={goLink} />}<TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>}
                 <small className="cc-time">{m.failed ? <IcT t={_t("⚠ Не отправлено · нажми, чтобы повторить")} /> : <>{hm(m.at)}{mine ? (m.pending ? <> <Ic e="clock" cls="rx" /></> : <> <Ticks s={chat.readOf(m)?.state ?? 'sent'} /></>) : ''}</>}</small>
               </div>
               {!mine && quickF}
@@ -1212,6 +1224,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : <small>{_t("Выбери язык, и сообщение уйдёт переведённым. Пишешь как обычно")}</small>}
               </div>
             )}
+            {linkOut.bar}
             {blog && (
               <div className="cc-blog-out">
                 <span><small>{_t("Статья из блога уйдёт в круг")}</small><b>{blog.h}</b></span>
