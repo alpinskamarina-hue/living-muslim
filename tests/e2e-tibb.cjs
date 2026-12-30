@@ -54,13 +54,24 @@ let bad = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if (!c) b
     ok(!p.errs.length, `no page errors ${p.errs}`); await p.context().close();
   };
   const web = async () => {
-    const p = await open('ru', 'light', 390, '/tibb'); await p.locator('.tb-tl').waitFor(); await p.shot('w-tibb', true); await p.fits('/tibb');
+    const p = await open('ru', 'light', 390, '/tibb/app'); await p.locator('.tb-tl').waitFor(); await p.shot('w-tibb', true); await p.fits('/tibb/app');
     await p.locator('.tb-tl button').nth(1).click(); await p.locator('.tb-back').waitFor(); ok(!p.errs.length, `/tibb without errors ${p.errs}`); await p.context().close();
     const q = await open('ru', 'dark', 340, '/tibb/med'); await q.locator('.tb-red').waitFor(); await q.shot('w-med', true); await q.fits('/tibb/med'); await q.context().close();
     const g = async (u) => { const r = await fetch(B + u, { redirect: 'manual' }); return [r.status, await r.text()]; };
-    const [, h] = await g('/tibb'), [, c] = await g('/tibb/kashel'), [, e] = await g('/en/tibb'); ok(!/name="robots" content="noindex/.test(h) && /og-tibb-ru\.jpg/.test(h), '/tibb is open for search, with its picture'); ok(/name="robots" content="noindex/.test(c) && /Кашель/.test(c), "a friend's link to one card is not for search"); ok(/og-tibb-en\.jpg/.test(e), 'English has its own picture');
+    const [, h] = await g('/tibb/app'), [, c] = await g('/tibb/kashel'), [, e] = await g('/en/tibb/app'); ok(/rel="canonical" href="https:\/\/living-muslim\.app\/tibb"/.test(h) && /og-tibb-ru\.jpg/.test(h), '/tibb/app has its picture and the landing as its address'); ok(/name="robots" content="noindex/.test(c) && /Кашель/.test(c), "a friend's link to one card is not for search"); ok(/og-tibb-en\.jpg/.test(e), 'English has its own picture');
     ok((await g('/tibb/nothing'))[0] === 404, 'an unknown card is 404');
   };
-  const run = [() => ru('light', 390), () => ru('dark', 340), en, web].map((f) => f().catch((e) => ok(false, e.message.slice(0, 400)))); await Promise.all(run);
+  /** the landing /tibb: six situations, fourteen under «Ещё», the signs for 112, the kit, the button into the reference */
+  const land = async (l, w) => {
+    const e = l === 'en', n = `landing ${l} ${w}`, p = await open(l, 'light', w, `${e ? '/en' : ''}/tibb`); await p.locator('.bz-tabs').waitFor(); await p.fits('landing'); await p.evaluate(() => Promise.all([...document.querySelectorAll('.bz-shots img')].map((i) => { i.loading = 'eager'; return i.decode(); }))); await p.shot('landing', true);
+    ok(/3 месяцев температура 38|under 3 months a temperature of 38/i.test(await p.locator('#bz-p0').innerText()), `${n}: fever warns about the smallest without questions`);
+    for (let i = 0; i < 6; i++) { await p.locator('.bz-tabs button').nth(i).click(); if (await p.locator('.bz-pan:visible').count() !== 1 || !await p.locator(`#bz-p${i}`).isVisible()) ok(false, `${n}: tab ${i}`); }
+    ok(await p.locator('.bz-in details').count() === 14 && await p.locator('.tl-kit details').count() === 10, `${n}: all twenty and ten remedies`);
+    await p.evaluate(() => document.querySelectorAll('.al details').forEach((d) => { d.open = true; })); await p.fits('all open'); await p.shot('landing-open', true); ok(await p.locator('.tl-sos a[href="tel:112"]').isVisible(), `${n}: 112`);
+    if (e) { const t = await p.locator('.al').innerText(); ok(!/[а-яё]/i.test(t), `${n}: no Russian ${(t.match(/.*[а-яё].*/i) ?? [''])[0]}`); }
+    ok(await p.locator('.bz-shots img').first().getAttribute('src') === `/svc-page/tibb-1-${l}.webp`, `${n}: pictures in the language`);
+    await p.locator('.al-hero .btn.gold').click(); await p.getByRole('heading', { name: e ? 'What happened?' : 'Что случилось?' }).waitFor(); ok(/\/tibb\/app$/.test(p.url()), `${n}: the button opens the reference`); ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
+  };
+  const run = [() => ru('light', 390), () => ru('dark', 340), en, web, () => land('ru', 390), () => land('en', 340), () => land('ru', 1280)].map((f) => f().catch((e) => ok(false, e.message.slice(0, 400)))); await Promise.all(run);
   await br.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);
 })();

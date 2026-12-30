@@ -13,6 +13,12 @@
   if (window.__lmGa) return;
   window.__lmGa = 1;
   var host = location.hostname;
+  // «Медицина Пророка ﷺ»: the address of one card says what somebody at home is ill with (/tibb/kashel). We promise not to
+  // record it, so nothing is loaded there, and the next page is told only the site, not this address.
+  if (/^\/(en\/)?tibb\/(?!app\/?$)[^/]/.test(location.pathname)) {
+    var rf = document.createElement('meta'); rf.name = 'referrer'; rf.content = 'origin'; document.head.appendChild(rf);
+    return;
+  }
   if (!/^G-[A-Z0-9]{6,}$/.test(GA_ID) || host === 'localhost' || host === '127.0.0.1') return;
 
   var ls = null;

@@ -1,5 +1,6 @@
 // After the app build: the landing becomes the site root, the app moves to /app/.
 import * as BZ from '../src/business.js';
+import * as TB from '../src/tibb.js';
 import { copyFileSync, existsSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
@@ -126,13 +127,13 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
 // Language mini-apps' own landings (13.12.2026, mockups approved): /arabic + /en/arabic, and /english (Russian only:
 // it teaches English to Russian speakers). Same head, header and footer as /services; the buttons open the mini-app
 // at /<svc>/app (the service page that used to live at /<svc>).
+const lineIcon = (page) => { const src = readFileSync(`src/components/${page}.tsx`, 'utf8'); return (k) => { const m = src.match(new RegExp(`[{,\\s]${k}: '(M[^']+)'`)); if (!m) throw new Error(`landing: no line icon ${k}`); return `<svg class="li" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${m[1]}"/></svg>`; }; };
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const T = (p) => `<span lang="ru">${esc(p[0])}</span><span lang="en">${esc(p[1])}</span>`;
 // The situations of /business come from src/business.js and its line icons from the app's screen: {{BIZ:tabs}}, {{BIZ:all}}, {{LI:<icon>}}.
 const bizFill = (h) => {
   if (!h.includes('{{BIZ:')) return h;
-  const src = readFileSync('src/components/BusinessPage.tsx', 'utf8');
-  const li = (k) => { const m = src.match(new RegExp(`[{,\\s]${k}: '(M[^']+)'`)); if (!m) throw new Error(`landing: no line icon ${k}`); return `<svg class="li" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${m[1]}"/></svg>`; };
-  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const T = (p) => `<span lang="ru">${esc(p[0])}</span><span lang="en">${esc(p[1])}</span>`;
+  const li = lineIcon('BusinessPage');
   const ul = (l) => `<ul>${l.map((x) => `<li>${T(x)}</li>`).join('')}</ul>`;
   const say = (k) => { const q = BZ.SAID[k]; return `<p class="bz-say">${T(q.t)}<small>${T(q.g === 'quran' ? q.src : q.src.map((x, i) => `${x} · ${BZ.GRADES[q.g][i]}`))}</small></p>`; };
   const card = (c) => `${say(c.say[0])}<div class="bz-yn"><div class="y"><b>${T(['Можно', 'Allowed'])}</b>${ul(c.yes)}</div><div class="n"><b>${T(['Нельзя', 'Not allowed'])}</b>${ul(c.no)}</div></div>${c.dis ? `<div class="bz-dis"><b>${T(['Учёные расходятся', 'Scholars differ'])}</b> ${T(c.dis.q)}${c.dis.a.map((a) => `<p><b>${T(a[0])}.</b> ${T(a[1])} <small>${T(a[2])}</small></p>`).join('')}</div>` : ''}${c.src.length ? `<p class="bz-src">${T(['Источник:', 'Source:'])} ${c.src.map((k) => T(BZ.SRC[k].t)).join('; ')}</p>` : ''}<p class="bz-src"><a href="/business/${c.s}" data-en="/en/business/${c.s}">${T(['Что сделать, шаг за шагом →', 'What to do, step by step →'])}</a></p>`;
@@ -140,6 +141,29 @@ const bizFill = (h) => {
   const shown = BZ.TILES.map(([s]) => s), rest = BZ.CARDS.filter((c) => !shown.includes(c.s));
   const all = `<details class="bz-all"><summary>${T([`Ещё ${rest.length} ситуаций`, `${rest.length} more situations`])}</summary><div class="bz-in">${BZ.GROUPS.map((g) => `<h3>${T([g[1], g[2]])}</h3>${rest.filter((c) => c.g === g[0]).map((c) => `<details><summary>${T(c.t)}</summary><div>${card(c)}</div></details>`).join('')}`).join('')}</div></details>`;
   return h.replace('{{BIZ:tabs}}', () => tabs).replace('{{BIZ:all}}', () => all).replace(/\{\{LI:(\w+)\}\}/g, (m, k) => li(k));
+};
+// /tibb: {{TIB:sos|tabs|all|kit|claims|dua}} from src/tibb.js. The app asks the age and the signs first; here nobody asks, so everything
+// those questions would warn about stands in the red box of the card.
+const tibFill = (h) => {
+  if (!h.includes('{{TIB:')) return h;
+  const li = lineIcon('TibbPage'), dot = (t) => (/[.!?…»]$/.test(t) ? t : `${t}.`), P2 = (p) => T(p.map(dot));
+  const say = (k) => { const q = TB.SAID[k]; return `<p class="bz-say">${T(q.t)}<small>${T(q.g === 'quran' ? q.src : q.src.map((x, i) => `${x} · ${TB.GRADES[q.g][i]}`))}</small></p>`; };
+  const warn = (c) => {
+    if (!c.danger) return [];
+    let all = [{}]; for (const q of c.ask ?? []) all = [...all, ...all.flatMap((a) => q.o.map((o) => ({ ...a, [q.id]: o[0] })))];
+    return [...new Map(all.map((a) => c.danger(a)).filter((d) => d && !/^Измерь/.test(d.t[0])).map((d) => [d.d[0], d])).values()].sort((a, b) => (a.l === 'now' ? 0 : 1) - (b.l === 'now' ? 0 : 1));
+  };
+  const card = (c) => `<div class="tl-red">${c.red ? `<p><b>${T(['Срочно к врачу или 112, если:', 'See a doctor at once or call 112 if:'])}</b> ${P2(c.red)}</p>` : ''}${warn(c).map((d) => `<p>${P2(d.d)}</p>`).join('')}<p><b>${T(['Покажись врачу, если:', 'See a doctor if:'])}</b> ${P2(c.doc)}</p></div>${say(c.say[0])}<b>${T(['Что сделать сейчас', 'What to do now'])}</b><ul class="tl-do">${c.do.map((d) => `<li><b>${T(d[1])}:</b> ${P2(d[2])}</li>`).join('')}</ul>${c.note ? `<p class="tl-note"><b>${T(c.note[0].map(dot))}</b> ${T(c.note[1])}</p>` : ''}<p class="bz-src"><a href="/tibb/${c.s}" data-en="/en/tibb/${c.s}">${T(['Открыть с дуа и всеми хадисами →', 'Open with the duas and all the hadith →'])}</a></p>`;
+  const top = ['zhar', 'kashel', 'zhivot-u-rebyonka', 'golova', 'ustalost', 'trevoga'].map((s) => TB.CARD[s]), rest = TB.CARDS.filter((c) => !top.includes(c));
+  const out = {
+    sos: () => `<details class="tl-sos"><summary>${T(['Очень плохо прямо сейчас? Когда звонить 112', 'Very unwell right now? When to call 112'])}</summary><div><ul>${TB.SOS.map((x) => `<li>${T(x)}</li>`).join('')}</ul><a href="tel:112">${T(['Позвонить 112', 'Call 112'])}</a><p>${T(['112 работает в Европе, России и многих других странах. Если у тебя другой номер, звони по нему.', '112 works in Europe, Russia and many other countries. If your number is different, call that one.'])}</p></div></details>`,
+    tabs: () => `<div class="bz-tabs" role="tablist">${top.map((c, i) => `<button type="button" role="tab" id="bz-t${i}" aria-controls="bz-p${i}" aria-selected="${!i}">${li(c.ic)}${T(c.t)}</button>`).join('')}</div>\n${top.map((c, i) => `<div class="bz-pan" role="tabpanel" id="bz-p${i}" aria-labelledby="bz-t${i}"${i ? ' hidden' : ''}><h3>${T(c.t)}</h3>${card(c)}</div>`).join('\n')}`,
+    all: () => `<details class="bz-all"><summary>${T([`Ещё ${rest.length} ситуаций`, `${rest.length} more situations`])}</summary><div class="bz-in">${TB.GROUPS.map((g) => `<h3>${T([g[1], g[2]])}</h3>${rest.filter((c) => c.g === g[0]).map((c) => `<details><summary>${T(c.t)}</summary><div>${card(c)}</div></details>`).join('')}`).join('')}</div></details>`,
+    kit: () => `<div class="tl-kit">${TB.REMS.map((r) => `<details><summary>${li(r.ic)}<span><b>${T(r.t)}</b><small>${T(r.l)}</small></span></summary><div><div class="tl-red" style="margin:0"><b>${T(['Кому нельзя:', 'Who must avoid it:'])}</b> ${P2(r.no)}</div>${say(r.say[0])}<ul class="tl-do">${r.use.map((u) => `<li><b>${T([u[0], u[1]])}:</b> ${P2([u[2], u[3]])}</li>`).join('')}</ul>${r.note ? `<p class="tl-note">${T(r.note)}</p>` : ''}</div></details>`).join('')}</div>`,
+    claims: () => `<div class="tl-cl">${TB.CLAIMS.filter((c) => c.g === 'not' || (c.g === 'weak' && !c.dis) || TB.CLAIMS.indexOf(c) === 0).map((c) => `<div><p>${T(c.t)}</p><b${c.g === 'ok' ? '' : ' class="w"'}>${T(TB.GRADES[c.g])}</b><small>${T(c.d)}</small></div>`).join('')}</div>`,
+    dua: () => { const d = TB.TDUA.heal; return `<div class="tl-du"><p class="ar" lang="ar" dir="rtl">${esc(d.ar)}</p><p>${T(d.tr)}</p><p><b>${T(d.m)}</b></p><small>${T(d.src.map((x, i) => `${dot(d.how[i])} ${x}`))}</small></div>`; },
+  };
+  return h.replace(/\{\{TIB:(\w+)\}\}/g, (m, k) => out[k]()).replace(/\{\{LI:(\w+)\}\}/g, (m, k) => li(k));
 };
 const LANG_LANDINGS = {
   arabic: {
@@ -181,6 +205,11 @@ const LANG_LANDINGS = {
     langs: ['ru', 'en'], icon: ['Бизнес', 'Business'], svcName: ['Исламский бизнес', 'Islamic business'], signedApp: true,
     ru: { title: 'Исламский бизнес: что можно в торговле и сделках, а чего нельзя · Living Muslim', desc: 'Кредит, инвестор, рассрочка, партнёр, сотрудники, акции и закят с бизнеса: 20 ситуаций с аятами, хадисами и решениями Академии фикха. Проверка сделки за минуту и черновики договоров.', og: 'Исламский бизнес: проверь сделку до подписи' },
     en: { title: 'Islamic business: what is allowed in trade and deals and what is not · Living Muslim', desc: 'A loan, an investor, instalments, a partner, staff, shares and business zakat: 20 situations with ayahs, hadith and Fiqh Academy resolutions. A one-minute deal check and contract drafts.', og: 'Islamic business: check a deal before you sign' },
+  },
+  tibb: { // 30.12.2026
+    langs: ['ru', 'en'], icon: ['Медицина ﷺ', 'Tibb'], svcName: ['Медицина Пророка ﷺ', 'Prophetic medicine'], signedApp: true,
+    ru: { title: 'Медицина Пророка ﷺ: что делать, если дома кто-то заболел · Living Muslim', desc: 'Жар у ребёнка, кашель, живот, бессонница, тревога: 20 ситуаций. Когда к врачу, хадис с источником, что сделать дома и дуа. Мёд, чёрный тмин, хиджама: кому нельзя. Бесплатно.', og: 'Медицина Пророка ﷺ: если дома кто-то заболел' },
+    en: { title: 'Prophetic medicine: what to do when someone at home is ill · Living Muslim', desc: 'A child with a fever, a cough, tummy ache, no sleep, worry: 20 situations. When to see a doctor, the hadith with its source, what to do at home and the dua. Honey, black seed, cupping: who must avoid them. Free.', og: 'Prophetic medicine: when someone at home is ill' },
   },
   ai: {
     langs: ['ru', 'en'], noGuest: true, icon: ['ChatGPT и Claude', 'ChatGPT & Claude'], svcName: ['Living Muslim в ChatGPT и Claude', 'Living Muslim in ChatGPT and Claude'],
@@ -252,7 +281,7 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     // A Russian-only page stays Russian whatever the browser says.
     if (!both) tail = rep(tail, "var q = new URLSearchParams(location.search).get('lang');", "var q = 'ru';");
     mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
-    let section = bizFill(readFileSync(`landing/${svc}-section.html`, 'utf8'));
+    let section = tibFill(bizFill(readFileSync(`landing/${svc}-section.html`, 'utf8')));
     // Labels for screen readers: aria-label in Russian, data-al-en with the same in English.
     section = section.replace(/aria-label="([^"]*)" data-al-en="([^"]*)"/g, (m, r, e) => `aria-label="${l === 'en' ? e : r}"`);
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${section}</main>\n${tail}`));

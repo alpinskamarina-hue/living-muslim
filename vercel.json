@@ -357,6 +357,14 @@
       "destination": "/api/hit?svc=page&s=namaz&en=1"
     },
     {
+      "source": "/tibb/app",
+      "destination": "/api/hit?svc=page&s=tibb"
+    },
+    {
+      "source": "/en/tibb/app",
+      "destination": "/api/hit?svc=page&s=tibb&en=1"
+    },
+    {
       "source": "/tibb/:d([a-z0-9-]{2,60})",
       "destination": "/api/hit?svc=page&s=tibb&d=:d"
     },
@@ -366,11 +374,11 @@
     },
     {
       "source": "/tibb",
-      "destination": "/api/hit?svc=page&s=tibb"
+      "destination": "/tibb.html"
     },
     {
       "source": "/en/tibb",
-      "destination": "/api/hit?svc=page&s=tibb&en=1"
+      "destination": "/en/tibb.html"
     },
     {
       "source": "/business/app",

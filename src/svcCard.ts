@@ -19,7 +19,7 @@ const NAMES: Record<string, () => string> = {
 const INAPP: Record<string, () => string> = { sadaqa: () => _t("Садака"), tasbih: () => _t("Тасбих"), safar: () => _t("Сафар"), mentor: () => _t("Наставник"), quit: () => _t("Хочу оставить"), focus: () => _t("Фокус-таймер"), tests: () => _t("Тесты") };
 const nameOf = (s: string) => (NAMES[s] ?? INAPP[s])();
 /** Their short address is a page about them; the service itself is at /<name>/app. */
-const APPS = ['arabic', 'english', 'food', 'umrah', 'books', 'workout', 'nikah', 'games', 'business'];
+const APPS = ['arabic', 'english', 'food', 'umrah', 'books', 'workout', 'nikah', 'games', 'business', 'tibb'];
 const HOSTS = ['living-muslim.app', 'www.living-muslim.app'];
 
 /** The service a link leads to; null = not ours. `to` is always an address of this very site. */
