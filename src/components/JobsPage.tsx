@@ -156,7 +156,7 @@ function LetterView({ ad, m, up, go }: { ad: Ad; m: JobsMine; up: (p: Partial<Jo
           <div className="jb-qr"><button type="button" disabled={busy} onClick={() => make('short')}>{_t("Короче")}</button><button type="button" disabled={busy} onClick={() => make('warm')}>{_t("Теплее")}</button><button type="button" disabled={busy} onClick={() => make('pray')}>{_t("Спросить о намазе")}</button></div>
           {busy && <p className="tb-tiny" role="status">{_t("Пишу…")}</p>}
           <div className="tb-r2"><Copy text={ok.letter} /><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Репетиция")}</button></div>
-          <p className="tb-tiny">{_t("Прочитай перед отправкой. Отправляешь ты сам, на сайте вакансии.")}</p>
+          <p className="tb-tiny">{_t("Прочитай перед отправкой. Отправить нужно на сайте вакансии.")}</p>
         </>
       )}
       <LaterPaid />

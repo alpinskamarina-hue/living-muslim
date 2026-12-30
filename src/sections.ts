@@ -13,6 +13,7 @@ const LIST: [string, string, SecGroup][] = [
   ['dua', 'Дуа', 'faith'],
   ['tibb', 'Медицина Пророка ﷺ', 'faith'],
   ['jobs', 'Работа', 'life'],
+  ['business', 'Исламский бизнес', 'faith'],
   ['sunnah', 'Сунна-намазы', 'faith'],
   ['tasbih', 'Тасбих', 'faith'],
   ['adhan', 'Азан', 'faith'],

@@ -27,6 +27,7 @@ const PAGES = {
   '/dua': [svc({ s: 'dua' }), ['Дуа'], ['Dua']],
   '/jobs': [svc({ s: 'jobs' }), ['Сантехник', 'Himalayas', 'Platsbanken', 'алкоголь'], ['Plumber', 'Himalayas', 'Platsbanken', 'alcohol']],
   '/tibb': [svc({ s: 'tibb' }), ['Кашель и простуда', 'аль-Бухари', 'Чёрный тмин', 'к врачу'], ['Cough and cold', 'al-Bukhari', 'Black seed', 'doctor']],
+  '/business': [svc({ s: 'business' }), ['Беру кредит на бизнес', 'Коран, 2:275', 'Международная академия фикха', 'Платный сервис'], ['Taking a business loan', 'Quran 2:275', 'Fiqh Academy', 'paid service']],
   '/quran': [svc({ s: 'quran' }), ['Аль-Фатиха'], ['Fati']],
   '/quran/36': [svc({ s: 'quran', n: '36' }), ['36:83', 'يس'], ['36:83', 'يس']],
   '/quran/2/255': [svc({ s: 'quran', n: '2', a: '255' }), ['2:255'], ['2:255']],

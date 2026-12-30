@@ -87,6 +87,10 @@ const I: Record<string, [string, string]> = {
   "study",
   "<path d=\"M25 24v-5h14v5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><rect x=\"14\" y=\"24\" width=\"36\" height=\"24\" rx=\"4\" fill=\"#f6ecd6\" stroke=\"#e8c170\" stroke-width=\"2\"/><path d=\"M14 34c11 5 25 5 36 0\" fill=\"none\" stroke=\"#b5832a\" stroke-width=\"2.2\"/><rect x=\"29\" y=\"33\" width=\"6\" height=\"7\" rx=\"1.5\" fill=\"#e8c170\" stroke=\"#8a5f1b\"/>"
  ],
+ "business": [
+  "pray",
+  "<path d=\"M9 35h14c0 5-3 7-7 7s-7-2-7-7zM41 35h14c0 5-3 7-7 7s-7-2-7-7z\" fill=\"#f6ecd6\" stroke=\"#e8c170\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M32 14v34M23 49h18M16 21h32M16 21l-6 14M16 21l6 14M48 21l-6 14M48 21l6 14\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"14\" r=\"2.8\" fill=\"#e8c170\"/>"
+ ],
  "tibb": [
   "pray",
   "<path d=\"M17 31h30c0 9-5 15-10 17v3H27v-3c-5-2-10-8-10-17z\" fill=\"#f6ecd6\" stroke=\"#e8c170\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M36 30l9-14M28 27c-7-1-9-6-8-12 6 1 9 5 8 12zM28 27v-6\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"

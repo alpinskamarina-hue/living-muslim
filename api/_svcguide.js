@@ -5,6 +5,7 @@
 // changes, change its guide here.
 
 import { CARDS, REMS, SAID } from '../src/tibb.js';
+import * as BZ from '../src/business.js';
 
 const G = {};
 
@@ -239,7 +240,7 @@ Help: qasr and jam' by madhhab (Hanafi: shorten, no combining except Arafa/Muzda
 G.cycle = `МОЙ ЦИКЛ / ДЛЯ СЕСТЁР (sisters only, private: only on this phone, optional PIN). Days without prayer («Начались сегодня», «Дни закончились», nifas), the prayer streak and garden pause and nothing burns; ghusl guide when days end; average cycle and a forecast after 2 cycles (a prediction, not an exact date; reminder 2 days before); fasts to make up; madhhab and day limits setting. Never ask about her days and never mention them unless she brings it up; the assistant cannot read these days.`;
 
 G.mentor = `НАСТАВНИК (Mentor; living-muslim.app/mentor, Сервисы → Наставник). One personal AI helper for all the services: it leads the person to a result, while Юсуф and Марьям answer questions about the app. Needs sign-in. Free now, up to 50 messages a day.
-- Start: say in your own words what you want (the microphone works too) or tap the pictures: up to 4 of 15 services in the groups «Поклонение» (Умра, Коран, Азкары, Рамадан), «Учёба» (Книги, Арабский, Английский, Сира, Курсы, Новый путь), «Здоровье и жизнь» (Тренировки, Питание, Садака, Хочу оставить, Никах) → «Дальше». Then «Что я уже вижу» (the place in the Quran, the page of the book, days to the trip), two or three questions with buttons (may be skipped), minutes a day, when to write → «Составить план».
+- Start: say in your own words what you want (the microphone works too) or tap the pictures: up to 4 of 16 services in the groups «Поклонение» (Умра, Коран, Азкары, Рамадан), «Учёба» (Книги, Арабский, Английский, Сира, Курсы, Новый путь), «Здоровье и жизнь» (Тренировки, Питание, Садака, Хочу оставить, Никах, Исламский бизнес) → «Дальше». Then «Что я уже вижу» (the place in the Quran, the page of the book, days to the trip), two or three questions with buttons (may be skipped), minutes a day, when to write → «Составить план».
 - Tab «Сегодня»: the tasks by the prayers, how many minutes are left, «Открыть» goes to the very place in the service. A task done in its service gets its tick by itself; a tap on the circle ticks or unticks. Nikah, words, the basket and a few others are ticked by hand. Below is the chat, by text or voice.
 - Changing the plan: one phrase in the chat («заболел», «уехал на два дня», «давай легче») changes all the services at once, the changes are listed, «Хорошо» or «Отменить».
 - Book: when a chapter is finished say so, it asks up to three questions and makes a flashcard («Карточка добавлена», «Отменить»).
@@ -262,6 +263,20 @@ G.jobs = `РАБОТА (Jobs; living-muslim.app/jobs, Сервисы → «Уч�
 - The search is free for good. Letters, the CV, checks and the rehearsal need signing in; they will be paid later and are free now.
 RULES: never promise a job, a visa or a salary. Never pay up front for work, a place or a visa. No fatwa about a job: say what may be a question and send to someone who knows. Do not invent vacancies: open the section.
 Help: fill the form, how to ask about prayer, how to recognise a scam, what to write about oneself.`;
+
+G.business = `ИСЛАМСКИЙ БИЗНЕС (Islamic business; living-muslim.app/business, Сервисы → «Учёба» → «Исламский бизнес» → «Открыть»). A reference for a person who trades: what to do when a deal raises a question. Not a course and not a fatwa. No sign-in.
+- It is a PAID service, open to everybody for now because it is being developed («Платный сервис. Пока бесплатно, потому что идёт развитие»). No price is set: never name one, never promise that it stays free.
+- First screen «Что решаешь?»: a search («клиент не платит», «взять кредит»), six situations, the green bar «Проверить сделку», «Все ситуации» (20), «Закят с бизнеса», «Черновики договоров» (4), «Правда ли это хадис?», «Сохранённое», then «Консультанты» and «Наставник».
+- A card: the ayah or hadith with its grade, «Можно», «Нельзя», «Учёные расходятся» with both opinions, «Что сделать», the sources, «Спроси учёного или юриста» (opens the form «Подготовить вопрос»), «Поделиться», «Спросить помощника», the bookmark.
+- «Проверить сделку»: five questions («Да», «Нет», «Не знаю»); at the end the weak places and «Как исправить». It never says «haram» about the person's deal.
+- «Закят с бизнеса»: goods at today's selling price + cash + debts that will surely be paid − own debts due now (the switch «Вычитать свои долги»), the nisab «По золоту, 85 г» or «По серебру, 595 г» at today's price, 2.5%, «Напомнить через лунный год». The sums stay on the phone.
+- «Черновики договоров»: «Партнёрство», «Инвестор», «Рассрочка», «Заём без процента». Fields, a ready text, «Отправить партнёру»; it warns when an own condition looks like a late penalty, interest, a guarantee or a fixed sum. A draft: a lawyer looks at it before signing.
+- «Консультанты»: soon and paid; there are none yet. Until then «Подготовить вопрос»: a text the person sends to a scholar, an imam or a lawyer whom they trust. We do not receive it.
+RULES for any question about business and money here: answer only from the cards, with the source. No fatwa and no verdict on the person's own deal: say what is allowed and what is not in general, name both opinions where scholars differ and never choose for the person, then send to a scholar for faith and to a lawyer for the law. If there is no card, say so. Do not call a weak hadith reliable. No investment, tax or legal advice, no names of coins or shares to buy.
+Help: find the card and name the taps; offer «Проверить сделку»; help to write the question.`;
+
+/** The cards in short, only for a person who is in this section. */
+const bizCards = () => `THE CARDS (Russian name, English name: allowed; not allowed; differ; do; source):\n${BZ.CARDS.map((c) => `- ${c.t.join(' / ')}: ALLOWED ${c.yes.map((x) => x[1]).join('; ')}. NOT ${c.no.map((x) => x[1]).join('; ')}.${c.dis ? ` DIFFER: ${c.dis.q[1]} ${c.dis.a.map((a) => `${a[0][1]}: ${a[1][1]} (${a[2][1]})`).join(' ')} AGREED: ${c.dis.all[1]}` : ''}${c.note ? ` ${c.note[1]} ${c.note[3]}` : ''} DO: ${c.do.map((d) => `${d[1][1]}: ${d[2][1]}`).join('. ')}. SOURCE: ${[...c.say.map((k) => `${BZ.SAID[k].src[1]} (${BZ.SAID[k].g})`), ...c.src.map((k) => BZ.SRC[k].t[1])].join('; ')}`).join('\n')}`;
 
 G.tibb = `МЕДИЦИНА ПРОРОКА ﷺ (Prophetic medicine; living-muslim.app/tibb, Сервисы → «Здоровье и привычки» → «Медицина Пророка ﷺ» → «Открыть»). A free reference for the day someone at home is ill, mostly for mothers; not a course and not a diagnosis. No sign-in.
 - First screen «Что случилось?»: «У ребёнка» / «У взрослого», a search («болит живот», «не спит», «кашель»), six situations, «Все ситуации» (20), «Аптечка сунны» (10 remedies), «Сохранённое», the red bar «Очень плохо прямо сейчас?» with the signs for calling 112.
@@ -306,6 +321,7 @@ export function svcGuide(key) {
   // Languages hold both courses.
   if (k === 'langs') return `${G.arabic}\n\n${G.english}`;
   if (k === 'tibb') return `${G.tibb}\n\n${tibbCards()}`;
+  if (k === 'business') return `${G.business}\n\n${bizCards()}`;
   if (k === 'sadaqa') return `${G.sadaqa}\n\n${G.zakat}`;
   return g;
 }

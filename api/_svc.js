@@ -16,6 +16,7 @@ import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from
 import { AZKAR_ROWS } from '../src/azkarData.js';
 import { CATS as JCATS, HIDE as JHIDE, JOBS_PATH, SRC as JSRC, LANDS as JLANDS } from '../src/jobsRules.js';
 import * as TB from '../src/tibb.js';
+import * as BZ from '../src/business.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
 import * as NZ from '../src/namaz.js';
 import { surahTr } from './_quranTr.js';
@@ -26,7 +27,7 @@ import QRCode from 'qrcode';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
-export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah', 'dua', 'tibb', 'jobs', 'namaz'];
+export const SVC = ['prayer', 'qibla', 'mosques', 'zakat', 'test', 'quran', 'azkar', 'khutba', 'courses', 'course', 'new', 'food', 'umrah', 'basket', 'books', 'ramadan', 'arabic', 'english', 'workout', 'ask', 'nikah', 'dua', 'tibb', 'jobs', 'business', 'namaz'];
 const TESTS = ['umrah', 'salah', 'hard'];
 
 const T = {
@@ -86,6 +87,7 @@ const T = {
       how: 'Как это работает', steps: ['Отметь, что умеешь, где живёшь и какие языки знаешь. Ответы остаются на твоём телефоне.', 'Посмотри подборку. У каждой вакансии видно, откуда она, сколько платят и что сказано о графике и молитве.', 'Нашёл вакансию сам? Вставь её текст, и помощник проверит его на запретное и обман.', 'Откликнись на сайте источника. Помощник поможет написать письмо, собрать резюме и подготовиться к разговору.'],
       hands: 'Рабочие профессии', desk: 'Работа за компьютером и с людьми', hide: 'Что мы скрываем', hideD: 'Мы не показываем вакансии, где видны', mark: 'Спорное (страхование, банки, криптовалюта) мы помечаем, но не решаем за человека. О намазе и хиджабе пишем, только если это сказано в объявлении.', src: 'Откуда вакансии', remote: 'удалённая работа', qs: 'Частые вопросы',
       faq: [['Как мусульманину найти халяльную работу?', 'Смотри, чем зарабатывает компания и что будешь делать именно ты. Алкоголь, свинина, азартные игры, выдача кредитов под процент и обман не подходят. Если сомневаешься, спроси знающего человека, а у работодателя уточни свои обязанности.'], ['Как спросить у работодателя о намазе?', 'Коротко и спокойно: «Мне нужно около 10 минут днём на молитву. Удобно ли это при вашем графике?» Лучше спросить до того, как подпишешь договор.'], ['Как понять, что вакансия обман?', 'Просят деньги вперёд, код из СМС или фото паспорта до договора, общаются только в мессенджере, обещают много денег за простое дело. За работу не платит тот, кто её ищет.'], ['Сколько это стоит?', 'Поиск бесплатный и останется бесплатным. Входить не нужно.']] },
+    business: { kick: 'ИСЛАМСКИЙ БИЗНЕС', foot: 'Что можно · чего нельзя · как исправить', h: 'Исламский бизнес: что делать, если сделка вызывает вопрос', title: 'Исламский бизнес: что можно и чего нельзя в торговле и сделках · Living Muslim', d: '20 ситуаций предпринимателя: кредит, инвестор, рассрочка, партнёр, работники, акции, страхование. Что можно, чего нельзя, аят или хадис с источником, оба мнения там, где учёные расходятся.', one: '{0}: что можно по исламу и чего нельзя · Living Muslim', home: 'Исламский бизнес', yes: 'Можно', no: 'Нельзя', dis: 'Учёные расходятся', src: 'Источник', cl: 'Правда ли это хадис?', deal: 'Проверка сделки: 5 вопросов', docs: 'Черновики договоров', ask: 'Спроси учёного или юриста: это справка, а не фетва. Свой случай покажи тому, кто знает.', paid: 'Платный сервис. Пока бесплатно, потому что идёт развитие.' },
     tibb: { kick: 'МЕДИЦИНА ПРОРОКА ﷺ', foot: 'Когда к врачу · сунна · дуа', h: 'Медицина Пророка ﷺ: что делать, если дома кто-то заболел', title: 'Медицина Пророка ﷺ: что делать, если дома кто-то заболел · Living Muslim', d: '20 ситуаций на каждый день: жар у ребёнка, кашель, живот, бессонница, тревога. Когда к врачу, достоверный хадис с источником, что сделать дома и дуа. Мёд, чёрный тмин, тальбина: кому нельзя. Бесплатно.', one: '{0}: сунна, что сделать дома и дуа · Living Muslim', rem: '{0} в сунне: как применяют и кому нельзя · Living Muslim', home: 'Медицина Пророка ﷺ', all: 'Все ситуации', kit: 'Аптечка сунны', cl: 'Правда ли это?', sos: 'Когда звонить 112', red: 'Срочно к врачу или 112, если', doc: 'Покажись врачу, если', say: 'Коран и сунна', do: 'Что сделать сейчас', duas: 'Дуа', no: 'Кому нельзя', use: 'Как применяют дома', dis: 'Учёные расходятся', warn: 'Это справочник, он не ставит диагноз и не заменяет врача. Лекарства, которые назначил врач, не отменяй.' },
     dua: { kick: 'ДУА', foot: 'Арабский · транскрипция · перевод', h: 'Дуа на каждый случай', title: 'Дуа на каждый случай: {0} дуа с транскрипцией и переводом · Living Muslim', d: '{0} дуа из «Крепости мусульманина» и Корана по разделам: дом, еда, сон, дорога, намаз, погода, трудности, Рамадан. Текст на арабском, транскрипция, перевод и источник. Бесплатно.', one: '{0}: текст на арабском, транскрипция и перевод · Living Muslim', oneD: '{0} Перевод: «{1}» Источник: {2}.', src: 'Источник', note: 'Как читать', all: 'Все дуа', more: 'Ещё в разделе «{0}»', home: 'Дуа', azkar: 'Утренние и вечерние азкары' },
     qc: { kick: 'КИБЛА', foot: 'Кибла из твоего города', h: 'Кибла {0}', title: 'Кибла {0}: {1}°, {2} · Living Muslim', d: 'Направление на Каабу {0}: {1}° от севера по часовой стрелке ({2}), до Мекки {3} км. Компас онлайн в телефоне, бесплатно.', faq: 'Частые вопросы',
@@ -169,6 +171,7 @@ const T = {
       how: 'How it works', steps: ['Mark what you can do, where you live and which languages you speak. The answers stay on your phone.', 'Look through your list. Every job shows where it comes from, what it pays and what it says about hours and prayer.', 'Found a job yourself? Paste its text and the assistant checks it for anything questionable and for scams.', 'Apply on the website of the source. The assistant helps with a letter, a CV and a rehearsal of the interview.'],
       hands: 'Trades and hands-on work', desk: 'Desk work and work with people', hide: 'What we hide', hideD: 'We do not show jobs that involve', mark: 'What people differ about (insurance, banks, crypto) is marked, not decided for you. We write about prayer and hijab only when the ad itself says it.', src: 'Where the jobs come from', remote: 'remote work', qs: 'Common questions',
       faq: [['How can a Muslim find a halal job?', 'Look at how the company earns and at what you yourself would do. Alcohol, pork, gambling, lending with interest and deceit are out. If in doubt, ask a knowledgeable person, and ask the employer about your exact duties.'], ['How do I ask an employer about prayer?', 'Briefly and calmly: “I need about 10 minutes in the afternoon for prayer. Would that fit your schedule?” It is best to ask before you sign.'], ['How do I recognise a job scam?', 'They ask for money up front, a code from an SMS or a passport photo before a contract, talk only in a messenger, or promise a lot for a simple task. The person looking for work never pays for it.'], ['What does it cost?', 'The search is free and stays free. No sign-in needed.']] },
+    business: { kick: 'ISLAMIC BUSINESS', foot: 'What is allowed · what is not · how to fix it', h: 'Islamic business: what to do when a deal raises a question', title: 'Islamic business: what is allowed in trade and deals and what is not · Living Muslim', d: '20 situations of a business owner: a loan, an investor, instalments, a partner, employees, shares, insurance. What is allowed and what is not, the ayah or hadith with its source, and both opinions where scholars differ.', one: '{0}: what Islam allows and what it does not · Living Muslim', home: 'Islamic business', yes: 'Allowed', no: 'Not allowed', dis: 'Scholars differ', src: 'Source', cl: 'Is it really a hadith?', deal: 'Check a deal: 5 questions', docs: 'Drafts of contracts', ask: 'Ask a scholar or a lawyer: this is a reference, not a fatwa. Show your own case to someone who knows.', paid: 'A paid service. Free for now, while it is being developed.' },
     tibb: { kick: 'PROPHETIC MEDICINE', foot: 'When to see a doctor · sunnah · dua', h: 'Prophetic medicine: what to do when someone at home is ill', title: 'Prophetic medicine (Tibb an-Nabawi): what to do when someone is ill · Living Muslim', d: '20 everyday situations: a child with a fever, cough, stomach ache, sleeplessness, anxiety. When to see a doctor, an authentic hadith with its source, what to do at home and duas. Honey, black seed, talbina: who must not take them. Free.', one: '{0}: the sunnah, what to do at home and duas · Living Muslim', rem: '{0} in the sunnah: how it is used and who should avoid it · Living Muslim', home: 'Prophetic medicine', all: 'All situations', kit: 'Sunnah remedies', cl: 'Is it true?', sos: 'When to call 112', red: 'Urgently to a doctor, or call 112, if', doc: 'See a doctor if', say: 'The Quran and sunnah', do: 'What to do now', duas: 'Duas', no: 'Who should avoid it', use: 'How it is used at home', dis: 'Scholars differ', warn: 'This is a reference: it does not diagnose and does not replace a doctor. Do not stop medicine your doctor prescribed.' },
     dua: { kick: 'DUA', foot: 'Arabic · transliteration · meaning', h: 'Duas for every occasion', title: 'Duas for every occasion: {0} duas with transliteration and translation · Living Muslim', d: '{0} duas from Hisn al-Muslim and the Quran by section: home, food, sleep, travel, prayer, weather, hardship, Ramadan. Arabic text, transliteration, meaning and source. Free.', one: '{0}: Arabic text, transliteration and meaning · Living Muslim', oneD: '{0} Meaning: “{1}” Source: {2}.', src: 'Source', note: 'How to say it', all: 'All duas', more: 'More in “{0}”', home: 'Duas', azkar: 'Morning and evening adhkar' },
     qc: { kick: 'QIBLA', foot: 'Qibla from your city', h: 'Qibla direction in {0}', title: 'Qibla in {0}: {1}°, {2} · Living Muslim', d: 'The direction of the Kaaba from {0}: {1}° clockwise from north ({2}), {3} km to Mecca. A compass online on your phone, free.', faq: 'Questions',
@@ -635,6 +638,14 @@ async function look(req) {
   }
   // «Работа» (30.12.2026): one page for search, no page of its own for any ad (SEO: no thousands of alike pages)
   if (s === 'jobs') { const x = t.jobs; return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: JOBS_PATH, jobsQ: true }; }
+  if (s === 'business') {
+    // «Исламский бизнес» (30.12.2026): /business is for search; /business/<slug> is only a friend's link (noindex)
+    const x = t.business, i = lang === 'en' ? 1 : 0, slug = clean(req.query.d || req.query.k, 60).toLowerCase();
+    if (!slug) return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: BZ.BIZ_PATH, bizQ: true };
+    if (!Object.prototype.hasOwnProperty.call(BZ.CARD, slug)) return null;
+    const c = BZ.CARD[slug];
+    return { lang, s, kick: x.kick, foot: x.foot, h: c.t[i], title: fill(x.one, c.t[i]), d: cut(BZ.SAID[c.say[0]].t[i], 200), k: slug, path: `${BZ.BIZ_PATH}/${slug}`, bizQ: true, noindex: true };
+  }
   if (s === 'tibb') {
     // «Медицина Пророка ﷺ» (30.12.2026): /tibb is for search; /tibb/<slug> is only a friend's link (noindex, until Ильгиз decides otherwise)
     const x = t.tibb, i = lang === 'en' ? 1 : 0, slug = clean(req.query.d || req.query.k, 60).toLowerCase();
@@ -696,8 +707,8 @@ async function look(req) {
 
 // Шаг 4 (05.12.2026): an icon of one service on the home screen opens that service, under its own short name.
 const SHORT = {
-  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах', dua: 'Дуа', tibb: 'Медицина ﷺ', jobs: 'Работа', namaz: 'Намаз' },
-  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah', dua: 'Duas', tibb: 'Tibb', jobs: 'Jobs', namaz: 'How to pray' },
+  ru: { prayer: 'Намаз', qibla: 'Кибла', mosques: 'Мечети', zakat: 'Закят', test: 'Тест', quran: 'Коран', azkar: 'Азкары', khutba: 'Хутба', courses: 'Курсы', course: 'Курс', new: 'Новый путь', food: 'Калории', umrah: 'Умра', basket: 'Покупки', books: 'Книги', ramadan: 'Рамадан', arabic: 'Арабский', english: 'Английский', workout: 'Тренировка', ask: 'Помощник', nikah: 'Никах', dua: 'Дуа', tibb: 'Медицина ﷺ', jobs: 'Работа', business: 'Бизнес', namaz: 'Намаз' },
+  en: { prayer: 'Prayer', qibla: 'Qibla', mosques: 'Mosques', zakat: 'Zakat', test: 'Test', quran: 'Quran', azkar: 'Adhkar', khutba: 'Khutba', courses: 'Courses', course: 'Course', new: 'New path', food: 'Calories', umrah: 'Umrah', basket: 'Shopping', books: 'Books', ramadan: 'Ramadan', arabic: 'Arabic', english: 'English', workout: 'Workout', ask: 'Assistant', nikah: 'Nikah', dua: 'Duas', tibb: 'Tibb', jobs: 'Jobs', business: 'Business', namaz: 'How to pray' },
 };
 const shortOf = (lang, s) => SHORT[lang][s] || 'Living Muslim';
 
@@ -994,6 +1005,18 @@ function jobsText(L) {
   return `<noscript><h1>${esc(L.h)}</h1>${p(L.d)}<h2>${esc(x.how)}</h2><ol>${x.steps.map((y) => `<li>${esc(y)}</li>`).join('')}</ol><h2>${esc(x.hands)}</h2>${cats(true)}<h2>${esc(x.desk)}</h2>${cats(false)}<h2>${esc(x.hide)}</h2>${p(`${x.hideD}: ${JHIDE.map((h) => h.n[i]).join(', ')}.`)}${p(x.mark)}<h2>${esc(x.src)}</h2>${ul(Object.values(JSRC).map((s) => `<a href="${s.home}">${esc(s.n)}</a>: ${esc(JLANDS[s.where]?.[i] ?? x.remote)}`))}<h2>${esc(x.qs)}</h2>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3>${p(a)}`).join('')}</noscript>\n`;
 }
 
+/** /business: every situation with its short answer and source (src/business.js). The steps, the drafts and the check of a deal stay inside:
+ *  the service becomes paid later. */
+function bizText(L) {
+  const x = T[L.lang].business, i = L.lang === 'en' ? 1 : 0, pre = i ? '/en' : '', p = (t) => `<p>${esc(t)}</p>`;
+  const say = (k) => { const q = BZ.SAID[k]; return `<blockquote>${p(q.t[i])}${p(`${q.src[i]}${q.g === 'quran' ? '' : ` (${BZ.GRADES[q.g][i]})`}`)}</blockquote>`; };
+  const li = (l) => `<ul>${l.map((v) => `<li>${esc(v[i])}</li>`).join('')}</ul>`;
+  const card = (c, full) => `<h3>${esc(c.t[i])}</h3>${(full ? c.say : c.say.slice(0, 1)).map(say).join('')}<p><b>${esc(x.yes)}</b></p>${li(full ? c.yes : c.yes.slice(0, 2))}<p><b>${esc(x.no)}</b></p>${li(full ? c.no : c.no.slice(0, 2))}${c.dis ? `${p(`${x.dis}: ${c.dis.q[i]}`)}<ul>${c.dis.a.map((a) => `<li>${esc(`${a[0][i]}. ${a[1][i]} ${a[2][i]}`)}</li>`).join('')}</ul>` : ''}${c.src.length ? p(`${x.src}: ${c.src.map((k) => BZ.SRC[k].t[i]).join('; ')}`) : ''}`;
+  const foot = `${p(x.ask)}${p(x.paid)}<p>${L.k ? `<a href="${pre}${BZ.BIZ_PATH}">${esc(x.home)}</a> · ` : ''}<a href="${pre}/zakat">${i ? 'Zakat' : 'Закят'}</a></p>`;
+  if (L.k) return `<noscript><h1>${esc(L.h)}</h1>${card(BZ.CARD[L.k], true)}${foot}</noscript>\n`;
+  return `<noscript><h1>${esc(L.h)}</h1>${p(L.d)}${p(x.paid)}${BZ.GROUPS.map((g) => `<h2>${esc(g[i + 1])}</h2>${BZ.CARDS.filter((c) => c.g === g[0]).map((c) => card(c)).join('')}`).join('')}<h2>${esc(x.deal)}</h2>${li(BZ.DEAL.map((d) => d.q))}<h2>${esc(x.docs)}</h2>${li(BZ.DOCS.map((d) => [`${d.t[0]}: ${d.l[0]}`, `${d.t[1]}: ${d.l[1]}`]))}<h2>${esc(x.cl)}</h2>${BZ.CLAIMS.map((c) => p(`${c.t[i]} ${BZ.GRADES[c.g][i]}. ${c.d[i]}`)).join('')}${foot}</noscript>\n`;
+}
+
 /** /tibb: every situation, remedy and dua in full, the same words as on the screen (src/tibb.js); /tibb/<slug>: one of them. */
 function tibbText(L) {
   const x = T[L.lang].tibb, i = L.lang === 'en' ? 1 : 0, pre = i ? '/en' : '', p = (t) => `<p>${esc(t)}</p>`;
@@ -1026,6 +1049,7 @@ async function seoText(L) {
   if (L.duaQ) return duaText(L);
   if (L.jobsQ) return jobsText(L);
   if (L.tibbQ) return tibbText(L);
+  if (L.bizQ) return bizText(L);
   if (L.namazQ) return namazText(L);
   if (L.zakatQ) return zakatText(L);
   if (L.s !== 'quran') return '';
@@ -1081,7 +1105,7 @@ function suraFaq(L) {
 }
 
 /** Services with a picture of their own (public/svc-page/og-<id>-<ru|en>.jpg, the ids of src/svcShop.ts): the same one the app shows in «Поделиться». */
-const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tibb', 'jobs', 'tasbih', 'khutba', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'courses']);
+const OG = new Set(['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'nikah', 'basket', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tibb', 'jobs', 'business', 'tasbih', 'khutba', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'courses']);
 const ogOf = (s, lang) => `/svc-page/og-${s === 'courses' ? 'videos' : s}-${lang === 'en' ? 'en' : 'ru'}.jpg`;
 
 /** /s/<id>: a friend's link to a service that lives only in the app. Not a page for search (noindex): words and a picture

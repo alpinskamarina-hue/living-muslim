@@ -8,7 +8,7 @@ import { SvcIcon } from './SvcIcon';
 import { Stars } from './SvcReviews';
 
 const NAME: Record<string, string> = {
-  prayer: 'Время намаза', qibla: 'Кибла', mosques: 'Мечети рядом', azkar: 'Азкары', dua: 'Дуа', tibb: 'Медицина Пророка ﷺ', jobs: 'Работа', quran: 'Коран', tasbih: 'Тасбих', khutba: 'Перевод хутбы',
+  prayer: 'Время намаза', qibla: 'Кибла', mosques: 'Мечети рядом', azkar: 'Азкары', dua: 'Дуа', tibb: 'Медицина Пророка ﷺ', jobs: 'Работа', business: 'Исламский бизнес', quran: 'Коран', tasbih: 'Тасбих', khutba: 'Перевод хутбы',
   ramadan: 'Рамадан', umrah: 'Умра', sadaqa: 'Садака', zakat: 'Закят', safar: 'Сафар', arabic: 'Арабский', english: 'Английский', videos: 'Курсы', books: 'Книги с ИИ',
   mentor: 'Наставник', new: 'Новый путь', tests: 'Тесты', sira: 'Сира', nikah: 'Никах', basket: 'Корзина', halal: 'Халяль-сканер', games: 'Детские игры',
   food: 'Питание', workout: 'Тренировки', quit: 'Хочу оставить', focus: 'Фокус-таймер',

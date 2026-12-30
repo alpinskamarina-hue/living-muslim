@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const fs = require('fs');
 const B = process.env.SITE || 'http://localhost:5260', OUT = process.env.LM_SHOTS || __dirname + '/shots/standard/'; fs.mkdirSync(OUT, { recursive: true });
 let bad = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if (!c) bad++; };
-const ALL = ['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'sira', 'nikah', 'basket', 'games', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tasbih', 'khutba', 'english', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'tibb', 'jobs'];
+const ALL = ['prayer', 'quran', 'mosques', 'ramadan', 'umrah', 'sadaqa', 'zakat', 'safar', 'arabic', 'sira', 'nikah', 'basket', 'games', 'food', 'focus', 'qibla', 'azkar', 'dua', 'tasbih', 'khutba', 'english', 'videos', 'books', 'mentor', 'new', 'tests', 'halal', 'workout', 'quit', 'tibb', 'jobs', 'business'];
 const src = fs.readFileSync(__dirname + '/../src/svcShop.ts', 'utf8');
 (async () => {
   const br = await chromium.launch();
