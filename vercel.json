@@ -373,12 +373,20 @@
       "destination": "/api/hit?svc=page&s=tibb&d=:d&en=1"
     },
     {
-      "source": "/jobs",
+      "source": "/jobs/app",
       "destination": "/api/hit?svc=page&s=jobs"
     },
     {
-      "source": "/en/jobs",
+      "source": "/en/jobs/app",
       "destination": "/api/hit?svc=page&s=jobs&en=1"
+    },
+    {
+      "source": "/jobs",
+      "destination": "/jobs.html"
+    },
+    {
+      "source": "/en/jobs",
+      "destination": "/en/jobs.html"
     },
     {
       "source": "/tibb",
