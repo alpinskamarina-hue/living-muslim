@@ -63,13 +63,14 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()) as T;
 }
-/** What the server adds to the open episodes: the rights of the owner and the keys of what is not out yet. */
+/** What the server adds to the open episodes: the rights of the owner and the keys of what is not out yet.
+ * An open key wins: an episode recorded anew gets a new key here, the one in the database is of the old recording. */
 export async function siraMe(): Promise<SiraMe> {
   let m: Partial<SiraMe> = { ok: false }; let err: unknown = null;
   if (authMe()) try { m = await rpc<SiraMe>('lm_sira_me'); } catch (e) { err = e; }
   if (!m.ok && cloudMe()) try { m = await meRpc<SiraMe>('lm_sira_open'); } catch (e) { err ??= e; }
   if (!m.ok && err) throw err;
-  return { ok: true, owner: m.owner, keys: { ...OPEN_KEYS, ...m.keys } };
+  return { ok: true, owner: m.owner, keys: { ...m.keys, ...OPEN_KEYS } };
 }
 export const siraFind = (q: string) => rpc<SiraHit[]>('lm_sira_find', { p_q: q });
 export const siraInvite = (uid: string) => rpc<{ r: string; sent?: boolean }>('lm_sira_invite', { p_to: uid });
