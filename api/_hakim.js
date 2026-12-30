@@ -27,7 +27,7 @@ import { SVC, svcRpc } from './_svc_owner.js';
 import { linkTask } from './_link_task.js';
 import { teamUse } from './_team_use.js';
 import { phWeek, phCheck, phOn } from './_posthog.js';
-import { secRound } from './_security.js';
+import { aiVisits, secRound } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -149,9 +149,11 @@ export const SQL_FNS = {
   'crypto-monthly': 'lm_crypto_sub_new', khabar: 'lm_khabar_state', 'news-public': 'lm_news_public', team: 'lm_team_list', 'user-posts': 'lm_upost_feed',
   // 28.12: фото и видео кругов, новые комментарии, «Стратегия» Штаба, отчёт о Юсуфе и Марьям.
   'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note', mentor: 'lm_admin_mt',
+  // 29.12: кто пишет посты в круге.
+  'post-writers': 'lm_post_writers',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
+const SQL_NO_FN = ['visits-pack', 'team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
@@ -183,6 +185,7 @@ export const CHECKS = {
   'sec:signups': { name: 'Много новых входов', who: 'похоже на роботов-регистраторов', todo: 'Хаким → Безопасность → «Режим атаки»; Штаб → Пользователи.' },
   'sec:db': { name: 'Место в базе', who: 'при 500 МБ бесплатная база перестаёт сохранять у всех', todo: 'Supabase → Database → размер таблиц.' },
   'sec:ai': { name: 'Попытка обойти лимит помощника', who: 'расход на ИИ', todo: 'Хаким → Безопасность.' },
+  'sec:aivisits': { name: 'Роботы ИИ заходят реже', who: 'ChatGPT, Claude и другие реже читают сайт и могут реже советовать нас', todo: 'Claude в ближайшем разборе найдёт причину.' },
   'sec:aibots': { name: 'Роботы ИИ закрыты', who: 'ChatGPT, Claude и другие не читают сайт и не советуют нас', todo: 'Vercel → Firewall: «AI Bots» = «Allow».' },
 };
 const CRITICAL = new Set(['site', 'app', 'db', 'auth']);
@@ -705,8 +708,8 @@ export async function registryGaps() {
     gh('contents/supabase').catch(() => null),
   ]);
   const known = new Set(SERVICES.filter((s) => s.path).map((s) => s.path.split('/')[1] || ''));
-  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents, the server for ChatGPT and Claude (/mcp, api/_mcp.js: it answers only POST).
-  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts', 'mcp'].forEach((x) => known.add(x));
+  // Not pages: the Zoho sign-in callback of Амин, the YouTube/Instagram sign-in callbacks of Сафир (/safir/yt, /safir/ig), the news sitemap, the page of the links in our letters (/mail, api/_letters.js), the second address of /namaz, the other documents, the server for ChatGPT and Claude (/mcp, api/_mcp.js: it answers only POST), the short link that opens a service (/s/<service>, api/hit.js svc=go).
+  ['en', 'circle', 'm', 'course', 'amin', 'safir', 'news-sitemap.xml', 'sitemap-bing.xml', 'how-to-pray', 'mail', 'privacy', 'rules', 'contacts', 'mcp', 's'].forEach((x) => known.add(x));
   const pages = new Set();
   for (const r of vj?.rewrites || []) {
     const seg = String(r.source || '').split('/')[1]?.replace(/[:(].*$/, '') || '';
@@ -751,6 +754,8 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
   const learn = learnText(S);
   // PostHog only on Mondays: the weekly «где теряем людей» (one set of queries a week, no extra model calls).
   const ph = weekly && phOn() ? await phWeek({ fresh: true }).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })) : null;
+  // Mondays: how often robots of AI came («Стратегия» 4.5). A drop is told the same day by secRound (sec:aivisits).
+  const robots = weekly ? await aiVisits().catch(() => null) : null;
   const input = {
     today: a.day, weekday: a.dow, monday_weekly: weekly,
     yesterday: k,
@@ -761,6 +766,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
     checks_last_24h: state.day, checks_now: state.last, open_incidents: openInc, incidents_35d: data.incidents,
     ga_weeks: (data.ga || []).slice(0, 2),
     posthog_week: ph,
+    ai_robots_week: robots ? { usual_day: robots.usual, usual_day_week_before: robots.before, week: robots.who.map((w) => ({ who: w.t, visits: w.n, days: w.days })) } : null,
     commits_last_24h: commits,
     unknown_to_hakim: gaps,
     feedback_from_people: feedback,
@@ -785,6 +791,7 @@ export async function hakimMorning(secret, client, { force = false } = {}) {
 4d) «Оплаты:» one sentence from payments.line (and payments.alerts if any): is everything paid, the nearest charge, how long Claude's money lasts. Skip if payments is null.
 5) «Не знаю этот сервис:» only if unknown_to_hakim has pages or sql: name them and say they need a note in Hakim's list (ask Claude to add them).
 ${weekly ? '6) «Неделя:» the last 7 days vs the 7 days before (people, sign-ins, errors) and the best and the weakest service.' : ''}
+${robots ? '6b) «Роботы ИИ:» one sentence from ai_robots_week: a usual day (usual_day) against the week before, and who came (ChatGPT, Claude, Perplexity). It is the robots of the assistants reading the site, not people.' : ''}
 ${ph && !ph.error ? `7) «Где теряем людей:» from posthog_week (PostHog, only people who accepted cookies; it started on ${ph.since}, so say when the numbers are still too few to judge, under about 20 people): the step of funnel_new_14d with the biggest drop (with the numbers «из N дошли M»), next_day_new_14d and retention (d1, w1, m1; skip a part whose base is 0), 2–3 sections_live and any sections_quiet (opened the week before, nobody this week), how many people used sections_new_14d. End with one concrete suggestion what to fix first, starting «Советую:». No invented causes.` : ''}
 At most about ${weekly ? (ph && !ph.error ? 280 : 180) : 130} words in total. Data:
 ${JSON.stringify(input).slice(0, 60000)}` }],

@@ -8,7 +8,7 @@ type Fw = { na?: string; url: string; bot?: string; ai?: string[]; rules?: strin
 type Inc = { k: string; title: string; level: string; opened: string; closed: string | null };
 type Sec = {
   deny_hour: number; deny_day: number; top: Top[]; new_auth_hour: number; new_auth_day: number; ai_near: number; ai_tool_max: number;
-  db_mb: number; move_mb: number; incidents: Inc[]; fw: Fw; limits: { denyHour: number; authHour: number; dbYellow: number };
+  db_mb: number; move_mb: number; incidents: Inc[]; fw: Fw; bots?: { na?: string; usual: number; before: number; who: { t: string; n: number }[] }; limits: { denyHour: number; authHour: number; dbYellow: number };
 };
 
 const BOT: Record<string, string> = { off: 'выключена', log: 'только записывает', challenge: 'проверка', deny: 'блок' };
@@ -69,6 +69,7 @@ export function HakimSec() {
           <>
             <p className="hks-line"><span>Защита от ботов</span><b>{BOT[fw.bot || 'off'] || fw.bot}</b></p>
             {fw.ai && <p className="hks-line"><span>Роботы ИИ (ChatGPT, Claude)</span><b className={fw.ai.length ? 'hks-r' : ''}>{fw.ai.length ? `закрыты: ${fw.ai.join(', ')}` : 'проходят'}</b></p>}
+            {s.bots && <p className="hks-line"><span>Заходы роботов ИИ за 7 дней</span><b>{s.bots.na ? 'не удалось посчитать' : s.bots.who.map((w) => `${w.t} ${w.n}`).join(' · ')}</b></p>}
             <p className="hks-line"><span>Правила и лимиты</span><b>{(fw.rules || []).length}</b></p>
             {!!fw.blocked && <p className="hks-line"><span>Заблокировано адресов</span><b>{fw.blocked}</b></p>}
             <p className="hks-line"><span>Режим атаки</span><b className={attack ? 'hks-r' : ''}>{attack ? `включён${attack.until ? ` до ${when(new Date(attack.until).toISOString())}` : ''}` : 'выключен'}</b></p>
