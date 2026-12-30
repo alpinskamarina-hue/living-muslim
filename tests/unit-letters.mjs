@@ -10,7 +10,7 @@ const TOK = 'a'.repeat(32);
 const base = { email: 'x@y.z', tok: TOK, remind: true, news: false, back: true, friday: true, other: false, lang: 'ru', tz: 'Europe/Moscow', name: 'Тимур Иванов', she: false, seen: '2026-12-28', sent: [] };
 const at = (s) => Date.parse(s);
 const FRI = '2027-01-01';
-let invited = TOK, list = [], fridays = {}, mails = [], claims = new Set(), clicks = [], admin = true;
+let unread = 404, invited = TOK, list = [], fridays = {}, mails = [], claims = new Set(), clicks = [], admin = true;
 const res = (j, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(j), json: async () => j });
 globalThis.fetch = async (u, o) => {
   u = String(u); const b = JSON.parse(o?.body || '{}');
@@ -22,6 +22,7 @@ globalThis.fetch = async (u, o) => {
   if (fn === 'lm_mail_claim') { const k = b.p_email + b.p_key; if (claims.has(k)) return res(false); claims.add(k); return res(true); }
   if (fn === 'lm_mail_friday') { const isNew = b.p_d && !fridays[b.p_day]; if (isNew) fridays[b.p_day] = { d: b.p_d, st: 'wait' }; return res(fridays[b.p_day] ? { ...fridays[b.p_day], day: b.p_day, new: isNew } : null); }
   if (fn === 'lm_mail_click') { clicks.push(b); return res(b.p_tok === TOK ? { remind: false } : null); }
+  if (fn === 'lm_mail_circles') return unread === 404 ? res(null, 404) : res(unread);
   if (fn === 'lm_mail_yes') { clicks.push(b); return res(b.p_tok === TOK ? { remind: true } : null); }
   if (fn === 'lm_mail_invite') return invited === 404 ? res(null, 404) : res(invited);
   if (fn === 'lm_is_admin') return res(admin);
@@ -46,13 +47,14 @@ await ok('Friday: only an approved letter, from 9:00 local; monthly people only 
   assert.equal(L.dueOf({ ...base, friday: false }, t, { [FRI]: d }), null, '«Польза в пятницу» is off');
   assert.equal(L.dueOf({ ...base, seen: '2026-12-30', sent: [`fri:${FRI}`] }, at('2027-01-01T09:00:00Z'), { [FRI]: d }), null, 'one letter a day'); assert.ok(L.dueOf({ ...base, tz: 'bad/zone' }, t + 36e5 * 3, { [FRI]: d }), 'a broken time zone does not stop anyone');
 });
+const d1 = L.fridayDraft('2027-01-08');
 await ok('the draft: every week full in both languages, no Russian in English', () => {
-  for (let i = 0; i < 60; i++) { const d = L.fridayDraft(new Date(at(FRI) + i * 7 * 864e5).toISOString().slice(0, 10)); assert.ok(L.GO.includes(d.go)); for (const l of ['ru', 'en']) { assert.equal(Object.values(d[l]).filter((x) => x && x.length < 200).length, 6); } assert.doesNotMatch(JSON.stringify(d.en), /[А-Яа-я]/); }
+  for (let i = 0; i < 60; i++) { const d = L.fridayDraft(new Date(at(FRI) + i * 7 * 864e5).toISOString().slice(0, 10)); if (d.m) continue; assert.ok(L.GO.includes(d.go)); for (const l of ['ru', 'en']) { assert.equal(Object.values(d[l]).filter((x) => x && x.length < 200).length, 6); } assert.doesNotMatch(JSON.stringify(d.en), /[А-Яа-я]/); }
 });
 await ok('the text: name escaped, links counted, both links and the one-click header, no dashes, no Russian in English', () => {
   mkdirSync('tests/shots/letters', { recursive: true });
-  for (const k of ['back2', 'back7', 'friday']) for (const lang of ['ru', 'en']) for (const she of [false, true]) {
-    const m = L.letter(k, { ...base, lang, she, name: lang === 'en' ? 'Tim & Co' : 'Тимур' }, L.fridayDraft(FRI));
+  for (const k of ['back2', 'back7', 'circle', 'friday']) for (const lang of ['ru', 'en']) for (const she of [false, true]) {
+    const m = L.letter(k, { ...base, lang, she, name: lang === 'en' ? 'Tim & Co' : 'Тимур', n: 3 }, L.fridayDraft('2027-01-08'));
     assert.match(m.html, new RegExp(`from=mail_${k}`)); assert.match(m.html, /&a=stop|a=stop/); assert.match(m.html, k === 'friday' ? /a=month/ : /a=fri/);
     assert.doesNotMatch(m.html + m.subject, /—|undefined|null/); if (lang === 'en') assert.doesNotMatch(m.html + m.subject, /[А-Яа-я]/);
     if (she) assert.doesNotMatch(m.html, /намаз|prayer/i, 'a sister is not asked to pray');
@@ -76,6 +78,29 @@ await ok('«Добро пожаловать»: the button only with a key, no pr
   for (invited of [404, null, 'x"><script>']) { assert.equal((await call()).sent, true, 'without the SQL the letter goes anyway'); assert.doesNotMatch(mails[0].htmlContent, /a=yes|<script/); }
   invited = TOK; mails = [];
 });
+await ok('the monthly letter: the first Friday, only our own pages, both languages', async () => {
+  assert.ok(L.isMonth(FRI) && L.isMonth('2027-02-05') && !L.isMonth('2027-01-08') && !L.isMonth('2027-01-04'));
+  for (const day of [FRI, '2027-02-05', '2027-03-05']) for (const lang of ['ru', 'en']) {
+    const d = L.fridayDraft(day), m = L.letter('friday', { ...base, lang, name: '' }, d); assert.equal(d.m, 1);
+    assert.equal(Object.values(d[lang]).filter((x) => x && x.length < 200).length, 12); assert.match(m.html, /from=mail_month/); assert.doesNotMatch(m.html + m.subject, /—|undefined|null/); if (lang === 'en') assert.doesNotMatch(m.html + m.subject, /[А-Яа-я]/);
+    for (const h of m.html.match(/href="[^"]+"/g)) assert.match(h, /^href="https:\/\/living-muslim\.app\//);
+    writeFileSync(`tests/shots/letters/month-${day}-${lang}.html`, m.html);
+  }
+  const d = L.fridayDraft(FRI); d.ru.u1 = '//evil.com'; d.ru.n1 = '<script>'; const m = L.letter('friday', base, d); assert.doesNotMatch(m.html, /evil|<script/);
+});
+await ok('«Тебя ждут в круге»: once a week, never beside another letter, no names; no more than two letters in seven days', async () => {
+  const p = { ...base, seen: '2026-12-27' }, noon = (d) => at(`${d}T09:00:00Z`);
+  assert.deepEqual(L.dueOf(p, noon('2026-12-28'), {}, 3), ['circle', 'circle:2026-12-28']); assert.equal(L.dueOf(p, noon('2026-12-28'), {}, 0), null);
+  assert.equal(L.dueOf(p, noon('2026-12-29'), {}, 3)[0], 'back2', 'day 2 goes first'); assert.equal(L.dueOf({ ...p, sent: ['back2:2026-12-27'] }, noon('2026-12-30'), {}, 3), null);
+  for (const x of [{ remind: false, news: true }, { back: false }, { other: true }, { seen: '2026-12-28' }, { seen: '2026-11-20' }]) assert.equal(L.dueOf({ ...p, ...x }, noon('2026-12-28'), {}, 3), null, JSON.stringify(x));
+  assert.equal(L.dueOf(p, noon(FRI), {}, 3), null, 'not on a Friday');
+  // three months of absence with a letter every Friday and a circle that always writes
+  let q = { ...base, seen: '2026-12-27', sent: [] }; const got = [];
+  for (let i = 1; i < 90; i++) { const day = new Date(Date.parse('2026-12-27') + i * 864e5).toISOString().slice(0, 10), x = L.dueOf(q, noon(day), { [day]: d1 }, 2); if (x) { got.push([i, x[0]]); q = { ...q, sent: [...q.sent, x[1]].slice(-30) }; } }
+  for (let i = 1; i < 90; i++) assert.ok(got.filter(([n]) => n > i - 7 && n <= i).length <= 2, 'two a week'); assert.ok(got.some((x) => x[1] === 'back7') && got.some((x) => x[1] === 'circle')); assert.equal(got.filter(([n, k]) => n > 28 && k !== 'friday').length, 0);
+  assert.match(L.letter('circle', { ...base, n: 1 }).html, /1 новое сообщение/); assert.match(L.letter('circle', { ...base, n: 22 }).html, /22 новых сообщения/); assert.match(L.letter('circle', { ...base, n: 12 }).html, /12 новых сообщений/);
+  list = [p]; mails = []; unread = 404; assert.equal(await L.lettersCron('S', noon('2026-12-28')), '0 sent of 1', 'without the SQL'); unread = { [TOK]: 3 }; assert.equal(await L.lettersCron('S', noon('2026-12-28')), '1 sent of 1'); assert.match(mails[0].htmlContent, /3 новых сообщения/); mails = []; unread = 404;
+});
 await ok('the round: draft on Thursday, nothing before «ok», then once, 25 at a time', async () => {
   list = Array.from({ length: 30 }, (_, i) => ({ ...base, seen: null, email: `p${i}@y.z` })); fridays = {};
   assert.equal(await L.lettersCron('S', at('2026-12-31T09:30:00Z')), '0 sent of 30'); assert.equal(fridays[FRI].st, 'wait');
@@ -96,7 +121,7 @@ await ok('/mail: opening the link changes nothing, the button does; the mail pro
   r = await call('GET', { k: TOK, a: 'month', l: 'en' }); assert.doesNotMatch(r.html, /[А-Яа-я]/);
 });
 await ok('test letters: only the owner, only to the owner\'s address', async () => {
-  mails = []; assert.deepEqual(await L.lettersTest('J', {}), { sent: 4 }); assert.ok(mails.every((m) => m.to[0].email === 'owner@x.y' && /^\[проба\]/.test(m.subject)));
+  mails = []; assert.deepEqual(await L.lettersTest('J', {}), { sent: 5 }); assert.ok(mails.every((m) => m.to[0].email === 'owner@x.y' && /^\[проба\]/.test(m.subject)));
   admin = false; mails = []; assert.deepEqual(await L.lettersTest('J', {}), { error: 'auth' }); assert.equal(mails.length, 0);
 });
 console.log(n, 'ok');
