@@ -35,6 +35,20 @@ export function micHow() {
   return _t("Нажми значок слева от адреса сайта и разреши микрофон.");
 }
 
+/** The same for the camera, step by step. An iPhone asks again after a restart of the app; since iOS 18 the browsers are under «Приложения». */
+export function camHow(): string[] {
+  const ua = navigator.userAgent;
+  if (isIOS()) {
+    const br = /CriOS/.test(ua) ? 'Chrome' : /YaBrowser/.test(ua) ? _t("Яндекс Браузер") : /FxiOS/.test(ua) ? 'Firefox' : 'Safari';
+    const way = Number(/OS (\d+)_/.exec(ua)?.[1] ?? 18) >= 18 ? _t("Настройки → Приложения → {0} → Камера → Разрешить", br) : _t("Настройки → {0} → Камера → Разрешить", br);
+    return isStandalone() ? [_t("Закрой приложение и открой снова: айфон спросит про камеру ещё раз."), _t("Не спросил? {0}.", way), _t("Вернись и войди в созвон.")]
+      : [`${way}.`, _t("Обнови страницу и войди в созвон.")];
+  }
+  if (/android/i.test(ua)) return isStandalone() ? [_t("Подержи значок Living Muslim на экране телефона → «О приложении»."), _t("Разрешения → Камера → Разрешить."), _t("Вернись сюда и нажми «Попробовать снова».")]
+    : [_t("Нажми значок слева от адреса сайта."), _t("Разрешения → Камера → Разрешить."), _t("Вернись сюда и нажми «Попробовать снова».")];
+  return [_t("Нажми значок слева от адреса сайта."), _t("Разреши камеру."), _t("Вернись сюда и нажми «Попробовать снова».")];
+}
+
 /** The last screen: a clear reason instead of silence. */
 function whyOf(c: Call): { h: string; t?: string; s?: string; again?: boolean; voice?: boolean } {
   const first = c.name.split(' ')[0] || _t("Человек");

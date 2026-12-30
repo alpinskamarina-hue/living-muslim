@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as PEv, type ReactNode } from 'react';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
-import { Btn, Down, micHow, mmss, useSec } from './Calls';
+import { Btn, camHow, Down, micHow, mmss, useSec } from './Calls';
 import { shortOf } from './CircleChat';
 import { cloudMe, currentCircle, meRpc } from '../cloud';
 import { useChat, type ChatApi } from '../chat';
@@ -12,11 +12,10 @@ import { snapGet } from '../snap';
 import { copyText } from '../sentMark';
 import { useWide } from '../wide';
 import { _t, LOC } from '../i18n';
-import { camRoom, canShow, foldRoom, leaveRoom, muteRoom, pictureOf, ROOM_MAX, showRoom, showsPhone, type Room, type Say, type Seat } from '../room';
+import { camLater, camRoom, canShow, foldRoom, leaveRoom, muteRoom, pictureOf, ROOM_MAX, showRoom, showsPhone, type Room, type Say, type Seat } from '../room';
 
 const first = (n: string) => n.split(' ')[0];
-const SAY = (): Record<Exclude<Say, ''>, string> => ({
-  camno: _t("Нет доступа к камере. Разреши её в настройках браузера."),
+const SAY = (): Record<Exclude<Say, '' | 'camno'>, string> => ({
   camnone: _t("Камера не нашлась или занята другой программой."),
   scrno: _t("Компьютер не дал показать экран. Разреши браузеру запись экрана в настройках системы."),
   busy: _t("Экран уже показывает другой человек. Подожди, пока он закончит."),
@@ -42,6 +41,7 @@ function Tile({ s, cam }: { s: Seat; cam: boolean }) {
   return (
     <div className={`vmeet-tile s-${s.st}${s.talk ? ' talk' : ''}`}>
       <Ava pick={s.avatar} color={s.color} photo={s.photo} name={s.name} size={72} />
+      {cam && !s.me && !s.cam && s.st === 'on' && <em className="vmeet-dark"><Ic e="cam-off" /><span>{_t("камера выключена")}</span></em>}
       {st && <Live st={st} cls={s.me ? 'mir' : ''} />}
       <b>{s.muted && s.st !== 'join' && <Ic e="mic-off" />}{s.me ? _t("Ты") : first(s.name)}{s.st === 'join' ? ` · ${_t("соединяем…")}` : s.st === 'lost' ? ` · ${_t("нет связи…")}` : ''}</b>
     </div>
@@ -183,9 +183,13 @@ export function Meet({ r, onChat }: { r: Room; onChat: (code: string) => void })
         {desk && side && <SideChat chat={chat} seats={r.seats} />}
       </div>
       <div className="vmeet-notes">
-        {r.say ? <div className="vcall-why" role="status">{SAY()[r.say]}</div>
+        {r.say && r.say !== 'camno' ? <div className="vcall-why" role="status">{SAY()[r.say]}</div>
           : r.noMic ? <div className="vcall-why"><b>{_t("Нет доступа к микрофону")}</b>{_t("Ты слышишь всех, но тебя не слышно.")} {micHow()}</div>
-          : r.phase === 'in' && seats.length === 1 ? <div className="vcall-net"><span>{_t("Ты пока один. Карточка созвона видна в чате круга.")}</span></div> : null}
+          : r.phase === 'in' && seats.length === 1 ? <div className="vcall-net"><span>{_t("Ты пока один. Карточка созвона видна в чате круга.")}</span></div>
+          : r.phase === 'in' && r.video && r.dark && !r.cam && !r.scr && !who ? <div className="vmeet-off" role="status">
+            <span><b>{_t("Тебя не видно")}</b>{_t("Твоя камера выключена")}</span>
+            <button type="button" className="go" onClick={() => void camRoom()}>{_t("Включить")}</button>
+            <button type="button" className="x" aria-label={_t("Закрыть")} onClick={camLater}><Ic e="close" /></button></div> : null}
       </div>
       <div className="vcall-bs vmeet-bs">
         <Btn cls={r.muted ? 'wht' : ''} on={r.muted} label={r.muted ? _t("Без звука") : _t("Микрофон")} onClick={() => void muteRoom()}><Ic e={r.muted ? 'mic-off' : '🎙'} /></Btn>
@@ -194,6 +198,16 @@ export function Meet({ r, onChat }: { r: Room; onChat: (code: string) => void })
         <Btn cls={desk && side ? 'wht' : ''} on={desk ? side : undefined} label={desk || here ? _t("Чат") : _t("Свернуть")} onClick={toChat}><Ic e="💬" />{desk && !side && chat.unread > 0 && <em className="vmeet-new">{chat.unread}</em>}</Btn>
         <Btn cls="red" label={_t("Выйти")} onClick={leaveRoom}><Down /></Btn>
       </div>
+      {r.say === 'camno' && !sheet && <>
+        <div className="dim" onClick={camLater} />
+        <div className="sheet vroom-ask vmeet-sheet" role="dialog" aria-modal="true" aria-label={_t("Камера")}>
+          <h3>{_t("Камера не включилась")}</h3>
+          <p>{_t("Нет разрешения. Тебя не видно, но созвон продолжается. Чтобы разрешить камеру:")}</p>
+          <ol className="vmeet-how">{camHow().map((x) => <li key={x}>{x}</li>)}</ol>
+          <button type="button" className="pri-btn" onClick={() => void camRoom()}>{_t("Попробовать снова")}</button>
+          <button type="button" className="link-btn" onClick={camLater}>{_t("Остаться без камеры")}</button>
+        </div>
+      </>}
       {sheet && <>
         <div className="dim" onClick={() => setSheet('')} />
         <div className="sheet vroom-ask vmeet-sheet" role="dialog" aria-modal="true" aria-label={_t("Экран")}>

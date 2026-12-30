@@ -127,6 +127,9 @@ for (const [q, ...need] of [
   ['Пропадёт ли город на новом телефоне?', 'the same on all devices', 'on this phone only'],
 ]) ok(need.every((w) => GAME.includes(w)), q);
 
+// a meeting where somebody is not seen (30.12.2026)
+ok(['«камера выключена»', 'not that the internet is bad', '«Тебя не видно»', '«Попробовать снова»'].every((w) => svcGuide('circle').includes(w)), 'Почему я не вижу родных в созвоне круга?');
+
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
 ok(whatsNew(day(0)).includes(NEWS.find((x) => !x.who).t), 'a fresh change is in the prompt at once');
