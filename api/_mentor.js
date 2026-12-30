@@ -29,7 +29,14 @@ async function askTool(client, params, name) {
 
 export const MENTOR_LIMIT = 50;
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
-const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+/** The model sometimes sends a list as a JSON text or puts it one level deeper («{items: […]}»): a list all the same. */
+const listOf = (v) => {
+  if (typeof v === 'string' && /^\s*[[{]/.test(v)) { try { return listOf(JSON.parse(v)); } catch { return []; } }
+  if (Array.isArray(v)) return v;
+  if (!v || typeof v !== 'object') return [];
+  return listOf(Object.values(v).find((x) => Array.isArray(x) || (typeof x === 'string' && /^\s*\[/.test(x))));
+};
+const arr = (v, n) => (typeof v === 'string' ? listOf(v) : Array.isArray(v) ? v : []).slice(0, n);
 
 const dirsOf = (ids) => arr(ids, M_MAX).filter((d) => Object.prototype.hasOwnProperty.call(DIRS, d));
 const dirList = (ids) => dirsOf(ids).map((d) => `- ${d}: ${DIRS[d].en}. For it you are ${DIRS[d].role}. Places: ${DIRS[d].places.join(', ')}.`).join('\n');
@@ -104,6 +111,9 @@ const day7 = (start) => {
 const memText = (b) => { const m = arr(b.mem, 30).map((x) => str(x, 200)).filter(Boolean); return m.length ? m.map((x) => `- ${x}`).join('\n') : '(nothing yet)'; };
 const dayText = (d) => `${str(d?.d, 10)}: ${arr(d?.items, 8).map((x) => `[${str(x?.id, 20)}] ${str(x?.dir, 12)}: ${str(x?.t, 90)}${M_SLOTS.includes(x?.at) ? ` (${x.at === 'sleep' ? 'before sleep' : `after ${x.at}`}${Number(x?.min) ? `, ${Number(x.min)} min` : ''})` : ''}${x?.done === 1 ? ' ✓' : x?.done === 2 ? ' (partly)' : x?.done === 0 ? ' ✗' : ''}`).join('; ') || 'nothing'}`;
 
+/** The form of an answer for the log: keys and kinds, no text of the person or the plan. */
+const shape = (v, n = 0) => (Array.isArray(v) ? `[${v.length}${v.length && n < 5 ? ` ${shape(v[0], n + 1)}` : ''}]` : v && typeof v === 'object' ? `{${Object.keys(v).slice(0, 8).map((k) => `${k.slice(0, 12)}:${n < 5 ? shape(v[k], n + 1) : '…'}`).join(',')}}` : typeof v === 'string' ? `text${v.length}` : typeof v);
+
 async function plan(res, b, client, left) {
   const start = /^\d{4}-\d{2}-\d{2}$/.test(b.start) ? b.start : new Date().toISOString().slice(0, 10);
   const dates = day7(start);
@@ -118,11 +128,18 @@ ${str(b.wish, 300) ? `Their own words about what they want: ${str(b.wish, 300)}\
 ${str(b.note, 600) ? `The person says: ${str(b.note, 600)}\n` : ''}${prev.length ? `\nLast week (week ${Number(b.week) - 1 || 1}), with results:\n${prev.map(dayText).join('\n')}\nGive review (what you noticed: which direction moves, which is stuck and why, e.g. a time of day that does not work) and changes, then the new plan that builds on it.` : 'This is the first week.'}
 Continue exactly from what the services show (the next ayahs, the next pages, the days left until the trip). Spread the directions over the week: not every direction every day when the minutes are few.
 Plan the 7 days ${dates[0]} … ${dates[6]} (week ${Number(b.week) || 1}).`;
-  const r = await askTool(client, { model: SONNET, max_tokens: 4000, system: RULES(b), tools: [PLAN_TOOL], messages: [{ role: 'user', content: user }] }, 'save_plan');
-  logUsage('mentor', SONNET, r.usage);
-  const out = r.content.find((c) => c.type === 'tool_use')?.input;
-  if (!out?.days) return res.status(200).json({ refused: true });
-  const days = dates.map((d, i) => ({ d, items: arr(out.days[i]?.items, 4).map((x, j) => ({ id: `${d.slice(5)}-${j}`, dir: dirs.includes(x?.dir) ? x.dir : dirs[0], t: str(x?.t, 90), ...extra(x, dirs.includes(x?.dir) ? x.dir : dirs[0]) })).filter((x) => x.t) }));
+  // 30.12: two of the first three real plans came back without a single task and went to the person as an empty week.
+  // A plan without tasks is not a plan: ask once more, then say honestly that it did not work.
+  let out; let days = [];
+  for (let n = 0; n < 2 && !days.some((d) => d.items.length); n++) {
+    const r = await askTool(client, { model: SONNET, max_tokens: 4000, system: RULES(b), tools: [PLAN_TOOL], messages: [{ role: 'user', content: user }] }, 'save_plan');
+    logUsage('mentor', SONNET, r.usage);
+    out = r.content.find((c) => c.type === 'tool_use')?.input;
+    const week = listOf(out?.days);
+    days = dates.map((d, i) => ({ d, items: listOf(week[i]).slice(0, 4).map((x, j) => ({ id: `${d.slice(5)}-${j}`, dir: dirs.includes(x?.dir) ? x.dir : dirs[0], t: str(x?.t, 90), ...extra(x, dirs.includes(x?.dir) ? x.dir : dirs[0]) })).filter((x) => x.t) }));
+    if (!days.some((d) => d.items.length)) console.warn('[mentor] a plan without tasks', r.stop_reason, shape(out)); // only the form, never the words
+  }
+  if (!days.some((d) => d.items.length)) return res.status(200).json({ refused: true });
   return res.status(200).json({
     goal: str(out.goal, 160), hello: str(out.hello, 700), days,
     review: arr(out.review, 4).map((x) => str(x, 200)).filter(Boolean), changes: arr(out.changes, 4).map((x) => str(x, 200)).filter(Boolean), left,
