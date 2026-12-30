@@ -5,7 +5,7 @@ import { LANG, _t, _tj } from '../i18n';
 import { PIcon } from './PIcon';
 import { track } from '../usage';
 
-type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'dua' | 'tibb' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal' | 'nikah';
+type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'dua' | 'tibb' | 'business' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal' | 'nikah';
 
 const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string }> = {
   prayer: { ic: 'clock', t: () => _t("Время намаза"), s: () => _t("Для твоего города") },
@@ -16,6 +16,7 @@ const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string
   azkar: { ic: 'sun', t: () => _t("Азкары"), s: () => _t("Утро и вечер") },
   dua: { ic: 'hands', t: () => _t("Дуа"), s: () => _t("На каждый случай") },
   tibb: { ic: 'leaf', t: () => _t("Медицина Пророка ﷺ"), s: () => _t("Если дома кто-то заболел") },
+  business: { ic: 'coins', t: () => _t("Исламский бизнес"), s: () => _t("Если сделка вызывает вопрос") },
   arabic: { ic: 'lang', t: () => _t("Арабский по дням"), s: () => _t("10 минут в день") },
   english: { ic: 'lang', t: () => _t("Английский по дням"), s: () => _t("10 минут в день") },
   ask: { ic: 'chat', t: () => _t("Помощник"), s: () => _t("Спроси о намазе и Коране") },
@@ -43,11 +44,12 @@ const NEAR: Record<string, K[]> = {
   azkar: ['dua', 'quran', 'prayer', 'arabic', 'ask'],
   dua: ['azkar', 'tibb', 'quran', 'prayer', 'ask'],
   tibb: ['dua', 'azkar', 'quran', 'ask'],
+  business: ['zakat', 'dua', 'books', 'ask'],
   arabic: ['english', 'quran', 'courses', 'books'],
   english: ['arabic', 'courses', 'books', 'ask'],
   ask: ['quran', 'prayer', 'courses', 'new'],
   workout: ['food', 'basket', 'prayer', 'ramadan'],
-  zakat: ['ramadan', 'umrah', 'halal', 'prayer'],
+  zakat: ['business', 'ramadan', 'umrah', 'halal', 'prayer'],
   umrah: ['prayer', 'qibla', 'test', 'zakat'],
   food: ['workout', 'basket', 'halal', 'ramadan'],
   books: ['quran', 'courses', 'arabic', 'ask'],

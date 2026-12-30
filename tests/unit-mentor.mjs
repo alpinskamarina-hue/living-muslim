@@ -20,7 +20,7 @@ const { M_KNOW, knowText } = await import('../src/mentorKnow.js');
 const gone = mPlaces().filter((p) => !M.placeOf(p));
 ok(!gone.length, 'every place of a task exists in the app', gone);
 const live = Object.keys(M_DIRS).filter((d) => !M_DIRS[d].legacy);
-ok(live.length === 15 && live.every((d) => M.svcOf(d)), '15 services, each known on the phone', live.filter((d) => !M.svcOf(d)));
+ok(live.length === 16 && live.every((d) => M.svcOf(d)), '16 services, each known on the phone', live.filter((d) => !M.svcOf(d)));
 ok(M_OFFER.every((x) => M.goName(x)), 'each hint has a name for its button');
 ok(live.every((d) => M_KNOW[d]?.k?.length && M_KNOW[d].src.length), 'each service has its folder of knowledge with sources', live.filter((d) => !M_KNOW[d]?.src?.length));
 ok(knowText(['food']).length > 300 && !knowText(['food']).includes([].concat(M_KNOW.umrah.k)[0].slice(0, 60)), 'only the folders of the chosen services go to the model');

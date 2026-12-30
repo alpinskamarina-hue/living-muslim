@@ -34,7 +34,7 @@ const state = { version: 1, joinedAt: '2026-11-01', habits: [], log: {}, prayers
   const shot = (p, n, full = true) => p.screenshot({ path: `${OUT}${n}.png`, fullPage: full });
   const walk = async (dark, w) => {
     const k = `${dark ? 'dark' : 'light'}-${w}`; const p = await open({ dark, vp: { width: w, height: 844 } });
-    await p.locator('.mn-tiles').first().waitFor(); ok(!(await p.locator('.ai-fab').isVisible().catch(() => false)), `${k}: nothing over the main button`); ok((await p.locator('.mn-tiles button').count()) === 15, `${k}: 15 services`);
+    await p.locator('.mn-tiles').first().waitFor(); ok(!(await p.locator('.ai-fab').isVisible().catch(() => false)), `${k}: nothing over the main button`); ok((await p.locator('.mn-tiles button').count()) === 16, `${k}: 16 services`);
     await p.locator('.mn-in input, .mn-in textarea').first().fill('Хочу в умру, читать Коран и дочитать книгу'); await p.waitForTimeout(700);
     ok((await p.locator('.mn-tiles button.on').count()) === 3, `${k}: own words choose three services`, await p.locator('.mn-tiles button.on').allInnerTexts()); ok(await wide(p) <= 0, `${k}: fits`); await shot(p, `1-choose-${k}`);
     await p.locator('.mn-foot .svs-b1').click(); await p.locator('.mn-sees').waitFor(); const see = await p.locator('.mn-sees').innerText(); ok(/аль-Кахф, аят 10/.test(see) && /до вылета дней: 70/.test(see), `${k}: it sees what is there`, see);

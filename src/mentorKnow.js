@@ -104,6 +104,11 @@ export const M_KNOW = {
 - With the family and the wali from the start, meetings with honour. Talk with parents: respect, facts about the person, one elder they trust.
 - Istikhara is a dua about a decision, together with advice and facts; one does not wait for a dream.
 - Conditions of the contract, mahr, divorce, a second wife: to an imam. Pressure, forced marriage or violence: safety first, trusted people and local services.` },
+  business: { src: ['Коран 2:275–283', 'Аль-Бухари и Муслим', 'Международная академия фикха'], k: `- One small thing a day. Order: write down every debt, both ways (2:282) → a written contract with each partner → one clear price and term in every sale → wages on a set day → the stock counted for zakat → the prayer times in the work schedule.
+- A partnership: profit in shares agreed before the start, loss by contribution, nobody is promised a fixed sum. A late penalty on a debt is riba (Fiqh Academy 51 and 109); a pledge, a guarantor or a prepayment protects instead.
+- A debtor in hardship gets time (2:280); one who can pay and delays does wrong (al-Bukhari 2287). Say defects openly (Ibn Majah 2246), no invented discounts or reviews.
+- Zakat on a business: goods at today's selling price, cash and debts that will be paid, 2.5% once a lunar year if not below the nisab; tools, premises and vehicles do not count.
+- Where scholars differ (shares, deposits, insurance, crypto) say that they differ and open «Исламский бизнес»; do not choose for the person.` },
   sunnah: { src: ['Муслим, 728 и 749'], k: '- Obligatory prayers on time first. Begin with two rak\'ahs before Fajr and witr, add the rest one by one over weeks.' },
   sleep: { src: ['AASM: 7 часов и больше для взрослых'], k: '- Adults need 7 hours or more; the same rising hour matters most, dim light and no phone in the last hour, a short nap of about 20 minutes at midday. Snoring with pauses in breath or weeks without sleep: a doctor.' },
 };

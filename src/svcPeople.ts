@@ -55,7 +55,7 @@ export function tellOpened(id: string) {
 export async function forgetOpened() { try { if (who() && await has()) await meRpc('lm_svc_forget'); localStorage.removeItem(SENT); } catch { /* no connection: without circles nobody is told anything */ } }
 
 /** The day a service came to the store: «Новое» for 45 days. Add a line with every new service. */
-export const SINCE: Record<string, string> = { mentor: '2026-12-13', dua: '2026-12-24', sira: '2026-12-27', games: '2026-12-29', tibb: '2026-12-30' };
+export const SINCE: Record<string, string> = { mentor: '2026-12-13', dua: '2026-12-24', sira: '2026-12-27', games: '2026-12-29', tibb: '2026-12-30', business: '2026-12-30' };
 export const isNew = (id: string, now = Date.now()) => { const t = Date.parse(SINCE[id] ?? ''); return t <= now && now - t < 45 * 864e5; };
 /** «Выбор команды»: a few on purpose; a label on everything would mean nothing. */
 export const TEAM: string[] = ['azkar', 'arabic', 'videos', 'halal'];

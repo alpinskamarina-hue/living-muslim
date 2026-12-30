@@ -67,6 +67,15 @@ export function duaSpec(): ShareSpec {
   };
 }
 
+/** «Исламский бизнес» as a whole. */
+export function businessSpec(): ShareSpec {
+  return {
+    s: 'business', sec: 'business', kick: _t("Исламский бизнес"), foot: _t("Что можно, чего нельзя и как исправить"),
+    body: <><b className="sv-pc-h">{_t("Что делать, если сделка вызывает вопрос")}</b><small>{_t("20 ситуаций с источниками, проверка сделки и черновики договоров.")}</small></>,
+    text: _t("Кредит, рассрочка, партнёр, акции: что можно по исламу, чего нельзя и как исправить сделку:"),
+  };
+}
+
 /** «Медицина Пророка ﷺ» as a whole. */
 export function tibbSpec(): ShareSpec {
   return {
