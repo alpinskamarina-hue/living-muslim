@@ -272,7 +272,7 @@ export function sadaqaEvents(prefs, day, tz) {
 /** Does a reminder of «Наставник» become a push: the same path as for people, with a made-up phone. */
 export function mentorPushOk(now) {
   const at = now + 60000;
-  const e = events({ tz: 'UTC', lat: 52.37, lng: 4.9, prayers: [], pings: [{ k: 'amtest', at, t: 'test', m: 1 }] }, at).find((x) => x.tag === 'mentor-amtest');
+  const e = events({ tz: 'UTC', lat: 52.37, lng: 4.9, prayers: [], pings: [{ k: 'amtest', at, t: 'test', m: 1 }] }, at).list.find((x) => x.tag === 'mentor-amtest');
   return Boolean(e && e.at === at && e.body === 'test' && e.url === '/app/?go=mentor');
 }
 
