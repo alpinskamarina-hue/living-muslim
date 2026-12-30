@@ -50,7 +50,28 @@ const APP = [
 ];
 export const GO = APP.map((x) => x[0]);
 const weekNo = (day) => Math.floor(Date.parse(day) / (7 * DAY));
+// «Что нового за месяц» (30.12.2026, mockup comeback/7-scenarii-teksty.png): the letter of the FIRST Friday of a month.
+// [title, line, page] three times, by month. A month without a list gets three sections of the app, and says so.
+const NEW = {
+  '2027-01': {
+    ru: [['«Сира»: жизнь Пророка ﷺ', 'Рассказ голосом на живой карте, бесплатно и без входа', '/sira'], ['«Город света»', 'Игра для детей 6–9 лет, без рекламы', '/games'], ['«Работа»', 'Вакансии без алкоголя, азартных игр и процентов', '/jobs']],
+    en: [['City of Light', 'A game for children aged 6–9, no ads', '/en/games'], ['Work', 'Jobs without alcohol, gambling or interest', '/en/jobs'], ['Medicine of the Prophet ﷺ', 'A reference for the day someone at home is ill', '/en/tibb']],
+  },
+};
+export const isMonth = (day) => new Date(`${day}T00:00:00Z`).getUTCDay() === 5 && +day.slice(8) <= 7;
+function monthDraft(day) {
+  const n = weekNo(day), a = AYAHS[n % AYAHS.length], own = NEW[day.slice(0, 7)];
+  const some = [0, 1, 2].map((i) => APP[(n + i) % APP.length]);
+  const text = (l) => {
+    const three = own ? own[l] : some.map((p) => (l === 'en' ? [p[3], p[4], `go:${p[0]}`] : [p[1], p[2], `go:${p[0]}`]));
+    return { ayah: a[l === 'en' ? 1 : 0], src: l === 'en' ? `Quran ${a[2]}` : `Коран, ${a[2]}`,
+      head: own ? (l === 'en' ? 'Three new things this month' : 'Три новинки месяца') : l === 'en' ? 'Three things worth opening' : 'Что стоит открыть в этом месяце',
+      ...Object.fromEntries(three.flatMap(([t, s, u], i) => [[`n${i + 1}`, t], [`s${i + 1}`, s], [`u${i + 1}`, u]])) };
+  };
+  return { m: 1, go: '', ru: text('ru'), en: text('en') };
+}
 export function fridayDraft(day) {
+  if (isMonth(day)) return monthDraft(day);
   const n = weekNo(day), a = AYAHS[n % AYAHS.length], d = DEEDS[n % DEEDS.length], p = APP[n % APP.length];
   return {
     go: p[0],
@@ -65,7 +86,12 @@ const card = (label, title, sub) => `<table role="presentation" width="100%" sty
 const first = (name) => String(name || '').trim().split(/\s+/)[0].replace(/[<>"]/g, '').slice(0, 30);
 export const appLink = (kind, go) => `${HOME}/app/?${go ? `go=to&s=${go}&` : ''}from=mail_${kind}`;
 
-/** kind: welcome | back2 | back7 | friday. p: a row of lm_mail_list; d: the Friday letter. welcome: api/_welcome.js,
+/** Only our own pages: the text of the letter can be changed in Штаб, the links cannot lead outside. */
+const pageOf = (u) => (/^go:[a-z_]{2,20}$/.test(u || '') ? appLink('month', u.slice(3)) : /^\/[a-z/-]{2,40}$/.test(u || '') ? `${HOME}${u}?src=mail-month` : '');
+const linked = (html, u) => (u ? `<a href="${esc(u)}" style="color:inherit;text-decoration:none">${html}</a>` : html);
+const msgs = (n, en) => (en ? `${n} new message${n === 1 ? '' : 's'}` : `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'новое сообщение' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'новых сообщения' : 'новых сообщений'}`);
+
+/** kind: welcome | back2 | back7 | circle (p.n: how many messages) | friday (d.m: the monthly one). p: a row of lm_mail_list; d: the Friday letter. welcome: api/_welcome.js,
  *  p.tok only when the button «Да, пишите мне» can be offered. */
 export function letter(kind, p, d) {
   const en = p.lang === 'en', nm = first(p.name), she = p.she === true;
@@ -100,6 +126,24 @@ export function letter(kind, p, d) {
       + card('', en ? 'Morning adhkar' : 'Утренние азкары', en ? 'about 5 minutes' : 'около 5 минут');
     btn = en ? 'Choose one' : 'Выбрать одну'; go = 'add_habit';
     why = en ? 'We will not write about coming back again.' : 'Больше напоминать о возвращении не будем.';
+  } else if (kind === 'circle') {
+    // No names, no words of the messages, not even which circle: a letter can be read over the shoulder.
+    subject = en ? 'New messages in your circle' : 'В твоём круге новые сообщения';
+    h = en ? 'Your circle is waiting' : 'Тебя ждут в круге';
+    body = P(hi) + P(en ? 'People wrote in your circle while you were away. Have a look when you have a minute.' : 'Пока тебя не было, в круге писали. Загляни, когда будет минута.')
+      + card('', p.n > 99 ? (en ? 'More than 99 new messages' : 'Больше 99 новых сообщений') : msgs(p.n || 1, en), en ? 'in your circles' : 'в твоих кругах')
+      + card('', en ? 'A Muslim’s dua for his brother in his absence is answered.' : 'Дуа мусульманина за брата заочно принимается.', en ? 'Muslim, 2733' : 'Муслим, 2733')
+      + `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'Who wrote and what is seen only in the app.' : 'Кто и что написал, видно только в приложении.'}</p>`;
+    btn = en ? 'Open the circle' : 'Открыть круг'; go = 'circle';
+    why = en ? 'This letter comes at most once a week.' : 'Письмо приходит не чаще раза в неделю.';
+  } else if (d.m) {
+    const t = d[en ? 'en' : 'ru'];
+    subject = en ? 'Jumu\'ah Mubarak: what is new this month' : 'Джума мубарак: что нового за месяц';
+    h = t.head;
+    body = P(hi) + [1, 2, 3].filter((i) => t[`n${i}`]).map((i) => linked(card('', t[`n${i}`], t[`s${i}`]), pageOf(t[`u${i}`]))).join('') + card(en ? 'Ayah' : 'Аят', en ? `“${t.ayah}”` : `«${t.ayah}»`, t.src);
+    btn = en ? 'Open Living Muslim' : 'Открыть Living Muslim';
+    why = p.remind ? (en ? 'This letter comes on the first Friday of the month.' : 'Это письмо приходит в первую пятницу месяца.') : en ? 'This letter comes once a month.' : 'Письмо приходит раз в месяц.';
+    less = p.remind ? 'month' : '';
   } else {
     const t = d[en ? 'en' : 'ru'];
     subject = en ? 'Jumu\'ah Mubarak: three things for today' : 'Джума мубарак: три вещи на сегодня';
@@ -116,7 +160,7 @@ export function letter(kind, p, d) {
   const html = `<!doctype html><html lang="${en ? 'en' : 'ru'}"><body style="margin:0;background:#f4eee2;padding:20px 10px"><table role="presentation" width="100%"><tr><td align="center"><table role="presentation" width="100%" style="max-width:520px;background:#fffdf8;border-radius:16px;text-align:left"><tr><td style="padding:26px 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#2b2219">
 <h1 style="font-family:Georgia,serif;font-size:25px;line-height:1.2;color:${G};margin:0 0 14px">${h}</h1>
 ${body}
-<p style="margin:18px 0"><a href="${kind === 'welcome' ? `${HOME}/app/?src=mail-welcome` : appLink(kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
+<p style="margin:18px 0"><a href="${kind === 'welcome' ? `${HOME}/app/?src=mail-welcome` : appLink(kind === 'friday' && d.m ? 'month' : kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
 ${yes}${kind === 'back2' ? `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'If something was unclear, just reply to this letter.' : 'Если что-то было непонятно, просто ответь на это письмо.'}</p>` : ''}
 <p style="border-top:1px solid #e7dcc6;margin:18px 0 0;padding-top:12px;font-size:12px;color:#6b5b47">${why}<br>${less ? `${link(less, en ? 'Write less often' : 'Писать реже')} · ` : ''}${kind === 'welcome' ? '' : `${link('stop', en ? 'Unsubscribe' : 'Отписаться')}<br>`}Living Muslim · living-muslim.app</p>
 </td></tr></table></td></tr></table></body></html>`;
@@ -135,15 +179,27 @@ export function localOf(tz, now) {
   return { day: `${p.year}-${p.month}-${p.day}`, hh: +p.hour };
 }
 const dow = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
-/** What is due for this person at this minute: [kind, key] or null. fri: approved Friday letters by day. */
-export function dueOf(p, now, fri) {
+/** The local day of a letter already sent, read from its key. Day 7 may go out on day 9 at the latest: that one is taken. */
+const sentDay = (k) => { const [a, b] = String(k).split(':'); return /^back\d$/.test(a) ? new Date(Date.parse(b) + (a === 'back2' ? 2 : 9) * DAY).toISOString().slice(0, 10) : b; };
+/** What is due for this person at this minute: [kind, key] or null. fri: approved Friday letters by day; n: unread messages
+ *  in circles older than a day. At most one letter a day and two in seven days. */
+export function dueOf(p, now, fri, unread = 0) {
   const { day, hh } = localOf(p.tz, now), had = (k) => (p.sent || []).includes(k);
   if (dow(day) === 5 && fri[day] && hh >= 9 && hh < 18 && ((p.remind && p.friday !== false) || (p.news && +day.slice(8) <= 7))) return had(`fri:${day}`) ? null : ['friday', `fri:${day}`];
   if (!p.remind || p.back === false || p.other || !p.seen || hh < 11 || hh >= 20) return null;
-  const n = Math.round((Date.parse(day) - Date.parse(p.seen)) / DAY);
-  if (n !== 2 && n !== 7) return null;
-  if (had(`back${n}:${p.seen}`) || had(`fri:${day}`)) return null;
-  return [`back${n}`, `back${n}:${p.seen}`];
+  // n: days without the app. Letters of the seven days that end on day x of the absence.
+  const from = Date.parse(p.seen), n = Math.round((Date.parse(day) - from) / DAY);
+  const week = (x) => (p.sent || []).filter((k) => { const ago = x - Math.round((Date.parse(sentDay(k)) - from) / DAY); return ago >= -2 && ago < 7; });
+  const now7 = week(n);
+  if (now7.some((k) => sentDay(k) === day)) return null;
+  // Day 7 waits a day or two when that week already had its two letters.
+  const k = n === 2 || n === 7 ? n : (n === 8 || n === 9) && week(7).length > 1 ? 7 : 0;
+  const alone = !now7.some((x) => !x.startsWith('fri:')); // Friday keeps its own place in the week
+  if (k && now7.length < 2 && (k === 7 || alone) && !had(`back${k}:${p.seen}`)) return [`back${k}`, `back${k}:${p.seen}`];
+  // People wrote: from the first day away, in place of the letter of day 2 when it comes earlier.
+  // After four weeks away the circle is quiet too.
+  if (unread > 0 && n >= 1 && n <= 28 && dow(day) !== 5 && now7.length < 2 && alone) return ['circle', `circle:${day}`];
+  return null;
 }
 
 /** Every 5 minutes from api/push-tick.js. Nothing happens until supabase/mail-letters.sql is run. */
@@ -166,9 +222,12 @@ export async function lettersCron(secret, now = Date.now()) {
     if (x?.st === 'ok') fri[day] = x.d;
   }
   let sent = 0, bad = 0, days;
+  // Only a number for a person, by the key of their letters. Without circle-letters.sql: no such letters.
+  const unread = list.some((p) => p.remind && p.back !== false && !p.other && p.seen) ? (await rpc('lm_mail_circles', { p_secret: secret }).catch(() => null)) ?? {} : {};
   for (const p of list) {
     if (sent + bad >= 25) break; // the rest in the next round
-    const due = dueOf(p, now, fri);
+    const due = dueOf(p, now, fri, unread[p.tok] || 0);
+    p.n = unread[p.tok];
     if (!due) continue;
     if (!(await rpc('lm_mail_claim', { p_secret: secret, p_email: p.email, p_key: due[1] }).catch(() => false))) continue;
     // «Мои часы» for the letter of day 2: asked once a round, and without the SQL the letter goes as before.
@@ -179,7 +238,7 @@ export async function lettersCron(secret, now = Date.now()) {
   return `${sent} sent of ${list.length}${bad ? `, ${bad} failed` : ''}`;
 }
 
-/** Штаб → «Прислать мне пробные»: the four letters to the owner's own address. body.d: the text on the screen now. */
+/** Штаб → «Прислать мне пробные»: the letters to the owner's own address. body.d: the text on the screen now. */
 export async function lettersTest(jwt, body) {
   const [ur, admin] = await Promise.all([
     fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${jwt}` } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -191,8 +250,8 @@ export async function lettersTest(jwt, body) {
   const next = (() => { let d = Date.now(); while (new Date(d).getUTCDay() !== 5) d += DAY; return new Date(d).toISOString().slice(0, 10); })();
   const d = body?.d?.ru && body?.d?.en ? body.d : fridayDraft(next);
   // The key of a test letter belongs to nobody: its «Отписаться» changes nothing.
-  const p = { lang: body?.lang === 'en' ? 'en' : 'ru', name: ur.user_metadata?.name || '', she: false, remind: true, tok: '0'.repeat(32) };
-  const ok = await Promise.all(['welcome', 'back2', 'back7', 'friday'].map((k) => { const m = letter(k, p, d); return brevoQuiet(payload(ur.email, { ...m, subject: `[проба] ${m.subject}` }, sender), 'letters test'); }));
+  const p = { lang: body?.lang === 'en' ? 'en' : 'ru', name: ur.user_metadata?.name || '', she: false, remind: true, n: 3, tok: '0'.repeat(32) };
+  const ok = await Promise.all(['welcome', 'back2', 'back7', 'circle', 'friday'].map((k) => { const m = letter(k, p, d); return brevoQuiet(payload(ur.email, { ...m, subject: `[проба] ${m.subject}` }, sender), 'letters test'); }));
   return { sent: ok.filter(Boolean).length };
 }
 

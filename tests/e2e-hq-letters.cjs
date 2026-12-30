@@ -32,7 +32,7 @@ const st = { from: day(6), days: 7, ccs: null, super: true, mine: null, visitors
   };
   const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const F = day(-3);
-  let p = await open([{ day: F, d: fridayDraft('2027-01-01'), st: 'wait', sent: 0 }], { width: 360, height: 800 }); const card = p.locator('.hqx-lt'); const btn = (t) => card.locator('button', { hasText: t });
+  let p = await open([{ day: F, d: fridayDraft('2027-01-08'), st: 'wait', sent: 0 }], { width: 360, height: 800 }); const card = p.locator('.hqx-lt'); const btn = (t) => card.locator('button', { hasText: t });
   ok(/ждёт твоего решения/.test(await card.innerText()), 'waits for the owner'); await card.screenshot({ path: OUT + '1-wait.png' });
   await btn('По-английски').click(); ok(!/[А-Яа-я]/.test((await card.locator('.hqx-lt-c b').allInnerTexts()).join('')), 'the English text'); await btn('По-русски').click();
   await btn('Изменить текст').click(); await card.locator('textarea').nth(2).fill('Позвони маме'); await card.screenshot({ path: OUT + '2-edit.png' }); await btn('Сохранить текст').click(); await p.waitForTimeout(300);
@@ -40,6 +40,8 @@ const st = { from: day(6), days: 7, ccs: null, super: true, mine: null, visitors
   await btn('Отправить в пятницу').click(); await p.waitForTimeout(300); ok(p.calls[1].p_act === 'ok' && /уйдёт в 9:00/.test(await card.innerText()), 'approved'); await card.screenshot({ path: OUT + '3-ok.png' });
   await btn('Отменить отправку').click(); await p.waitForTimeout(300); await btn('не отправлять').click(); await p.waitForTimeout(300); ok(/не отправляем/.test(await card.innerText()), 'skipped');
   await btn('пробные').click(); await p.waitForTimeout(300); ok(p.calls.at(-1) === 'test' && /Отправлено писем: 3/.test(await card.innerText()), 'test letters'); ok(await wide(p) && !p.errs.length, 'phone: fits, no errors ' + p.errs);
+  p = await open([{ day: F, d: fridayDraft('2027-01-01'), st: 'wait', sent: 0 }], { width: 360, height: 800 }); { const c = p.locator('.hqx-lt'); ok(/Три новинки месяца/.test(await c.innerText()) && /Сира/.test(await c.innerText()) && await c.locator('.hqx-lt-c').count() === 4, 'the first Friday: what is new'); await c.screenshot({ path: OUT + '4-month.png' });
+    await c.locator('button', { hasText: 'Изменить текст' }).click(); ok(await c.locator('textarea').count() === 9, 'nine fields'); await c.locator('textarea').nth(1).fill('Новая игра'); await c.locator('button', { hasText: 'Сохранить текст' }).click(); await p.waitForTimeout(300); const s = p.calls.find((x) => x.p_act === 'save')?.p_d; ok(s.ru.n1 === 'Новая игра' && s.ru.u1 === '/sira' && s.m === 1 && await wide(p) && !p.errs.length, 'the edit keeps the links'); }
   p = await open([], { width: 1280, height: 850 }); ok(/в четверг в 10:00/.test(await p.locator('.hqx-lt').innerText()), 'no letter yet'); ok(await wide(p) && !p.errs.length, 'laptop');
   p = await open(null, { width: 390, height: 844 }); ok(/ещё не включена/.test(await p.locator('.hqx-lt').innerText()) && await p.locator('.hqx-lt button').count() === 1 && !p.errs.length, 'before the SQL: only the test letters');
   await b.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
