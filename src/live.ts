@@ -1,6 +1,7 @@
 // «Хадиджа на связи» (27.12.2026): a live talk by voice while the person walks around the app (components/LiveTalk.tsx).
 // The microphone goes to our own line (api/live.js) as bare PCM16 24 kHz, her voice comes back the same way; nothing is recorded.
 // Only for the two people the server names (src/meet.ts, api/_live.js).
+import { soundHush } from './sounds';
 import { accessToken } from './auth';
 import { type AiMsg, ask, loadChat, pushChat } from './assistant';
 import { type FbOut, runTool } from './aiActions';
@@ -263,6 +264,7 @@ export function live(begin: LiveHost): Live {
     if (her && !shut) herDone();
     her = ''; shut = 0;
     const w = ws; ws = null; try { w?.close(1000); } catch { /* */ }
+    soundHush('live', false);
     clearInterval(tick); micOff(); hush(); out?.disconnect(); out = null; session('auto');
     if (t0) { spent += Date.now() - t0; t0 = 0; }
     void lock?.release().catch(() => { /* */ }); lock = null;
@@ -291,7 +293,7 @@ export function live(begin: LiveHost): Live {
     if (ctx) { out = ctx.createGain(); out.connect(ctx.destination); }
     tries = 0; last = Date.now();
     show({ at: 'join', note: '', cap: '' });
-    session('play-and-record');
+    session('play-and-record'); soundHush('live', true);
     tick = window.setInterval(beat, 200);
     void (async () => {
       try { await mic(n); } catch (e) {
