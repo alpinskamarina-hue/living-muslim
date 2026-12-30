@@ -9,6 +9,8 @@ import { brevoQuiet, esc } from './_founders.js';
 import { notify } from './_hakim.js';
 import { nkMailOff } from './_nkgrow.js';
 import { daysText } from './_tips.js';
+import { CITY } from '../src/cities.js';
+import { RM_PATH, RM_YEAR, ramadanDates, ramadanTable } from '../src/ramadanCity.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -70,7 +72,48 @@ function monthDraft(day) {
   };
   return { m: 1, go: '', ru: text('ru'), en: text('en') };
 }
+
+// ---------- the three letters of Ramadan (30.12.2026, mockup comeback/7-scenarii-teksty.png) ----------
+// Kept and approved like a Friday letter, on their own days: a week before, the day before the 21st night, Eid. The days are
+// by Umm al-Qura. Eid may be a day later: when the owner did not send the letter for the first day, a draft for the second comes.
+const DATES = {};
+const ymd = (d) => d.toISOString().slice(0, 10), plus = (day, n) => ymd(new Date(Date.parse(day) + n * DAY));
+function occDays(year) {
+  if (!(year in DATES)) { const x = ramadanDates(year); DATES[year] = x && { start: ymd(x.start), week: plus(ymd(x.start), -7), ten: plus(ymd(x.start), 19), eid: ymd(x.eid), eid2: ymd(x.eid2) }; }
+  return DATES[year];
+}
+/** week | ten | eid | '' */
+export function occOf(day) { const o = occDays(+day.slice(0, 4)); return !o ? '' : day === o.week ? 'week' : day === o.ten ? 'ten' : day === o.eid || day === o.eid2 ? 'eid' : ''; }
+const dayText = (day, en) => new Intl.DateTimeFormat(en ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(`${day}T12:00:00Z`));
+function occDraft(r, day) {
+  const start = occDays(+day.slice(0, 4)).start;
+  const T = {
+    week: {
+      ru: { head: 'Рамадан уже близко', lead: `По расчёту пост начнётся ${dayText(start)}. Точный день объявит твоя мечеть или муфтият.`, l1: 'Расписание', n1: 'Сухур и ифтар на весь месяц', s1: 'для твоего города, по дням', l2: 'Успей до начала', n2: 'Восполни пропущенные дни', s2: 'если остались с прошлого года', l3: 'Начни сегодня', n3: 'Одна страница Корана в день', s3: 'так к Рамадану войдёшь в ритм' },
+      en: { head: 'Ramadan is near', lead: `By calculation the fast begins on ${dayText(start, true)}. Your mosque or muftiate will announce the exact day.`, l1: 'Timetable', n1: 'Suhoor and iftar for the whole month', s1: 'for your city, day by day', l2: 'Before it begins', n2: 'Make up the days you missed', s2: 'if any are left from last year', l3: 'Start today', n3: 'One page of the Quran a day', s3: 'so you enter Ramadan in rhythm' },
+    },
+    ten: {
+      ru: { head: 'Ночь лучше тысячи месяцев', ayah: 'Ночь предопределения лучше тысячи месяцев', src: 'Коран, 97:3', lead: 'Пророк ﷺ велел искать её в нечётные ночи последних десяти (аль-Бухари, 2017). Если в твоей мечети Рамадан начался на день позже, десять ночей начнутся завтра.', l1: '', n1: 'Дуа этой ночи', s1: 'с произношением и переводом', l2: '', n2: 'Немного Корана', s2: 'с того места, где ты остановился' },
+      en: { head: 'A night better than a thousand months', ayah: 'The Night of Decree is better than a thousand months', src: 'Quran 97:3', lead: 'The Prophet ﷺ told us to seek it in the odd nights of the last ten (al-Bukhari, 2017). If Ramadan began a day later in your mosque, the ten nights begin tomorrow.', l1: '', n1: 'The dua of this night', s1: 'with transliteration and translation', l2: '', n2: 'A little Quran', s2: 'from the place where you stopped' },
+    },
+    eid: {
+      ru: { head: 'Ид мубарак!', lead: 'Да примет Аллах твой пост, намазы и дуа.', l1: 'Сегодня', n1: 'Такбир и праздничный намаз', s1: 'слова такбира и сунны праздника', l2: 'Дальше', n2: 'Шесть дней шавваля', s2: '«…будто постился весь год» (Муслим, 1164)', l3: '', n3: 'Что оставишь себе?', s3: 'выбери одну привычку из Рамадана' },
+      en: { head: 'Eid Mubarak!', lead: 'May Allah accept your fast, your prayers and your dua.', l1: 'Today', n1: 'Takbir and the Eid prayer', s1: 'the words of takbir and the sunnahs of the day', l2: 'Next', n2: 'Six days of Shawwal', s2: '“…as if he fasted the whole year” (Muslim, 1164)', l3: '', n3: 'What will you keep?', s3: 'choose one habit from Ramadan' },
+    },
+  }[r];
+  return { r, go: '', ru: { ayah: '', src: '', ...T.ru }, en: { ayah: '', src: '', ...T.en } };
+}
+// A sister may be in days without prayer. A text changed by the owner stays as he wrote it.
+const SHE = {
+  'Немного Корана': ['Зикр и салават', 'сколько получится, своими словами тоже'], 'A little Quran': ['Dhikr and salawat', 'as much as you can, in your own words too'],
+  'Такбир и праздничный намаз': ['Такбир и радость праздника'], 'Takbir and the Eid prayer': ['Takbir and the joy of Eid'],
+  'Да примет Аллах твой пост, намазы и дуа.': ['Да примет Аллах твой пост, дуа и добрые дела.'], 'May Allah accept your fast, your prayers and your dua.': ['May Allah accept your fast, your dua and your good deeds.'],
+};
+/** The page with the timetable, of the person's city when it is known. */
+const ramPage = (p, en) => `${HOME}${en ? '/en' : ''}${CITY[p.ram] ? `${RM_PATH}/${p.ram}` : '/ramadan'}?src=mail-ramadan`;
+
 export function fridayDraft(day) {
+  if (occOf(day)) return occDraft(occOf(day), day);
   if (isMonth(day)) return monthDraft(day);
   const n = weekNo(day), a = AYAHS[n % AYAHS.length], d = DEEDS[n % DEEDS.length], p = APP[n % APP.length];
   return {
@@ -91,13 +134,13 @@ const pageOf = (u) => (/^go:[a-z_]{2,20}$/.test(u || '') ? appLink('month', u.sl
 const linked = (html, u) => (u ? `<a href="${esc(u)}" style="color:inherit;text-decoration:none">${html}</a>` : html);
 const msgs = (n, en) => (en ? `${n} new message${n === 1 ? '' : 's'}` : `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'новое сообщение' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'новых сообщения' : 'новых сообщений'}`);
 
-/** kind: welcome | back2 | back7 | circle (p.n: how many messages) | friday (d.m: the monthly one). p: a row of lm_mail_list; d: the Friday letter. welcome: api/_welcome.js,
+/** kind: welcome | back2 | back7 | circle (p.n: how many messages) | friday (d.m: the monthly one, d.r: one of the three of Ramadan). p: a row of lm_mail_list; d: the Friday letter. welcome: api/_welcome.js,
  *  p.tok only when the button «Да, пишите мне» can be offered. */
 export function letter(kind, p, d) {
   const en = p.lang === 'en', nm = first(p.name), she = p.she === true;
   const hi = en ? `As-salamu alaykum${nm ? `, ${esc(nm)}` : ''}!` : `Ассаляму алейкум${nm ? `, ${esc(nm)}` : ''}!`;
   const P = (t) => `<p style="margin:0 0 14px">${t}</p>`;
-  let subject, h, body, btn, go = '', why, less = kind === 'welcome' ? '' : 'fri';
+  let subject, h, body, btn, go = '', href = '', why, less = kind === 'welcome' ? '' : 'fri';
   const dt = kind === 'back2' ? daysText(p.days, en) : null;
   if (kind === 'welcome') {
     subject = en ? `${nm ? `${nm}, your` : 'Your'} path has begun` : `${nm ? `${nm}, твой` : 'Твой'} путь начался`;
@@ -136,6 +179,27 @@ export function letter(kind, p, d) {
       + `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'Who wrote and what is seen only in the app.' : 'Кто и что написал, видно только в приложении.'}</p>`;
     btn = en ? 'Open the circle' : 'Открыть круг'; go = 'circle';
     why = en ? 'This letter comes at most once a week.' : 'Письмо приходит не чаще раза в неделю.';
+  } else if (d.r) {
+    const t = d[en ? 'en' : 'ru'], c = CITY[p.ram], late = d.r === 'week' && p.late;
+    const of = (k, i = 0) => (she && SHE[t[k]]?.[i]) || t[k];
+    let cards = [1, 2, 3].filter((i) => t[`n${i}`] && !(late && i === 2)).map((i) => ({ l: t[`l${i}`], n: of(`n${i}`), s: (she && SHE[t[`n${i}`]]?.[1]) || t[`s${i}`] }));
+    if (d.r === 'week') {
+      const row = c && ramadanTable(c, RM_YEAR)?.rows[0], where = c ? (en ? ` in ${c.en}` : ` ${c.inRu}`) : '';
+      subject = late ? (en ? `Ramadan: suhoor and iftar times${where}` : `Рамадан: время сухура и ифтара${where}`) : en ? `Ramadan in a week: suhoor and iftar times${where}` : `Рамадан через неделю: сухур и ифтар${where}`;
+      if (row) cards[0].s = en ? `${dayText(row.ymd, true)}: suhoor until ${row.s}, iftar at ${row.i}. The rest is in the timetable.` : `${dayText(row.ymd)}: сухур до ${row.s}, ифтар в ${row.i}. Остальные дни в расписании.`;
+      btn = en ? 'Open the timetable' : 'Открыть расписание'; href = ramPage(p, en);
+    } else if (d.r === 'ten') {
+      subject = en ? 'The last ten nights begin today' : 'Сегодня начинаются последние десять ночей';
+      btn = en ? 'Open the dua' : 'Открыть дуа'; go = 'ramadan_nights';
+    } else {
+      subject = en ? `Eid Mubarak${nm ? `, ${nm}` : ''}!` : `Ид мубарак${nm ? `, ${nm}` : ''}!`;
+      btn = en ? 'Choose a habit' : 'Выбрать привычку'; go = 'add_habit';
+    }
+    h = late ? (en ? 'Your Ramadan timetable' : 'Расписание на Рамадан') : t.head;
+    const lead = late ? (en ? `The first day of fasting by calculation: ${dayText(occDays(RM_YEAR).start, true)}. Your mosque or muftiate announces the exact day.` : `Первый день поста по расчёту: ${dayText(occDays(RM_YEAR).start)}. Точный день объявляет твоя мечеть или муфтият.`) : of('lead');
+    body = P(hi) + (t.ayah ? card(en ? 'Ayah' : 'Аят', en ? `“${t.ayah}”` : `«${t.ayah}»`, t.src) : '') + (lead ? P(esc(lead)) : '') + cards.map((x) => card(x.l, x.n, x.s)).join('');
+    why = en ? 'You get letters about Ramadan from Living Muslim.' : 'Ты получаешь письма о Рамадане от Living Muslim.';
+    less = p.remind ? 'month' : '';
   } else if (d.m) {
     const t = d[en ? 'en' : 'ru'];
     subject = en ? 'Jumu\'ah Mubarak: what is new this month' : 'Джума мубарак: что нового за месяц';
@@ -160,7 +224,7 @@ export function letter(kind, p, d) {
   const html = `<!doctype html><html lang="${en ? 'en' : 'ru'}"><body style="margin:0;background:#f4eee2;padding:20px 10px"><table role="presentation" width="100%"><tr><td align="center"><table role="presentation" width="100%" style="max-width:520px;background:#fffdf8;border-radius:16px;text-align:left"><tr><td style="padding:26px 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#2b2219">
 <h1 style="font-family:Georgia,serif;font-size:25px;line-height:1.2;color:${G};margin:0 0 14px">${h}</h1>
 ${body}
-<p style="margin:18px 0"><a href="${kind === 'welcome' ? `${HOME}/app/?src=mail-welcome` : appLink(kind === 'friday' && d.m ? 'month' : kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
+<p style="margin:18px 0"><a href="${kind === 'welcome' ? `${HOME}/app/?src=mail-welcome` : href || appLink(kind === 'friday' && d.r ? 'ramadan' : kind === 'friday' && d.m ? 'month' : kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
 ${yes}${kind === 'back2' ? `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'If something was unclear, just reply to this letter.' : 'Если что-то было непонятно, просто ответь на это письмо.'}</p>` : ''}
 <p style="border-top:1px solid #e7dcc6;margin:18px 0 0;padding-top:12px;font-size:12px;color:#6b5b47">${why}<br>${less ? `${link(less, en ? 'Write less often' : 'Писать реже')} · ` : ''}${kind === 'welcome' ? '' : `${link('stop', en ? 'Unsubscribe' : 'Отписаться')}<br>`}Living Muslim · living-muslim.app</p>
 </td></tr></table></td></tr></table></body></html>`;
@@ -184,9 +248,23 @@ const sentDay = (k) => { const [a, b] = String(k).split(':'); return /^back\d$/.
 /** What is due for this person at this minute: [kind, key] or null. fri: approved Friday letters by day; n: unread messages
  *  in circles older than a day. At most one letter a day and two in seven days. */
 export function dueOf(p, now, fri, unread = 0) {
-  const { day, hh } = localOf(p.tz, now), had = (k) => (p.sent || []).includes(k);
-  if (dow(day) === 5 && fri[day] && hh >= 9 && hh < 18 && ((p.remind && p.friday !== false) || (p.news && +day.slice(8) <= 7))) return had(`fri:${day}`) ? null : ['friday', `fri:${day}`];
+  const { day, hh } = localOf(p.tz, now), had = (k) => (p.sent || []).includes(k), o = occDays(+day.slice(0, 4));
+  const weekly = p.remind && p.friday !== false, ram = typeof p.ram === 'string', occ = fri[day]?.r;
+  // Ramadan: the first letter to everyone with a consent, the other two not to those who chose «Писать реже» or once a month.
+  if (occ && (occ === 'week' ? weekly || p.news || ram : (weekly && p.back !== false) || ram)) {
+    const [a, b] = occ === 'eid' ? [7, 13] : occ === 'ten' ? [12, 18] : [9, 18];
+    return hh < a || hh >= b || had(`fri:${day}`) || (occ === 'eid' && (had(`fri:${o.eid}`) || had(`fri:${o.eid2}`))) ? null : ['friday', `fri:${day}`];
+  }
+  if (dow(day) === 5 && !occ && fri[day] && hh >= 9 && hh < 18) {
+    const lately = (days) => (p.sent || []).some((k) => k.startsWith('fri:') && occOf(k.slice(4)) && Date.parse(day) - Date.parse(k.slice(4)) < days * DAY);
+    // Once a month is once a month: in the month of the letter about Ramadan there is no other. «Писать реже» is one a week.
+    if (weekly ? !(p.back === false && lately(7)) : p.news && +day.slice(8) <= 7 && !(p.sent || []).some((k) => k.startsWith(`fri:${day.slice(0, 7)}`))) return had(`fri:${day}`) ? null : ['friday', `fri:${day}`];
+  }
+  // Asked for the timetable after that letter had gone: it comes the same or the next day.
+  if (ram && o && fri[o.week] && day > o.week && day < o.ten && dow(day) !== 5 && hh >= 9 && hh < 20 && !had(`fri:${o.week}`)) return ['friday', `fri:${o.week}`];
   if (!p.remind || p.back === false || p.other || !p.seen || hh < 11 || hh >= 20) return null;
+  // A letter of Ramadan and the Friday one are already two in seven days: around them nothing else is sent.
+  for (let i = 1; i < 7; i++) if (occOf(plus(day, i)) || (occOf(plus(day, -i)) && had(`fri:${plus(day, -i)}`))) return null;
   // n: days without the app. Letters of the seven days that end on day x of the absence.
   const from = Date.parse(p.seen), n = Math.round((Date.parse(day) - from) / DAY);
   const week = (x) => (p.sent || []).filter((k) => { const ago = x - Math.round((Date.parse(sentDay(k)) - from) / DAY); return ago >= -2 && ago < 7; });
@@ -210,16 +288,23 @@ export async function lettersCron(secret, now = Date.now()) {
   if (!list) return 'no sql';
   // Thursday from 10:00 in Amsterdam: the draft for tomorrow, and a line to the owner (once).
   const ams = localOf('Europe/Amsterdam', now), fri = {};
-  if (dow(ams.day) === 4 && ams.hh >= 10) {
-    const next = new Date(Date.parse(ams.day) + DAY).toISOString().slice(0, 10);
+  const next = plus(ams.day, 1), o = occOf(next);
+  // The second day of Eid only when the letter was not sent for the first one.
+  const second = o === 'eid' && next === occDays(+next.slice(0, 4)).eid2 && (await rpc('lm_mail_friday', { p_secret: secret, p_day: ams.day }))?.st === 'ok';
+  if (ams.hh >= 10 && (dow(ams.day) === 4 || o) && !second) {
     const x = await rpc('lm_mail_friday', { p_secret: secret, p_day: next, p_d: fridayDraft(next) });
-    if (x?.new) await notify(secret, 'Письмо на пятницу готово', 'Посмотри и нажми «Отправить» в Штабе → Аналитика. Без этого письмо не уйдёт.', { agent: 'site', kind: 'ask', due: `${next}T06:00:00Z`, url: '/hq?v=stats' }).catch(() => {});
+    if (x?.new) await notify(secret, o === 'week' ? 'Письмо «Рамадан через неделю» готово' : o === 'ten' ? 'Письмо о последних десяти ночах готово' : o === 'eid' ? 'Письмо «Ид мубарак» готово' : 'Письмо на пятницу готово', `${o === 'eid' ? 'Нажми «Отправить», когда объявят, что Ид завтра. Если он на день позже, завтра придёт новый черновик.' : 'Посмотри и нажми «Отправить» в Штабе → Аналитика.'} Без этого письмо не уйдёт.`, { agent: 'site', kind: 'ask', due: `${next}T06:00:00Z`, url: '/hq?v=stats' }).catch(() => {});
   }
   // Around the date line it is Friday for a day and a half: both dates are read.
   for (const day of new Set([localOf('Pacific/Auckland', now).day, localOf('Pacific/Honolulu', now).day])) {
-    if (dow(day) !== 5) continue;
+    if (dow(day) !== 5 && !occOf(day)) continue;
     const x = await rpc('lm_mail_friday', { p_secret: secret, p_day: day });
     if (x?.st === 'ok') fri[day] = x.d;
+  }
+  const od = occDays(+ams.day.slice(0, 4));
+  if (od && ams.day >= od.week && ams.day <= od.ten && !fri[od.week] && list.some((p) => typeof p.ram === 'string' && !(p.sent || []).includes(`fri:${od.week}`))) {
+    const x = await rpc('lm_mail_friday', { p_secret: secret, p_day: od.week });
+    if (x?.st === 'ok') fri[od.week] = x.d;
   }
   let sent = 0, bad = 0, days;
   // Only a number for a person, by the key of their letters. Without circle-letters.sql: no such letters.
@@ -232,6 +317,7 @@ export async function lettersCron(secret, now = Date.now()) {
     if (!(await rpc('lm_mail_claim', { p_secret: secret, p_email: p.email, p_key: due[1] }).catch(() => false))) continue;
     // «Мои часы» for the letter of day 2: asked once a round, and without the SQL the letter goes as before.
     if (due[0] === 'back2') { days ??= (await rpc('lm_reward_mail', { p_secret: secret }).catch(() => null)) ?? {}; p.days = days[p.tok]; }
+    p.late = due[1] === `fri:${od?.week}` && localOf(p.tz, now).day !== od.week;
     const m = letter(due[0], p, fri[due[1].slice(4)]);
     if (await brevoQuiet(payload(p.email, m, sender), 'letters')) sent++; else bad++;
   }
@@ -251,7 +337,9 @@ export async function lettersTest(jwt, body) {
   const d = body?.d?.ru && body?.d?.en ? body.d : fridayDraft(next);
   // The key of a test letter belongs to nobody: its «Отписаться» changes nothing.
   const p = { lang: body?.lang === 'en' ? 'en' : 'ru', name: ur.user_metadata?.name || '', she: false, remind: true, n: 3, tok: '0'.repeat(32) };
-  const ok = await Promise.all(['welcome', 'back2', 'back7', 'circle', 'friday'].map((k) => { const m = letter(k, p, d); return brevoQuiet(payload(ur.email, { ...m, subject: `[проба] ${m.subject}` }, sender), 'letters test'); }));
+  const od = occDays(RM_YEAR), all = [...['welcome', 'back2', 'back7', 'circle'].map((k) => [k]), ...(d.r ? [] : [['friday', d]]), ...[od.week, od.ten, od.eid].map((x) => ['friday', d.r === occOf(x) ? d : fridayDraft(x)])];
+  p.ram = CITY[body?.city] ? body.city : 'sofia';
+  const ok = await Promise.all(all.map(([k, x]) => { const m = letter(k, p, x); return brevoQuiet(payload(ur.email, { ...m, subject: `[проба] ${m.subject}` }, sender), 'letters test'); }));
   return { sent: ok.filter(Boolean).length };
 }
 

@@ -93,3 +93,17 @@ export async function mailSync(s: Settings, today: string, other: boolean): Prom
   const r = await call('lm_mail_remind', { p });
   if (r && typeof r.remind === 'boolean') took(r, { said, ...w });
 }
+
+// ───── «Сухур и ифтар на почту» (30.12.2026, mockup comeback/6-scenarii-karta.png): only the three letters of Ramadan ─────
+// supabase/ramadan-letters.sql, components/RamadanMail.tsx. Its own consent: it does not turn on Fridays or anything else.
+const RAM_WANT = 'lm.ram.want';
+export const ramWant = (city: string) => { try { localStorage.setItem(RAM_WANT, JSON.stringify({ city, at: Date.now() })); } catch { /* */ } };
+/** The wish left before the sign-in (Google and an older account reload the page). Read once, for half an hour. */
+export function ramWanted(): string | null {
+  try { const x = JSON.parse(localStorage.getItem(RAM_WANT) || 'null'); localStorage.removeItem(RAM_WANT); return x && Date.now() - x.at < 30 * 60_000 ? String(x.city) : null; } catch { return null; }
+}
+export async function mailRamadan(city: string, s: Settings): Promise<boolean> {
+  const a = about(s);
+  const r = await call('lm_mail_ramadan', { p: { city, lang: isEn ? 'en' : 'ru', tz: a.tz, name: a.name, ...(s.me ? { she: a.she } : {}) } }) as { ram?: string | null } | null;
+  return typeof r?.ram === 'string';
+}

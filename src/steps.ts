@@ -221,9 +221,10 @@ export const reachNow = () => rpc<{ push: number; tg: number; tg_stop: number } 
 
 /** The Friday letter and how many people get letters (owner only; supabase/mail-letters.sql, api/_letters.js). */
 /** The weekly letter: deed, app. The monthly one («Что нового за месяц»): head, n1–n3 and s1–s3. */
-export type LetterText = { ayah: string; src: string } & Partial<Record<'deed' | 'deedSub' | 'app' | 'appSub' | 'head' | 'n1' | 's1' | 'u1' | 'n2' | 's2' | 'u2' | 'n3' | 's3' | 'u3', string>>;
-export interface Letter { m?: number; go: string; ru: LetterText; en: LetterText }
-export interface Letters { list: { day: string; d: Letter; st: 'wait' | 'ok' | 'skip'; sent: number }[]; week: number; month: number; stopped: number }
+export type LetterText = { ayah: string; src: string } & Partial<Record<'deed' | 'deedSub' | 'app' | 'appSub' | 'head' | 'lead' | 'l1' | 'l2' | 'l3' | 'n1' | 's1' | 'u1' | 'n2' | 's2' | 'u2' | 'n3' | 's3' | 'u3', string>>;
+/** m: «Что нового за месяц»; r: a letter of Ramadan. */
+export interface Letter { m?: number; r?: 'week' | 'ten' | 'eid'; go: string; ru: LetterText; en: LetterText }
+export interface Letters { list: { day: string; d: Letter; st: 'wait' | 'ok' | 'skip'; sent: number }[]; week: number; month: number; ram?: number; stopped: number }
 export const letters = (day?: string, act?: 'ok' | 'skip' | 'wait' | 'save', d?: Letter) => rpc<Letters | null>('lm_admin_letters', day ? { p_day: day, p_act: act, p_d: d ?? null } : {});
 /** All the letters to the owner's own address. */
 export async function lettersTest(d?: Letter, lang = 'ru'): Promise<number> {

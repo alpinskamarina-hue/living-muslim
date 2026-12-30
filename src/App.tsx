@@ -658,8 +658,8 @@ export function App() {
       const g = u.searchParams.get('go');
       // Which notification brought the person back (numbers for Штаб → Аналитика).
       const from = u.searchParams.get('from');
-      if (from && /^(tg_|mail_)?(prayer|habits|azkar|tip|friday|back2|back7|circle|month)$/.test(from)) track('push', `tap_${from}`);
-      if (g === 'to') { const t = TIP_GO[u.searchParams.get('s') || '']; if (t) go(t); return true; }
+      if (from && /^(tg_|mail_)?(prayer|habits|azkar|tip|friday|back2|back7|circle|month|ramadan)$/.test(from)) track('push', `tap_${from}`);
+      if (g === 'to') { const k = u.searchParams.get('s') || '', t = TIP_GO[k]; if (k === 'ramadan_nights') askTab(['ramadan', 'nights']); if (t) go(t); return true; }
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }

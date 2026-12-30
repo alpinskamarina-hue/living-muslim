@@ -105,6 +105,8 @@ ok(/«Поделиться»[^\n]*«В Living Muslim»/.test(SUGGEST) && NEWS.so
 ok(/last step, the nick: «Взять ник» or «Позже»/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Позже»', '[[open:nick]]'].every((w) => x.t.includes(w))), 'В начале я нажал «Позже», где теперь взять ник? The assistant offers it by a button');
 ok(/25 minutes after Fajr and Asr/.test(APP_GUIDE) && /hold the icon/.test(APP_GUIDE) && NEWS.some((x) => !x.who && ['«Включить уведомления»', '«Не сейчас»', '«Азкары»', 'after the first marked prayer'].every((w) => x.t.includes(w))), 'Как включить уведомления и напоминание об азкарах? The screen at the first opening, «Уведомления» → «Азкары», and what to do after a refusal');
 
+ok(/«Прислать на почту»[^\n]*before the last ten nights/.test(svcGuide('ramadan')) && NEWS.some((x) => !x.who && x.t.includes('«Прислать на почту»')), 'Можно прислать расписание Рамадана на почту?');
+
 // «Детские игры» are open to everybody since 29.12.2026
 ok(!CLOSED.includes('«Детские игры»') && /Детские игры[^\n]*open to everyone, free for now, no sign-in/.test(APP_GUIDE) && /child[^\n]*\(open games\)/.test(SUGGEST), 'Есть ли у вас что-нибудь для детей? «Детские игры», open to everyone, free for now');
 ok(NEWS.some((x) => !x.who && ['«Город света»', 'without an invitation', '«Семья и дом»', '«Играть»'].every((w) => x.t.includes(w))), 'Нужно ли приглашение в игру? No: Сервисы → «Детские игры» → «Открыть» → «Играть»');
