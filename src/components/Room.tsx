@@ -1,10 +1,10 @@
 // Voice conversations in circles (24.12.2026): the question before starting, the card in the chat, the room over the whole
-// app, the green strip, the line afterwards and the owner's setting. The engine is src/room.ts.
+// app, the little tab of a folded talk, the line afterwards and the owner's setting. The engine is src/room.ts.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
-import { Btn, Down, micHow, mmss, useSec } from './Calls';
+import { Btn, Down, FoldTab, micHow, mmss, useSec } from './Calls';
 import { currentCircle } from '../cloud';
 import { isEn, _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
@@ -22,11 +22,10 @@ const people = (n: number) => `${n} ${plural(n, _t("человек"), _t("чел
 /** «идёт разговор · 3 человека» for the circle's header; «созвон» where the camera and the screen are switched on. */
 export const roomSub = (r: SrvRoom) => (r.video ? _t("идёт созвон · {0}", people(r.seats.length)) : _t("идёт разговор · {0}", people(r.seats.length)));
 
-/** Once in the app, next to CallHost: the room or its strip, over any tab. */
+/** Once in the app, next to CallHost: the room or its tab, over any tab. */
 export function RoomHost({ onChat }: { onChat: (code: string) => void }) {
   const r = useRoom();
   const strip = Boolean(r?.min);
-  useEffect(() => { if (!strip) return; document.documentElement.classList.add('vcall-on'); return () => document.documentElement.classList.remove('vcall-on'); }, [strip]);
   if (!r) return null;
   const voice = <Screen r={r} onChat={onChat} />;
   const live = r.phase === 'join' || r.phase === 'in' || r.phase === 'lost';
@@ -35,17 +34,10 @@ export function RoomHost({ onChat }: { onChat: (code: string) => void }) {
 
 function Strip({ r }: { r: Room }) {
   const s = useSec(r.since);
-  if (r.scr) return (
-    <div className="vcall-strip vmeet-strip">
-      <button type="button" onClick={() => foldRoom(false)}><Ic e="screen" /><b>{_t("Ты показываешь экран")}</b></button>
-      <button type="button" className="stop" onClick={() => void showRoom()}>{_t("Остановить")}</button>
-    </div>
-  );
-  return (
-    <button type="button" className="vcall-strip" onClick={() => foldRoom(false)}>
-      <Ic e="📞" /><b>{r.title}</b><span>{r.phase === 'in' ? `· ${mmss(s)}` : r.phase === 'lost' ? _t("Восстанавливаем связь…") : _t("Соединяем…")}</span><em>{_t("Вернуться")}</em>
-    </button>
-  );
+  const note = r.phase === 'in' ? mmss(s) : r.phase === 'lost' ? _t("Восстанавливаем связь…") : _t("Соединяем…");
+  const tab = { note, time: r.phase === 'in' ? mmss(s) : '…', warn: r.phase === 'lost', onOpen: () => foldRoom(false) };
+  if (r.scr) return <FoldTab {...tab} icon="screen" title={_t("Ты показываешь экран")} amber><button type="button" className="stop" onClick={() => void showRoom()}>{_t("Остановить")}</button></FoldTab>;
+  return <FoldTab {...tab} icon="📞" title={r.title} />;
 }
 
 function whyOf(r: Room): { h: string; t: string; s: string; go?: string } {
@@ -90,7 +82,7 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
   const seats = [...r.seats].sort((a, b) => Number(b.me) - Number(a.me) || a.ord - b.ord);
   const free = inside ? Math.max(0, ROOM_MAX - seats.length) : 0;
   const enter = () => void enterRoom(r.code, r.title, false, false, { video: r.video });
-  // «В чат» keeps the talk going in the strip. Another circle's chat would need a reload, so there it only folds.
+  // «В чат» keeps the talk going in the tab. Another circle's chat would need a reload, so there it only folds.
   const toChat = () => { if (inside) foldRoom(true); else closeRoom(); if (here) onChat(r.code); };
   return (
     <div className={`vcall vroom p-${r.phase}`} role="dialog" aria-modal="true" aria-label={_t("Разговор в круге «{0}»", r.title)} tabIndex={-1} ref={box}>

@@ -92,7 +92,7 @@ const rpc = async (fn, n, ...a) => (await Q(`select ${fn}($1, $2${a.map((_, i) =
     await pg.context().addInitScript(([u, tk, name, c, dms]) => {
       window.__pcs = []; const P = window.RTCPeerConnection; window.RTCPeerConnection = class extends P { constructor(...a) { super(...a); window.__pcs.push(this); } };
       if (localStorage.getItem('lm.cloud')) return;
-      localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
+      localStorage.setItem('lm.onb', 'skip'); localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
       localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: tk, name, circle: c, circles: dms.map((d) => ({ code: d[0], title: d[1], kind: 'friends' })) }));
       localStorage.setItem('lm.dm', JSON.stringify(dms.filter((d) => d[0] !== 'circle01').map((d) => d[0])));
       localStorage.setItem('lm.dms', JSON.stringify(dms.filter((d) => d[0] !== 'circle01').map((d) => ({ code: d[0], uid: d[2], name: d[1], nick: null, color: '#2f7f7a', avatar: null, gender: 'm', photo: '', src: 'c:Братья · Фаджр', mine: true, muted: false, pinned: false, hidden: false, blocked: false }))));
@@ -128,32 +128,45 @@ const rpc = async (fn, n, ...a) => (await Q(`select ${fn}($1, $2${a.map((_, i) =
   await A.getByRole('button', { name: 'Без звука' }).click();
   // the strip, the chat goes on
   await A.getByRole('button', { name: 'В чат' }).click();
-  await A.locator('.vcall-strip').waitFor();
+  await A.locator('.vcall-tab').waitFor();
   await A.locator('.cc-field textarea').fill('Сейчас скину адрес гостиницы');
   await A.locator('.cc-send').click();
   await A.getByText('Сейчас скину адрес гостиницы').first().waitFor();
   await wait(500); await shot(A, 'calls-5-strip.png');
   await B.getByRole('button', { name: 'Свернуть' }).click();
+  // «Твои часы» and the assistant's advice greet a new person and are not what is tested here
+  await B.addStyleTag({ content: '.ai-nudge, .ai-tip { display: none !important; }' });
+  await B.addLocatorHandler(B.locator('.rwd-sheet'), async (l) => { await l.locator('button').last().click(); });
   for (const t of ['Развитие', 'Цели', 'Сегодня']) { await B.locator('nav.nav button', { hasText: t }).first().click(); await wait(300); }
   await shot(B, 'calls-5b-today.png');
-  ok(await B.locator('.vcall-strip').isVisible(), 'the talk goes on while walking through the app');
+  ok(await B.locator('.vcall-tab').isVisible(), 'the talk goes on while walking through the app');
+  // 30.12.2026: the folded call covers neither the menu nor a header, on a phone and on a laptop
+  const free = () => B.evaluate(() => { const t = document.querySelector('.vcall-tab-b').getBoundingClientRect(); return t.right <= innerWidth + 1 && t.width <= 48 && getComputedStyle(document.body).paddingTop === '0px' && [...document.querySelectorAll('nav.nav, .wa-head, .wa-top')].every((n) => { const r = n.getBoundingClientRect(); return !r.width || r.right <= t.left || r.left >= t.right || r.bottom <= t.top || r.top >= t.bottom; }); });
+  ok(await free(), 'on a phone the tab covers no menu');
+  await B.setViewportSize({ width: 1440, height: 900 }); await wait(700); ok(await free(), 'nor on a laptop'); await shot(B, 'calls-5c-laptop.png');
+  await B.locator('.vcall-tab').hover(); await wait(300); ok(await B.locator('.vcall-tab-l').isVisible(), 'the name comes out under the mouse'); await shot(B, 'calls-5d-hover.png');
+  const drag = async () => { await B.locator('.vcall-tab-b').hover(); await B.mouse.down(); await B.mouse.move(200, 300, { steps: 5 }); await B.mouse.move(60, 20, { steps: 5 }); await B.mouse.up(); await wait(300); };
+  await drag(); ok(await B.locator('.vcall-tab.left').count() === 0 && await free(), 'dragged on a laptop: only up and down, the menu on the left stays free');
+  await B.mouse.move(500, 500); await B.setViewportSize({ width: 390, height: 844 }); await wait(500);
+  await drag();
+  ok(await B.locator('.vcall-tab.left').isVisible() && await free(), 'dragged to the other edge it stays there, the call stays folded, the menu is still free');
   // the connection breaks and comes back by itself
   await A.evaluate(() => { const pc = window.__pcs.at(-1); Object.defineProperty(pc, 'connectionState', { get: () => window.__fake || Object.getOwnPropertyDescriptor(RTCPeerConnection.prototype.__proto__, 'connectionState').get.call(pc), configurable: true }); window.__fake = 'disconnected'; pc.onconnectionstatechange(); });
-  await A.locator('.vcall-strip', { hasText: 'Восстанавливаем' }).waitFor();
+  await A.locator('.vcall-tab', { hasText: 'Восстанавливаем' }).waitFor();
   const ufrag = () => A.evaluate(() => /ice-ufrag:(\S+)/.exec(window.__pcs.at(-1).localDescription.sdp)[1]);
   const u0 = await ufrag();
   await A.evaluate(() => { window.__fake = ''; });
   await wait(4500);
   ok(await ufrag() !== u0, 'a broken connection is negotiated again');
   await A.evaluate(() => window.__pcs.at(-1).onconnectionstatechange());
-  await A.locator('.vcall-strip', { hasText: /\d\d:\d\d/ }).waitFor();
+  await A.locator('.vcall-tab', { hasText: /\d\d:\d\d/ }).waitFor();
   const g1 = await heard(B); await wait(1500); ok(await heard(B) > g1, 'and the voice is still there');
   // another chat asks first
   A.answers.push(false);
   await A.evaluate(() => { sessionStorage.setItem('mark', '1'); });
-  await A.locator('.vcall-strip').click();
+  await A.locator('.vcall-tab-b').click();
   await A.getByRole('button', { name: 'Завершить' }).click();
-  await B.locator('.vcall-strip').waitFor({ state: 'detached', timeout: 10000 });
+  await B.locator('.vcall-tab').waitFor({ state: 'detached', timeout: 10000 });
   ok(true, 'the end on one phone is the end on the other');
   await A.locator('.vcall').waitFor({ state: 'detached', timeout: 6000 });
   await A.locator('.vcall-line i.ok').waitFor({ timeout: 10000 });

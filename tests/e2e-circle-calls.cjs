@@ -132,7 +132,7 @@ const look = (n) => rpc('lm_room_look', n, C);
     const e1 = (await heard(D)).reduce((a, x) => a + x, 0); ok(e1 > 0, 'the muted one is marked for everybody, the others still sound');
     await B.locator('.vcall-b', { hasText: 'Без звука' }).click();
     // the strip, the chat goes on
-    await A.locator('.vcall-b', { hasText: 'В чат' }).click(); await A.locator('.vcall-strip').waitFor();
+    await A.locator('.vcall-b', { hasText: 'В чат' }).click(); await A.locator('.vcall-tab').waitFor();
     await A.locator('.cc-field textarea').fill('Вот адрес, где встречаемся'); await A.locator('.cc-send').click();
     await A.getByText('Вот адрес, где встречаемся').first().waitFor(); await wait(600); await shot(A, 'room-5-strip.png');
     ok(/Ты внутри/.test(await A.locator('.vroom-card').innerText()), 'folded: the card says «Ты внутри»');
@@ -161,7 +161,7 @@ const look = (n) => rpc('lm_room_look', n, C);
     await met(B, 2); ok(true, 'the internet is gone: «Войти снова» after 20 seconds, and it works');
     // the end
     await B.locator('.vcall-b', { hasText: 'Выйти' }).click(); await B.locator('.vcall').waitFor({ state: 'detached' });
-    await A.locator('.vcall-strip').click(); await A.locator('.vcall-b', { hasText: 'Выйти' }).click();
+    await A.locator('.vcall-tab-b').click(); await A.locator('.vcall-b', { hasText: 'Выйти' }).click();
     await Promise.all([A, B].map((p) => p.locator('.vcall-line').waitFor({ timeout: 15000 })));
     ok(await A.locator('.vroom-card').count() === 0 && /Ты, Абдуллах, Рустам, Участник/.test(await A.locator('.vcall-line').innerText()), `the last one left: ${(await A.locator('.vcall-line').innerText()).replace(/\s+/g, ' ')}`);
     ok(await A.evaluate(() => !window.__pcs.some((p) => p.signalingState !== 'closed') && !document.querySelector('.vcall-snd')), 'the connections are closed');

@@ -121,19 +121,19 @@ const set = (n, on, who = 'all') => rpc('lm_room_video_set', n, C, on, who);
     // a phone on its side
     await B.setViewportSize({ width: 844, height: 390 }); await wait(500); await shot(B, 'video-8-landscape.png'); await B.setViewportSize({ width: 390, height: 844 });
     // the chat goes on
-    await btn(B, 'Чат').click(); await B.locator('.vcall-strip').waitFor(); await B.locator('.vmeet-who').first().waitFor({ timeout: 10000 });
+    await btn(B, 'Чат').click(); await B.locator('.vcall-tab').waitFor(); await B.locator('.vmeet-who').first().waitFor({ timeout: 10000 });
     await wait(500); await shot(B, 'video-9-card.png');
     await B.locator('.cc-field textarea').fill('Вижу план, всё ясно'); await B.locator('.cc-send').click();
     await A.locator('.vmeet-msg', { hasText: 'Вижу план' }).waitFor({ timeout: 10000 });
     await A.locator('.vmeet-chat input').fill('Вот файл с планом'); await A.locator('.vmeet-chat form button').click();
     await B.getByText('Вот файл с планом').first().waitFor({ timeout: 10000 });
     ok(await A.locator('.vmeet-msg a').count() === 1 && /Абдуллах/.test(await A.locator('.vmeet-msgs').innerText()), 'the chat next to the screen works both ways, with names and links');
-    await B.locator('.vcall-strip').click(); await flows(B, '.vmeet-stage .vmeet-v'); ok(true, 'back from the chat: the screen is there');
+    await B.locator('.vcall-tab-b').click(); await flows(B, '.vmeet-stage .vmeet-v'); ok(true, 'back from the chat: the screen is there');
     // folded on the computer: the strip keeps saying it
-    await A.getByRole('button', { name: 'Свернуть' }).click(); await A.locator('.vmeet-strip').waitFor(); await wait(300); await shot(A, 'video-10-strip.png');
-    await A.locator('.vmeet-strip .stop').click(); await B.locator('.vmeet-stage').waitFor({ state: 'detached', timeout: 10000 });
+    await A.getByRole('button', { name: 'Свернуть' }).click(); await A.locator('.vcall-tab.amber').waitFor(); await wait(300); await shot(A, 'video-10-strip.png');
+    await A.locator('.vcall-tab').hover(); await A.locator('.vcall-tab .stop').click(); await B.locator('.vmeet-stage').waitFor({ state: 'detached', timeout: 10000 });
     ok(true, '«Остановить» in the strip: the screen is gone for everybody');
-    await A.locator('.vcall-strip').click(); await A.locator('.vmeet').waitFor();
+    await A.locator('.vcall-tab-b').click(); await A.locator('.vmeet').waitFor();
     await D.evaluate(() => { const g = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getDisplayMedia = async (o) => (window.__scr = await g(o)); });
     await btn(D, 'Экран').click(); await flows(A, '.vmeet-stage .vmeet-v'); await wait(1000); await shot(A, 'video-11-desk-watch.png');
     ok(true, 'the next one shows his screen, the computer watches');
