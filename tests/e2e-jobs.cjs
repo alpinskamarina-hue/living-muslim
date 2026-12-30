@@ -53,6 +53,18 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
     await p.tap('Show Sweden and Norway'); await p.locator('.jb-card .jb-open').first().click(); await cyr('an ad'); await p.locator('.jb .tb-back').click(); for (const i of [1, 2, 3]) { await p.tab(i); await cyr('tab ' + i); } ok(!p.errs.length, 'en: no errors ' + p.errs.join()); await p.context().close();
   };
   const off = async () => { const p = await open('ru', 'light', 390, '/app/?go=svc&s=jobs', true); await start(p); await p.tap('Фриланс'); await p.tap('Дизайн'); await p.tap('Показать работу'); await p.getByText('Площадки сейчас не отвечают').waitFor(); ok(true, 'the platforms are silent: said plainly'); await p.context().close(); };
-  const R = await Promise.allSettled([ru('light', 390), ru('dark', 340), en(), off()]); for (const r of R) if (r.status === 'rejected') ok(false, String(r.reason).slice(0, 400));
+  /** the landing /jobs: a tap on a trade shows real ads, the buttons lead into the service with the form filled */
+  const land = async (l, w) => {
+    const e = l === 'en', n = `landing ${l} ${w}`, p = await open(l, 'light', w, `${e ? '/en' : ''}/jobs`); await p.evaluate(() => localStorage.removeItem('lm.auth')); await p.goto(`${B}${e ? '/en' : ''}/jobs`); await p.locator('.jl-chips').first().waitFor();
+    await p.locator('.jl-out').scrollIntoViewIfNeeded(); await p.locator('.jl-ads a').first().waitFor(); ok(p.asked.some((u) => u.includes('set=se&cat=plumber')), `${n}: the first trade opens by itself`);
+    ok((await p.locator('.jl-ads a').evaluateAll((x) => x.map((a) => a.href))).every((u) => /^https:\/\/(www\.)?arbetsformedlingen\.se\//.test(u)), `${n}: an ad opens at its source`);
+    await p.locator('.jl-chips button[data-c="design"]').click(); await p.locator('.jl-ads a, .jl-out p').first().waitFor(); await p.fits(n); await p.locator('.jl-chips button[data-c="plumber"]').click(); await p.locator('.jl-ads a').first().waitFor();
+    await p.evaluate(() => Promise.all([...document.querySelectorAll('.bz-shots img')].map((i) => { i.loading = 'eager'; return i.decode(); }))); ok(await p.locator('.bz-shots img').first().getAttribute('src') === `/svc-page/jobs-1-${l}.webp`, `${n}: pictures in the language`);
+    await p.shot('landing', true); await p.evaluate(() => document.querySelectorAll('.al details').forEach((d) => { d.open = true; })); await p.fits(`${n}, all open`);
+    if (e) { const t = await p.locator('.al').innerText(); ok(!/[а-яё]/i.test(t), `${n}: no Russian ${(t.match(/.*[а-яё].*/i) ?? [''])[0]}`); }
+    await p.locator('.jl-out .btn').click(); await p.waitForURL(/\/jobs\/app\?cat=plumber&move=1/); await p.locator('.jb').waitFor(); ok(await p.locator('.jb .tb-gold').isEnabled(), `${n}: the form is filled with the trade`);
+    await p.locator('.jb .tb-gold').click(); await p.locator('.jb-card').first().waitFor(); await p.goto(`${B}${e ? '/en' : ''}/jobs/app?v=check`); await p.locator('.jb textarea').waitFor(); ok(!p.errs.length, `${n}: the check opens, no errors ${p.errs}`); await p.context().close();
+  };
+  const R = await Promise.allSettled([land('ru', 390), land('en', 1280), ru('light', 390), ru('dark', 340), en(), off()]); for (const r of R) if (r.status === 'rejected') ok(false, String(r.reason).slice(0, 400));
   await br.close(); console.log(bad ? `${bad} BAD` : 'ALL OK'); process.exit(bad ? 1 : 0);
 })();

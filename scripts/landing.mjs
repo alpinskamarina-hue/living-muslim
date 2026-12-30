@@ -165,6 +165,8 @@ const tibFill = (h) => {
   };
   return h.replace(/\{\{TIB:(\w+)\}\}/g, (m, k) => out[k]()).replace(/\{\{LI:(\w+)\}\}/g, (m, k) => li(k));
 };
+// /jobs: only the line icons; the ads come live from /api/hit?svc=jobs.
+const jobFill = (h) => (h.includes('{{LI:') ? h.replace(/\{\{LI:(\w+)\}\}/g, (m, k) => lineIcon('BusinessPage')(k)) : h);
 const LANG_LANDINGS = {
   arabic: {
     langs: ['ru', 'en'], icon: ['Арабский', 'Arabic'], svcName: ['Арабский по дням', 'Arabic day by day'],
@@ -205,6 +207,11 @@ const LANG_LANDINGS = {
     langs: ['ru', 'en'], icon: ['Бизнес', 'Business'], svcName: ['Исламский бизнес', 'Islamic business'], signedApp: true,
     ru: { title: 'Исламский бизнес: что можно в торговле и сделках, а чего нельзя · Living Muslim', desc: 'Кредит, инвестор, рассрочка, партнёр, сотрудники, акции и закят с бизнеса: 20 ситуаций с аятами, хадисами и решениями Академии фикха. Проверка сделки за минуту и черновики договоров.', og: 'Исламский бизнес: проверь сделку до подписи' },
     en: { title: 'Islamic business: what is allowed in trade and deals and what is not · Living Muslim', desc: 'A loan, an investor, instalments, a partner, staff, shares and business zakat: 20 situations with ayahs, hadith and Fiqh Academy resolutions. A one-minute deal check and contract drafts.', og: 'Islamic business: check a deal before you sign' },
+  },
+  jobs: { // 30.12.2026
+    langs: ['ru', 'en'], icon: ['Работа', 'Jobs'], svcName: ['Работа', 'Jobs'], signedApp: true,
+    ru: { title: 'Работа для мусульман: вакансии и фриланс без харама и обмана · Living Muslim', desc: 'Сантехник, электрик, водитель, повар, дизайнер, программист, переводчик. Собираем вакансии с открытых площадок, скрываем алкоголь, азартные игры, проценты и обман, помогаем спросить о намазе и написать письмо. Поиск бесплатный.', og: 'Работа без харама и обмана' },
+    en: { title: 'Halal jobs for Muslims: vacancies and freelance work without scams · Living Muslim', desc: 'Plumber, electrician, driver, cook, designer, developer, translator. We gather jobs from open platforms, hide alcohol, gambling, interest and scams, and help you ask about prayer and write the letter. Free search.', og: 'Work without haram or scams' },
   },
   tibb: { // 30.12.2026
     langs: ['ru', 'en'], icon: ['Медицина ﷺ', 'Tibb'], svcName: ['Медицина Пророка ﷺ', 'Prophetic medicine'], signedApp: true,
@@ -281,7 +288,7 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     // A Russian-only page stays Russian whatever the browser says.
     if (!both) tail = rep(tail, "var q = new URLSearchParams(location.search).get('lang');", "var q = 'ru';");
     mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
-    let section = tibFill(bizFill(readFileSync(`landing/${svc}-section.html`, 'utf8')));
+    let section = jobFill(tibFill(bizFill(readFileSync(`landing/${svc}-section.html`, 'utf8'))));
     // Labels for screen readers: aria-label in Russian, data-al-en with the same in English.
     section = section.replace(/aria-label="([^"]*)" data-al-en="([^"]*)"/g, (m, r, e) => `aria-label="${l === 'en' ? e : r}"`);
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${section}</main>\n${tail}`));
