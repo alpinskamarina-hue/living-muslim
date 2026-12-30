@@ -3,7 +3,8 @@ const CACHE = 'lm-v3';
 // lm-quran-audio: surahs saved for listening offline (src/quranAudio.ts). Never delete it here.
 // lm-games: the parts of the kids' games (src/kidsGames.ts), it clears the old ones itself.
 // lm-sira: the files of «Сира» (src/siraFiles.ts), the same.
-const KEEP = ['lm-local', 'lm-quran-audio', 'lm-games', 'lm-sira'];
+// lm-links: previews of links in chats (src/linkPrev.ts), it clears the old ones itself.
+const KEEP = ['lm-local', 'lm-quran-audio', 'lm-games', 'lm-sira', 'lm-links'];
 const SHELL = ['/app/', '/manifest.webmanifest', '/icon-192.png'];
 
 self.addEventListener('install', (e) => {

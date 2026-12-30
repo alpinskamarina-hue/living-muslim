@@ -6,7 +6,8 @@ import https from 'node:https';
 import dns from 'node:dns';
 import net from 'node:net';
 
-const HTML_MAX = 600_000, IMG_MAX = 2_500_000;
+const HTML_MAX = 1_500_000, IMG_MAX = 2_500_000;
+// 1.5 MB: a channel page of YouTube names itself only after 880 KB
 
 const bad = new net.BlockList();
 for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4]]) bad.addSubnet(a, n, 'ipv4');
@@ -68,6 +69,60 @@ export function metaOf(html) {
     s: (m['og:description'] || m['twitter:description'] || m.description || '').slice(0, 240),
     img: m['og:image:secure_url'] || m['og:image'] || m['og:image:url'] || m['twitter:image'] || '',
   };
+}
+
+// ---------- a link in a chat (30.12.2026, src/linkPrev.ts) ----------
+/** The id of a YouTube video in any of its addresses, or ''. */
+export function ytId(url) {
+  try {
+    const u = new URL(url), h = u.hostname.replace(/^(www|m|music)\./, '');
+    const id = h === 'youtu.be' ? u.pathname.slice(1).split('/')[0] : /^youtube(-nocookie)?\.com$/.test(h) ? u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/) || [])[1] : '';
+    return /^[\w-]{11}$/.test(id || '') ? id : '';
+  } catch { return ''; }
+}
+/** Pages that a guard shows to robots instead of the real one: no card is better than «Just a moment…». */
+const GUARD = /^(just a moment|client challenge|security check|verify(ing)? (that )?you|attention required|access denied|before you continue|are you (a )?(human|robot)|robot check|captcha|forbidden|error|40[134]\b|50[0-9]\b|доступ (ограничен|запрещ)|вы не робот)/i;
+
+/** A picture small enough for a chat: wide = 600 px, any other = a 160 px square. */
+async function small(buf) {
+  const sharp = (await import('sharp')).default;
+  const s = sharp(buf, { limitInputPixels: 40e6 }), { width: w = 0, height: h = 0 } = await s.metadata();
+  if (w < 32 || h < 32) return null;
+  const big = w >= 380 && w / h >= 1.2;
+  const out = await (big ? s.resize({ width: 600, withoutEnlargement: true }) : s.resize(160, 160, { fit: 'cover' })).flatten({ background: '#ffffff' }).webp({ quality: 72 }).toBuffer();
+  return { img: `data:image/webp;base64,${out.toString('base64')}`, big };
+}
+const bytes = (data) => Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
+
+async function youtube(id) {
+  const until = Date.now() + 9000;
+  const page = await follow(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`, 'application/json', 60_000, until);
+  const t = String(JSON.parse(page.body.toString('utf8')).title || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  for (const f of ['hq720', 'mqdefault']) { // both 16:9; a video in low quality has only the second
+    try {
+      const r = await follow(`https://i.ytimg.com/vi/${id}/${f}.jpg`, 'image/jpeg', IMG_MAX, until);
+      if (/^image\//.test(r.type) && !r.cut) return { t, s: '', ...(await small(r.body)), big: true, v: true };
+    } catch { /* the next one */ }
+  }
+  return { t, s: '', img: '', v: true };
+}
+
+const seen = new Map(); // one warm server answers a circle of people with one look at the page
+/** {t, s, img, big, v}; t is '' when the page has nothing to show. */
+export async function chatCard(url) {
+  const old = seen.get(url);
+  if (old && Date.now() - old.at < 6 * 3600e3) return old.c;
+  let c;
+  const id = ytId(url);
+  if (id) c = await youtube(id);
+  else {
+    const m = await linkCard(url);
+    const p = m.img ? await small(bytes(m.img)).catch(() => null) : null;
+    c = GUARD.test(m.t) ? { t: '', s: '', img: '' } : { t: m.t, s: m.s === m.t ? '' : m.s, img: p?.img || '', big: p?.big || false };
+  }
+  seen.delete(url); seen.set(url, { at: Date.now(), c });
+  if (seen.size > 200) seen.delete(seen.keys().next().value);
+  return c;
 }
 
 /** {t, s, img: data URL or ''}; throws when the page cannot be read. */

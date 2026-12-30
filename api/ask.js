@@ -46,7 +46,7 @@ import { muhtasibOwner } from './_muhtasib.js';
 import { upostOwner } from './_upost.js';
 import { upostAuto, socAuto } from './_upostAuto.js';
 import { svcReviewsAuto } from './_svcReviews.js';
-import { linkCard } from './_linkCard.js';
+import { chatCard, linkCard } from './_linkCard.js';
 import { take as rlTake } from './_rl.js';
 import { meet } from './_meet.js';
 import { secOwner } from './_security.js';
@@ -455,6 +455,12 @@ export default async function handler(req, res) {
   if (b.op === 'link_card') {
     const me = await rpc('lm_profile', { p_uid: str(b.uid, 40), p_token: str(b.tok, 200) }).catch(() => null);
     if (!me) return res.status(403).json({ error: 'auth' });
+    if (b.chat === true) { // the preview of a link in a chat (src/linkPrev.ts)
+      const u = typeof b.u === 'string' && b.u.length <= 1500 ? b.u : '';
+      if (!u) return res.status(200).json({ error: 'url' });
+      if (!(await rlTake('link_card', str(b.uid, 40)))) return res.status(429).json({ error: 'limit' });
+      try { return res.status(200).json(await chatCard(u)); } catch (e) { return res.status(200).json({ error: String(e?.message || e).slice(0, 60) }); }
+    }
     try { return res.status(200).json(await linkCard(str(b.u, 500))); } catch (e) { return res.status(200).json({ error: String(e?.message || e).slice(0, 60) }); }
   }
   const token = str((req.headers.authorization || '').replace(/^Bearer\s+/i, ''), 4000);

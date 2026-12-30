@@ -4503,6 +4503,7 @@ export const EN: Record<string, string> = {
   "Сон частями — нормально в Рамадан. Главное, чтобы набиралось 6–7 часов.": "Sleeping in parts is normal in Ramadan. Aim for 6–7 hours in total.",
   "Сообщение": "Message",
   "Сообщение удалено": "Message deleted",
+  "Отправить без превью": "Send without a preview",
   "Составить план садаки на последние 10 ночей": "Make a sadaqa plan for the last 10 nights",
   "Составить свой список дуа и собрать просьбы близких": "Make your own dua list and collect your loved ones' requests",
   "Составь план последних десяти ночей": "Make a plan for the last ten nights",
