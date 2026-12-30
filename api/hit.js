@@ -3,6 +3,7 @@
 // (api/_dcnet.js) and is not stored anywhere.
 import { halalImage, halalPage } from './_halal.js';
 import { posterPrint, svcGo, svcImage, svcManifest, svcPage, metalPrices, bingSitemap } from './_svc.js';
+import { jobsFeed } from './_jobs.js';
 import { newsPage } from './_news.js';
 import { tzCountry } from './_tz.js';
 import { mcp } from './_mcp.js';
@@ -81,6 +82,8 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.svc === 'man') return svcManifest(req, res);
   if (req.method === 'GET' && req.query?.svc === 'bingmap') return bingSitemap(req, res);
   if (req.method === 'GET' && req.query?.svc === 'poster') return posterPrint(req, res);
+  // «Работа»: open ads of the platforms (api/_jobs.js)
+  if (req.method === 'GET' && req.query?.svc === 'jobs') return jobsFeed(req, res);
   if (req.method === 'GET' && req.query?.svc === 'metal') return metalPrices(req, res);
   // Living Muslim News on the open site: /news, /news/<id>-<slug>, /en/news…, /news-sitemap.xml (api/_news.js).
   if (req.method === 'GET' && req.query?.news) return newsPage(req, res);

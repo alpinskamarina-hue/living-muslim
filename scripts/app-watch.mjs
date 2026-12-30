@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 /** id: [the words of its first screen for a new person, what Хаким writes under its name]. */
 export const WANT = {
   prayer: [/Фаджр[\s\S]*Зухр[\s\S]*Магриб/, 'Время пяти намазов на месте'], quran: [/Al-Fatihah/, 'Список сур на месте'], azkar: [/(Утренние|Вечерние) азкары|Утро[\s\S]*Вечер/, 'Утренние и вечерние на месте'],
-  tibb: [/Что случилось/, 'Ситуации на месте'], business: [/Что решаешь/, 'Ситуации на месте'], dua: [/Дом и семья|Дуа на каждый случай/, 'Дуа по случаям на месте'], qibla: [/от севера|компас/i, 'Направление показано'], mosques: [/\d\s?мин\s(пешком|на машине)/, 'Мечети найдены, расстояние есть'],
+  jobs: [/Что ищешь|Для тебя/, 'Анкета на месте'], tibb: [/Что случилось/, 'Ситуации на месте'], business: [/Что решаешь/, 'Ситуации на месте'], dua: [/Дом и семья|Дуа на каждый случай/, 'Дуа по случаям на месте'], qibla: [/от севера|компас/i, 'Направление показано'], mosques: [/\d\s?мин\s(пешком|на машине)/, 'Мечети найдены, расстояние есть'],
   tasbih: [/0 \/ 33/, 'Счётчик на месте'], khutba: [/Язык хутбы/, 'Выбор языка на месте'],
   ramadan: [/До Рамадана|День \d+|Рамадан[\s\S]*Пост/, 'Дни до Рамадана на месте'], umrah: [/Где ты сейчас на пути к умре|Умра[\s\S]*Путь/, 'Выбор пути на месте'], sadaqa: [/Понемногу, но постоянно/, 'Дни садаки на месте'],
   zakat: [/Закят к выплате|Нисаб/, 'Калькулятор на месте'], safar: [/Укажи, куда едешь/, 'Выбор города на месте'],
@@ -25,7 +25,7 @@ export const WANT = {
 };
 /** The own address of a service: what a friend opens from a link. */
 export const ADDR = {
-  prayer: '/prayer', quran: '/quran', azkar: '/azkar', dua: '/dua', tibb: '/tibb/app', business: '/business/app', qibla: '/qibla', mosques: '/mosques', khutba: '/khutba', ramadan: '/ramadan', umrah: '/umrah/app', zakat: '/zakat',
+  prayer: '/prayer', quran: '/quran', azkar: '/azkar', dua: '/dua', tibb: '/tibb/app', jobs: '/jobs', business: '/business/app', qibla: '/qibla', mosques: '/mosques', khutba: '/khutba', ramadan: '/ramadan', umrah: '/umrah/app', zakat: '/zakat',
   arabic: '/arabic/app', english: '/english/app', videos: '/courses', books: '/books/app', new: '/new', tests: '/test/hard', nikah: '/nikah/app', basket: '/basket', halal: '/halal', food: '/food/app', workout: '/workout/app',
 };
 /** Where the page of the address says it in other words than the app. */
