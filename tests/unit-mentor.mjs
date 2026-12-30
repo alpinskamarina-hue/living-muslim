@@ -71,4 +71,6 @@ ok(C.mtLines({ since: null, day: { ...day, n: 0 }, probe: {} }).length === 0, 's
 const T = (x) => Date.parse(x);
 ok(C.probeDue({}, T('2027-01-11T04:52:00Z')) && !C.probeDue({}, T('2027-01-11T09:52:00Z')) && !C.probeDue({ at: '2027-01-11T04:50:00Z', ok: true }, T('2027-01-11T04:55:00Z')) && C.probeDue({ at: '2027-01-11T04:50:00Z', ok: false, bad: 1 }, T('2027-01-11T05:05:00Z')), 'three checks a day, a miss again in 15 minutes');
 ok(C.rulesText({ rules: [{ t: 'Будь краток', kind: 'do' }], notes: [], examples: [] }).includes('safety rules above always win') && C.rulesText(null) === '', 'the rules of the owner go in under the safety rules');
+const { mentorPushOk } = await import('../api/push-tick.js');
+ok(['04:50:01', '12:50:00', '20:50:59', '22:59:30'].every((x) => mentorPushOk(T(`2027-01-11T${x}Z`)) === true), 'the check of the reminders passes when they work');
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);
