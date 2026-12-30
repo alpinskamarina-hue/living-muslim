@@ -32,12 +32,12 @@ ok(!a.r.length && !a.s.includes('sec:aibots'), 'Vercel silent: neither raised no
 // «Стратегия» 4.5: the numbers of 16–29.12 as Vercel gave them, with the day they took the whole site.
 const real = { 'oai-searchbot': [4790, 7873, 1545, 29, 137, 197, 445, 433, 438, 620, 514, 210, 284, 407], gptbot: [4, 8289, 79, 5, 19, 31, 22, 64, 83, 84, 84, 43, 107, 91], claudebot: [0, 1767, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'claude-user': [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 174, 237], 'chatgpt-user': [8, 20, 6, 12, 12, 8, 14, 5, 10, 6, 9, 7, 10, 13], perplexitybot: [2, 0, 4, 2, 0, 5, 0, 2, 0, 11, 0, 0, 0, 2] };
 const NOW = Date.parse('2026-12-30T04:20:00Z');
-let bots = real, vis = true, asked = 0, sent;
+let bots = real, vis = true, hidden = false, asked = 0, sent;
 const old = globalThis.fetch;
 globalThis.fetch = async (u, o) => { if (!String(u).includes('/observability/')) return old(u, o);
   asked++; sent = JSON.parse(o.body);
   const t0 = Date.parse(sent.timeRange.start);
-  return { ok: vis, status: vis ? 200 : 403, json: async () => (vis ? { series: { timestamps: Array.from({ length: 14 }, (_, i) => new Date(t0 + i * 86400e3).toISOString()), groups: Object.entries(bots).map(([botName, n]) => ({ dimensions: { botName }, values: { n } })) } } : { error: { message: 'no' } }) }; };
+  return { ok: vis, status: vis ? 200 : 403, json: async () => (vis ? { series: Object.entries(bots).flatMap(([botName, n]) => n.map((x, i) => ({ timestamp: new Date(t0 + i * 86400e3).toISOString(), dimensions: { botName }, values: { n: x } }))), meta: hidden ? { excludedIntervals: [{}] } : {} } : { error: { message: 'no' } }) }; };
 const roundAt = async (t) => { const r = [], s = []; await secRound('x', async (k, level, _, extra) => { r.push([k, level, extra]); }, async (k) => { s.push(k); }, t); return { r, s }; };
 up = true; cfg = {};
 let v = await aiVisits(NOW);
@@ -52,5 +52,7 @@ ok(a.r.length === 1 && /Perplexity не заходил/.test(a.r[0][2].sample), 
 ok(!aiDrop({ usual: 2, before: 10, who: [] }).length, 'too few before: silent');
 vis = false; a = await roundAt(NOW);
 ok(!a.r.length && !a.s.includes('sec:aivisits'), 'Vercel does not give the numbers: neither raised nor closed', a);
+vis = true; hidden = true; a = await roundAt(NOW);
+ok(!a.r.length && !a.s.includes('sec:aivisits'), 'a period hidden by Vercel is not «no visits»', a);
 asked = 0; await roundAt(NOW + 5 * 3600e3); ok(asked === 0, 'other hours: not asked');
 console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
