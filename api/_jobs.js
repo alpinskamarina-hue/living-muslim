@@ -1,8 +1,9 @@
 // «Работа» (mockup approved by Ильгиз 30.12.2026, /mnt/project-files/jobs/): ads from platforms that allow showing them with a
-// link. GET /api/hit?svc=jobs&set=remote | set=slow | set=se&cat=plumber | set=no (api/hit.js), kept by Vercel's cache, so
+// link. GET /api/hit?svc=jobs&set=remote | set=slow | set=se&cat=plumber | set=az&land=nl&cat=plumber | set=no (api/hit.js), kept by Vercel's cache, so
 // a platform is asked rarely however many people look. Nothing is stored in our base and an ad opens at its source.
 // THE RULES of the platforms (read 30.12.2026): a followed link and the platform's name on every ad; no logos (Remote OK);
-// Remotive at most 4 times a day; closed ads disappear at once (NAV). We never pass these ads on to Google Jobs or others.
+// Remotive at most 4 times a day; closed ads disappear at once (NAV);
+// Adzuna: its label on every ad, no login or payment to see them, no numbers of ads or salaries of theirs published, no guessed salaries. We never pass these ads on to Google Jobs or others.
 // Not used, their terms forbid it: LinkedIn, Indeed, Upwork, arbeitsagentur.de. A new platform is one more function here.
 // op 'jobs' of /api/ask (signed in): check a pasted ad, translate, letter, CV, rehearsal. Limit jobs_ai (api/_rl.js).
 import { HAIKU, SONNET, logUsage } from './_route.js';
@@ -95,6 +96,20 @@ export const PARSE = {
 const SE = { plumber: /vvs|rör/i, electrician: /elektri|elmont|eltekn/i, builder: /snick|träarb|bygg|murare|anlägg|\btak|golv|betong/i, welder: /svets/i, painter: /målare|lackerare/i, mechanic: /mekanik/i, driver: /förare|chauff|bud\b/i, warehouse: /lager|truck|montör|operatör|produktion|packare/i, cook: /kock|bagare|konditor|kök|pizz/i, cleaner: /städ|lokalvård/i, carer: /undersköt|vårdbiträde|omsorg|assistent|hemtjänst/i, nanny: /barnsk|förskol|barnflick|nanny/i, tailor: /sömm|skräddar|sömnad/i };
 const seFit = (cat, j) => (SE[cat] ? SE[cat].test(`${j.headline} ${j.occupation?.label || ''}`) : true);
 
+/** Adzuna, one trade in one country. It gives the beginning of the text only; a salary they guessed themselves is not shown. */
+const AZ = { nl: { i: 0, l: 'nl', cur: 'EUR' }, de: { i: 1, l: 'de', cur: 'EUR' }, gb: { i: 2, l: 'en', cur: 'GBP' } };
+export const parseAz = (d, land, cat) => (d?.results || []).filter((j) => CAT[cat].azr.test(jobText(j.title))).map((j) => row(`az_${land}`, {
+  id: j.id, t: j.title, c: j.company?.display_name, u: String(j.redirect_url || '').replace(/^http:/, 'https:'), g: j.location?.display_name, r: 0,
+  ty: TY(j.contract_time), sal: String(j.salary_is_predicted) === '1' ? null : sal(j.salary_min, j.salary_max, AZ[land].cur, 'year'), at: j.created, x: j.description, l: AZ[land].l, cat: [cat],
+})).filter(Boolean);
+const azOn = () => Boolean(process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY);
+let azRest = 0; // their limit is reached: do not ask for an hour
+const azFetch = (land, cat) => ({ ttl: 12 * H, f: async () => {
+  if (Date.now() < azRest) throw new Error('adzuna limit');
+  const q = new URLSearchParams({ app_id: process.env.ADZUNA_APP_ID, app_key: process.env.ADZUNA_APP_KEY, results_per_page: '50', what_or: CAT[cat].az[AZ[land].i], sort_by: 'date', max_days_old: '30' });
+  try { return parseAz(await get(`https://api.adzuna.com/v1/api/jobs/${land}/search/1?${q}`), land, cat); } catch (e) { if (e.status === 429) azRest = Date.now() + H; throw e; }
+} });
+
 /** Norway, the feed of NAV: changes in time order; the last state of every ad counts. */
 export function parseNo(pages) {
   const last = new Map();
@@ -151,7 +166,7 @@ const seFetch = (cat) => ({ ttl: H, f: async () => PARSE.se(await get(`https://j
 const MEM = new Map();
 async function load(k, fresh = false) {
   const m = MEM.get(k);
-  const d = k.startsWith('se:') ? seFetch(k.slice(3)) : FETCH[k];
+  const az = /^az_(\w\w):(\w+)$/.exec(k), d = az ? azFetch(az[1], az[2]) : k.startsWith('se:') ? seFetch(k.slice(3)) : FETCH[k];
   if (!fresh && m && Date.now() - m.at < d.ttl) return m.v;
   const v = (await d.f()).filter(Boolean);
   MEM.set(k, { at: Date.now(), v });
@@ -176,19 +191,19 @@ export function merge(lists, now = Date.now()) {
 const QUICK = ['himalayas', 'jobicy', 'wwr', 'remoteok', 'fourday'];
 /** GET /api/hit?svc=jobs&set=… */
 export async function jobsFeed(req, res) {
-  const set = str(req.query.set, 10), cat = str(req.query.cat, 20);
+  const set = str(req.query.set, 10), cat = str(req.query.cat, 20), land = str(req.query.land, 2);
   let keys;
   if (set === 'remote') keys = QUICK;
   else if (set === 'slow') keys = ['remotive'];
   else if (set === 'se' && CAT[cat]?.se) keys = [`se:${cat}`];
-  else if (set === 'no') { if (!noOn()) { res.setHeader('Cache-Control', 'public, s-maxage=3600'); return res.status(200).json({ rows: [], hid: [], off: 1 }); } keys = ['no']; } else return res.status(400).json({ error: 'set' });
+  else if (set === 'az' && Object.hasOwn(AZ, land) && CAT[cat]?.az) { if (!azOn()) { res.setHeader('Cache-Control', 'public, s-maxage=600'); return res.status(200).json({ rows: [], hid: [], miss: [`az_${land}`] }); } keys = [`az_${land}:${cat}`]; } else if (set === 'no') { if (!noOn()) { res.setHeader('Cache-Control', 'public, s-maxage=3600'); return res.status(200).json({ rows: [], hid: [], off: 1 }); } keys = ['no']; } else return res.status(400).json({ error: 'set' });
   const got = await Promise.allSettled(keys.map((k) => load(k)));
   got.forEach((g, i) => { if (g.status === 'rejected') console.error('jobs', keys[i], String(g.reason?.message || g.reason).slice(0, 140)); });
   const miss = keys.filter((_, i) => got[i].status === 'rejected');
   if (miss.length === keys.length) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'source', miss }); }
   const { rows, hid } = merge(got.map((g) => (g.status === 'fulfilled' ? g.value : [])));
   // a missing platform: ask again soon
-  const age = miss.length ? 600 : set === 'slow' ? 43200 : set === 'remote' ? 7200 : 3600;
+  const age = miss.length ? 600 : set === 'slow' || set === 'az' ? 43200 : set === 'remote' ? 7200 : 3600;
   res.setHeader('Cache-Control', `public, max-age=600, s-maxage=${age}, stale-while-revalidate=${set === 'no' ? 3600 : 43200}`);
   return res.status(200).json({ at: Math.floor(Date.now() / 1000), rows: rows.slice(0, 700), hid, miss });
 }
@@ -251,8 +266,8 @@ const TOOLS = {
 const ASKS = {
   check: () => 'Check this ad for the person: is there anything questionable about the work itself, and are there signs of a cheat.',
   tr: () => 'Explain this ad to the person in their language. Only what it says.',
-  letter: (b) => `Write a short letter of application for this ad.${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
-  cv: (b) => `Make a CV from the person's own words, in ${b.to === 'ru' ? 'Russian' : b.to === 'sv' ? 'Swedish' : b.to === 'no' ? 'Norwegian' : 'English'}.`,
+  letter: (b) => `Write a short letter of application for this ad. About the person say only what they said: no traits, habits, certificates or an attached CV they did not name.${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
+  cv: (b) => `Make a CV from the person's own words, in ${b.to === 'ru' ? 'Russian' : b.to === 'sv' ? 'Swedish' : b.to === 'no' ? 'Norwegian' : b.to === 'nl' ? 'Dutch' : b.to === 'de' ? 'German' : 'English'}.`,
   prep: () => 'Prepare the person for the interview for this job.',
   say: (b) => `The employer asked: <question>${str(b.q, 400)}</question>\nThe person answered: <answer>${str(b.a, 1500)}</answer>\nHelp them answer better.`,
 };
@@ -298,7 +313,7 @@ export async function jobsAi(res, b, client) {
 export async function jobsHealth(raise, settle, now = Date.now()) {
   const d = new Date(now);
   if (d.getUTCHours() % 6 !== 2) return null;
-  const list = [...QUICK, 'se:plumber', ...(noOn() ? ['no'] : []), ...(d.getUTCHours() === 2 ? ['remotive'] : [])];
+  const list = [...QUICK, 'se:plumber', ...(azOn() && d.getUTCHours() === 2 ? ['az_nl:cleaner', 'az_de:cleaner', 'az_gb:cleaner'] : []), ...(noOn() ? ['no'] : []), ...(d.getUTCHours() === 2 ? ['remotive'] : [])];
   const bad = [];
   await Promise.all(list.map(async (k) => {
     for (let i = 0; i < 2; i++) {

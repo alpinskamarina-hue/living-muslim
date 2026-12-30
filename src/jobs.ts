@@ -33,6 +33,7 @@ export const askList = (a: Answers): string[] => {
   if (a.how.includes('remote') || a.how.includes('free')) l.push('set=remote', 'set=slow');
   const lands = landsOf(a);
   if (lands.includes('se')) for (const c of hand) l.push(`set=se&cat=${c}`);
+  for (const l2 of ['nl', 'de', 'gb']) if (lands.includes(l2)) for (const c of hand) l.push(`set=az&land=${l2}&cat=${c}`);
   if (lands.includes('no') && hand.length) l.push('set=no');
   return l;
 };
