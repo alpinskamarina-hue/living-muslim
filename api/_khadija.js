@@ -11,6 +11,7 @@ import { teamUse } from './_team_use.js';
 import { deskDay, deskLines } from './_desk.js';
 import { svcRpc, svcUse } from './_svc_owner.js';
 import { asstMorning } from './_asst.js';
+import { mentorMorning } from './_mentor_check.js';
 import { circleMorning } from './_circle_watch.js';
 import { appMorning } from './_app_watch.js';
 
@@ -34,8 +35,8 @@ export const KH_DEFAULT = {
 };
 export const khCfg = (S) => { const c = { ...KH_DEFAULT, ...((S && S.kh) || {}) }; c.rules = { ...KH_DEFAULT.rules, ...(((S && S.kh) || {}).rules || {}) }; return c; };
 
-export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы', asst: 'Юсуфа и Марьям' };
-export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба', asst: 'Юсуф и Марьям' };
+export const AGENT_NAME = { site: 'сайта', hakim: 'Хакима', khazin: 'Хазина', amin: 'Амина', khabar: 'Хабара', bashir: 'Башира', safir: 'Сафира', kutubi: 'Кутуби', muallim: 'Муаллима', rashid: 'Рашида', muhtasib: 'Мухтасиба', fb: 'Обращений', katiba: 'Марьям Катибы', asst: 'Юсуфа и Марьям', mentor: 'Наставника' };
+export const AGENT_NOM = { site: 'сайт', hakim: 'Хаким', khazin: 'Хазин', amin: 'Амин', khabar: 'Хабар', bashir: 'Башир', safir: 'Сафир', kutubi: 'Кутуби', muallim: 'Муаллим', rashid: 'Рашид', muhtasib: 'Мухтасиб', fb: 'Обращения', katiba: 'Марьям Катиба', asst: 'Юсуф и Марьям', mentor: 'Наставник' };
 // answer (08.12): an assistant answered the owner's task (api/_task_run.js).
 const URGENT = new Set(['break', 'security', 'crowd', 'money_bad', 'money_big', 'spend', 'mail_vip', 'safety', 'answer', 'investor', 'founder', 'asst']);
 
@@ -57,6 +58,7 @@ export function guessAgent(title) {
   if (t.startsWith('сафир')) return 'safir';
   if (t.startsWith('кутуби')) return 'kutubi';
   if (t.startsWith('муаллим')) return 'muallim';
+  if (t.startsWith('наставник')) return 'mentor';
   if (t.startsWith('рашид')) return 'rashid';
   if (t.startsWith('мухтасиб')) return 'muhtasib';
   if (t.includes('катиба')) return 'katiba';
@@ -305,6 +307,9 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
     if (cw.length) g.text += `\n${cw.join('\n')}`;
     const asst = await asstMorning(secret, { monday: a.dow === 'Mon', tasks }).catch(() => []);
     if (asst.length) g.text += `\n${asst.join('\n')}`;
+    // «Наставник» (30.12.2026, api/_mentor_check.js): how many used it, weak answers, what Хаким's check found.
+    const mt = await mentorMorning(secret, { tasks }).catch(() => []);
+    if (mt.length) g.text += `\n${mt.join('\n')}`;
   }
   // The people of the team (26.12.2026): what each did today and the questions that wait for him.
   const ppl = deskLines(slot, await deskDay(secret).catch(() => []));

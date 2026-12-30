@@ -5,6 +5,10 @@ The whole app speaks Russian and English. Every Russian UI string goes through `
 
 When adding UI text: write it as `_t("Русский текст")` and add the English line to `src/en.ts`. A string missing from `en.ts` simply shows in Russian. `node scripts/i18n-codemod.cjs apply` wraps any new bare Russian strings automatically; `extract` lists all keys in `scripts/i18n-keys.json`.
 
+## Наставник (the personal helper for all services)
+
+Сервисы → «Наставник», page `/mentor`, an agent of the team (Штаб → Наставник). The services and places of its tasks: `src/mentorDirs.js`; what it sees and how a task gets its tick: `src/mentorSvc.ts`; what it knows, one folder per service with sources: `src/mentorKnow.js`; the model: `api/_mentor.js`. Хадиджа checks its answers and Хаким its health three times a day: `api/_mentor_check.js`, `supabase/mentor.sql` (without it only the counting is off). **A new service** it may lead goes into the first three files in the same change. Tests: `unit-mentor.mjs`, `mentor.sql.cjs`, `e2e-mentor.cjs`.
+
 ## Хаким (the owner's technical director)
 
 «Для владельца» → Хаким checks every service each 15 minutes, writes a morning summary at 07:00 Amsterdam and answers the owner's questions (`api/_hakim.js`, `supabase/hakim.sql`, `src/components/AdminHakim.tsx`, browser errors from `src/errlog.ts`). He also reads every tab of «Для владельца» with the owner's sign-in (`OWNER_TABS` in `api/_hakim.js`: add a new owner tab's RPC there), and the owner's Марьям/Юсуф can ask him through the `ask_hakim` tool (owner only, run on the server in `api/ask.js`). He only learns a service from his list, so **every new service or SQL file goes into `SERVICES` / `SQL_FNS` in `api/_hakim.js` in the same change**: its page, the SQL files it needs, what it depends on (AI, Google, Brevo…) and a one-line technical note. Anything in `vercel.json` or `supabase/` that is missing there shows in his morning summary as «не знаю этот сервис».

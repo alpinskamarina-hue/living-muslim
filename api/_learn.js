@@ -16,7 +16,7 @@ const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const SONNET = 'claude-sonnet-5-5';
 
-export const LEARN_AGENTS = ['khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib', 'kutubi', 'muallim', 'all'];
+export const LEARN_AGENTS = ['khadija', 'hakim', 'katiba', 'amin', 'khazin', 'khabar', 'bashir', 'rashid', 'muhtasib', 'kutubi', 'muallim', 'mentor', 'all'];
 /** Which sources of the model (aiClient(src), api/_aicost.js) belong to which assistant. */
 const SRC = { hakim: 'hakim', blog: 'hakim', katiba: 'katiba', amin: 'amin', khabar: 'khabar', bashir: 'bashir', rashid: 'rashid', muhtasib: 'muhtasib', hq: 'khadija', khadija: 'khadija', khazin: 'khazin', kutubi: 'kutubi', muallim: 'muallim' };
 export const learnAgentOf = (src) => SRC[src] || null;
@@ -31,6 +31,7 @@ const WHO = {
   bashir: 'Башир, the marketer: finds questions in social networks and blogs and drafts replies in the owner\'s voice',
   rashid: 'Рашид, SEO and GEO: how people find Living Muslim in Google and in AI search; checks articles before they go out',
   muhtasib: 'Мухтасиб, the moderator: complaints, nikah profiles, guides and teachers, halal signs, new posts',
+  mentor: 'Наставник, the personal helper of the people who use the app: leads a person\'s plan in up to four services (umrah, the Quran, languages, books, workouts, food and others), talks to them every day; its rules must be about how to talk with people and lead them, never about the team',
   muallim: 'Муаллим, the teacher: writes our own short video courses from books and expert videos, retells in his own words and names the sources',
   kutubi: 'Кутуби, the librarian: finds books in open libraries and in the owner\'s Telegram, checks the rights, puts them on the shelf «Книги»',
   all: 'the whole team of assistants of «Штаб» (this is the shared folder «Знания Living Muslim» every assistant reads)',

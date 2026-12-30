@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { useEffect, useRef, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import type { AppState } from '../types';
@@ -100,7 +101,7 @@ export function QuitScreen({ state, update, today, start, onClose }: { state: Ap
   if (view === 'sos') return <Sos q={q} onDone={(ok) => { if (ok) { update((s) => updQuit(s, q.id, (x) => ({ ...x, urges: [...x.urges, { day: today, at: Date.now() }].slice(-500) }))); setView('home'); } else setView('tawba'); }} onExit={() => setView('home')} />;
   if (view === 'tawba') return <Tawba q={q} state={state} update={update} today={today} onDone={() => setView('home')} />;
   if (view === 'map') return <QMap q={q} onBack={() => setView('home')} />;
-  return <Home q={q} update={update} today={today} onBack={back} go={setView} onAdd={() => { setEdit(null); setId(undefined); setView('setup'); }} onEdit={() => { setEdit(q); setView('setup'); }} onArchived={() => { setId(undefined); if (all.length > 1) setView('list'); else onClose(); }} />;
+  return <Home state={state} q={q} update={update} today={today} onBack={back} go={setView} onAdd={() => { setEdit(null); setId(undefined); setView('setup'); }} onEdit={() => { setEdit(q); setView('setup'); }} onArchived={() => { setId(undefined); if (all.length > 1) setView('list'); else onClose(); }} />;
 }
 
 function Setup({ state, today, edit, onCancel, onSave }: { state: AppState; today: string; edit: Quit | null; onCancel: () => void; onSave: (q: Quit) => void }) {
@@ -194,7 +195,7 @@ function Ring({ n, of, size = 112 }: { n: number; of: number; size?: number }) {
   );
 }
 
-function Home({ q, update, today, onBack, go, onAdd, onEdit, onArchived }: { q: Quit; update: Update; today: string; onBack: () => void; go: (v: QuitView) => void; onAdd: () => void; onEdit: () => void; onArchived: () => void }) {
+function Home({ state, q, update, today, onBack, go, onAdd, onEdit, onArchived }: { state: AppState; q: Quit; update: Update; today: string; onBack: () => void; go: (v: QuitView) => void; onAdd: () => void; onEdit: () => void; onArchived: () => void }) {
   const n = cleanDays(q, today), best = bestRun(q, today), u = urgesThisWeek(q, today), m = nextMilestone(n);
   const marks = dayMarks(q, today);
   const map = triggerMap(q);
@@ -204,6 +205,7 @@ function Home({ q, update, today, onBack, go, onAdd, onEdit, onArchived }: { q: 
   return (
     <div className="qt-page">
       <div className="qt-top"><button type="button" className="link-btn" onClick={onBack}><IcT t={_t("← Назад")} /></button></div>
+      <MentorStrip state={state} dir="quit" today={today} />
       <small className="qt-kick">{_t("Хочу оставить")}</small>
       <h1 className="qt-h">{q.what}</h1>
       {q.niyya && <p className="qt-niyya">«{q.niyya}»</p>}
