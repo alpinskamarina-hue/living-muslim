@@ -10,7 +10,7 @@
 //  who?: 'sisters' (only for sisters) | 'closed' (only invited people see it: never offered)}
 
 export const WHATS_NEW_DAYS = 21;
-const MAX = 55; // 29–30.12.2026: at 30, 40, 45 and 50 the news for sisters of 27.12 fell out after two or three days
+const MAX = 60; // 29–30.12.2026: at 30, 40, 45, 50 and 55 the news for sisters of 27.12 fell out after two or three days
 
 export const NEWS = [
   { at: '2026-12-30', t: 'A link in a chat is shown with a preview now, in personal chats and in circles: the picture, the title and the site, for YouTube a frame of the video. Paste the link into «Сообщение»: the preview appears over the field before sending, the cross there sends the link without it. A tap on the card or on the link opens the page. Links sent before get a preview too. Some sites give nothing about themselves: then only the link stands there, and it can be tapped.' },
