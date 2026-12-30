@@ -269,7 +269,7 @@ function ReachCard({ days }: { days: number }) {
       <div className="hqx-nd-row"><span>Спросили «Напомнить?»</span><b>{n('ask')}</b></div>
       <div className="hqx-nd-row"><span>Включили на телефоне</span><b>{n('ask_yes')} <small>(«Не сейчас»: {n('ask_later')}, iPhone без установки: {n('ask_ios')})</small></b></div>
       <div className="hqx-nd-row"><span>Подключили Telegram</span><b>{n('tg_yes')} <small>(открыли бота: {n('tg_open')})</small></b></div>
-      <div className="hqx-nd-row"><span>Включили письма</span><b>{n('mail_yes')} <small>(нажали «На почту»: {n('mail_open')})</small></b></div>
+      <div className="hqx-nd-row"><span>Включили письма</span><b>{n('mail_yes')} <small>(нажали «На почту»: {n('mail_open')}; спросили после входа: {n('mail_ask')}, отказались: {n('mail_no')})</small></b></div>
       <b>Кто вернулся по нажатию</b>
       {back.map(([k, t]) => <div key={k} className="hqx-nd-row"><span>{t}</span><b>{n(k)}{n(k.replace('tap_', 'tap_tg_')) > 0 && <small> (и из Telegram: {n(k.replace('tap_', 'tap_tg_'))})</small>}{n(k.replace('tap_', 'tap_mail_')) > 0 && <small> (и из письма: {n(k.replace('tap_', 'tap_mail_'))})</small>}</b></div>)}
       <p className="tiny">Считаются люди, а не нажатия.</p>

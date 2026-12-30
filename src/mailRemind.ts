@@ -3,7 +3,7 @@
 // (the address is confirmed by its code). The server learns the language, the time zone, the name and the day the app was
 // opened, and only after the person turned letters on.
 import { useEffect, useState } from 'react';
-import { accessToken, authMe } from './auth';
+import { accessToken, authMe, mailMe } from './auth';
 import { askEmail } from './emailAsk';
 import { isCloud } from './cloud';
 import { isEn } from './i18n';
@@ -42,7 +42,7 @@ const about = (s: Settings) => ({ lang: s.lang ?? (isEn ? 'en' : 'ru'), tz: Intl
 const wants = (s: Settings) => ({ back: s.reminders?.back !== false && s.reminders?.freq !== 'fri', friday: s.reminders?.friday !== false });
 
 /** The switch for a signed-in person. `only`: Fridays alone, when that is what was asked. */
-export async function mailRemind(on: boolean, s: Settings, today: string, src: 'sheet' | 'page' | 'nudge', only = false): Promise<boolean> {
+export async function mailRemind(on: boolean, s: Settings, today: string, src: 'sheet' | 'page' | 'nudge' | 'signin', only = false): Promise<boolean> {
   const w = only ? { back: false, friday: true } : { ...wants(s), friday: true };
   const r = await call('lm_mail_remind', { p: on ? { on, src, ...about(s), ...w, seen: today } : { on } });
   if (!r || typeof r.remind !== 'boolean') return false;
@@ -50,6 +50,18 @@ export async function mailRemind(on: boolean, s: Settings, today: string, src: '
   if (on) track('push', 'mail_yes');
   return r.remind === on;
 }
+
+/** «Писать тебе по пятницам?» after signing in (30.12.2026, mockup comeback/6-scenarii-karta.png approved): once for an
+ *  account on this phone, never to someone who already gets letters, ticked «раз в месяц» or unsubscribed. */
+const ASKED = 'lm.mailr.asked';
+export async function mailAskDue(): Promise<boolean> {
+  const me = authMe();
+  if (!mailOffered() || !me || mailOn()) return false;
+  try { if (localStorage.getItem(ASKED) === me.id || localStorage.getItem(WANT)) return false; } catch { return false; }
+  const m = await mailMe();
+  return Boolean(m) && !m!.news && !m!.remind && !m!.stopped;
+}
+export function mailAsked() { const me = authMe(); try { if (me) localStorage.setItem(ASKED, me.id); } catch { /* */ } }
 
 /** «На почту»: signs in first when needed. The sign-in may reload the app, so the wish is kept for half an hour. */
 export async function mailAsk(s: Settings, today: string, src: 'sheet' | 'page'): Promise<'ok' | 'no' | 'fail'> {

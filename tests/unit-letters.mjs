@@ -10,17 +10,20 @@ const TOK = 'a'.repeat(32);
 const base = { email: 'x@y.z', tok: TOK, remind: true, news: false, back: true, friday: true, other: false, lang: 'ru', tz: 'Europe/Moscow', name: 'Тимур Иванов', she: false, seen: '2026-12-28', sent: [] };
 const at = (s) => Date.parse(s);
 const FRI = '2027-01-01';
-let list = [], fridays = {}, mails = [], claims = new Set(), clicks = [], admin = true;
+let invited = TOK, list = [], fridays = {}, mails = [], claims = new Set(), clicks = [], admin = true;
 const res = (j, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(j), json: async () => j });
 globalThis.fetch = async (u, o) => {
   u = String(u); const b = JSON.parse(o?.body || '{}');
   if (u.includes('brevo')) { mails.push(b); return res({}); }
+  if (u.includes('/auth/v1/user') && o?.headers?.Authorization === 'Bearer NEW') return res({ id: 'n1', email: 'new@x.y', created_at: new Date().toISOString(), user_metadata: { name: 'Тимур Иванов' } });
   if (u.includes('/auth/v1/user')) return res({ email: 'owner@x.y', user_metadata: { name: 'Ильгиз' } });
   const fn = u.split('/rpc/')[1];
   if (fn === 'lm_mail_list') return list === 'none' ? res(null, 404) : res(list);
   if (fn === 'lm_mail_claim') { const k = b.p_email + b.p_key; if (claims.has(k)) return res(false); claims.add(k); return res(true); }
   if (fn === 'lm_mail_friday') { const isNew = b.p_d && !fridays[b.p_day]; if (isNew) fridays[b.p_day] = { d: b.p_d, st: 'wait' }; return res(fridays[b.p_day] ? { ...fridays[b.p_day], day: b.p_day, new: isNew } : null); }
   if (fn === 'lm_mail_click') { clicks.push(b); return res(b.p_tok === TOK ? { remind: false } : null); }
+  if (fn === 'lm_mail_yes') { clicks.push(b); return res(b.p_tok === TOK ? { remind: true } : null); }
+  if (fn === 'lm_mail_invite') return invited === 404 ? res(null, 404) : res(invited);
   if (fn === 'lm_is_admin') return res(admin);
   return res(null);
 };
@@ -59,6 +62,20 @@ await ok('the text: name escaped, links counted, both links and the one-click he
   const pl = L.payload('x@y.z', L.letter('back2', base), 's@s.s'); assert.match(pl.headers['List-Unsubscribe'], /^<https:\/\/living-muslim\.app\/mail\?k=a{32}&a=stop>$/); assert.equal(pl.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
   assert.doesNotMatch(L.letter('friday', { ...base, remind: false, news: true }, L.fridayDraft(FRI)).html, /Писать реже/);
 });
+await ok('«Добро пожаловать»: the button only with a key, no prayer for a sister, no unsubscribe link, sent once with the time zone', async () => {
+  for (const lang of ['ru', 'en']) for (const she of [false, true]) {
+    const m = L.letter('welcome', { lang, she, name: lang === 'en' ? 'Tim' : 'Тимур', tz: 'Europe/Moscow', tok: TOK });
+    assert.match(m.html, /a=yes(&amp;l=en)?&amp;z=Europe%2FMoscow"/); assert.match(m.html, /src=mail-welcome/); assert.doesNotMatch(m.html, /a=stop|a=fri|a=month/); assert.doesNotMatch(m.html + m.subject, /—|undefined|null/);
+    if (she) assert.doesNotMatch(m.html, /намаз|prayer/i); if (lang === 'en') assert.doesNotMatch(m.html + m.subject, /[А-Яа-я]/);
+    writeFileSync(`tests/shots/letters/welcome-${lang}${she ? '-she' : ''}.html`, m.html);
+  }
+  assert.doesNotMatch(L.letter('welcome', { lang: 'ru', name: '', tok: '' }).html, /a=yes|Хочешь/);
+  const { default: welcome } = await import('../api/_welcome.js'), { Readable } = await import('node:stream');
+  const call = async () => { mails = []; const q = Readable.from([JSON.stringify({ lang: 'ru', she: false, tz: 'Asia/Almaty' })]); q.method = 'POST'; q.headers = { authorization: 'Bearer NEW', host: 'living-muslim.app' }; let j; await welcome(q, { setHeader() {}, status() { return this; }, json(x) { j = x; } }); return j; };
+  assert.equal((await call()).sent, true); assert.match(mails[0].htmlContent, /z=Asia%2FAlmaty/); assert.equal(mails[0].subject, 'Тимур, твой путь начался');
+  for (invited of [404, null, 'x"><script>']) { assert.equal((await call()).sent, true, 'without the SQL the letter goes anyway'); assert.doesNotMatch(mails[0].htmlContent, /a=yes|<script/); }
+  invited = TOK; mails = [];
+});
 await ok('the round: draft on Thursday, nothing before «ok», then once, 25 at a time', async () => {
   list = Array.from({ length: 30 }, (_, i) => ({ ...base, seen: null, email: `p${i}@y.z` })); fridays = {};
   assert.equal(await L.lettersCron('S', at('2026-12-31T09:30:00Z')), '0 sent of 30'); assert.equal(fridays[FRI].st, 'wait');
@@ -72,11 +89,14 @@ await ok('/mail: opening the link changes nothing, the button does; the mail pro
   let r = await call('GET', { k: TOK, a: 'stop' }); assert.equal(clicks.length, 0); assert.match(r.html, /<form method="post"/); assert.match(r.html, /Отписаться/);
   r = await call('POST', { k: TOK, a: 'stop' }); assert.equal(clicks[0].p_act, 'stop'); assert.match(r.html, /больше не пишем/);
   r = await call('POST', { k: 'b'.repeat(32), a: 'stop' }); assert.equal(r.code, 502); assert.match(r.html, /hello@living-muslim\.app/);
+  clicks = []; r = await call('GET', { k: TOK, a: 'yes', z: 'Asia/Almaty' }); assert.equal(clicks.length, 0, 'a mail program that opens the link turns nothing on'); assert.match(r.html, /action="[^"]*a=yes&amp;z=Asia%2FAlmaty"/); assert.doesNotMatch(r.html, /Отписаться совсем/); assert.match(r.html, /Да, пишите мне/);
+  r = await call('POST', { k: TOK, a: 'yes', z: 'Asia/Almaty' }); assert.deepEqual(clicks, [{ p_tok: TOK, p_tz: 'Asia/Almaty', p_lang: 'ru' }]); assert.match(r.html, /будем писать/);
+  r = await call('POST', { k: TOK, a: 'yes', z: "x'; drop" }); assert.equal(clicks[1].p_tz, '');
   r = await call('GET', { k: '"><script>', a: 'x' }); assert.equal(r.code, 404); assert.doesNotMatch(r.html, /<script/);
   r = await call('GET', { k: TOK, a: 'month', l: 'en' }); assert.doesNotMatch(r.html, /[А-Яа-я]/);
 });
 await ok('test letters: only the owner, only to the owner\'s address', async () => {
-  mails = []; assert.deepEqual(await L.lettersTest('J', {}), { sent: 3 }); assert.ok(mails.every((m) => m.to[0].email === 'owner@x.y' && /^\[проба\]/.test(m.subject)));
+  mails = []; assert.deepEqual(await L.lettersTest('J', {}), { sent: 4 }); assert.ok(mails.every((m) => m.to[0].email === 'owner@x.y' && /^\[проба\]/.test(m.subject)));
   admin = false; mails = []; assert.deepEqual(await L.lettersTest('J', {}), { error: 'auth' }); assert.equal(mails.length, 0);
 });
 console.log(n, 'ok');
