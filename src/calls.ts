@@ -21,6 +21,7 @@ export interface Call {
   /** why it ended or could not start */ why: string;
   /** phones the notification went to; null: not known */ sent: number | null;
   /** the browser refused the microphone while the call still rings */ noMic: boolean;
+  /** the phone kept the microphone off for so many seconds while another app was in front; shown for a while */ quiet?: number;
 }
 export interface CallSettings { who: 'chats' | 'pinned' | 'none'; bro: boolean; quiet: boolean; gender: string }
 
@@ -44,6 +45,9 @@ const live = () => call !== null && call.phase !== 'end' && call.phase !== 'in';
 /** The other kind of talk, a conversation in a circle (room.ts sets it): one microphone, one talk at a time. */
 export const roomTalk: { live: () => boolean; leave: () => void } = { live: () => false, leave: () => {} };
 export const callLive = live;
+/** For the small window over other apps (callPip.ts). */
+export const callNow = () => call;
+export const onCall = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const callsSupported = () => typeof RTCPeerConnection !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 
 let readyP: Promise<boolean> | null = null;
@@ -388,8 +392,34 @@ export function muteCall() {
 }
 export const foldCall = (min: boolean) => put({ min });
 
+/** An iPhone silences the microphone while another app is in front, and nobody notices. Watches this microphone and says for how
+ *  many seconds the others heard nothing, once it works again. `alive`: it is still the microphone of this talk. */
+export function watchMic(st: MediaStream, alive: () => boolean, back: (sec: number) => void) {
+  const t = st.getAudioTracks()[0]; if (!t) return;
+  let left = 0, cut = false, wait = 0;
+  const done = () => {
+    if (!cut || !left || t.muted || t.readyState !== 'live' || document.visibilityState !== 'visible') return;
+    const sec = Math.round((Date.now() - left) / 1000);
+    left = 0; cut = false;
+    if (sec >= 2 && t.enabled) back(sec);
+  };
+  const vis = () => {
+    if (!alive()) { document.removeEventListener('visibilitychange', vis); clearTimeout(wait); return; }
+    clearTimeout(wait);
+    if (document.visibilityState === 'hidden') { left = Date.now(); cut = t.muted; return; }
+    // the phone may tell about the silence only now, all at once; what is muted later has nothing to do with it
+    done(); wait = window.setTimeout(() => { left = 0; cut = false; }, 4000);
+  };
+  t.addEventListener('mute', () => { if (left) cut = true; });
+  t.addEventListener('unmute', done);
+  document.addEventListener('visibilitychange', vis);
+}
+let quietT = 0;
 /** The phone took the microphone away (another app, a phone call): take it back when the app is in front again. */
-function mind(st: MediaStream) { st.getAudioTracks().forEach((t) => { t.onended = () => { if (document.visibilityState === 'visible') void remic(); }; }); }
+function mind(st: MediaStream) {
+  watchMic(st, () => stream === st, (sec) => { put({ quiet: sec }); clearTimeout(quietT); quietT = window.setTimeout(() => put({ quiet: 0 }), 9000); });
+  st.getAudioTracks().forEach((t) => { t.onended = () => { if (document.visibilityState === 'visible') void remic(); }; });
+}
 async function remic() {
   const t0 = stream?.getAudioTracks()[0];
   if (!live() || !t0 || t0.readyState !== 'ended') return;

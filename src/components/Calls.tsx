@@ -13,6 +13,7 @@ import type { Msg } from '../chat';
 import { _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
 import { useWide } from '../wide';
+import { RoadBtn, RoadNote } from './OnRoad';
 import { lenOf, noTalk } from '../callHist';
 import {
   answerCall, callCan, callSettings, callSettingsSet, callsReady, closeCall, declineWith, foldCall, hangUp, initCalls, muteCall, setCallPrayer, startCall, useCall,
@@ -154,6 +155,7 @@ function Screen({ c, onChat }: { c: Call; onChat: (code: string) => void }) {
       </div>
       <div className="vcall-mid">
         {net && <div className={`vcall-net n${c.phase === 'lost' ? 0 : c.net}`}><i /><i /><i /><span>{net}</span></div>}
+        {!end && c.phase !== 'in' && <RoadNote quiet={c.quiet ?? 0} />}
         {(c.phase === 'talk' && c.muted) && <div className="vcall-net"><span>{_t("Тебя не слышно, микрофон выключен")}</span></div>}
         {c.phase === 'out' && localNick() && <div className="vcall-net"><span className="vcall-as">{_t("Ты звонишь как @{0}", localNick())}</span></div>}
         {c.phase === 'out' && c.sent !== null && <div className="vcall-net"><span>{c.sent ? _t("Отправили уведомление") : _t("Уведомления у собеседника выключены")}</span></div>}
@@ -175,8 +177,9 @@ function Screen({ c, onChat }: { c: Call; onChat: (code: string) => void }) {
           <Btn label={_t("В чат")} onClick={() => leave()}><Ic e="💬" /></Btn>
         </>) : <>
           <Btn cls={c.muted ? 'wht' : ''} on={c.muted} label={c.muted ? _t("Без звука") : _t("Микрофон")} onClick={muteCall}><Ic e={c.muted ? 'mic-off' : '🎙'} /></Btn>
-          <Btn cls="red" label={c.phase === 'out' ? _t("Отменить") : _t("Завершить")} onClick={hangUp}><Down /></Btn>
+          <RoadBtn />
           <Btn label={here ? _t("В чат") : _t("Свернуть")} onClick={toChat}><Ic e="💬" /></Btn>
+          <Btn cls="red" label={c.phase === 'out' ? _t("Отменить") : _t("Завершить")} onClick={hangUp}><Down /></Btn>
         </>}
       </div>
     </div>
