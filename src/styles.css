@@ -13552,6 +13552,12 @@ button.hqx-fn-row { cursor: pointer; }
 .cinv-extra { margin: 4px 0 12px; } .cinv-extra summary b { color: var(--green-2); }
 
 /* ---------- call history, «Круг» → «Звонки» (24.12.2026) ---------- */
+.vcall-pip { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+.vmeet-notes > .vcall-why + div { margin-top: 8px; }
+.vcall-bs:has(> :nth-child(4)) .vcall-b { flex: 1 1 0; min-width: 0; }
+.vroad-top { min-height: 38px; margin-top: 8px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 99px; background: none; color: #fbf4e6; padding: 6px 16px; font-size: 14px; }
+.vroad-top[aria-pressed="true"] { background: #fbf4e6; color: #0e3a27; } .vroad-top svg { width: 19px; height: 19px; }
+.vroad-how { margin: 10px 0 12px; padding-left: 24px; font-size: 16px; line-height: 1.45; color: var(--ink); } .vroad-how li + li { margin-top: 9px; }
 .vcall-arr { flex: none; vertical-align: -2px; margin-right: 5px; color: var(--green-2); }
 .vcall-arr.miss, .chist-new, .wa-l2 > span.chist-new, .chist-main b.miss, .chist-it b.miss { color: #b3412e; }
 .chist-new { font-weight: 600; }

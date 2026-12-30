@@ -8,7 +8,7 @@ import { circleHit } from './circleHits';
 import { useEffect, useSyncExternalStore, useState } from 'react';
 import { cloudMe, isCloud, meBeacon, meRpc, serverHas } from './cloud';
 import type { AvatarPick } from './avatar';
-import { bellWorks, callLive, callServer, callsSupported, closeCall, getIce, hangUp, listen, micAsk, roomTalk } from './calls';
+import { bellWorks, callLive, callServer, callsSupported, closeCall, getIce, hangUp, listen, micAsk, roomTalk, watchMic } from './calls';
 import { _t } from './i18n';
 import { nickGate } from './nickPick';
 import { isIOS } from './push';
@@ -31,6 +31,7 @@ export interface Room {
   /** the owner allowed the camera and the screen here */ video: boolean; /** I may show my screen */ mayShow: boolean;
   /** my camera, my screen */ cam: boolean; scr: boolean; /** «Тебя не видно» may be shown: my camera has not been on yet and I have not put the line away */ dark: boolean;
   /** a short word about the camera or the screen, goes by itself; camno stays until it is answered */ say: Say;
+  /** see Call.quiet */ quiet?: number;
 }
 export type Say = '' | 'camno' | 'camnone' | 'scrno' | 'busy' | 'owner' | 'off';
 interface Sig { o?: string; a?: string; c?: RTCIceCandidateInit[]; r?: 1 }
@@ -44,6 +45,10 @@ const tell = () => subs.forEach((f) => f());
 const put = (p: Partial<Room>) => { if (room) { room = { ...room, ...p }; tell(); } };
 export function useRoom(): Room | null { return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => room); }
 const inside = () => room !== null && (room.phase === 'join' || room.phase === 'in' || room.phase === 'lost');
+/** For the small window over other apps (callPip.ts). */
+export const roomLive = inside;
+export const roomNow = () => room;
+export const onRoom = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
 let readyP: Promise<boolean> | null = null;
 /** The database part (circle-calls.sql) is there. Until then nothing about conversations is shown. */
@@ -492,7 +497,11 @@ export async function showRoom() {
 }
 
 /** The phone took the microphone away (another app, a phone call): take it back when the app is in front again. */
-function mind(st: MediaStream) { st.getAudioTracks().forEach((t) => { t.onended = () => { if (document.visibilityState === 'visible') void remic(); }; }); }
+let quietT = 0;
+function mind(st: MediaStream) {
+  watchMic(st, () => stream === st, (sec) => { put({ quiet: sec }); clearTimeout(quietT); quietT = window.setTimeout(() => put({ quiet: 0 }), 9000); });
+  st.getAudioTracks().forEach((t) => { t.onended = () => { if (document.visibilityState === 'visible') void remic(); }; });
+}
 async function remic() {
   if (!inside() || track()?.readyState !== 'ended') return;
   const my = turn;
