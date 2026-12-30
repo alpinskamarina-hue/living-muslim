@@ -60,6 +60,8 @@ const EXAM = [
   ['Как сделать, чтобы почта и Google открывали один аккаунт?', ['«Привязать»', '«Этот Google уже занят»'], null],
   ['Как сидеть в одном аккаунте и с телефона, и с ноутбука?', ['the phone and the laptop work at the same time', '«Уже есть аккаунт? Войти»', 'within half a minute'], null],
   ['Как поставить приложение на айфон?', ['Safari', 'three lines', '«Поделиться»', '«На экран „Домой“»', '«Добавить»'], null],
+  ['Это приложение или просто сайт?', ['web app', 'its own icon', 'not in the App Store or Google Play yet'], null],
+  ['Не вижу кнопку «Поставить» внизу «Сегодня»?', ['closed with ✕', '«Мои данные»', '«Поставить на главный экран»'], null],
   ['Открыла из Инстаграма, а установить не получается?', ['Instagram', '«Открыть в Safari»'], null],
   ['Кто читает мою переписку с тобой?', ['nobody of the team', 'not stored on the server', 'without a name', '/privacy'], null],
   ['Как подключить вас в Claude?', ['«Подключить в Claude»', 'living-muslim.app/ai', 'Never say that Anthropic'], null],

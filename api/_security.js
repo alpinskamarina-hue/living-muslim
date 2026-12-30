@@ -54,12 +54,15 @@ export async function aiVisits(now = Date.now()) {
     seriesSelection: { limit: 20, rankBy: [{ metric: 'n', direction: 'desc' }] },
   });
   if (j.na) throw new Error(j.na);
-  if (!Array.isArray(j.series?.timestamps) || !Array.isArray(j.series.groups)) throw new Error('Vercel не прислал дни');
-  const at = j.series.timestamps.map((t) => Math.round((Date.parse(t) - (end - 14 * DAY)) / DAY));
+  // One row per robot and day: { timestamp, dimensions: { botName }, values: { n } }. A period Vercel hides from us is not «no visits».
+  if (!Array.isArray(j.series) || !j.series.length || j.meta?.excludedIntervals?.length) throw new Error(`Vercel не прислал дни (${Array.isArray(j.series) ? j.series.length : typeof j.series}${j.meta?.excludedIntervals?.length ? ', часть скрыта' : ''})`);
   const all = Array(14).fill(0);
   const who = AI_WHO.map(([t, names]) => {
     const d = Array(14).fill(0);
-    for (const g of j.series.groups) if (names.includes(g.dimensions?.botName)) (g.values?.n || []).forEach((v, i) => { if (at[i] >= 0 && at[i] < 14) { d[at[i]] += v || 0; all[at[i]] += v || 0; } });
+    for (const g of j.series) if (names.includes(g.dimensions?.botName)) {
+      const i = Math.round((Date.parse(g.timestamp) - (end - 14 * DAY)) / DAY); const v = g.values?.n || 0;
+      if (i >= 0 && i < 14) { d[i] += v; all[i] += v; }
+    }
     const sum = (x) => x.reduce((s, v) => s + v, 0); const seen = (x) => x.filter(Boolean).length;
     return { t, n: sum(d.slice(7)), was: sum(d.slice(0, 7)), days: seen(d.slice(7)), wasDays: seen(d.slice(0, 7)) };
   });
