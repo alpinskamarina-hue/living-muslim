@@ -1,0 +1,33 @@
+// The start on Reddit (30.12.2026, mockup /mnt/project-files/reddit approved; «Стратегия» 3.2 and 3.3): for 21 days from the
+// first reply on Reddit the owner only helps, without links and without a word about the app; then the founder's story opens.
+// cfg.rd = { start: 'YYYY-MM-DD', n: how many replies }. Shared by the server (api/_bashir.js) and the room (AdminBashirReddit.tsx).
+export const RD_DAYS = 21;
+const DAY = 86400000;
+/** on: still in the 21 days (also before the first reply); day 0 = not begun; end = the day after which the story opens. */
+export function rdPhase(cfg, now = Date.now()) {
+  const t = Date.parse(`${cfg?.rd?.start || ''}T00:00:00Z`);
+  if (!Number.isFinite(t)) return { on: true, day: 0, end: null };
+  const day = Math.max(1, Math.floor((now - t) / DAY) + 1);
+  return { on: day <= RD_DAYS, day: Math.min(day, RD_DAYS), end: new Date(t + RD_DAYS * DAY).toISOString().slice(0, 10) };
+}
+
+/** Is this text about our app? «A living Muslim» is an ordinary phrase, so the bare name is only a candidate («maybe»). */
+export function aboutUs(text) {
+  const s = String(text || '');
+  if (/living-muslim\.app|livingmuslimapp/i.test(s)) return 'yes';
+  return /\bLiving Muslim\b/.test(s) && /\bapps?\b|приложени/i.test(s) ? 'maybe' : 'no';
+}
+/** Our own pages: not a mention. own: what the owner marked «Это мы». */
+export function ownPage(url, own = []) {
+  const u = String(url || '').toLowerCase();
+  if (/\/\/([a-z0-9-]+\.)*living-muslim\.(app|vercel\.app)([/?#]|$)|living-muslim\.vercel\.app|livingmuslimapp|t\.me\/(s\/)?living_muslim|61597538844398/.test(u)) return true;
+  return own.some((x) => x && u.includes(String(x).toLowerCase()));
+}
+/** What to remember when he says «Это мы»: the account in the address (/@name/, /user/name/), else the page itself. */
+export function ownMark(url) {
+  try {
+    const x = new URL(url);
+    const m = x.pathname.match(/^\/(@[^/]+|user\/[^/]+|u\/[^/]+)/) || (/(^|\.)(x|twitter)\.com$/.test(x.host) ? x.pathname.match(/^\/([^/]+)/) : null);
+    return `${x.host.replace(/^www\./, '')}${m ? `/${m[1]}/` : x.pathname}`.toLowerCase();
+  } catch { return ''; }
+}

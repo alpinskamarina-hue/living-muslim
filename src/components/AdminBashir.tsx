@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { AiWork } from './Prog';
-import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
+import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsQuiet, bsRdCount, bsRu, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
 export const ago = (iso: string | null) => {
   if (!iso) return '';
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -74,8 +74,18 @@ function Fix({ x, onSaved }: { x: BsItem; onSaved: () => void }) {
 const MODES: [BsItem['mode'], string][] = [['none', 'Без ссылки'], ['end', 'Ссылка в конце'], ['profile', 'Только в профиле']];
 
 /** One find as the owner checks it: in «Решить» and in the room. */
-export function FindCard({ x, reload, full = false }: { x: BsItem; reload: () => void; full?: boolean }) {
-  const [mode, setMode] = useState<BsItem['mode']>(() => bsMode(x));
+export function FindCard({ x, reload, s, full = false }: { x: BsItem; reload: () => void; s?: BashirState | null; full?: boolean }) {
+  const quiet = bsQuiet(x, s);
+  const [mode0, setMode] = useState<BsItem['mode']>(() => bsMode(x));
+  const mode = quiet ? 'none' : mode0;
+  const ru = bsRu(x, s);
+  const [ruBusy, setRuBusy] = useState(false);
+  const toRu = async () => {
+    setRuBusy(true);
+    const r = await bashirOp<{ ru?: unknown }>({ act: 'ru', id: x.id });
+    setRuBusy(false);
+    if (r.ru) reload(); else alert('Не получилось перевести. Попробуй ещё раз.');
+  };
   const [fix, setFix] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(full);
@@ -83,7 +93,8 @@ export function FindCard({ x, reload, full = false }: { x: BsItem; reload: () =>
   useEffect(() => { setMode(bsMode(x)); }, [x.id, x.mode, x.link_line, x.link_ok]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (a: 'done' | 'skip' | 'back') => {
     setBusy(true);
-    try { const r = await bashirAct(x.id, a, mode); if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.'); } catch { alert('Нет связи. Попробуй ещё раз.'); }
+    try { const r = await bashirAct(x.id, a, mode); if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
+      else if (s && x.plat === 'reddit' && (a === 'done' || (a === 'back' && x.status === 'done'))) await bsRdCount(s, a === 'done' ? 1 : -1); } catch { alert('Нет связи. Попробуй ещё раз.'); }
     setBusy(false); setFix(false); reload();
   };
   const pickMode = async (m: BsItem['mode']) => { setMode(m); if (x.status === 'draft') bashirEdit(x.id, { mode: m }).catch(() => {}); };
@@ -108,18 +119,22 @@ export function FindCard({ x, reload, full = false }: { x: BsItem; reload: () =>
         {x.author && <small>{x.author}{st ? ` · ${st}` : ''}</small>}
         <span>{body}</span>
       </button>
+      {ru.post && <p className="bs-ru"><b>По-русски:</b> {ru.post}</p>}
       {x.why && <p className="bs-why">Почему: {x.why}</p>}
       {x.status === 'draft' && <>
-        {!x.link_ok && <p className="bs-warn"><b>Правила площадки:</b> {x.rules || 'ссылки здесь удаляют.'} Башир советует ответ <b>без ссылки</b>.</p>}
-        <div className="bs-modes" role="group" aria-label="Ссылка">
+        {quiet && <p className="bs-warn"><b>Первые 21 день на Reddit</b> отвечаем без ссылок и не рассказываем о приложении.</p>}
+        {!quiet && !x.link_ok && <p className="bs-warn"><b>Правила площадки:</b> {x.rules || 'ссылки здесь удаляют.'} Башир советует ответ <b>без ссылки</b>.</p>}
+        {!quiet && <div className="bs-modes" role="group" aria-label="Ссылка">
           {MODES.map(([m, t]) => <button key={m} type="button" aria-pressed={mode === m} disabled={m === 'end' && !x.link_line} onClick={() => pickMode(m)}>{t}</button>)}
-        </div>
+        </div>}
       </>}
       <div className="bs-rep">
         <div className="bs-rh"><span>Ответ · {x.lang === 'en' ? 'EN' : 'RU'}</span><small>голос Ильгиза · {words(bsText(x, mode))} слов</small></div>
         <p>{x.reply}</p>
         {mode === 'end' && x.link_line && <p className="bs-link">{x.link_line}</p>}
       </div>
+      {x.lang !== 'ru' && (ru.reply ? <p className="bs-ru"><b>Ответ по-русски:</b> {ru.reply}</p>
+        : x.status === 'draft' && <button type="button" className="link-btn" disabled={ruBusy} onClick={toRu}>{ruBusy ? 'Перевожу…' : 'Перевести на русский'}</button>)}
       {x.status === 'draft' && mode === 'none' && x.link_line && <p className="tiny">Ответ без ссылки: польза сразу, а кто заглянет в твой профиль, увидит Living Muslim.</p>}
       {x.status === 'draft' && mode === 'profile' && <p className="tiny">Ссылку поставь в описание своего профиля на этой площадке, в ответе её не будет.</p>}
       {x.status === 'draft' && (
@@ -142,7 +157,7 @@ export function FindCard({ x, reload, full = false }: { x: BsItem; reload: () =>
 export interface BsCard { key: string; tag: [string, string]; rank: number; node: JSX.Element }
 /** Everything of Башир that waits for the owner, for «Решить». */
 export function bashirCards(s: BashirState | null, reload: () => void): BsCard[] {
-  return bsTop(s).map((x) => ({ key: `bs${x.id}`, tag: [BS_PLAT[x.plat]?.[0].split(' ')[0] ?? 'ответ', 'q'], rank: 5, node: <FindCard x={x} reload={reload} /> }));
+  return bsTop(s).map((x) => ({ key: `bs${x.id}`, tag: [BS_PLAT[x.plat]?.[0].split(' ')[0] ?? 'ответ', 'q'], rank: 5, node: <FindCard x={x} s={s} reload={reload} /> }));
 }
 /** What he did by himself, for «Сделали сами». */
 export function bashirDone(s: BashirState | null): string[] {

@@ -9338,6 +9338,19 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bs-bars i { display: block; height: 12px; border-radius: 5px; background: #2f9a8f; }
 .bs-bars b { margin-left: auto; color: #0b4f4a; }
 :root[data-theme="dark"] .bs-bars b { color: #9fe0d6; }
+/* Башир · «Reddit» (30.12.2026) */
+.bs-ru { margin: 0; font-size: 12.8px; line-height: 1.45; color: var(--ink); background: var(--surface-2); border-radius: 12px; padding: 8px 10px; white-space: pre-line; }
+.bs-q { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bs-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 13px; line-height: 1.45; }
+.bs-card p { margin: 3px 0 0; color: var(--ink-2); }
+.bs-prog { height: 8px; border-radius: 9px; background: var(--surface-2); overflow: hidden; margin: 7px 0; }
+.bs-prog i { display: block; height: 100%; border-radius: 9px; background: #2f9a8f; }
+.bs-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.bs-row .ghost-btn { width: auto; flex: none; min-height: 0; margin: 0; padding: 8px 12px; font-size: 12.5px; text-decoration: none; }
+.kh-tag.bs-k.ok { background: #e3f1e7; color: #1f6a3f; } .kh-tag.bs-k.q { background: #fbefc9; color: #6b4f0e; } .kh-tag.bs-k.bad { background: #fde3dd; color: #a2321e; }
+.bs-in { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 4px 0 8px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
+.bs-rd .bs-rep, .bs-rd > .bs-ru, .bs-rd > .bs-warn { margin: 8px 0; }
+.bs-rd .bs-ab { margin: 10px 0; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
 /* 06.12 Ильгиз: inside an open circle chat (and its «Данные круга») no profile strip above the green header */
 .screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info) > .me-bar { display: none; }
 
