@@ -156,6 +156,11 @@ const LANG_LANDINGS = {
     ru: { title: 'Тренировки дома по 12 минут: таймер с голосом, «как правильно», серия недели · Living Muslim', desc: 'Сила для поклонения, семьи и работы: тренировки дома без инвентаря по 12 минут, таймер говорит голосом, живое фото «как правильно», цель недели и серия, мягкие тренировки для сестёр, сон, вода и посты сунны. Бесплатно.', og: 'Тренировки дома по 12 минут · Living Muslim' },
     en: { title: 'Home workouts in 12 minutes: a voice timer, “how to do it”, a weekly streak · Living Muslim', desc: 'Strength for worship, family and work: home workouts with no equipment in 12 minutes, a timer that speaks, live photos of how to do it, a weekly goal and streak, gentle workouts for sisters, sleep, water and sunnah fasts. Free.', og: 'Home workouts in 12 minutes · Living Muslim' },
   },
+  mentor: {
+    langs: ['ru', 'en'], icon: ['Наставник', 'Mentor'], svcName: ['Наставник', 'Mentor'],
+    ru: { title: 'Наставник: личный помощник по умре, Корану, арабскому и книгам · Living Muslim', desc: 'Один помощник для всех целей: выбери умру, Коран, арабский, книгу, питание или тренировки. Наставник составит план по намазам, напишет первым, проверит и подстроит. Сейчас бесплатно.', og: 'Наставник: один помощник для всех целей · Living Muslim' },
+    en: { title: 'Mentor: a personal helper for umrah, the Quran, Arabic and books · Living Muslim', desc: 'One helper for all your goals: choose umrah, the Quran, Arabic, a book, food or workouts. The Mentor makes a plan around your prayers, writes first, checks in and adjusts. Free now.', og: 'Mentor: one helper for all your goals · Living Muslim' },
+  },
   ai: {
     langs: ['ru', 'en'], noGuest: true, icon: ['ChatGPT и Claude', 'ChatGPT & Claude'], svcName: ['Living Muslim в ChatGPT и Claude', 'Living Muslim in ChatGPT and Claude'],
     ru: { title: 'Living Muslim в ChatGPT и Claude: время намаза, кибла, азкары, закят', desc: 'Как добавить Living Muslim в ChatGPT и Claude: один адрес, без регистрации. Время намаза в 1 259 городах, кибла, Рамадан 2027, азкары и закят со ссылкой для проверки.', og: 'Living Muslim в ChatGPT и Claude' },

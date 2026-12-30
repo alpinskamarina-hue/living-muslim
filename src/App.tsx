@@ -67,7 +67,8 @@ import { useKhatm } from './khatm';
 import { useIftar } from './iftar';
 import { inRamadan } from './rplan';
 import { isCounted } from './store';
-import { mentorRings } from './mentor';
+import { autoTicks, mentorRings, stripOf } from './mentor';
+import { placeOf } from './voiceSections';
 import { here, tripOn, safarRings } from './safar';
 import { Safar } from './components/Safar';
 import { Khutba } from './components/Khutba';
@@ -619,6 +620,27 @@ export function App() {
   // «Хадиджа, открой сервисы»: whatever lies over the tabs gives way to what she opens.
   const uncover = () => { setGoalOpen(null); setReviewOpen(false); setPathOpen(null); setAiOpen(false); setSheet(null); setPeek(false); setQuitOpen(null); setRamadan(false); setSafar(false); setKhutba(false); setHalal(''); setQiblaOpen(null); };
   const voiceGo = (t: GoTo) => { setVoiceN((n) => n + 1); uncover(); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
+  // «Наставник» (30.12.2026): «Открыть» in its plan goes to the place, the line inside a service opens the plan.
+  const mGo = useRef(voiceGo); mGo.current = voiceGo;
+  useEffect(() => {
+    const go1 = (e: Event) => { const p = placeOf(String((e as CustomEvent<string>).detail)); if (p) mGo.current(p); };
+    const open1 = (e: Event) => { e.preventDefault(); mGo.current({ practice: 'mentor' }); };
+    window.addEventListener('lm-mentor-go', go1); window.addEventListener('lm-mentor-open', open1);
+    return () => { window.removeEventListener('lm-mentor-go', go1); window.removeEventListener('lm-mentor-open', open1); };
+  }, []);
+  // A task done in its service gets its tick by itself; coming back from /sira counts too.
+  const [mtNote, setMtNote] = useState<{ t: string; s: string } | null>(null);
+  const [mtLook, setMtLook] = useState(0);
+  useEffect(() => { const f = () => { if (document.visibilityState === 'visible') setMtLook((n) => n + 1); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
+  useEffect(() => {
+    const r = autoTicks(state, today);
+    if (!r) return;
+    update((s) => { const x = autoTicks(s, today); return x ? { ...s, mentor: x.m } : s; });
+    if (!r.got.length || document.querySelector('.mnt')) return;
+    const x = stripOf(r.m, r.got[0].dir, today);
+    setMtNote({ t: r.got.map((g) => (g.dir === 'quit' || g.dir === 'nikah' ? '' : g.t)).filter(Boolean).join('; '), s: x?.next ?? '' });
+  }, [state, today, mtLook]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!mtNote) return; const t = setTimeout(() => setMtNote(null), 6000); return () => clearTimeout(t); }, [mtNote]);
   // «Открой чат с Кариной», «напиши Карине»: that very chat. A call of the app would be cut by it, so not during one.
   const voiceChat = (code: string) => {
     if (callGuard.live()) return false;
@@ -851,6 +873,11 @@ export function App() {
       {talk && <LiveTalk state={state} start={talk} apply={(st) => update(() => st)} context={(st) => buildContext(st, today, new Date(), times, circle)} about={() => liveAbout(state, times)} onGo={voiceGo} onOpenChat={voiceChat} onChat={() => { setAiAsk(''); setAiOpen(true); }} onEnd={() => setTalk('')} />}
       {adhan.open && <AdhanPlayer key={adhan.open.n} open={adhan.open} s={state.settings} set={setSettings} onClose={adhan.close} />}
       {adhan.toast && <AdhanToast a={adhan.toast} onClose={adhan.closeToast} />}
+      {mtNote && (
+        <button type="button" className="mn-toast" role="status" onClick={() => { setMtNote(null); voiceGo({ practice: 'mentor' }); }}>
+          <span className="mn-av" aria-hidden="true">ن</span><span><b>{_t("Отметил в плане ✓")}</b><small>{[mtNote.t, mtNote.s].filter(Boolean).join(' · ')}</small></span>
+        </button>
+      )}
       {refNote && (
         <button type="button" className="rf-toast" onClick={() => { setRefNote(null); go({ profile: 'refs' }); }}>
           <span>🤍 {refNote.newsec ? _tj(one(refNote.new) ? "По твоей ссылке ({0}) пришёл ещё {1}" : "По твоей ссылке ({0}) пришли ещё {1}", refSecName(refNote.newsec), `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`) : _tj(one(refNote.new) ? "По твоим ссылкам пришёл ещё {0}" : "По твоим ссылкам пришли ещё {0}", `${refNote.new} ${plural(refNote.new, _t("человек"), _t("человека"), _t("человек"))}`)}</span>

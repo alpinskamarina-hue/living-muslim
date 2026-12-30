@@ -198,7 +198,7 @@ export async function failed(e, ping = false) {
 export const AR_FROM = 'kh:asst';
 const openT = (x) => x.st === 'new' || x.st === 'ok' || x.st === 'took';
 /** A task from Хадиджа, unless the same one (link) is still open. By default Claude's own: the next review takes it. */
-async function newTask(secret, link, p, list = null) {
+export async function newTask(secret, link, p, list = null) {
   const all = list || (await teamTasksAll(secret));
   if (all.some((x) => x.link === link && openT(x))) return null;
   const at = new Date().toISOString();

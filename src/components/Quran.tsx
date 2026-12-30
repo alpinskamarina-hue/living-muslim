@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { TgStart } from './Together';
 import { isCloud } from '../cloud';
 import { dayKey } from '../dates';
@@ -204,6 +205,7 @@ export function Quran({ state, update, habitName, startSurah, onExit, onFinish, 
 
       {data && view === 'list' && (
         <div className="q-list">
+          <MentorStrip state={state} dir="quran" today={dayKey(new Date())} />
           <button type="button" className="q-continue" onClick={() => open(q.surah)}>
             <small>{_t("Продолжить")}</small>
             <b>{_tj("{0}. {1}, аят {2}", q.surah, data[q.surah - 1][1], q.ayah)}</b>

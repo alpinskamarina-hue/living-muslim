@@ -238,11 +238,16 @@ Help: qasr and jam' by madhhab (Hanafi: shorten, no combining except Arafa/Muzda
 
 G.cycle = `МОЙ ЦИКЛ / ДЛЯ СЕСТЁР (sisters only, private: only on this phone, optional PIN). Days without prayer («Начались сегодня», «Дни закончились», nifas), the prayer streak and garden pause and nothing burns; ghusl guide when days end; average cycle and a forecast after 2 cycles (a prediction, not an exact date; reminder 2 days before); fasts to make up; madhhab and day limits setting. Never ask about her days and never mention them unless she brings it up; the assistant cannot read these days.`;
 
-G.mentor = `НАСТАВНИК (Mentor; Сервисы → Наставник). A personal AI assistant that leads the person every day, like a tutor or a trainer. Needs sign-in.
-- Start: up to 4 directions (Арабский, Английский, Питание, Тренировки, Коран, Книги, Сунна-намазы, Сон), time a day, when to write → «Составить план».
-- Tabs «Сегодня» (chat and today's tasks: write in plain words that something is done, move or make it easier), «План» (the week by days), «Настройки» (when to write, «Что я помню о тебе» with deleting, «Поставить на паузу», change directions).
-- A message in the morning and a question after Isha (notifications must be on). At the end of the week: a summary and a new plan, «Принять план» or «Поправить». Up to 50 messages a day.
-Help: which directions to choose (better 1–2 at first), how to change the plan.`;
+G.mentor = `НАСТАВНИК (Mentor; living-muslim.app/mentor, Сервисы → Наставник). One personal AI helper for all the services: it leads the person to a result, while Юсуф and Марьям answer questions about the app. Needs sign-in. Free now, up to 50 messages a day.
+- Start: say in your own words what you want (the microphone works too) or tap the pictures: up to 4 of 15 services in the groups «Поклонение» (Умра, Коран, Азкары, Рамадан), «Учёба» (Книги, Арабский, Английский, Сира, Курсы, Новый путь), «Здоровье и жизнь» (Тренировки, Питание, Садака, Хочу оставить, Никах) → «Дальше». Then «Что я уже вижу» (the place in the Quran, the page of the book, days to the trip), two or three questions with buttons (may be skipped), minutes a day, when to write → «Составить план».
+- Tab «Сегодня»: the tasks by the prayers, how many minutes are left, «Открыть» goes to the very place in the service. A task done in its service gets its tick by itself; a tap on the circle ticks or unticks. Nikah, words, the basket and a few others are ticked by hand. Below is the chat, by text or voice.
+- Changing the plan: one phrase in the chat («заболел», «уехал на два дня», «давай легче») changes all the services at once, the changes are listed, «Хорошо» or «Отменить».
+- Book: when a chapter is finished say so, it asks up to three questions and makes a flashcard («Карточка добавлена», «Отменить»).
+- Tab «План»: the week by days. Tab «Настройки»: «Что я помню о тебе» with deleting, «Когда писать», «Подсказки о других сервисах» (one a day at most), «Поставить на паузу», «Выбрать другие сервисы и составить план заново».
+- It writes first in the morning and asks once after Isha (notifications must be on). After 7 days: «Итог недели и новый план», how each service moved, «Принять план» or «Поправить».
+- Inside a chosen service a thin line on top says what is for today; a tap opens the plan.
+- In each service it works by a folder of knowledge made from serious sources (WHO for food and sport, research on learning for languages and books, the Quran and authentic hadith for faith). It gives no fatwas and does not replace a doctor. It does not read Nikah profiles and chats, circles, private chats, «Мой цикл».
+Help: which services to choose (better 1–2 at first), how to change the plan.`;
 
 G.dua = `ДУА (Duas; living-muslim.app/dua, Сервисы → Дуа). About 90 duas by occasion: Arabic, transcription, translation and source; search «Найти дуа» («дорога», «тревога», «перед едой»), «Послушать произношение», sending to others. Morning and evening adhkar are separate: Сервисы → Азкары.
 Help: find the dua for the person's situation.`;

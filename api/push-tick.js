@@ -28,6 +28,8 @@ import { mediaClean, upostAuto, socAuto } from './_upostAuto.js';
 import { svcReviewsAuto } from './_svcReviews.js';
 import { khadijaCron } from './_khadija.js';
 import { asstCron } from './_asst.js';
+import { mentorCron } from './_mentor_check.js';
+import { mentorProbe } from './_mentor.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
 import { ideasCron } from './_desk.js';
@@ -264,6 +266,13 @@ export function sadaqaEvents(prefs, day, tz) {
   const week = Math.floor(Date.UTC(day.y, day.m - 1, day.d) / (7 * 864e5));
   if (kahf && (!give || week % 2 === 0)) return [{ key: `${day.key}:friday`, at, title, body: en ? 'A good day to read Surah al-Kahf. You can start with the first ten ayahs.' : 'Сегодня хорошо прочитать суру «Аль-Кахф». Можно начать с первых десяти аятов.', tag: 'tip-quran', url: '/app/?go=to&s=quran&from=friday' }];
   return [{ key: `${day.key}:sadaqa`, at, title, body: sadaqa, tag: 'sadaqa', url: '/app/?go=sadaqa&from=friday' }];
+}
+
+/** Does a reminder of «Наставник» become a push: the same path as for people, with a made-up phone. */
+export function mentorPushOk(now) {
+  const at = now + 60000;
+  const e = events({ tz: 'UTC', lat: 52.37, lng: 4.9, prayers: [], pings: [{ k: 'amtest', at, t: 'test', m: 1 }] }, at).find((x) => x.tag === 'mentor-amtest');
+  return Boolean(e && e.at === at && e.body === 'test' && e.url === '/app/?go=mentor');
 }
 
 export function events(prefs, now, courses = []) {
@@ -792,6 +801,8 @@ export default async function handler(req, res) {
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
   const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
   // Хадиджа следит за Юсуфом и Марьям (28.12): do they answer, the questions given to Claude, asked again after the release (api/_asst.js).
+  // Хаким watches «Наставник» (30.12.2026, api/_mentor_check.js): a real plan, a real answer and a reminder, three times a day.
+  const mentor = await part('mentor', 'hakim', () => mentorCron(secret, { probe: () => mentorProbe(ai('app')), push: () => mentorPushOk(now) }, now));
   const asst = await part('asst', 'khadija', () => asstCron(secret, ai, { minute: new Date(now).getUTCMinutes() }));
   // Хаким отвечает за Круг (29.12): two test members write and call each other, full at 06:30, short every hour (api/_circle_watch.js).
   const circle = await part('circle', 'hakim', () => circleCron(secret));
@@ -814,5 +825,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, circle, appw, nkgrow, links, prs, fblive, ship, runs });
+  res.status(200).json({ ok: true, ms, mentor, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, circle, appw, nkgrow, links, prs, fblive, ship, runs });
 }

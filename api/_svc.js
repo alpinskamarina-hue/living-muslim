@@ -1071,7 +1071,7 @@ const INAPP = {
   sadaqa: [['Садака', 'Каждый день понемногу, в тайне. Календарь благих дел и садака за близких.'], ['Sadaqa', 'A little every day, in secret. A calendar of good deeds and sadaqa for your loved ones.']],
   tasbih: [['Тасбих', '33 · 33 · 34 после намаза. Нажимай в любом месте круга.'], ['Tasbih', '33 · 33 · 34 after the prayer. Tap anywhere on the circle.']],
   safar: [['Сафар', 'Намаз в поездке: сокращение, объединение, дуа путника и кибла в любом городе.'], ['Safar', 'Prayer on a trip: shortening, combining, the traveller’s dua and the qibla in any city.']],
-  mentor: [['Наставник', 'Составляет план на неделю и ведёт тебя каждый день.'], ['Mentor', 'Makes a plan for your week and leads you every day.']],
+  mentor: [['Наставник', 'Один помощник для всех целей: умра, Коран, языки, книги, тренировки. План по намазам каждый день.'], ['Mentor', 'One helper for all your goals: umrah, the Quran, languages, books, workouts. A plan around your prayers every day.']],
   quit: [['Хочу оставить', 'Помощь тому, кто решил оставить вредную привычку. Видно только тебе.'], ['I want to quit', 'Help for those who decided to leave a bad habit. Only you can see it.']],
   focus: [['Фокус-таймер', 'Время на одно дело без отвлечений: от 10 до 60 минут или своё.'], ['Focus timer', 'Time for one thing without distractions: 10 to 60 minutes or your own.']],
   tests: [['Тесты', 'Три коротких теста о себе: что даётся труднее, готовность к умре, намаз и Коран.'], ['Tests', 'Three short tests about yourself: what is harder for you, readiness for umrah, prayer and the Quran.']],

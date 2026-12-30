@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { Hint } from './Guide';
 import { Ic, IcT } from './LIcon';
 import { currentTheme } from '../theme';
@@ -527,6 +528,7 @@ export function UmrahHub({ state, update, today, api: rawApi, nameOf, onExit, ba
           <span className="um-badge">{onSite ? _t("Умра · на месте") : _t("Умра")}</span>
         </span>
       </div>
+      {tab !== 'people' && <MentorStrip state={state} dir="umrah" today={today} />}
 
       {onSite && tab !== 'people' && (
         <div className="um-stage">

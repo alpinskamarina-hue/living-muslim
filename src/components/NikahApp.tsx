@@ -1,3 +1,6 @@
+import type { AppState } from '../types';
+import { dayKey } from '../dates';
+import { MentorStrip } from './MentorStrip';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { _t, _tj } from '../i18n';
 import { askedTab } from '../askedTab';
@@ -38,9 +41,11 @@ interface Props {
   /** ✕ in the app; on /nikah there is none and the bar sits under the content. */
   onExit?: () => void;
   page?: boolean;
+  /** Only for the line of «Наставник» about the person's own plan. */
+  state?: AppState;
 }
 
-export function NikahApp({ onExit, page }: Props) {
+export function NikahApp({ onExit, page, state }: Props) {
   const ready = useNikahReady();
   const appOn = useNikahAppReady();
   const me = useNikahMe(ready);
@@ -143,6 +148,7 @@ export function NikahApp({ onExit, page }: Props) {
   const NAV: { k: Tab; l: string }[] = [{ k: 'today', l: _t("Сегодня") }, { k: 'cards', l: _t("Анкеты") }, { k: 'rooms', l: _t("Знакомства") }, { k: 'my', l: _t("Мой никах") }];
   return (
     <div className={cls}>
+      {tab === 'today' && state && <MentorStrip state={state} dir="nikah" today={dayKey(new Date())} />}
       {tab === 'today' && <TodayTab age={age} help={help} reload={loadHelp} me={me} mine={mine} m2={m2} today={today} g={g} top={top} onCards={() => setTab('cards')} onRooms={() => setTab('rooms')} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} onWali={() => setView({ k: 'wali' })} />}
       {tab === 'cards' && <CardsTab mine={mine} g={g} top={top} onCard={(c) => setView({ k: 'card', c })} onEdit={() => setView({ k: 'wizard' })} />}
       {tab === 'rooms' && <RoomsTab g={g} top={top} onRoom={openRoom} onCard={(c) => setView({ k: 'card', c })} onWali={() => setView({ k: 'wali' })} />}

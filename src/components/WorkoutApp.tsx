@@ -11,7 +11,7 @@ import { WORKOUTS, entryKcal, health, parseW, patchHealth, wEntries, wStreak, we
 import { lastWeight } from '../foodcalc';
 import { isSister } from '../sisters';
 import { access, eur, META, payMode, startTrial, storeSync, trialLeft, TRIAL_DAYS } from '../svcStore';
-import { dirOf } from '../mentor';
+import { MentorStrip } from './MentorStrip';
 import { picG } from '../wkpics';
 import {
   GOALS, LIMITS, PLACES, REC, SVC, WHENS, best, call, catalog, coachOf, datesCtx, dayOf, doneOn, failText, firstRec, isFail,
@@ -172,7 +172,7 @@ export function WorkoutApp({ state, update, today, onExit, onMentor, onFinish, h
               <i>›</i>
             </button>
           )}
-          <MentorLine state={state} today={today} onMentor={onMentor} />
+          <MentorStrip state={state} dir="workout" today={today} />
           <p className="tiny la-c fa-foot">{_t("Ккал примерные. При боли, давлении, беременности сначала спроси врача.")}</p>
         </>
       )}
@@ -364,19 +364,6 @@ function SleepLine({ state, h, today, onOpen }: { state: AppState; h: HealthStat
       <span aria-hidden="true">🌙</span>
       <span><b>{_tj("Сон: лечь до {0}", hhmm(bedAt))}</b><small>{_tj("Фаджр {0} · {1} ч сна", hhmm(fajr), h.sleepHours)}</small></span>
       <i>›</i>
-    </button>
-  );
-}
-
-function MentorLine({ state, today, onMentor }: { state: AppState; today: string; onMentor?: () => void }) {
-  const m = state.mentor;
-  if (!m?.on || m.paused || !m.dirs.includes('workout')) return null;
-  const items = (m.days.find((d) => d.d === today)?.items ?? []).filter((x) => x.dir === 'workout');
-  if (!items.length) return null;
-  return (
-    <button type="button" className="la-nud" onClick={onMentor}>
-      <span className="la-av" aria-hidden="true" />
-      <span><b>{_t("Наставник")}:</b> {items.map((x) => x.t).join(' · ')}{items.every((x) => x.done === 1) ? ' ✓' : ''}<small>{dirOf('workout')?.name()} · {_t("открыть план")}</small></span>
     </button>
   );
 }

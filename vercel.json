@@ -1,5 +1,7 @@
 {
   "redirects": [
+    { "source": "/mentor/app", "destination": "/app/?go=mentor", "permanent": false },
+    { "source": "/en/mentor/app", "destination": "/app/?go=mentor&lang=en", "permanent": false },
     { "source": "/pricing", "destination": "/#store", "permanent": false },
     { "source": "/pricing/(.*)", "destination": "/#store", "permanent": false },
     { "source": "/games/app", "destination": "/app/?go=games", "permanent": false },
@@ -201,6 +203,14 @@
     {
       "source": "/en/ask",
       "destination": "/api/hit?svc=page&s=ask&en=1"
+    },
+    {
+      "source": "/mentor",
+      "destination": "/mentor.html"
+    },
+    {
+      "source": "/en/mentor",
+      "destination": "/en/mentor.html"
     },
     {
       "source": "/workout",

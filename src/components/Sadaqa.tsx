@@ -1,3 +1,4 @@
+import { MentorStrip } from './MentorStrip';
 import { Zakat } from './Zakat';
 import { Ic } from './LIcon';
 import { GiftPassCard } from './GiftPass';
@@ -137,6 +138,7 @@ export function Sadaqa({ state, update, today, onExit, startSub }: Props) {
       <div className="h-wrap">
         {tab === 'day' && (
           <>
+            <MentorStrip state={state} dir="sadaqa" today={today} />
             <div className="h-card h-hero">
               <small>{_t("Серия")}</small>
               <b className="h-big sm">{streak} {streak % 10 === 1 && streak % 100 !== 11 ? _t("день") : streak % 10 >= 2 && streak % 10 <= 4 && (streak % 100 < 10 || streak % 100 >= 20) ? _t("дня") : _t("дней")}</b>
