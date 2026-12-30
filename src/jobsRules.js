@@ -1,0 +1,142 @@
+// «Работа» (mockup approved by Ильгиз 30.12.2026, /mnt/project-files/jobs/): the professions and the rules of what is shown.
+// Shared by the server (api/_jobs.js), the screen (components/JobsPage.tsx) and the tests.
+// THE RULES: hide what is plainly not allowed or a cheat, and always say why; mark what scholars or people see differently and
+// never decide for them; about prayer, hijab and hours say only what the ad itself says. Pairs are [RU, EN].
+
+export const JOBS_PATH = '/jobs';
+
+/**
+ * Professions. re: how an ad (English) or a person (Russian or English) names it; hand: work with the hands, looked for near
+ * home; se: the word for Platsbanken (Sweden); no: how a Norwegian title names it.
+ */
+export const CATS = [
+  { id: 'plumber', hand: 1, n: ['Сантехник', 'Plumber'], re: /plumb|pipe ?fitter|сантехник|водопровод|отоплен/i, se: 'rörmokare', no: /rørlegg/i },
+  { id: 'electrician', hand: 1, n: ['Электрик', 'Electrician'], re: /electrician|электрик|электромонт/i, se: 'elektriker', no: /elektriker|elektromontør|energimontør/i },
+  { id: 'builder', hand: 1, n: ['Строитель, плотник', 'Builder, carpenter'], re: /carpenter|bricklay|construction worker|joiner|roofer|строител|плотник|каменщик|отделочн|плиточник|кровельщик|стройк/i, se: 'snickare', no: /tømrer|snekker|murer|betong|flislegg|taktekk|anleggsarbeid|byggearbeid/i },
+  { id: 'welder', hand: 1, n: ['Сварщик', 'Welder'], re: /welder|welding|сварщик|сварк/i, se: 'svetsare', no: /sveis/i },
+  { id: 'painter', hand: 1, n: ['Маляр', 'Painter'], re: /house painter|painter and|\bpainter\b|маляр|штукатур/i, se: 'målare', no: /(^|[^a-zæøå])maler/i },
+  { id: 'mechanic', hand: 1, n: ['Автомеханик', 'Mechanic'], re: /mechanic\b|car repair|механик|автослесар|автосервис|слесар/i, se: 'fordonsmekaniker', no: /mekaniker/i },
+  { id: 'driver', hand: 1, n: ['Водитель', 'Driver'], re: /\bdriver\b|chauffeur|courier|водител|курьер|дальнобойщик|шофер|шофёр/i, se: 'lastbilsförare', no: /sjåfør|bussfører/i },
+  { id: 'warehouse', hand: 1, n: ['Склад, завод', 'Warehouse, factory'], re: /warehouse|forklift|picker|factory worker|склад|грузчик|комплектовщик|завод|фабрик/i, se: 'lagerarbetare', no: /lager|truckfører|produksjonsmedarbeider/i },
+  { id: 'cook', hand: 1, n: ['Повар, пекарь', 'Cook, baker'], re: /\bcook\b|\bchef\b|\bbaker\b|kitchen|повар|пекар|кондитер|кухн/i, se: 'kock', no: /kokk|baker|kjøkken/i },
+  { id: 'cleaner', hand: 1, n: ['Уборка', 'Cleaner'], re: /\bcleaner\b|housekeep|janitor|уборщ|уборк|клинин|горничн/i, se: 'lokalvårdare', no: /renhold/i },
+  { id: 'carer', hand: 1, n: ['Сиделка, уход', 'Carer'], re: /caregiver|\bcarer\b|care assistant|сиделк|уход за/i, se: 'undersköterska', no: /helsefagarbeider|pleieassistent|omsorg|pleiemedarbeider/i },
+  { id: 'nanny', hand: 1, n: ['Няня, воспитатель', 'Nanny, childcare'], re: /nanny|childcare|kindergarten|babysit|нян|воспитател|детск\S* сад/i, se: 'barnskötare', no: /barnehage|barne- og ungdomsarbeider/i },
+  { id: 'tailor', hand: 1, n: ['Швея, портной', 'Tailor'], re: /tailor\b|seamstress|sewing|швея|швеи|портн|шить/i, se: 'sömmerska', no: /skredder|syer(ske)?\b/i },
+  { id: 'data', n: ['Разметка данных для ИИ', 'Data labelling for AI'], re: /annotat|ads quality|quality rater|\brater\b|data label|ai train(er|ing)|разметк|асессор/i },
+  { id: 'design', n: ['Дизайн', 'Design'], re: /design(?!ated)|illustrat|\bui\b|\bux\b|motion graphic|video edit|дизайн|иллюстрат|фигма|монтаж видео|график/i },
+  { id: 'dev', n: ['Программирование', 'Programming'], re: /develop(er|ment)(?!.*business)|software|engineer|programm|devops|frontend|backend|full.?stack|python|javascript|react|\bqa\b|data scien|machine learning|программ|разработ|сайт|тестировщ|верстк|вёрстк/i },
+  { id: 'marketing', n: ['Маркетинг', 'Marketing'], re: /marketing|\bseo\b|social media|\bsmm\b|growth|brand|community manager|маркет|смм|реклам|таргет/i },
+  { id: 'texts', n: ['Тексты и переводы', 'Writing, translation'], re: /writer|writing|editor\b|copywrit|content|translat|locali[sz]ation|linguist|transcri|interpreter|тексты|копирайт|перевод|редактор|журналист/i },
+  { id: 'support', n: ['Поддержка клиентов', 'Customer support'], re: /customer (support|service|success|experience|care)|help ?desk|technical support|support (agent|specialist|representative)|call cent|поддержк|оператор|колл-центр|клиент/i },
+  { id: 'admin', n: ['Ассистент, офис', 'Assistant, office'], re: /assistant|administrat|data entry|office manager|operations|project manage|recruit|human resources|\bhr\b|coordinator|ассистент|секретар|администрат|офис|менеджер проект|кадр/i },
+  { id: 'sales', n: ['Продажи', 'Sales'], re: /\bsales\b|account (executive|manager)|business develop|продаж|продавец|продавц/i },
+  { id: 'finance', n: ['Бухгалтерия', 'Accounting'], re: /account(ant|ing)|bookkeep|finance|payroll|auditor|controller|бухгалт|финанс|аудит/i },
+  { id: 'teach', n: ['Преподавание', 'Teaching'], re: /teach|tutor|instructor|curriculum|lecturer|\bcoach\b|учител|препода|репетитор|обучен/i },
+  { id: 'health', n: ['Медицина', 'Health'], re: /nurse|physician|medical|therap|clinical|pharmac|dentist|psycholog|врач|медсестр|медицин|фармац|психолог/i },
+];
+export const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
+
+/** What a person can do, from his own words or an ad's title: ids of CATS. */
+export const catsOf = (t) => CATS.filter((c) => c.re.test(String(t || ''))).map((c) => c.id);
+
+/** The categories of a remote ad: by its title first, by the platform's own category if the title says nothing. */
+export function catsOfAd(title, extra = '') {
+  const a = catsOf(title);
+  // «Sales Engineer», «Marketing Designer»: at most two, the more exact one is enough
+  return (a.length ? a : catsOf(extra)).slice(0, 3);
+}
+
+/** Hidden, with the reason. w: where to look: 'job' = title, company and the first lines, 'all' = the whole text. */
+export const HIDE = [
+  { id: 'alcohol', n: ['алкоголь', 'alcohol'], w: 'job', re: /\b(brewery|breweries|winery|distiller(y|ies)|wine (bar|shop|estate|merchant)|whisk(e)?y|vodka|craft beer|beer (brand|company)|liquor|bartender|barista and bar|sommelier|nightclub|cocktail|bryggeri|vinbar|bartender|systembolaget|vinmonopolet|ølutsalg|nattklubb|alcoholic beverages?|spirits (brand|company|industry))\b|алкогол|пивовар|винодел|бармен|сомелье|ночн\S* клуб|кальянн/i },
+  { id: 'gambling', n: ['азартные игры', 'gambling'], w: 'job', re: /\b(casino|kasino|i-?gaming|gambling|betting|sportsbook|poker|bookmaker|lottery|slot games?|prediction markets?)\b|казино|букмекер|ставк\S* на спорт|азартн|лотере|покер/i },
+  { id: 'adult', n: ['контент 18+ и «ИИ-подруги»', 'adult content and “AI companions”'], w: 'job', re: /\b(adult (content|entertainment|industry|industries|site|platform)|onlyfans|porn\w*|nsfw|escort|cam ?girls?|webcam model|erotic|ai (companion(ship|s)?|girlfriend)|striptease)\b|эротик|порно|вебкам|для взрослых 18|стриптиз|эскорт/i },
+  { id: 'dating', n: ['приложение для знакомств', 'a dating app'], w: 'job', re: /\b(dating|hook-?up)[ -](apps?|sites?|platforms?|services?|company|industry)\b|сервис\S* знакомств|приложени\S* для знакомств|сайт\S* знакомств/i },
+  { id: 'interest', n: ['кредиты под процент', 'loans with interest'], w: 'job', re: /\b(payday loans?|instant loans?|personal loans?|consumer (lending|credit|loans?)|mortgage (lender|broker|loan|advisor|officer|processor|underwriter)|loan (officer|processor|originat\w*|advisor|servicing)|lending (platform|company|marketplace|firm|solutions?)|digital lender|buy now,? pay later|bnpl|credit cards? (company|issuer|sales)|debt collect\w*|kreditt?rådgiv\w*|bolånerådgiv\w*)\b|микрозайм|микрокредит|ипотечн|кредитн\S* (специалист|менеджер|эксперт|карт)|коллектор|займ/i },
+  { id: 'pork', n: ['свинина', 'pork'], w: 'job', re: /\b(pork|bacon|pig (farm|slaughter)|hog farm|swine|grisfarm|grisuppfödning|svinegård|svinrøkter|griseproduktion|smågris\w*|slaktsvin\w*|suggor)\b|свинин|свиноферм|свинокомплекс/i },
+  { id: 'tobacco', n: ['табак и вейпы', 'tobacco and vapes'], w: 'job', re: /\b(tobacco|cigarettes?|vape shop|vaping|e-?cigarettes?|cannabis|marijuana|dispensary|snus)\b|табак|сигарет|вейп|каннабис/i },
+  { id: 'fake', n: ['накрутка и поддельные отзывы', 'boosting and fake reviews'], w: 'all', re: /\b(write|post|leave|create) (fake|positive) reviews\b|\bfake (reviews|accounts|followers)\b|\bbuy (followers|likes)\b|\b(like|subscribe|follow) (videos|channels|pages) (and|to) (earn|get paid)\b|накрут|фейков\S* отзыв|положительн\S* отзыв\S* (за|написа)|лайки за деньги|ставить лайки/i },
+  { id: 'scam', n: ['признаки обмана', 'signs of a scam'], w: 'all', re: /\b(pay|send|transfer|deposit) (us )?(a |an |the )?(small |refundable |initial )?(registration|training|starter|processing|application|activation|security) (fee|deposit|kit)\b|\b(upfront|refundable) (deposit|payment|fee) (is |of |required|from (you|candidates))\b|\bcontact (us |me |our \w+ )?(on|via|through) (telegram|whatsapp) (only|to (start|apply))\b|\b(earn|make) \$?\d[\d,]* (a|per|every) (day|week) (from home|without|no experience)\b|\bpackage reshipping\b|\breceive (payments|money) (to|into|through) your (own |personal )?(bank )?account\b|предоплат|внести (залог|депозит)|оплатить (обучение|регистрац|стартов|страхов)|страхов\S* (взнос|депозит)|код из (смс|sms)|пришл\S* (код|паспорт|фото карт)|перевод\S* на (ваш\S*|свою|твою) карт|дроп(ы|пер| )|закладк/i },
+];
+
+/** Marked, never hidden (title: looked for only in the title and the company): people should ask someone who knows. */
+export const DOUBT = [
+  { id: 'insurance', n: ['Страхование: учёные говорят о нём по-разному', 'Insurance: scholars differ about it'], re: /(?<!health |medical |dental |life |vision |liability |social |travel |health, |, )\b(insurance|insurtech|försäkring\w*|forsikring\w*)\b(?! (is|coverage|benefits?|plan|included|package|allowance|premiums? (paid|covered)))|страхов(ан|ая комп)/i },
+  { id: 'bank', n: ['Банк или финансы: спроси, есть ли в работе проценты', 'Bank or finance: ask whether the work involves interest'], re: /\b(bank|banks|banking|fintech|lending|lender|credit union|mortgage|bankrådgiv\w*|sparebank\w*)\b|банк(?!ет)|финтех/i },
+  { id: 'crypto', n: ['Криптовалюта и торговля: спроси знающего', 'Crypto and trading: ask someone who knows'], re: /\b(crypto\w*|web3|blockchain|defi|forex|day trading|trading (platform|firm)|memecoin)\b|крипт|форекс|трейд/i },
+  { id: 'music', n: ['Музыка и развлечения: спроси знающего', 'Music and entertainment: ask someone who knows'], re: /\b(music (label|streaming|producer|industry|teacher|platform)|record label|film studio|festival)\b|музык|шоу-бизнес/i },
+  { id: 'bar', title: 1, n: ['Кухня или зал: спроси, нужно ли работать с алкоголем и свининой', 'Kitchen or service: ask whether you would handle alcohol or pork'], re: /\b(pub|gastropub|bar|kock|kokk|restaurang\w*|restaurant\w*|servitör\w*|servitris\w*|servitør\w*|chef|waiter|waitress|kökschef|kjøkkensjef|kjøkken\w*|köksbiträde)\b|повар|официант/i },
+];
+
+const plain = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'").replace(/&quot;|&ldquo;|&rdquo;/g, '"').replace(/&[a-z]+;|&#\d+;/gi, ' ').replace(/([a-zåäöøæа-я][.!?])([A-ZÅÄÖØÆА-Я][a-zåäöøæа-я])/g, '$1 $2').replace(/\s+/g, ' ').trim();
+export { plain as jobText };
+
+/** What the ad says by itself about prayer, headscarf and hours. Never a guess. */
+export function saysOf(text) {
+  const t = String(text || '');
+  return {
+    pray: /\b(prayer (room|break|time|space|facilit)|place to pray|time (off )?for prayers?|bönerum|bønnerom)\b|намаз|молельн|комнат\S* для молитв/i.test(t),
+    hijab: /\b(hijab|headscar(f|ves)|head covering)\b|хиджаб|в платке/i.test(t),
+    flex: /\b(flexible (working |work )?(hours|schedule|time|working)|flexi-?time|set your own (hours|schedule)|choose your own hours|own schedule|async(hronous)?(ly)?|flextid|fleksitid)\b|гибк\S* график|свободн\S* график/i.test(t),
+    part: /\bpart[- ]time\b|\bdeltid\b|неполн\S* (день|занятость)|частичн\S* занятость/i.test(t),
+  };
+}
+
+/** {hide: id | '', doubt: id[]} of one ad. `head` = title, company and category; `text` = the whole ad. */
+export function judge(head, text) {
+  const all = plain(text), job = `${head} ${all.slice(0, 420)}`;
+  const h = HIDE.find((x) => x.re.test(x.w === 'all' ? `${head} ${all}` : job));
+  return { hide: h ? h.id : '', doubt: DOUBT.filter((x) => x.re.test(x.title ? head : job)).map((x) => x.id) };
+}
+export const HIDE_N = Object.fromEntries(HIDE.map((x) => [x.id, x.n]));
+export const DOUBT_N = Object.fromEntries(DOUBT.map((x) => [x.id, x.n]));
+
+/** The platforms, for the credits on the screen and for the server. where: remote work, or a country's own ads. */
+export const SRC = {
+  himalayas: { n: 'Himalayas', home: 'https://himalayas.app', where: 'remote' },
+  jobicy: { n: 'Jobicy', home: 'https://jobicy.com', where: 'remote' },
+  wwr: { n: 'We Work Remotely', home: 'https://weworkremotely.com', where: 'remote' },
+  remoteok: { n: 'Remote OK', home: 'https://remoteok.com', where: 'remote' },
+  fourday: { n: '4 Day Week', home: 'https://4dayweek.io', where: 'remote' },
+  remotive: { n: 'Remotive', home: 'https://remotive.com', where: 'remote' },
+  se: { n: 'Platsbanken', home: 'https://arbetsformedlingen.se/platsbanken', where: 'se' },
+  no: { n: 'arbeidsplassen.no', home: 'https://arbeidsplassen.nav.no', where: 'no' },
+};
+/** Countries with their own ads now. */
+export const LANDS = { se: ['Швеция', 'Sweden'], no: ['Норвегия', 'Norway'] };
+
+/** Can a person from country `cc` (ISO 2) take a remote job with this place text? null = the ad does not say clearly. */
+const EU = 'at be bg hr cy cz dk ee fi fr de gr hu ie it lv lt lu mt nl pl pt ro sk si es se';
+const EUROPE = `${EU} gb no ch is ua rs al ba mk md tr`;
+const NAMES = {
+  nl: 'netherlands|holland', de: 'germany', gb: 'united kingdom|\\buk\\b|england|great britain', fr: 'france', be: 'belgium', es: 'spain', it: 'italy', pt: 'portugal', pl: 'poland', bg: 'bulgaria', ro: 'romania', se: 'sweden', no: 'norway', dk: 'denmark', fi: 'finland', at: 'austria', ch: 'switzerland', ie: 'ireland', cz: 'czech', gr: 'greece', hu: 'hungary', us: 'united states|\\busa?\\b|u\\.s\\.', ca: 'canada', tr: 'turk|türkiye', ae: 'emirates|\\buae\\b|dubai', sa: 'saudi', ru: 'russia', kz: 'kazakhstan', uz: 'uzbekistan', kg: 'kyrgyz', tj: 'tajikistan', az: 'azerbaijan', ge: 'georgia', am: 'armenia', by: 'belarus', ua: 'ukraine', eg: 'egypt', ma: 'morocco', id: 'indonesia', my: 'malaysia', pk: 'pakistan', in: '\\bindia\\b', bd: 'bangladesh', ng: 'nigeria', za: 'south africa', au: 'australia', jo: 'jordan', qa: 'qatar', kw: 'kuwait', dz: 'algeria', tn: 'tunisia', br: 'brazil',
+};
+const RE_N = Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, new RegExp(v, 'i')]));
+export function fits(place, cc) {
+  const p = String(place || '').toLowerCase();
+  if (!p || /worldwide|anywhere|global|all countries|any country/.test(p)) return true;
+  if (!cc || cc === 'xx') return null;
+  if (RE_N[cc]?.test(p)) return true;
+  if (/\bemea\b/.test(p) && (EUROPE.includes(cc) || /^(ae|sa|eg|ma|jo|qa|kw|dz|tn|ng|za)$/.test(cc))) return true;
+  if (/\beurope(?!an union)|\beu\b|european/.test(p)) return EUROPE.split(' ').includes(cc);
+  if (/\basia\b|\bapac\b/.test(p) && /^(kz|uz|kg|tj|az|id|my|pk|in|bd|ae|sa|qa|kw|jo)$/.test(cc)) return true;
+  if (/\bafrica\b/.test(p) && /^(eg|ma|dz|tn|ng|za)$/.test(cc)) return true;
+  return false;
+}
+/** The countries of the form. */
+export const HOMES = [['nl', 'Нидерланды', 'Netherlands'], ['de', 'Германия', 'Germany'], ['gb', 'Великобритания', 'United Kingdom'], ['se', 'Швеция', 'Sweden'], ['no', 'Норвегия', 'Norway'], ['bg', 'Болгария', 'Bulgaria'], ['fr', 'Франция', 'France'], ['be', 'Бельгия', 'Belgium'], ['es', 'Испания', 'Spain'], ['it', 'Италия', 'Italy'], ['pl', 'Польша', 'Poland'], ['at', 'Австрия', 'Austria'], ['dk', 'Дания', 'Denmark'], ['fi', 'Финляндия', 'Finland'], ['tr', 'Турция', 'Türkiye'], ['ru', 'Россия', 'Russia'], ['kz', 'Казахстан', 'Kazakhstan'], ['uz', 'Узбекистан', 'Uzbekistan'], ['kg', 'Киргизия', 'Kyrgyzstan'], ['tj', 'Таджикистан', 'Tajikistan'], ['az', 'Азербайджан', 'Azerbaijan'], ['ua', 'Украина', 'Ukraine'], ['ae', 'ОАЭ', 'UAE'], ['sa', 'Саудовская Аравия', 'Saudi Arabia'], ['eg', 'Египет', 'Egypt'], ['ma', 'Марокко', 'Morocco'], ['id', 'Индонезия', 'Indonesia'], ['my', 'Малайзия', 'Malaysia'], ['pk', 'Пакистан', 'Pakistan'], ['in', 'Индия', 'India'], ['us', 'США', 'USA'], ['ca', 'Канада', 'Canada'], ['xx', 'Другая страна', 'Another country']];
+
+/** How to ask about prayer, in the language of the ad. */
+export const ASK_PRAY = {
+  en: 'I need about 10 minutes in the afternoon for prayer. Would that fit your schedule?',
+  sv: 'Jag behöver ungefär 10 minuter på eftermiddagen för bön. Går det ihop med ert schema?',
+  no: 'Jeg trenger omtrent 10 minutter på ettermiddagen til bønn. Passer det med arbeidstiden deres?',
+  ru: 'Мне нужно около 10 минут днём на молитву. Удобно ли это при вашем графике?',
+};
+
+/** The languages of the form; re: how a title asks for one («German to French Linguist»). */
+export const LANGS = [['ru', 'Русский', 'Russian', /\brussian\b|русск/i], ['en', 'Английский', 'English', /$^/], ['nl', 'Нидерландский', 'Dutch', /\bdutch\b/i], ['de', 'Немецкий', 'German', /\bgerman\b/i], ['fr', 'Французский', 'French', /\bfrench\b/i], ['es', 'Испанский', 'Spanish', /\bspanish\b/i], ['sv', 'Шведский', 'Swedish', /\bswedish\b/i], ['no', 'Норвежский', 'Norwegian', /\bnorwegian\b/i], ['tr', 'Турецкий', 'Turkish', /\bturkish\b/i], ['ar', 'Арабский', 'Arabic', /\barabic\b/i], ['uk', 'Украинский', 'Ukrainian', /\bukrainian\b/i], ['pl', 'Польский', 'Polish', /\bpolish\b/i], ['uz', 'Узбекский', 'Uzbek', /\buzbek\b/i], ['kk', 'Казахский', 'Kazakh', /\bkazakh\b/i], ['bg', 'Болгарский', 'Bulgarian', /\bbulgarian\b/i]];
+const OTHER = /\b(japanese|korean|chinese|mandarin|cantonese|portuguese|italian|vietnamese|thai|hebrew|hindi|farsi|persian|indonesian|malay|czech|slovak|serbian|romanian|hungarian|greek|danish|finnish|croatian|bilingual)\b/i;
+/** The title asks for a language that the person did not name. */
+export const needsLang = (title, langs) => OTHER.test(title) || LANGS.some(([k, , , re]) => re.test(title) && !langs.includes(k));

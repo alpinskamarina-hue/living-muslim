@@ -12,6 +12,7 @@ import { posterHit } from '../poster';
 import { PrayerCityBody, CitiesBody, MosquePrayerBody, isCity, cityLead } from './CityPrayer';
 import { RamadanCityBody, RamadanCitiesBody, isRmCity, rmLead } from './RamadanCity';
 import { QiblaCityBody, isQiblaCity, qiblaLead } from './QiblaCity';
+import { JobsApp, jobsLead } from './JobsPage';
 import { TibbApp, isTibb, tibbLead } from './TibbPage';
 import { DuaBody, DuaHomeBody, duaLead, isDua } from './DuaPage';
 import { NamazBody, namazLead } from './NamazPage';
@@ -86,6 +87,8 @@ export function svcRoute(path = location.pathname): Route | null {
   // «Дуа на каждый случай» (06.12.2026): /dua and /dua/<slug>
   const du = path.match(/^\/(?:en\/)?dua(?:\/([a-z0-9-]{2,60}))?\/?$/);
   if (du) return isDua(du[1]) ? { s: 'dua', k: du[1] } : null;
+  // «Работа» (30.12.2026)
+  if (/^\/(?:en\/)?jobs\/?$/.test(path)) return { s: 'jobs' };
   // «Медицина Пророка ﷺ» (30.12.2026): /tibb and /tibb/<a situation or a remedy>
   const tb = path.match(/^\/(?:en\/)?tibb(?:\/([a-z0-9-]{2,60}))?\/?$/);
   if (tb) return isTibb(tb[1]) ? { s: 'tibb', k: tb[1] } : null;
@@ -122,7 +125,7 @@ const NAMES: Record<SvcKey, () => string> = {
   quran: () => _t("Коран"), azkar: () => _t("Азкары"), khutba: () => _t("Перевод хутбы"), courses: () => _t("Курсы"), course: () => _t("Курсы"), new: () => _t("Новый путь"),
   food: () => _t("Калории по фото"), umrah: () => _t("Умра"), basket: () => _t("Покупки"), books: () => _t("Книги"),
   ramadan: () => _t("Рамадан"), arabic: () => _t("Арабский по дням"), english: () => _t("Английский по дням"), workout: () => _t("Тренировка дня"), ask: () => _t("Спроси помощника"), nikah: () => _t("Никах"),
-  dua: () => _t("Дуа"), tibb: () => _t("Медицина Пророка ﷺ"), namaz: () => _t("Как совершать намаз"), games: () => _t("Детские игры"),
+  dua: () => _t("Дуа"), tibb: () => _t("Медицина Пророка ﷺ"), jobs: () => _t("Работа"), namaz: () => _t("Как совершать намаз"), games: () => _t("Детские игры"),
 };
 const TESTS: [TestKey, () => string][] = [['umrah', () => _t("Умра")], ['salah', () => _t("Намаз и Коран")], ['hard', () => _t("Что труднее")]];
 
@@ -159,6 +162,7 @@ const ASK: Record<SvcKey, () => string> = {
   ask: () => _t("Продолжить разговор с помощником?"),
   nikah: () => _t("Сохранить ответы и начать анкету?"),
   dua: () => _t("Сохранить твои дуа?"),
+  jobs: () => _t("Держать поиск работы под рукой?"),
   tibb: () => _t("Держать справочник под рукой?"),
   namaz: () => _t("Сохранить твой путь в намазе?"),
   games: () => '', // «Детские игры» have no page of this kind: /games is the landing
@@ -271,6 +275,7 @@ export function SvcPage({ route }: { route: Route }) {
   else if (route.s === 'ask') body = <AskBody state={state} update={update} gate={gate} />;
   else if (route.s === 'nikah') body = <NikahBody k={route.k} gate={gate} />;
   else if (route.s === 'namaz') body = <NamazBody />;
+  else if (route.s === 'jobs') body = <JobsApp />;
   else if (route.s === 'tibb') body = <TibbApp k={route.k} />;
   else if (route.s === 'dua') body = route.k ? <DuaBody slug={route.k} /> : <DuaHomeBody />;
   else {
@@ -289,7 +294,7 @@ export function SvcPage({ route }: { route: Route }) {
     );
   }
 
-  const lead = route.s === 'namaz' ? namazLead() : route.s === 'dua' ? duaLead(route.k) : route.s === 'tibb' ? tibbLead(route.k)
+  const lead = route.s === 'namaz' ? namazLead() : route.s === 'dua' ? duaLead(route.k) : route.s === 'jobs' ? jobsLead() : route.s === 'tibb' ? tibbLead(route.k)
     : route.s === 'ramadan' && route.k ? rmLead(route.k)
     : route.s === 'qibla' && route.k ? qiblaLead(route.k)
     : route.s === 'prayer' && route.k ? cityLead(route.k)
@@ -329,7 +334,7 @@ export function SvcPage({ route }: { route: Route }) {
   }
 
   return (
-    <div className={`hp sv${SESS.includes(route.s) && !(route.s === 'ramadan' && route.k) ? ' sv-wide' : ''}${(route.s === 'ramadan' && route.k) || route.s === 'dua' || route.s === 'tibb' || route.s === 'namaz' ? ' rmc-page' : ''}${route.s === 'nikah' ? ' sv-nikah' : ''}`}>
+    <div className={`hp sv${SESS.includes(route.s) && !(route.s === 'ramadan' && route.k) ? ' sv-wide' : ''}${(route.s === 'ramadan' && route.k) || route.s === 'dua' || route.s === 'tibb' || route.s === 'jobs' || route.s === 'namaz' ? ' rmc-page' : ''}${route.s === 'nikah' ? ' sv-nikah' : ''}`}>
       <header className="hp-top">
         <div className="hp-bar">
           <b className="hp-brand"><Moon />{NAMES[route.s]()}</b>
@@ -345,7 +350,7 @@ export function SvcPage({ route }: { route: Route }) {
       <main className="hp-body sv-body">
         {from && <div className="rf-from"><span aria-hidden="true">🤍</span><span>{_tj("Тебе это советует {0}", from)}</span></div>}
         {body}
-        {!((route.s === 'prayer' || route.s === 'ramadan' || route.s === 'qibla') && route.k) && route.s !== 'nikah' && route.s !== 'dua' && route.s !== 'tibb' && route.s !== 'namaz' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
+        {!((route.s === 'prayer' || route.s === 'ramadan' || route.s === 'qibla') && route.k) && route.s !== 'nikah' && route.s !== 'dua' && route.s !== 'tibb' && route.s !== 'jobs' && route.s !== 'namaz' && <ReturnTomorrow s={route.s} sec={secOf(route)} state={state} vk={key} />}
         {!me && <p className="hp-cnt"><span>{route.s === 'khutba' ? _t("Пример без входа, перевод после входа.") : route.s === 'food' ? _t("Штрихкод без входа, фото еды после входа.") : route.s === 'books' ? _t("Читать без входа, пересказ после входа.") : route.s === 'arabic' || route.s === 'english' ? _t("3 дня без входа, дальше после входа.") : route.s === 'ask' ? _t("2 вопроса без входа, дальше после входа.") : route.s === 'nikah' ? _t("Инструменты без входа, анкета после входа.") : _t("Бесплатно и без регистрации.")}</span><button type="button" className="link-btn" onClick={signIn}>{_t("Войти, чтобы сохранить")}</button></p>}
         <SvcAbout s={route.s} k={route.k} />
         <span className="hs-grow" />

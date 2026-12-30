@@ -67,6 +67,15 @@ export function duaSpec(): ShareSpec {
   };
 }
 
+/** «Работа» as a whole. */
+export function jobsSpec(): ShareSpec {
+  return {
+    s: 'jobs', sec: 'jobs', kick: _t("Работа"), foot: _t("Вакансии и фриланс"),
+    body: <><b className="sv-pc-h">{_t("Работа без харама и обмана")}</b><small>{_t("От сантехника до дизайнера. Поиск бесплатный, без входа.")}</small></>,
+    text: _t("Вакансии и фриланс без харама и обмана, от сантехника до дизайнера. Поиск бесплатный:"),
+  };
+}
+
 /** «Медицина Пророка ﷺ» as a whole. */
 export function tibbSpec(): ShareSpec {
   return {

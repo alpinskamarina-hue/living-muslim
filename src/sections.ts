@@ -12,6 +12,7 @@ const LIST: [string, string, SecGroup][] = [
   ['azkar', 'Азкары', 'faith'],
   ['dua', 'Дуа', 'faith'],
   ['tibb', 'Медицина Пророка ﷺ', 'faith'],
+  ['jobs', 'Работа', 'life'],
   ['sunnah', 'Сунна-намазы', 'faith'],
   ['tasbih', 'Тасбих', 'faith'],
   ['adhan', 'Азан', 'faith'],

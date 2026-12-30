@@ -83,6 +83,10 @@ const I: Record<string, [string, string]> = {
   "good",
   "<path d=\"M22 20a12 12 0 1 0 20 0\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"26\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"21\" cy=\"33\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"25\" cy=\"39\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"32\" cy=\"42\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"39\" cy=\"39\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"43\" cy=\"33\" r=\"3\" fill=\"#f6ecd6\"/><circle cx=\"44\" cy=\"26\" r=\"3\" fill=\"#f6ecd6\"/><path d=\"M32 42v8\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"51\" r=\"2.4\" fill=\"#e8c170\"/><polygon points=\"36.00,15.00 34.12,15.88 34.83,17.83 32.88,17.12 32.00,19.00 31.12,17.12 29.17,17.83 29.88,15.88 28.00,15.00 29.88,14.12 29.17,12.17 31.12,12.88 32.00,11.00 32.88,12.88 34.83,12.17 34.12,14.12\" fill=\"#e8c170\"/>"
  ],
+ "jobs": [
+  "study",
+  "<path d=\"M25 24v-5h14v5\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.8\" stroke-linejoin=\"round\"/><rect x=\"14\" y=\"24\" width=\"36\" height=\"24\" rx=\"4\" fill=\"#f6ecd6\" stroke=\"#e8c170\" stroke-width=\"2\"/><path d=\"M14 34c11 5 25 5 36 0\" fill=\"none\" stroke=\"#b5832a\" stroke-width=\"2.2\"/><rect x=\"29\" y=\"33\" width=\"6\" height=\"7\" rx=\"1.5\" fill=\"#e8c170\" stroke=\"#8a5f1b\"/>"
+ ],
  "tibb": [
   "pray",
   "<path d=\"M17 31h30c0 9-5 15-10 17v3H27v-3c-5-2-10-8-10-17z\" fill=\"#f6ecd6\" stroke=\"#e8c170\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M36 30l9-14M28 27c-7-1-9-6-8-12 6 1 9 5 8 12zM28 27v-6\" fill=\"none\" stroke=\"#e8c170\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"

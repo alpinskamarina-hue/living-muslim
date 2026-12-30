@@ -59,6 +59,7 @@ export const TASKS = {
   'hakim.chat': { agent: 'hakim', name: 'Ответы Хакима и всей команды в чате', def: 'sonnet', rec: 'sonnet' },
   'hakim.blog': { agent: 'hakim', name: 'Статьи блога: видит ли ИИ-поиск, правки', def: 'sonnet', rec: 'sonnet' },
   'hakim.learn': { agent: 'hakim', name: 'Учится на «Ложной тревоге»', def: 'sonnet', rec: 'sonnet' },
+  'hakim.jobs': { agent: 'hakim', name: '«Работа»: новые площадки', about: 'По понедельникам ищет, кто бесплатно даёт вакансии, и читает правила.', def: 'sonnet', rec: 'sonnet' },
   'katiba.voice': { agent: 'katiba', name: 'Голос автора в статье', about: 'Чистит твою речь (слова остаются твои) и переводит на английский.', def: 'sonnet', rec: 'sonnet' },
   'katiba.post': { agent: 'katiba', name: 'Посты главного круга', about: 'Тексты людям.', def: 'sonnet', rec: 'sonnet' },
   'bashir.find': { agent: 'bashir', name: 'Найти обсуждения и написать ответы', about: 'Сразу пишет ответы твоим голосом, поэтому Sonnet.', def: 'sonnet', rec: 'sonnet', trial: true },

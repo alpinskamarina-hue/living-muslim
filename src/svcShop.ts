@@ -3,6 +3,7 @@
 // (1200×630, what messengers show under the link) and a line here; the same id in OG of api/_svc.js.
 import { LANG, _t } from './i18n';
 import { METHODS } from './prayer';
+import { SRC as JOB_SRC } from './jobsRules';
 import EPS from './siraOpen.json'; // only the open ones: siraList.json has those still being made too
 
 export type Fact = [string, string, string];
@@ -26,6 +27,7 @@ export const SHOP: Record<string, Shop> = {
   focus: { pos: '50% 68%', facts: () => [[_t("Время"), '10–60', _t("минут или своё")], [_t("Привычка"), _t("Да"), _t("отметишь в конце")], free()], shots: '12' },
   qibla: { pos: '50% 50%', facts: () => [[_t("Компас"), _t("Да"), _t("по телефону")], [_t("Место"), _t("Любое"), _t("весь мир")], free()], shots: '1' },
   azkar: { pos: '50% 72%', facts: () => [[_t("Азкары"), '2', _t("раза в день")], [_t("Перевод"), _t("Да"), _t("и транскрипция")], free()], shots: '12' },
+  jobs: { pos: '50% 60%', facts: () => [[_t("Анкета"), _t("1 экран"), _t("без входа")], [_t("Площадки"), String(Object.keys(JOB_SRC).length), _t("со всего мира")], [_t("Поиск"), '0 €', _t("навсегда")]], shots: '1234' },
   tibb: { pos: '50% 66%', facts: () => [[_t("Ситуации"), '20', _t("на каждый день")], [_t("Хадисы"), _t("Да"), _t("с источником")], free()], shots: '1234' },
   dua: { pos: '50% 78%', facts: () => [[_t("Дуа"), '90', _t("с источником")], [_t("Разделы"), '10', _t("на любой случай")], free()], shots: '12' },
   tasbih: { pos: '50% 62%', facts: () => [[_t("Круг"), '100', _t("поминаний")], [_t("Вибрация"), _t("Да"), _t("на 33, 66 и 100")], free()], shots: '1' },

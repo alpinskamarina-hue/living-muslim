@@ -5,7 +5,7 @@ import { LANG, _t, _tj } from '../i18n';
 import { PIcon } from './PIcon';
 import { track } from '../usage';
 
-type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'dua' | 'tibb' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal' | 'nikah';
+type K = 'prayer' | 'qibla' | 'mosques' | 'ramadan' | 'quran' | 'azkar' | 'dua' | 'tibb' | 'jobs' | 'arabic' | 'english' | 'ask' | 'workout' | 'zakat' | 'umrah' | 'food' | 'books' | 'basket' | 'test' | 'courses' | 'new' | 'khutba' | 'halal' | 'nikah';
 
 const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string }> = {
   prayer: { ic: 'clock', t: () => _t("Время намаза"), s: () => _t("Для твоего города") },
@@ -15,6 +15,7 @@ const INFO: Record<K, { ic: string; t: () => string; s: () => string; p?: string
   quran: { ic: 'book', t: () => _t("Коран"), s: () => _t("С переводом и чтецами") },
   azkar: { ic: 'sun', t: () => _t("Азкары"), s: () => _t("Утро и вечер") },
   dua: { ic: 'hands', t: () => _t("Дуа"), s: () => _t("На каждый случай") },
+  jobs: { ic: 'work', t: () => _t("Работа"), s: () => _t("Вакансии и фриланс без обмана") },
   tibb: { ic: 'leaf', t: () => _t("Медицина Пророка ﷺ"), s: () => _t("Если дома кто-то заболел") },
   arabic: { ic: 'lang', t: () => _t("Арабский по дням"), s: () => _t("10 минут в день") },
   english: { ic: 'lang', t: () => _t("Английский по дням"), s: () => _t("10 минут в день") },
@@ -42,6 +43,7 @@ const NEAR: Record<string, K[]> = {
   quran: ['azkar', 'arabic', 'courses', 'books'],
   azkar: ['dua', 'quran', 'prayer', 'arabic', 'ask'],
   dua: ['azkar', 'tibb', 'quran', 'prayer', 'ask'],
+  jobs: ['english', 'courses', 'halal', 'ask'],
   tibb: ['dua', 'azkar', 'quran', 'ask'],
   arabic: ['english', 'quran', 'courses', 'books'],
   english: ['arabic', 'courses', 'books', 'ask'],
