@@ -1,6 +1,6 @@
-// Voice calls in chats of two (24.12.2026): the call screen over the whole app, the green strip, the button in the
+// Voice calls in chats of two (24.12.2026): the call screen over the whole app, the little tab of a folded call, the button in the
 // chat's header, the line in the chat and «Кто может мне звонить». The engine is src/calls.ts.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
@@ -12,6 +12,7 @@ import type { DayTimes } from '../prayer';
 import type { Msg } from '../chat';
 import { _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
+import { useWide } from '../wide';
 import { lenOf, noTalk } from '../callHist';
 import {
   answerCall, callCan, callSettings, callSettingsSet, callsReady, closeCall, declineWith, foldCall, hangUp, initCalls, muteCall, setCallPrayer, startCall, useCall,
@@ -65,19 +66,45 @@ export function CallHost({ times, onChat }: { times: DayTimes; onChat: (code: st
     initCalls();
   }, []);
   const strip = Boolean(c?.min);
-  // the sticky headers of the app step down under the strip
-  useEffect(() => { if (!strip) return; document.documentElement.classList.add('vcall-on'); return () => document.documentElement.classList.remove('vcall-on'); }, [strip]);
   if (!c) return null;
   return createPortal(strip ? <Strip c={c} /> : <Screen c={c} onChat={onChat} />, document.body);
 }
 
+/** Where the tab was left: the side and how high, until the page is reloaded. */
+let tabAt = { left: false, y: 0 };
+/** A folded call (30.12.2026, Ильгиз: neither the menu on top nor the one below may be covered): a small tab at the edge of
+ *  the screen that can be dragged away. The name comes out under the mouse. */
+export function FoldTab({ icon, title, note, time, warn, amber, onOpen, children }: { icon: string; title: string; note: string; time: string; warn?: boolean; amber?: boolean; onOpen: () => void; children?: ReactNode }) {
+  const [at, setAt] = useState(tabAt);
+  const wide = useWide(); // a tablet and a laptop have their menu on the left: there only up and down
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; top: number; on: boolean } | null>(null);
+  const moved = useRef(false);
+  const down = (e: PE) => { moved.current = false; drag.current = { x: e.clientX, y: e.clientY, top: box.current!.getBoundingClientRect().top, on: false }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = (e: PE) => {
+    const d = drag.current; if (!d) return;
+    if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9) return;
+    d.on = moved.current = true;
+    // between the header and the tabs: there it can never cover a menu
+    const h = window.innerHeight, y = Math.min(h - 150, Math.max(76, d.top + e.clientY - d.y));
+    setAt(tabAt = { left: wide === 'phone' && e.clientX < window.innerWidth / 2, y: y / h });
+  };
+  const up = () => { drag.current = null; };
+  return (
+    <div ref={box} className={`vcall-tab${at.left && wide === 'phone' ? ' left' : ''}${warn ? ' warn' : ''}${amber ? ' amber' : ''}`} style={at.y ? { top: `${at.y * 100}%`, bottom: 'auto' } : undefined}>
+      <button type="button" className="vcall-tab-b" aria-label={`${title}, ${note}. ${_t("Вернуться")}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onClick={() => { if (moved.current) { moved.current = false; return; } onOpen(); }}>
+        <Ic e={icon} /><small>{time}</small>
+      </button>
+      <div className="vcall-tab-l"><b>{title}</b>{children ?? <span>{note === time ? _t("Вернуться") : note}</span>}</div>
+    </div>
+  );
+}
+
 function Strip({ c }: { c: Call }) {
   const s = useSec(c.since);
-  return (
-    <button type="button" className="vcall-strip" onClick={() => foldCall(false)}>
-      <Ic e="📞" /><b>{c.name}</b><span>{c.phase === 'talk' ? mmss(s) : c.phase === 'lost' ? _t("Восстанавливаем связь…") : c.phase === 'out' ? _t("Звоним…") : _t("Соединяем…")}</span><em>{_t("Вернуться")}</em>
-    </button>
-  );
+  const note = c.phase === 'talk' ? mmss(s) : c.phase === 'lost' ? _t("Восстанавливаем связь…") : c.phase === 'out' ? _t("Звоним…") : _t("Соединяем…");
+  return <FoldTab icon="📞" title={c.name} note={note} time={c.phase === 'talk' ? mmss(s) : '…'} warn={c.phase === 'lost'} onOpen={() => foldCall(false)} />;
 }
 
 export function Btn({ cls = '', label, onClick, children, on }: { cls?: string; label: string; onClick: () => void; children: React.ReactNode; on?: boolean }) {
@@ -100,7 +127,7 @@ function Screen({ c, onChat }: { c: Call; onChat: (code: string) => void }) {
     : c.phase === 'in' ? (from ? _t("Звонит тебе · {0}", from) : _t("Звонит тебе"))
       : c.phase === 'out' ? _t("Звоним…") : c.phase === 'join' ? _t("Соединяем…") : mmss(s);
   const net = c.phase === 'lost' ? _t("Восстанавливаем связь…") : c.phase !== 'talk' || !c.net ? '' : c.net === 3 ? _t("Связь хорошая") : c.net === 2 ? _t("Связь слабая") : _t("Связь плохая");
-  // «В чат» keeps the talk going in the strip. The chat itself opens only without a reload, that is if it is the current one.
+  // «В чат» keeps the talk going in the tab. The chat itself opens only without a reload, that is if it is the current one.
   const toChat = () => { foldCall(true); if (here) onChat(c.code); };
   const leave = (voice = false) => { closeCall(); onChat(c.code); if (voice) setTimeout(() => window.dispatchEvent(new Event('lm-chat-voice')), 500); };
   const who = { code: c.code, uid: c.uid, name: c.name, color: c.color, avatar: c.avatar ?? d?.avatar, photo: c.photo ?? '' } as Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 'avatar' | 'photo'>;

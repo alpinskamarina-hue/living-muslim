@@ -463,7 +463,7 @@ function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string
   const n = chat.pins.length, k = Math.min(i, n - 1), m = chat.pins[k];
   // under whatever is already stuck to the top: the chat's name, and the tabs of a business circle
   useLayoutEffect(() => {
-    const put = () => { const h = [...document.querySelectorAll<HTMLElement>('.wa-head, .bw-tabs')].reduce((a, e) => a + (getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0), 0); if (box.current) box.current.style.top = `calc(${h}px + var(--vcall-h, 0px))`; };
+    const put = () => { const h = [...document.querySelectorAll<HTMLElement>('.wa-head, .bw-tabs')].reduce((a, e) => a + (getComputedStyle(e).position === 'sticky' ? e.offsetHeight : 0), 0); if (box.current) box.current.style.top = `calc(${h}px)`; };
     put();
     window.addEventListener('resize', put);
     return () => window.removeEventListener('resize', put);

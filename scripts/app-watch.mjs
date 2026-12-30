@@ -25,7 +25,7 @@ export const WANT = {
 };
 /** The own address of a service: what a friend opens from a link. */
 export const ADDR = {
-  prayer: '/prayer', quran: '/quran', azkar: '/azkar', dua: '/dua', tibb: '/tibb', jobs: '/jobs', business: '/business/app', qibla: '/qibla', mosques: '/mosques', khutba: '/khutba', ramadan: '/ramadan', umrah: '/umrah/app', zakat: '/zakat',
+  prayer: '/prayer', quran: '/quran', azkar: '/azkar', dua: '/dua', tibb: '/tibb/app', jobs: '/jobs', business: '/business/app', qibla: '/qibla', mosques: '/mosques', khutba: '/khutba', ramadan: '/ramadan', umrah: '/umrah/app', zakat: '/zakat',
   arabic: '/arabic/app', english: '/english/app', videos: '/courses', books: '/books/app', new: '/new', tests: '/test/hard', nikah: '/nikah/app', basket: '/basket', halal: '/halal', food: '/food/app', workout: '/workout/app',
 };
 /** Where the page of the address says it in other words than the app. */

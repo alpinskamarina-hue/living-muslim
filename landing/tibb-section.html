@@ -1,0 +1,221 @@
+<!-- /tibb and /en/tibb (30.12.2026): the landing of «Медицина Пророка ﷺ». Familiar moments → choose what happened and see the answer →
+     the home kit → what is inside → a dua and questions. Built by scripts/landing.mjs; the situations, remedies and duas ({{TIB:…}}) come
+     from src/tibb.js, so the page and the app never say different things. The reference itself opens at /tibb/app. -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-ph { justify-self: center; width: 300px; background: var(--bg); color: var(--ink); border-radius: 30px; padding: 16px; border: 6px solid #1d2b23; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.al-ph .t { font-family: var(--f-serif); font-size: 22px; font-weight: 700; }
+.al-ph small { color: var(--ink-2); font-size: 12px; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-tl { border-left: 2px solid var(--gold-2); margin: 20px 0 22px 8px; padding-left: 20px; max-width: 560px; }
+.al-tl div { position: relative; margin-bottom: 14px; }
+.al-tl div::before { content: ""; position: absolute; left: -28px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-2); border: 2px solid #0c1f16; }
+.al-tl b { display: block; color: var(--gold-2); font-size: 15px; }
+.al-tl span { font-size: 14.5px; color: rgba(246,236,212,.82); }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+.nk-safe { margin-top: 18px; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 18px 20px; }
+.nk-safe h3 { margin: 0 0 10px; font-family: var(--f-serif); font-size: 26px; }
+.nk-safe ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.nk-safe li { font-size: 14.5px; line-height: 1.45; padding-left: 26px; position: relative; }
+.nk-safe li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 900; }
+@media (max-width: 760px) { .nk-safe ul { grid-template-columns: minmax(0, 1fr); } }
+.al-dk { background: radial-gradient(900px 480px at 82% 0%, #1f6a4a 0%, transparent 62%), #0c2119; }
+.al-tl div::before { border-color: #0c2119; }
+.bz-ay { font: 400 30px/1.7 var(--f-ar); color: var(--gold-2); margin: 14px 0 2px; }
+.bz-ay + p { margin: 0 0 18px; font-size: 14.5px; color: rgba(246,236,212,.84); }
+.li { flex: none; display: block; }
+.bz-vis { justify-self: center; width: 100%; max-width: 430px; border-radius: 30px; background: #1b2a20; padding: 0 16px 16px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.2); }
+.bz-card { background: rgba(255,251,244,.97); color: var(--ink); border-radius: 22px; padding: 15px 16px; }
+.bz-card h3 { font-family: var(--f-serif); font-size: 22px; line-height: 1.15; margin: 0 0 3px; } .bz-card > small { color: var(--ink-2); font-size: 13px; }
+.bz-card ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.bz-card li { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--line); padding: 9px 0; font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+.bz-card li small { display: block; font-weight: 500; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.bz-m { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; font-style: normal; color: #fff; background: #1f7a4d; } .bz-m.x { background: #a5392d; }
+.bz-fx { background: var(--green-soft); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.4; margin-top: 4px; } .bz-fx b { color: var(--green); }
+.bz-l .ic { color: var(--green); }
+.mt-had { font-family: var(--f-serif); font-size: clamp(23px, 3.2vw, 30px); line-height: 1.3; margin: 26px 0 0; max-width: 780px; }
+.mt-had small { display: block; font: 500 14px/1.5 Manrope, system-ui, sans-serif; color: var(--ink-2); margin-top: 6px; }
+.bz-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 22px 0 14px; }
+.bz-tabs button { border: 2px solid var(--line); background: var(--surface); border-radius: 18px; padding: 13px 6px 11px; font: inherit; font-weight: 700; font-size: 13.5px; line-height: 1.25; color: var(--ink); cursor: pointer; display: grid; justify-items: center; align-content: start; gap: 7px; } .bz-tabs .li { color: var(--green); }
+.bz-tabs button[aria-selected="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.bz-pan { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px; } .bz-pan[hidden] { display: none; }
+.bz-pan h3 { font-family: var(--f-serif); font-size: 30px; line-height: 1.1; margin: 0 0 8px; }
+.bz-say { font-family: var(--f-serif); font-size: 21px; line-height: 1.3; margin: 0 0 14px; } .bz-say small { display: block; font: 500 13px/1.5 Manrope, system-ui, sans-serif; color: var(--ink-2); }
+.bz-src { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin: 12px 0 0; } .bz-src a, .bz-go { color: var(--green); font-weight: 700; }
+.bz-all { margin-top: 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.bz-all > summary { cursor: pointer; padding: 16px 20px; font-weight: 800; font-size: 16px; color: var(--green); }
+.bz-in { padding: 0 20px 14px; } .bz-in h3 { font-family: var(--f-serif); font-size: 24px; margin: 14px 0 4px; }
+.bz-in details { border-top: 1px solid var(--line); } .bz-in summary { cursor: pointer; padding: 13px 0; font-weight: 700; font-size: 15.5px; } .bz-in details > div { padding: 0 0 16px; }
+.bz-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.bz-shots figure { margin: 0; } .bz-shots img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 2; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 14px 30px rgba(43,34,25,.12); }
+.bz-shots b { display: block; font-size: 16px; margin: 12px 0 3px; } .bz-shots span { font-size: 14px; line-height: 1.45; color: var(--ink-2); } .bz-shots b span { font-size: 16px; color: var(--ink); }
+@media (max-width: 760px) {
+  .bz-vis { padding: 0 11px 11px; } .bz-vis::before { height: 190px; margin: 0 -11px -26px; }
+  .bz-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .bz-pan { padding: 18px 16px; }
+  .bz-shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 20px -20px 0; padding: 0 20px 6px; gap: 13px; scrollbar-width: none; } .bz-shots figure { flex: 0 0 66%; scroll-snap-align: center; }
+}
+.bz-vis::before { content: ""; display: block; height: 250px; margin: 0 -16px -30px; background: url(/svc-page/tibb.webp) 50% 76% / cover; } .bz-vis .bz-card { position: relative; }
+.tl-red { background: #fbe6df; color: #7c1d16; border: 1.5px solid #d98d7e; border-radius: 17px; padding: 13px 16px; font-size: 14.5px; line-height: 1.45; margin: 0 0 14px; } .tl-red p { margin: 0; } .tl-red p + p { margin-top: 7px; }
+.tl-do { margin: 6px 0 0; padding-left: 19px; font-size: 15px; line-height: 1.45; } .tl-do li { margin: 5px 0; }
+.tl-note { background: var(--gold-soft); color: #4a3510; border-radius: 14px; padding: 11px 14px; font-size: 14px; line-height: 1.45; margin: 12px 0 0; }
+.tl-sos { background: #a4262c; color: #fff; border-radius: 20px; margin-top: 22px; } .tl-sos > summary { cursor: pointer; padding: 16px 20px; font-weight: 800; font-size: 16.5px; } .tl-sos > div { padding: 0 20px 18px; } .tl-sos ul { margin: 0 0 14px; padding-left: 19px; font-size: 15px; line-height: 1.5; } .tl-sos a { display: inline-block; background: #fff; color: #a4262c; font-weight: 800; border-radius: 14px; padding: 12px 20px; text-decoration: none; } .tl-sos p { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: #ffe3dd; }
+.tl-kit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; align-items: start; } .al .tl-kit details, .al .tl-sos { padding: 0; } .tl-kit details { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; } .tl-kit summary { cursor: pointer; list-style: none; display: flex; gap: 13px; align-items: center; padding: 13px 15px; } .tl-kit summary::-webkit-details-marker { display: none; } .tl-kit summary .li { color: var(--green); } .tl-kit summary b { display: block; font-size: 16px; } .tl-kit summary small { color: var(--ink-2); font-size: 13.5px; } .tl-kit summary::after { content: "+"; margin-left: auto; font-size: 22px; line-height: 1; color: var(--ink-2); } .tl-kit details[open] summary::after { content: "−"; } .tl-kit details > div { padding: 0 15px 15px; } .tl-kit .bz-say { font-size: 19px; margin: 12px 0 0; }
+.tl-cl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; } .tl-cl div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px 16px; } .tl-cl p { font-family: var(--f-serif); font-size: 20px; line-height: 1.25; margin: 0 0 9px; } .tl-cl b { display: inline-block; font-size: 12.5px; border-radius: 9px; padding: 3px 9px; background: #e3ecd6; color: #174f35; } .tl-cl b.w { background: #fbe6df; color: #7c1d16; } .tl-cl small { display: block; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); margin-top: 8px; }
+.tl-h3 { font-family: var(--f-serif); font-size: 28px; line-height: 1.15; margin: 34px 0 0; }
+.tl-du { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.13); border-radius: 22px; padding: 22px 20px; text-align: center; } .tl-du .ar { font: 400 30px/1.9 var(--f-ar); color: var(--gold-2); margin: 0 0 10px; } .tl-du p { margin: 0 0 8px; font-size: 15px; line-height: 1.5; color: rgba(246,236,212,.9); } .tl-du small { font-size: 13px; color: rgba(246,236,212,.7); }
+@media (max-width: 760px) { .tl-kit, .tl-cl { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Медицина Пророка ﷺ</span><span lang="en">Prophetic medicine</span></p>
+      <h1><span lang="ru">Дома кто-то заболел? <i>Открой и посмотри, что делать</i></span><span lang="en">Someone at home is ill? <i>Open it and see what to do</i></span></h1>
+      <p class="lead"><span lang="ru">Когда сразу к врачу, что советовал Пророк ﷺ, что сделать дома и какую дуа прочитать. 20 ситуаций, каждая на одном экране.</span><span lang="en">When to see a doctor at once, what the Prophet ﷺ advised, what to do at home and which dua to say. 20 situations, each on one screen.</span></p>
+      <p class="bz-ay" lang="ar" dir="rtl" style="text-align:left">مَا أَنْزَلَ اللَّهُ دَاءً إِلَّا أَنْزَلَ لَهُ شِفَاءً</p>
+      <p><span lang="ru">«Аллах не создал болезни, не создав для неё лечения». Аль-Бухари, 5678</span><span lang="en">“Allah has not created a disease without creating a treatment for it.” Al-Bukhari 5678</span></p>
+      <div class="al-acts"><a class="btn gold" href="/tibb/app" data-en="/en/tibb/app" data-go="hero"><span lang="ru">Открыть справочник</span><span lang="en">Open the reference</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Бесплатно</span><span lang="en">Free</span></b><span><span lang="ru">И без регистрации: открывается сразу.</span><span lang="en">And no sign-up: it opens at once.</span></span></div></div>
+    </div>
+    <div class="bz-vis">
+      <div class="bz-card">
+        <h3><span lang="ru">Кашель у ребёнка</span><span lang="en">A child with a cough</span></h3><small><span lang="ru">Так выглядит ответ</span><span lang="en">This is what an answer looks like</span></small>
+        <ul>
+          <li><i class="bz-m x" aria-hidden="true">!</i><div><span lang="ru">Тяжело дышит, посинели губы</span><span lang="en">Breathing is hard, lips turn blue</span><small><span lang="ru">Сразу звони 112</span><span lang="en">Call 112 at once</span></small></div></li>
+          <li><i class="bz-m" aria-hidden="true">✓</i><div><span lang="ru">Тёплое питьё, часто и понемногу</span><span lang="en">Warm drinks, often and in small amounts</span></div></li>
+          <li><i class="bz-m" aria-hidden="true">✓</i><div><span lang="ru">Ложечка мёда в тёплом питье</span><span lang="en">A spoonful of honey in a warm drink</span><small><span lang="ru">Только детям старше года</span><span lang="en">Only for children over one year</span></small></div></li>
+        </ul>
+        <div class="bz-fx"><b><span lang="ru">И дуа:</span><span lang="en">And a dua:</span></b> <span lang="ru">с переводом, транскрипцией и счётом.</span><span lang="en">with its translation, transliteration and a counter.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pain">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
+    <h2><span lang="ru">Страшно, <i>а советов слишком много</i></span><span lang="en">You are worried, <i>and there is too much advice</i></span></h2>
+    <div class="al-why" style="margin-top:20px">
+      <div class="al-c bz-l"><div class="ic">{{LI:fever}}</div><div><b><span lang="ru">Ночь, у ребёнка жар</span><span lang="en">Night, and the child has a fever</span></b><span><span lang="ru">Ждать утра или ехать сейчас? Посоветоваться не с кем.</span><span lang="en">Wait until morning or go now? There is no one to ask.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:chat}}</div><div><b><span lang="ru">В чате прислали хадис</span><span lang="en">A hadith came in a chat</span></b><span><span lang="ru">«Лечит от всего». А хадис ли это вообще?</span><span lang="en">“It cures everything.” But is it a hadith at all?</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:jar}}</div><div><b><span lang="ru">Бабушка советует мёд малышу</span><span lang="en">Grandma suggests honey for the baby</span></b><span><span lang="ru">Мёд хвалит Коран. Но до года он опасен.</span><span lang="en">The Quran praises honey. But under one year it is dangerous.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:seed}}</div><div><b><span lang="ru">Чёрный тмин вместе с таблетками</span><span lang="en">Black seed together with pills</span></b><span><span lang="ru">Сунна или лекарство? Можно ли и то и другое?</span><span lang="en">The sunnah or the medicine? Can you take both?</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:mom}}</div><div><b><span lang="ru">Малыш родился, а сил нет</span><span lang="en">The baby is here, but no strength</span></b><span><span lang="ru">Все спрашивают про ребёнка, а как мама, не спросил никто.</span><span lang="en">Everyone asks about the baby. No one asks about the mother.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:visit}}</div><div><b><span lang="ru">Идёшь к больному</span><span lang="en">Visiting someone who is ill</span></b><span><span lang="ru">Хочешь поддержать, а какие слова сказать, не помнишь.</span><span lang="en">You want to support them, but cannot recall the words.</span></span></div></div>
+    </div>
+    <p class="mt-had"><span lang="ru">«Лечитесь, о рабы Аллаха».<small>Идти к врачу тоже сунна. Ат-Тирмизи, 2038; Абу Дауд, 3855</small></span><span lang="en">“Seek treatment, O servants of Allah.”<small>Seeing a doctor is sunnah too. At-Tirmidhi 2038, Abu Dawud 3855</small></span></p>
+  </div>
+</section>
+
+<section id="try" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Попробуй сейчас</span><span lang="en">Try it now</span></p>
+    <h2><span lang="ru">Выбери, что случилось, <i>и ответ сразу здесь</i></span><span lang="en">Choose what happened, <i>the answer is right here</i></span></h2>
+{{TIB:sos}}
+{{TIB:tabs}}
+{{TIB:all}}
+  </div>
+</section>
+
+<section id="kit" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Аптечка сунны</span><span lang="en">The sunnah home kit</span></p>
+    <h2><span lang="ru">10 средств: чем полезны <i>и кому нельзя</i></span><span lang="en">10 remedies: what they help with <i>and who must avoid them</i></span></h2>
+{{TIB:kit}}
+    <h3 class="tl-h3"><span lang="ru">Правда ли это хадис?</span><span lang="en">Is it really a hadith?</span></h3>
+{{TIB:claims}}
+  </div>
+</section>
+
+<section id="inside" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что внутри</span><span lang="en">What is inside</span></p>
+    <h2><span lang="ru">Открыл, посмотрел, <i>сделал</i></span><span lang="en">Open, look, <i>do</i></span></h2>
+    <div class="bz-shots">
+      <figure><img src="/svc-page/tibb-1-ru.webp" data-n="1" width="780" height="1560" loading="lazy" alt="Спросит, что случилось"><b><span lang="ru">Спросит, что случилось</span><span lang="en">It asks what happened</span></b><span><span lang="ru">У ребёнка или у взрослого. Можно просто написать: «болит живот».</span><span lang="en">A child or an adult. Or just type “tummy ache”.</span></span></figure>
+      <figure><img src="/svc-page/tibb-2-ru.webp" data-n="2" width="780" height="1560" loading="lazy" alt="Ответ на одном экране"><b><span lang="ru">Ответ на одном экране</span><span lang="en">The answer on one screen</span></b><span><span lang="ru">Когда к врачу, хадис с источником и что сделать сейчас.</span><span lang="en">When to see a doctor, the hadith with its source and what to do now.</span></span></figure>
+      <figure><img src="/svc-page/tibb-3-ru.webp" data-n="3" width="780" height="1560" loading="lazy" alt="Дуа со счётом"><b><span lang="ru">Дуа со счётом</span><span lang="en">A dua with a counter</span></b><span><span lang="ru">Крупный арабский, транскрипция и перевод. Напомнит 3 дня после Магриба.</span><span lang="en">Large Arabic, transliteration and translation. A reminder for 3 days after Maghrib.</span></span></figure>
+      <figure><img src="/svc-page/tibb-4-ru.webp" data-n="4" width="780" height="1560" loading="lazy" alt="Аптечка сунны"><b><span lang="ru">Аптечка сунны</span><span lang="en">The sunnah home kit</span></b><span><span lang="ru">Мёд, чёрный тмин, тальбина, хиджама: как применяют и кому нельзя.</span><span lang="en">Honey, black seed, talbina, cupping: how they are used and who must avoid them.</span></span></figure>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">Почему этому можно доверять</span><span lang="en">Why you can trust it</span></h3>
+      <ul><li><span lang="ru">Сначала всегда признаки, при которых нужен врач, и только потом домашние советы.</span><span lang="en">The signs that need a doctor always come first, home advice only after them.</span></li><li><span lang="ru">У каждого хадиса есть источник и степень. Слабые так и подписаны, совет на них не строим.</span><span lang="en">Every hadith has its source and grade. Weak ones are marked as weak, and no advice stands on them.</span></li><li><span lang="ru">Ни диагнозов, ни доз лекарств: это решает врач.</span><span lang="en">No diagnosis and no doses: that is for a doctor.</span></li><li><span lang="ru">Какую болезнь ты смотришь, мы не записываем.</span><span lang="en">We do not record which illness you look at.</span></li></ul>
+    </div>
+    <div class="al-acts"><a class="btn green" href="/tibb/app" data-en="/en/tibb/app" data-go="inside"><span lang="ru">Открыть справочник</span><span lang="en">Open the reference</span></a></div>
+  </div>
+</section>
+
+<section class="al-dk" id="end">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Дуа за больного</span><span lang="en">A dua for the sick</span></p>
+    <h2><span lang="ru">Скажи её <i>прямо сейчас</i></span><span lang="en">Say it <i>right now</i></span></h2>
+    <div class="al-end" style="margin-top:20px">
+      {{TIB:dua}}
+      <div class="faq" id="faq">
+        <details><summary><span lang="ru">Это заменяет врача?</span><span lang="en">Does it replace a doctor?</span></summary><p><span lang="ru">Нет. Справочник не ставит диагноз и не назначает лечение. Он помогает понять, когда к врачу надо сразу, и что сделать дома до него. Лекарства, которые назначил врач, не отменяй.</span><span lang="en">No. The reference makes no diagnosis and prescribes nothing. It helps you see when a doctor is needed at once and what to do at home until then. Do not stop medicines a doctor has prescribed.</span></p></details>
+        <details><summary><span lang="ru">Можно ли давать мёд ребёнку?</span><span lang="en">May I give honey to a child?</span></summary><p><span lang="ru">До года нельзя, даже каплю: есть опасность ботулизма. После года ложечка в тёплом питье помогает при кашле. При диабете и аллергии сначала спроси врача.</span><span lang="en">Not under one year, not even a drop: there is a risk of botulism. After one year a spoonful in a warm drink helps with a cough. With diabetes or an allergy, ask a doctor first.</span></p></details>
+        <details><summary><span lang="ru">Правда ли, что чёрный тмин лечит всё?</span><span lang="en">Does black seed really cure everything?</span></summary><p><span lang="ru">Хадис достоверный (аль-Бухари, 5688). Многие учёные объясняют, что речь о болезнях, для которых он подходит. Лекарства он не отменяет, а беременным и тем, кто пьёт таблетки от диабета, давления или для разжижения крови, сначала нужен врач.</span><span lang="en">The hadith is authentic (al-Bukhari 5688). Many scholars explain that it speaks of the illnesses it suits. It does not replace medicine, and in pregnancy or with pills for diabetes, blood pressure or blood thinning a doctor comes first.</span></p></details>
+        <details><summary><span lang="ru">Откуда взяты советы?</span><span lang="en">Where does the advice come from?</span></summary><p><span lang="ru">Рядом с каждым хадисом стоят сборник, номер и степень достоверности. Предупреждения о здоровье составлены по открытым рекомендациям NHS, CDC и FDA. Если твой врач говорит иначе, слушай врача.</span><span lang="en">Every hadith has its collection, number and grade next to it. The health warnings follow the public guidance of the NHS, CDC and FDA. If your doctor says otherwise, listen to your doctor.</span></p></details>
+        <details><summary><span lang="ru">Нужна ли регистрация?</span><span lang="en">Do I need to sign up?</span></summary><p><span lang="ru">Нет. Справочник бесплатный и открывается сразу. Какую ситуацию ты смотришь, мы не записываем, а сохранённые карточки остаются на твоём телефоне.</span><span lang="en">No. The reference is free and opens at once. We do not record which situation you look at, and the cards you save stay on your phone.</span></p></details>
+      </div>
+    </div>
+    <div class="al-fin"><a class="btn gold" href="/tibb/app" data-en="/en/tibb/app" data-go="end"><span lang="ru">Открыть справочник</span><span lang="en">Open the reference</span></a><p><span lang="ru">Бесплатно · без регистрации. Отправь эту страницу маме или сестре: пусть будет под рукой.</span><span lang="en">Free · no sign-up. Send this page to your mother or sister, so they have it at hand.</span></p></div>
+  </div>
+</section>
+
+</div>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Это заменяет врача?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Справочник не ставит диагноз и не назначает лечение. Он помогает понять, когда к врачу надо сразу, и что сделать дома до него. Лекарства, которые назначил врач, не отменяй."}}, {"@type": "Question", "name": "Можно ли давать мёд ребёнку?", "acceptedAnswer": {"@type": "Answer", "text": "До года нельзя, даже каплю: есть опасность ботулизма. После года ложечка в тёплом питье помогает при кашле. При диабете и аллергии сначала спроси врача."}}, {"@type": "Question", "name": "Правда ли, что чёрный тмин лечит всё?", "acceptedAnswer": {"@type": "Answer", "text": "Хадис достоверный (аль-Бухари, 5688). Многие учёные объясняют, что речь о болезнях, для которых он подходит. Лекарства он не отменяет, а беременным и тем, кто пьёт таблетки от диабета, давления или для разжижения крови, сначала нужен врач."}}, {"@type": "Question", "name": "Откуда взяты советы?", "acceptedAnswer": {"@type": "Answer", "text": "Рядом с каждым хадисом стоят сборник, номер и степень достоверности. Предупреждения о здоровье составлены по открытым рекомендациям NHS, CDC и FDA. Если твой врач говорит иначе, слушай врача."}}, {"@type": "Question", "name": "Нужна ли регистрация?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Справочник бесплатный и открывается сразу. Какую ситуацию ты смотришь, мы не записываем, а сохранённые карточки остаются на твоём телефоне."}}]}</script>
+<script>
+(function () {
+  var t = [].slice.call(document.querySelectorAll('.bz-tabs button'));
+  function pick(i, focus) { t.forEach(function (b, j) { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; document.getElementById('bz-p' + j).hidden = i !== j; }); if (focus) t[i].focus(); }
+  t.forEach(function (b, i) {
+    b.tabIndex = i ? -1 : 0;
+    b.addEventListener('click', function () { pick(i); });
+    b.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick((i + d + t.length) % t.length, true); } });
+  });
+  // The pictures of the screens follow the language of the page.
+  function pics() { var l = document.documentElement.getAttribute('data-l') === 'en' ? 'en' : 'ru'; [].forEach.call(document.querySelectorAll('.bz-shots img'), function (i) { var s = '/svc-page/tibb-' + i.getAttribute('data-n') + '-' + l + '.webp'; if (i.getAttribute('src') !== s) i.setAttribute('src', s); }); }
+  pics(); new MutationObserver(pics).observe(document.documentElement, { attributes: true, attributeFilter: ['data-l'] });
+})();
+</script>
