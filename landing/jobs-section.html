@@ -1,0 +1,253 @@
+<!-- /jobs and /en/jobs (30.12.2026): the landing of «Работа». Familiar moments → tap a trade and see real ads → what we hide → what is
+     inside → what it costs. Built by scripts/landing.mjs. The ads come live from /api/hit?svc=jobs. The service itself opens at /jobs/app
+     (?cat=plumber fills the form, ?v=check opens the check of a pasted ad). -->
+<style>
+.al-dk { background: radial-gradient(900px 460px at 85% 0%, #1f7a4d 0%, transparent 60%), #0c1f16; color: var(--cream); }
+.al-dk .eyebrow { color: var(--gold-2); }
+.al-dk h1 i, .al-dk h2 i { color: var(--gold-2); }
+.al h1 i, .al h2 i { font-style: italic; color: var(--gold); }
+.al-dk .lead { color: rgba(246,236,212,.84); }
+.al section { padding: 56px 0; }
+.al-hero { padding: 38px 0 46px !important; }
+.al-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
+.al-hero h1 { font-size: clamp(38px, 6vw, 58px); line-height: 1.04; margin: 0; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.al-acts .btn { min-width: 240px; }
+.al .ms-first { margin: 16px 0 0; }
+.al-dk .ms-first { background: #2c2513; border-color: #5a4824; color: #f1dfb4; }
+.al-dk .ms-first span { color: #d9c9a0; }
+.al-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.al-c { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; gap: 13px; }
+.al-c .ic { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--green-soft); display: grid; place-items: center; font-size: 22px; }
+.al-c b { display: block; font-size: 16px; margin-bottom: 3px; }
+.al-c span { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.al-c.wide { grid-column: span 3; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border-color: #e6d3a3; }
+.al-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.al .faq details { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.al .faq summary { cursor: pointer; font-weight: 700; color: var(--cream); }
+.al .faq p { margin: 8px 0 0; color: rgba(246,236,212,.82); font-size: 14.5px; line-height: 1.5; }
+.al-fin { text-align: center; margin-top: 30px; }
+.al-fin .btn { min-width: 280px; }
+.al-fin p { margin: 10px 0 0; font-size: 13.5px; color: rgba(246,236,212,.7); }
+@media (max-width: 900px) {
+  .al-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-c.wide { grid-column: span 2; }
+  .al-life { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-how .wrap, .al-end { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 760px) {
+  .al-hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .al section { padding: 42px 0; }
+  .al-why { grid-template-columns: minmax(0, 1fr); gap: 9px; } .al-c.wide { grid-column: auto; }
+  .al-c { padding: 13px; }
+  .al-acts .btn, .al-fin .btn { width: 100%; min-width: 0; }
+  .al-num b { font-size: 48px; }
+  .al-q .ar { font-size: 28px; }
+}
+.nk-steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.nk-steps div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 15px; }
+.nk-steps div::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: var(--gold-2); font-weight: 800; margin-bottom: 8px; }
+.nk-steps b { display: block; font-size: 15.5px; margin-bottom: 4px; }
+.nk-steps span { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+.nk-safe { margin-top: 18px; background: linear-gradient(135deg, var(--gold-soft), var(--surface)); border: 1px solid #e6d3a3; border-radius: 22px; padding: 18px 20px; }
+.nk-safe h3 { margin: 0 0 10px; font-family: var(--f-serif); font-size: 26px; }
+.nk-safe ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+.nk-safe li { font-size: 14.5px; line-height: 1.45; padding-left: 26px; position: relative; }
+.nk-safe li::before { content: '✓'; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 900; }
+@media (max-width: 900px) { .nk-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .nk-safe ul { grid-template-columns: minmax(0, 1fr); } .nk-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; } .nk-steps div { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; padding: 12px; } .nk-steps div::before { grid-row: span 2; margin: 0; } }
+.al-dk { background: radial-gradient(900px 480px at 82% 0%, #1f6a4a 0%, transparent 62%), #0c2119; }
+.bz-ay { font: 400 30px/1.7 var(--f-ar); color: var(--gold-2); margin: 14px 0 2px; }
+.bz-ay + p { margin: 0 0 18px; font-size: 14.5px; color: rgba(246,236,212,.84); }
+.li { flex: none; display: block; }
+.bz-card { background: rgba(255,251,244,.97); color: var(--ink); border-radius: 22px; padding: 15px 16px; }
+.bz-card h3 { font-family: var(--f-serif); font-size: 22px; line-height: 1.15; margin: 0 0 3px; } .bz-card > small { color: var(--ink-2); font-size: 13px; }
+.bz-card ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.bz-card li { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--line); padding: 9px 0; font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+.bz-card li small { display: block; font-weight: 500; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.bz-m { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; font-style: normal; color: #fff; background: #1f7a4d; } .bz-m.x { background: #a5392d; }
+.bz-fx { background: var(--green-soft); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.4; margin-top: 4px; } .bz-fx b { color: var(--green); }
+.bz-l .ic { color: var(--green); }
+.mt-had { font-family: var(--f-serif); font-size: clamp(23px, 3.2vw, 30px); line-height: 1.3; margin: 26px 0 0; max-width: 780px; }
+.mt-had small { display: block; font: 500 14px/1.5 Manrope, system-ui, sans-serif; color: var(--ink-2); margin-top: 6px; }
+.bz-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.bz-shots figure { margin: 0; } .bz-shots img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 2; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 14px 30px rgba(43,34,25,.12); }
+.bz-shots b { display: block; font-size: 16px; margin: 12px 0 3px; } .bz-shots span { font-size: 14px; line-height: 1.45; color: var(--ink-2); } .bz-shots b span { font-size: 16px; color: var(--ink); }
+.bz-who { display: grid; gap: 10px; } .bz-who > div { display: flex; gap: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.13); border-radius: 18px; padding: 14px; } .bz-who .li { color: var(--gold-2); margin-top: 2px; }
+.bz-who b { display: block; font-size: 16px; } .bz-who em { font-style: normal; font-size: 12px; font-weight: 700; background: rgba(243,213,138,.18); color: var(--gold-2); border-radius: 9px; padding: 2px 8px; margin-left: 6px; } .bz-who p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.45; color: rgba(246,236,212,.84); }
+.bz-who > .bz-pay { background: #2c2513; border: 1px solid #5a4824; border-radius: 18px; padding: 15px 16px; color: #f1dfb4; } .bz-pay b { display: block; font-family: var(--f-serif); font-variant-numeric: lining-nums; font-size: 23px; } .bz-pay p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.45; color: #d9c9a0; }
+@media (max-width: 760px) {
+  .bz-shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 20px -20px 0; padding: 0 20px 6px; gap: 13px; scrollbar-width: none; } .bz-shots figure { flex: 0 0 66%; scroll-snap-align: center; }
+}
+.jl-card { justify-self: center; width: 100%; max-width: 410px; box-sizing: border-box; background: #fffbf4; color: #2b2219; border-radius: 26px; padding: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(243,213,138,.25); }
+.jl-card .k { display: block; font-size: 12.5px; font-weight: 700; color: #6b5d49; } .jl-card h3 { font-family: var(--f-serif); font-size: 28px; line-height: 1.1; margin: 4px 0 2px; } .jl-card > p { margin: 0 0 12px; font-size: 14px; color: #6b5d49; }
+.jl-card ul { list-style: none; margin: 0; padding: 0; } .jl-card li { display: flex; gap: 10px; align-items: center; border-top: 1px solid #e8dcc6; padding: 10px 0; font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+.jl-g { flex: none; min-width: 82px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 9px; background: #dfe9d3; color: #175a3c; } .jl-g.w { background: #f7e2b0; color: #6d4a06; }
+.jl-ask { background: #e4ebf0; color: #1f3d54; border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.42; margin-top: 6px; } .jl-ask b { display: block; }
+.jl-chips { display: flex; flex-wrap: wrap; gap: 9px; margin: 6px 0 16px; }
+.jl-chips button { font: inherit; font-weight: 700; font-size: 15px; min-height: 46px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 9px 17px; cursor: pointer; }
+.jl-chips button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fbf4e6; }
+.jl-lb { font-size: 14px; font-weight: 700; color: var(--ink-2); margin: 20px 0 0; }
+.jl-out { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 20px; min-height: 250px; box-sizing: border-box; }
+.jl-out > p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.jl-ads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.jl-ads a { display: block; border: 1px solid var(--line); background: var(--bg); border-radius: 18px; padding: 15px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; } .jl-ads a:hover { border-color: var(--green); }
+.jl-ads b { display: block; font-size: 16px; line-height: 1.25; } .jl-ads small { display: block; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); margin-top: 4px; } .jl-ads em { display: block; font-style: normal; font-weight: 700; font-size: 14px; color: var(--green); margin-top: 7px; }
+.jl-no { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; } .jl-no > div { border-radius: 22px; padding: 18px 20px; font-size: 15px; line-height: 1.5; border: 1.5px solid; } .jl-no h3 { font-family: var(--f-serif); font-size: 25px; line-height: 1.15; margin: 0 0 8px; } .jl-no ul { margin: 0; padding-left: 19px; } .jl-no li { margin: 4px 0; }
+.jl-no .n { background: #fbe6df; color: #7c1d16; border-color: #d98d7e; } .jl-no .q { background: #f7e2b0; color: #5a3d05; border-color: #dcb96a; } .jl-no .q p { margin: 10px 0 0; }
+.jl-src { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); margin: 16px 0 0; } .jl-src a { color: var(--green); font-weight: 700; }
+@media (max-width: 760px) { .jl-ads, .jl-no { grid-template-columns: minmax(0, 1fr); } .jl-out { padding: 15px; } .jl-chips { gap: 7px; } .jl-chips button { font-size: 14px; padding: 8px 14px; min-height: 44px; } }
+</style>
+<div class="al">
+
+<section class="al-dk al-hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow"><span lang="ru">Работа для мусульман</span><span lang="en">Jobs for Muslims</span></p>
+      <h1><span lang="ru">Работа <i>без харама и обмана</i></span><span lang="en">Work <i>without haram or scams</i></span></h1>
+      <p class="lead"><span lang="ru">Сантехник, водитель, повар, дизайнер, переводчик. Собираем вакансии и фриланс с открытых площадок, убираем запретное и подсказываем, как спросить о намазе.</span><span lang="en">Plumber, driver, cook, designer, translator. We gather jobs and freelance from open platforms, take out the forbidden and suggest how to ask about prayer.</span></p>
+      <p class="bz-ay" lang="ar" dir="rtl" style="text-align:left">فَٱنتَشِرُوا۟ فِى ٱلْأَرْضِ وَٱبْتَغُوا۟ مِن فَضْلِ ٱللَّهِ</p>
+      <p><span lang="ru">«Когда же намаз завершится, то разойдитесь по земле, ищите милость Аллаха…» Коран, 62:10</span><span lang="en">“And when the prayer has been concluded, disperse within the land and seek from the bounty of Allah…” Quran 62:10</span></p>
+      <div class="al-acts"><a class="btn gold" href="/jobs/app" data-en="/en/jobs/app" data-go="hero"><span lang="ru">Найти работу</span><span lang="en">Find work</span></a></div>
+      <div class="ms-first"><span class="mo" aria-hidden="true">☾</span><div><b><span lang="ru">Поиск бесплатный всегда.</span><span lang="en">The search is always free.</span></b><span><span lang="ru">Без регистрации. Ответы остаются на твоём телефоне.</span><span lang="en">No sign-up. Your answers stay on your phone.</span></span></div></div>
+    </div>
+    <div class="jl-card">
+      <span class="k"><span lang="ru">Пример вакансии</span><span lang="en">An example of an ad</span></span>
+      <h3><span lang="ru">Сантехник</span><span lang="en">Plumber</span></h3><p><span lang="ru">Швеция, на месте</span><span lang="en">Sweden, on site</span></p>
+      <ul>
+        <li><i class="jl-g" style="font-style:normal"><span lang="ru">Проверено</span><span lang="en">Checked</span></i><span><span lang="ru">Алкоголя, азартных игр и процентов в тексте нет</span><span lang="en">No alcohol, gambling or interest in the text</span></span></li>
+        <li><i class="jl-g" style="font-style:normal"><span lang="ru">Да</span><span lang="en">Yes</span></i><span><span lang="ru">Гибкий график</span><span lang="en">Flexible hours</span></span></li>
+        <li><i class="jl-g w" style="font-style:normal"><span lang="ru">Не сказано</span><span lang="en">Not said</span></i><span><span lang="ru">Можно ли отойти на намаз</span><span lang="en">Can you step away for prayer</span></span></li>
+      </ul>
+      <div class="jl-ask"><b><span lang="ru">Как спросить о намазе</span><span lang="en">How to ask about prayer</span></b>«Jag behöver ungefär 10 minuter på eftermiddagen för bön. Går det ihop med ert schema?»<br><span lang="ru">Мне нужно около 10 минут днём на молитву. Удобно ли это при вашем графике?</span><span lang="en">I need about 10 minutes in the afternoon for prayer. Would that fit your schedule?</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pain">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Знакомо?</span><span lang="en">Sound familiar?</span></p>
+    <h2><span lang="ru">Работать хочется честно, <i>а искать трудно</i></span><span lang="en">You want honest work, <i>and it is hard to find</i></span></h2>
+    <div class="al-why" style="margin-top:20px">
+      <div class="al-c bz-l"><div class="ic">{{LI:cash}}</div><div><b><span lang="ru">«Внеси залог, и начнёшь завтра»</span><span lang="en">“Pay a deposit and start tomorrow”</span></b><span><span lang="ru">Просят деньги, код из СМС или паспорт ещё до договора.</span><span lang="en">They want money, an SMS code or your passport before any contract.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:stop}}</div><div><b><span lang="ru">Хорошая зарплата, а внутри харам</span><span lang="en">Good pay, haram inside</span></b><span><span lang="ru">Бар, казино или кредиты под процент видны только в конце объявления.</span><span lang="en">A bar, a casino or loans with interest show up only at the end of the ad.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:mosque}}</div><div><b><span lang="ru">Как спросить о намазе?</span><span lang="en">How do I ask about prayer?</span></b><span><span lang="ru">Боишься, что откажут, и молчишь до первого рабочего дня.</span><span lang="en">You fear a refusal and say nothing until the first day at work.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:chat}}</div><div><b><span lang="ru">Объявление на чужом языке</span><span lang="en">The ad is in another language</span></b><span><span lang="ru">Ты мастер, но письмо на шведском или английском написать трудно.</span><span lang="en">You know your trade, but writing a letter in Swedish or English is hard.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:hand}}</div><div><b><span lang="ru">Умеешь работать руками</span><span lang="en">You work with your hands</span></b><span><span lang="ru">Сайты полны офисной работы, а нужен сантехник, повар, водитель.</span><span lang="en">The sites are full of office jobs, and you are a plumber, a cook, a driver.</span></span></div></div>
+      <div class="al-c bz-l"><div class="ic">{{LI:link}}</div><div><b><span lang="ru">Живёшь далеко от больших городов</span><span lang="en">You live far from big cities</span></b><span><span lang="ru">Рядом работы нет, а удалённую и фриланс искать негде.</span><span lang="en">No work nearby, and you do not know where to look for remote work.</span></span></div></div>
+    </div>
+    <p class="mt-had"><span lang="ru">«Никто и никогда не ел ничего лучше той еды, на которую он заработал трудом своих рук».<small>Аль-Бухари, 2072</small></span><span lang="en">“Nobody has ever eaten a better meal than that which one has earned by working with one’s own hands.”<small>Al-Bukhari 2072</small></span></p>
+  </div>
+</section>
+
+<section id="try" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Попробуй сразу</span><span lang="en">Try it now</span></p>
+    <h2><span lang="ru">Нажми, что умеешь, <i>и увидишь вакансии</i></span><span lang="en">Tap what you can do <i>and see the jobs</i></span></h2>
+    <p class="jl-lb"><span lang="ru">Руками, на месте</span><span lang="en">With your hands, on site</span></p>
+    <div class="jl-chips"><button type="button" data-c="plumber" data-h="1" aria-pressed="false"><span lang="ru">Сантехник</span><span lang="en">Plumber</span></button><button type="button" data-c="electrician" data-h="1" aria-pressed="false"><span lang="ru">Электрик</span><span lang="en">Electrician</span></button><button type="button" data-c="builder" data-h="1" aria-pressed="false"><span lang="ru">Строитель</span><span lang="en">Builder</span></button><button type="button" data-c="driver" data-h="1" aria-pressed="false"><span lang="ru">Водитель</span><span lang="en">Driver</span></button><button type="button" data-c="cook" data-h="1" aria-pressed="false"><span lang="ru">Повар</span><span lang="en">Cook</span></button><button type="button" data-c="cleaner" data-h="1" aria-pressed="false"><span lang="ru">Уборка</span><span lang="en">Cleaner</span></button><button type="button" data-c="carer" data-h="1" aria-pressed="false"><span lang="ru">Сиделка</span><span lang="en">Carer</span></button><button type="button" data-c="nanny" data-h="1" aria-pressed="false"><span lang="ru">Няня</span><span lang="en">Nanny</span></button></div>
+    <p class="jl-lb" style="margin-top:0"><span lang="ru">За компьютером, удалённо</span><span lang="en">At a computer, remote</span></p>
+    <div class="jl-chips"><button type="button" data-c="design" data-h="0" aria-pressed="false"><span lang="ru">Дизайн</span><span lang="en">Design</span></button><button type="button" data-c="dev" data-h="0" aria-pressed="false"><span lang="ru">Программирование</span><span lang="en">Programming</span></button><button type="button" data-c="texts" data-h="0" aria-pressed="false"><span lang="ru">Тексты и переводы</span><span lang="en">Writing, translation</span></button><button type="button" data-c="support" data-h="0" aria-pressed="false"><span lang="ru">Поддержка клиентов</span><span lang="en">Customer support</span></button><button type="button" data-c="marketing" data-h="0" aria-pressed="false"><span lang="ru">Маркетинг</span><span lang="en">Marketing</span></button><button type="button" data-c="admin" data-h="0" aria-pressed="false"><span lang="ru">Ассистент</span><span lang="en">Assistant</span></button></div>
+    <div class="jl-out" id="jl-out" aria-live="polite"><p><span lang="ru">Здесь появятся три свежие вакансии. Всего в сервисе 13 рабочих профессий и 11 профессий за компьютером и с людьми.</span><span lang="en">Three fresh ads will appear here. The service knows 13 trades and 11 professions at a computer and with people.</span></p><a class="btn green" href="/jobs/app" data-en="/en/jobs/app" data-go="try"><span lang="ru">Открыть все профессии</span><span lang="en">Open all professions</span></a></div>
+    <p class="jl-src"><span lang="ru">Откуда вакансии:</span><span lang="en">Where the ads come from:</span> <a href="https://himalayas.app" target="_blank" rel="noopener">Himalayas</a>, <a href="https://jobicy.com" target="_blank" rel="noopener">Jobicy</a>, <a href="https://weworkremotely.com" target="_blank" rel="noopener">We Work Remotely</a>, <a href="https://remoteok.com" target="_blank" rel="noopener">Remote OK</a>, <a href="https://4dayweek.io" target="_blank" rel="noopener">4 Day Week</a>, <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a>, <a href="https://arbetsformedlingen.se/platsbanken" target="_blank" rel="noopener">Platsbanken</a>. <span lang="ru">Откликаешься на сайте источника.</span><span lang="en">You apply on the site of the source.</span></p>
+  </div>
+</section>
+
+<section id="clean" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что мы убираем</span><span lang="en">What we take out</span></p>
+    <h2><span lang="ru">Запретное скрыто, <i>спорное помечено</i></span><span lang="en">The forbidden is hidden, <i>the doubtful is marked</i></span></h2>
+    <div class="jl-no">
+      <div class="n"><h3><span lang="ru">Не показываем</span><span lang="en">We do not show</span></h3><ul><li><span lang="ru">Алкоголь, свинину и табак</span><span lang="en">Alcohol, pork and tobacco</span></li><li><span lang="ru">Казино, ставки и лотереи</span><span lang="en">Casinos, betting and lotteries</span></li><li><span lang="ru">Кредиты под процент</span><span lang="en">Loans with interest</span></li><li><span lang="ru">Контент 18+ и приложения для знакомств</span><span lang="en">Adult content and dating apps</span></li><li><span lang="ru">Накрутку, поддельные отзывы и признаки обмана</span><span lang="en">Boosting, fake reviews and signs of a scam</span></li></ul></div>
+      <div class="q"><h3><span lang="ru">Помечаем: «Есть вопрос»</span><span lang="en">We mark: “Worth asking”</span></h3><ul><li><span lang="ru">Банки и страхование</span><span lang="en">Banks and insurance</span></li><li><span lang="ru">Криптовалюта и торговля на бирже</span><span lang="en">Crypto and trading</span></li><li><span lang="ru">Музыка и развлечения</span><span lang="en">Music and entertainment</span></li><li><span lang="ru">Кухня и зал, где могут подавать алкоголь</span><span lang="en">Kitchens and restaurants that may serve alcohol</span></li></ul><p><span lang="ru">Решаешь ты вместе с тем, кто знает. Проверяет программа по словам объявления, она может ошибиться. Это подсказка, а не фетва.</span><span lang="en">You decide together with someone who knows. A program checks the words of the ad and can be wrong. It is a hint, not a fatwa.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="inside" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">Что внутри</span><span lang="en">What is inside</span></p>
+    <h2><span lang="ru">От «что я умею» <i>до письма работодателю</i></span><span lang="en">From “what I can do” <i>to a letter to the employer</i></span></h2>
+    <div class="bz-shots">
+      <figure><img src="/svc-page/jobs-1-ru.webp" data-n="1" width="780" height="1560" loading="lazy" alt="Короткая анкета"><b><span lang="ru">Короткая анкета</span><span lang="en">A short form</span></b><span><span lang="ru">Что умеешь, где живёшь, какие языки знаешь. Можно сказать голосом.</span><span lang="en">What you can do, where you live, which languages you speak. You can say it aloud.</span></span></figure>
+      <figure><img src="/svc-page/jobs-2-ru.webp" data-n="2" width="780" height="1560" loading="lazy" alt="Подборка для тебя"><b><span lang="ru">Подборка для тебя</span><span lang="en">Picked for you</span></b><span><span lang="ru">Видно, кто платит, сколько, откуда вакансия и что сказано о намазе.</span><span lang="en">You see who hires, the pay, the source and what it says about prayer.</span></span></figure>
+      <figure><img src="/svc-page/jobs-3-ru.webp" data-n="3" width="780" height="1560" loading="lazy" alt="Вакансия понятно"><b><span lang="ru">Вакансия понятно</span><span lang="en">An ad made clear</span></b><span><span lang="ru">Перевод, готовая фраза о намазе, письмо и подготовка к разговору.</span><span lang="en">A translation, a ready phrase about prayer, a letter and interview practice.</span></span></figure>
+      <figure><img src="/svc-page/jobs-4-ru.webp" data-n="4" width="780" height="1560" loading="lazy" alt="Нашёл сам? Проверим"><b><span lang="ru">Нашёл сам? Проверим</span><span lang="en">Found one yourself?</span></b><span><span lang="ru">Вставь текст из Telegram или LinkedIn: ищем харам и обман.</span><span lang="en">Paste the text from Telegram or LinkedIn: we look for haram and scams.</span></span></figure>
+    </div>
+    <div class="nk-safe">
+      <h3><span lang="ru">Свои помогают своим</span><span lang="en">Brothers and sisters help each other</span></h3>
+      <ul><li><span lang="ru">Вкладка «Свои»: кто из братьев и сестёр ищет людей, а кто работу.</span><span lang="en">The tab “Community”: who among brothers and sisters is hiring and who looks for work.</span></li><li><span lang="ru">Сёстрам: отметь «Можно в хиджабе», и увидишь, где это прямо сказано.</span><span lang="en">For sisters: tick “Hijab welcome” and see where the ad says so.</span></li><li><span lang="ru">Письмо только правдивое: помощник берёт лишь то, что ты рассказал о себе.</span><span lang="en">An honest letter: the helper uses only what you told about yourself.</span></li><li><span lang="ru">Репетиция разговора: вопросы работодателя и как на них ответить.</span><span lang="en">Interview practice: the employer’s questions and how to answer them.</span></li></ul>
+    </div>
+    <div class="al-acts"><a class="btn green" href="/jobs/app?v=check" data-en="/en/jobs/app?v=check" data-go="inside"><span lang="ru">Проверить вакансию</span><span lang="en">Check the job</span></a></div>
+  </div>
+</section>
+
+<section class="al-dk" id="end">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ru">С чего начать</span><span lang="en">Where to begin</span></p>
+    <h2><span lang="ru">Две минуты, <i>и подборка готова</i></span><span lang="en">Two minutes <i>and your list is ready</i></span></h2>
+    <div class="al-end" style="margin-top:20px">
+      <div class="bz-who">
+        <div>{{LI:pen}}<div><b><span lang="ru">1. Заполни анкету</span><span lang="en">1. Fill in the form</span></b><p><span lang="ru">Что умеешь, где живёшь, на месте или удалённо.</span><span lang="en">What you can do, where you live, on site or remote.</span></p></div></div>
+        <div>{{LI:eye}}<div><b><span lang="ru">2. Выбери вакансию</span><span lang="en">2. Choose an ad</span></b><p><span lang="ru">Прочитай перевод, спроси о намазе готовой фразой.</span><span lang="en">Read the translation, ask about prayer with a ready phrase.</span></p></div></div>
+        <div>{{LI:case}}<div><b><span lang="ru">3. Откликнись</span><span lang="en">3. Apply</span></b><p><span lang="ru">Помощник напишет письмо и подготовит к разговору. Отправляешь ты сам, на сайте источника.</span><span lang="en">The helper writes the letter and prepares you for the talk. You send it yourself, on the site of the source.</span></p></div></div>
+        <div class="bz-pay" style="display:block"><b><span lang="ru">Сейчас 0 €</span><span lang="en">0 € now</span></b><p><span lang="ru">Поиск бесплатный всегда. Помощник с письмами станет платным позже, цену назовём заранее.</span><span lang="en">The search is always free. The helper with letters will be paid later, and we will name the price in advance.</span></p></div>
+      </div>
+      <div class="faq" id="faq">
+        <details><summary><span lang="ru">Сколько это стоит?</span><span lang="en">How much does it cost?</span></summary><p><span lang="ru">Поиск вакансий бесплатный и останется бесплатным, входить не нужно. Помощник (перевод, письмо, резюме, проверка) сейчас тоже бесплатный, но просит войти. Позже он станет платным, цену назовём заранее.</span><span lang="en">Searching for jobs is free and will stay free, no sign-in. The helper (translation, letter, CV, check) is free now too, but asks you to sign in. Later it will be paid, and we will name the price in advance.</span></p></details>
+        <details><summary><span lang="ru">В каких странах есть работа?</span><span lang="en">Which countries have jobs?</span></summary><p><span lang="ru">Удалённая работа и фриланс есть для многих стран: подходит ли твоя, видно в вакансии. Работа руками на месте сейчас есть в Швеции. Другие страны подключаем.</span><span lang="en">Remote work and freelance are open to many countries, and each ad says which. Work on site is now in Sweden. We are adding other countries.</span></p></details>
+        <details><summary><span lang="ru">Как мусульманину найти халяльную работу?</span><span lang="en">How can a Muslim find a halal job?</span></summary><p><span lang="ru">Смотри, чем зарабатывает компания и что будешь делать именно ты. Алкоголь, свинина, азартные игры, кредиты под процент и обман не подходят. Если сомневаешься, спроси знающего человека, а у работодателя уточни свои обязанности.</span><span lang="en">Look at how the company earns and at what you yourself will do. Alcohol, pork, gambling, loans with interest and deceit are out. In doubt, ask a person of knowledge, and ask the employer about your duties.</span></p></details>
+        <details><summary><span lang="ru">Как понять, что вакансия обман?</span><span lang="en">How do I spot a scam?</span></summary><p><span lang="ru">Просят деньги вперёд, код из СМС или фото паспорта до договора, общаются только в мессенджере, обещают много денег за простое дело. За работу не платит тот, кто её ищет.</span><span lang="en">They ask for money in advance, an SMS code or a passport photo before a contract, talk only in a messenger, promise a lot for a simple task. The person looking for work never pays for it.</span></p></details>
+        <details><summary><span lang="ru">Вы сами работодатель или агентство?</span><span lang="en">Are you an employer or an agency?</span></summary><p><span lang="ru">Нет. Мы собираем открытые вакансии с площадок, которые это разрешают, и ведём на их сайт. Откликаешься там. Работу, визу и зарплату мы не обещаем.</span><span lang="en">No. We gather open ads from platforms that allow it and lead you to their site, where you apply. We promise no job, visa or salary.</span></p></details>
+      </div>
+    </div>
+    <div class="al-fin"><a class="btn gold" href="/jobs/app" data-en="/en/jobs/app" data-go="end"><span lang="ru">Найти работу</span><span lang="en">Find work</span></a><p><span lang="ru">Без регистрации · около двух минут</span><span lang="en">No sign-up · about two minutes</span></p></div>
+  </div>
+</section>
+
+</div>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Сколько это стоит?", "acceptedAnswer": {"@type": "Answer", "text": "Поиск вакансий бесплатный и останется бесплатным, входить не нужно. Помощник (перевод, письмо, резюме, проверка) сейчас тоже бесплатный, но просит войти. Позже он станет платным, цену назовём заранее."}}, {"@type": "Question", "name": "В каких странах есть работа?", "acceptedAnswer": {"@type": "Answer", "text": "Удалённая работа и фриланс есть для многих стран: подходит ли твоя, видно в вакансии. Работа руками на месте сейчас есть в Швеции. Другие страны подключаем."}}, {"@type": "Question", "name": "Как мусульманину найти халяльную работу?", "acceptedAnswer": {"@type": "Answer", "text": "Смотри, чем зарабатывает компания и что будешь делать именно ты. Алкоголь, свинина, азартные игры, кредиты под процент и обман не подходят. Если сомневаешься, спроси знающего человека, а у работодателя уточни свои обязанности."}}, {"@type": "Question", "name": "Как понять, что вакансия обман?", "acceptedAnswer": {"@type": "Answer", "text": "Просят деньги вперёд, код из СМС или фото паспорта до договора, общаются только в мессенджере, обещают много денег за простое дело. За работу не платит тот, кто её ищет."}}, {"@type": "Question", "name": "Вы сами работодатель или агентство?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Мы собираем открытые вакансии с площадок, которые это разрешают, и ведём на их сайт. Откликаешься там. Работу, визу и зарплату мы не обещаем."}}]}</script>
+<script>
+(function () {
+  var en = function () { return document.documentElement.getAttribute('data-l') === 'en'; };
+  var out = document.getElementById('jl-out'), chips = [].slice.call(document.querySelectorAll('.jl-chips button')), mem = {}, now = '';
+  var el = function (t, x) { var e = document.createElement(t); if (x) e.textContent = x; return e; };
+  // Both languages stand in the page; the switch in the header shows one of them.
+  var two = function (t, r, e) { var b = el(t); [['ru', r], ['en', e]].forEach(function (x) { var s = el('span', x[1]); s.lang = x[0]; b.appendChild(s); }); return b; };
+  var get = function (q) { return mem[q] || (mem[q] = fetch('/api/hit?svc=jobs&' + q).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { delete mem[q]; throw e; })); };
+  var money = function (s) { if (!s) return ''; var c = { USD: '$', EUR: '€', GBP: '£' }[s.cur] || s.cur + ' ', f = function (n) { return c + n.toLocaleString('en-US'); }; return s.a && s.b && s.a !== s.b ? f(s.a) + '–' + f(s.b) : f(s.a || s.b); };
+  var PER = { hour: ['в час', 'per hour'], day: ['в день', 'per day'], month: ['в месяц', 'per month'], year: ['в год', 'per year'] };
+  function button(c, h) { var a = two('a', 'Показать больше', 'Show more'), q = '/jobs/app?cat=' + c + (h ? '&move=1' : ''); a.className = 'btn green'; a.href = (en() ? '/en' : '') + q; a.setAttribute('data-go', 'ads'); return a; }
+  function draw(c, h, name, rows) {
+    out.textContent = '';
+    var l = rows.filter(function (j) { return j.cat.indexOf(c) >= 0 && /^https:/.test(j.u); }), by = {};
+    l = l.filter(function (j) { return !by[j.c] && (by[j.c] = 1); }).slice(0, 3);
+    if (!l.length) out.appendChild(two('p', 'Сегодня здесь пусто. Загляни завтра или открой другие профессии.', 'Nothing here today. Look in tomorrow or open other professions.'));
+    else {
+      out.appendChild(h ? two('p', 'Свежие вакансии из Швеции. Другие страны подключаем.', 'Fresh ads from Sweden. We are adding other countries.') : two('p', 'Свежие удалённые вакансии. Почти все на английском, перевод есть внутри.', 'Fresh remote jobs, almost all in English.'));
+      var g = el('div'); g.className = 'jl-ads';
+      l.forEach(function (j) {
+        var a = el('a'); a.href = j.u; a.target = '_blank'; a.rel = 'noopener';
+        if (h) { a.appendChild(two('b', name[0], name[1])); a.appendChild(el('small', j.t)); } else a.appendChild(el('b', j.t));
+        a.appendChild(el('small', [j.c, h ? j.g : ''].filter(Boolean).join(' · ')));
+        var p = money(j.sal), u = j.sal && PER[j.sal.per]; if (p) a.appendChild(two('em', p + (u ? ' ' + u[0] : ''), p + (u ? ' ' + u[1] : '')));
+        a.appendChild(el('small', (SRC[j.s] || j.s) + ' ↗')); g.appendChild(a);
+      });
+      out.appendChild(g);
+    }
+    out.appendChild(button(c, h));
+  }
+  var SRC = { himalayas: 'Himalayas', jobicy: 'Jobicy', wwr: 'We Work Remotely', remoteok: 'Remote OK', fourday: '4 Day Week', remotive: 'Remotive', se: 'Platsbanken' };
+  function pick(b) {
+    var c = b.getAttribute('data-c'), h = b.getAttribute('data-h') === '1', s = b.querySelectorAll('span'), name = [s[0].textContent, s[1].textContent]; now = c;
+    chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    out.textContent = ''; out.appendChild(two('p', 'Смотрю площадки…', 'Looking at the platforms…'));
+    get(h ? 'set=se&cat=' + c : 'set=remote').then(function (d) { if (now === c) draw(c, h, name, d.rows || []); }).catch(function () { if (now !== c) return; out.textContent = ''; out.appendChild(two('p', 'Площадка сейчас не отвечает. Попробуй через минуту.', 'The platform does not answer now. Try again in a minute.')); out.appendChild(button(c, h)); });
+  }
+  chips.forEach(function (b) { b.addEventListener('click', function () { pick(b); }); });
+  // The first trade opens by itself when the person scrolls to it.
+  if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (e) { if (e.some(function (x) { return x.isIntersecting; })) { io.disconnect(); if (!now) pick(chips[0]); } }); io.observe(out); }
+  // The pictures of the screens and the button follow the language of the page.
+  function lang() { var l = en() ? 'en' : 'ru'; [].forEach.call(document.querySelectorAll('.bz-shots img'), function (i) { var s = '/svc-page/jobs-' + i.getAttribute('data-n') + '-' + l + '.webp'; if (i.getAttribute('src') !== s) i.setAttribute('src', s); }); var a = out.querySelector('a[data-go="ads"]'); if (a) a.setAttribute('href', a.getAttribute('href').replace(/^\/en\//, '/').replace(/^\//, en() ? '/en/' : '/')); }
+  lang(); new MutationObserver(lang).observe(document.documentElement, { attributes: true, attributeFilter: ['data-l'] });
+})();
+</script>
