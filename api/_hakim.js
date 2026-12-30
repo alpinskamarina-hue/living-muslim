@@ -120,7 +120,7 @@ export const SQL_FNS = {
   'karina-hq': 'lm_desk_get', 'desk-files': 'lm_desk_file_send', 'desk-ideas': 'lm_idea_get', 'hq-here': 'lm_hq_here', 'nikah-desk2': 'lm_nk_list',
   'nikah-grow': 'lm_ng', 'share-everywhere': 'lm_story_open',
   'safir-comments': 'lm_safir_cm_list', 'safir-stats': 'lm_safir_stats', 'safir-find': 'lm_safir_fd_list',
-  'mail-letters': 'lm_mail_friday', 'mail-yes': 'lm_mail_yes', 'mail-watch': 'lm_mail_health', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'visits-net': 'lm_hq_sweep', 'online': 'lm_online_ping',
+  'mail-letters': 'lm_mail_friday', 'mail-yes': 'lm_mail_yes', 'circle-letters': 'lm_mail_circles', 'mail-watch': 'lm_mail_health', 'stories-public': 'lm_story_unpub', 'tg-remind': 'lm_tg_list', 'visits-live': 'lm_hit3', 'visits-net': 'lm_hq_sweep', 'online': 'lm_online_ping',
   // 28.12: «Детские игры» по нику и по подписке (#530, #533).
   'kids-games': 'lm_games_find', 'kids-games-open': 'lm_games_all', 'kids-games-pay': '_lm_games_until',
   // 27.12: «Сира», чаты (пересылка, медиа, писать всем) и круги (приглашения, выйти и вернуть 7 дней) (#500–#526).

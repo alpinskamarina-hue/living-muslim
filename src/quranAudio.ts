@@ -1,6 +1,7 @@
 // Listening to the Quran: reciters and an ayah-by-ayah player (Nasim, 03.12).
 // Audio is streamed from everyayah.com (one mp3 per ayah, recitations free for non-commercial use);
 // we never copy it to our servers, and listening stays free for everyone.
+import { soundHush } from './sounds';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { _t, isEn } from './i18n';
 import { surahAyahs } from './goals';
@@ -276,6 +277,7 @@ let blobUrl = '';
 
 export function useQuranPlayer(o: Opts) {
   const [v, setV] = useState<PlayerView>({ surah: 0, ayah: 0, pos: 0, dur: 0, playing: false, loading: false, error: false, repeat: null, sleep: 0 });
+  useEffect(() => { if (!v.playing) return; soundHush('quran', true); return () => soundHush('quran', false); }, [v.playing]);
   const st = useRef(v);
   const opts = useRef(o);
   opts.current = o;

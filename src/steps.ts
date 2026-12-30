@@ -220,11 +220,12 @@ export async function sectionActs(sec: string, days: number): Promise<Record<str
 export const reachNow = () => rpc<{ push: number; tg: number; tg_stop: number } | null>('lm_admin_reach', {});
 
 /** The Friday letter and how many people get letters (owner only; supabase/mail-letters.sql, api/_letters.js). */
-export interface LetterText { ayah: string; src: string; deed: string; deedSub: string; app: string; appSub: string }
-export interface Letter { go: string; ru: LetterText; en: LetterText }
+/** The weekly letter: deed, app. The monthly one («Что нового за месяц»): head, n1–n3 and s1–s3. */
+export type LetterText = { ayah: string; src: string } & Partial<Record<'deed' | 'deedSub' | 'app' | 'appSub' | 'head' | 'n1' | 's1' | 'u1' | 'n2' | 's2' | 'u2' | 'n3' | 's3' | 'u3', string>>;
+export interface Letter { m?: number; go: string; ru: LetterText; en: LetterText }
 export interface Letters { list: { day: string; d: Letter; st: 'wait' | 'ok' | 'skip'; sent: number }[]; week: number; month: number; stopped: number }
 export const letters = (day?: string, act?: 'ok' | 'skip' | 'wait' | 'save', d?: Letter) => rpc<Letters | null>('lm_admin_letters', day ? { p_day: day, p_act: act, p_d: d ?? null } : {});
-/** The three letters to the owner's own address. */
+/** All the letters to the owner's own address. */
 export async function lettersTest(d?: Letter, lang = 'ru'): Promise<number> {
   const t = await accessToken();
   const r = await fetch('/api/push-tick?mail=test', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ d, lang }) });

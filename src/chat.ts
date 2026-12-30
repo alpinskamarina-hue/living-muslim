@@ -12,6 +12,8 @@ import { snapGet, snapPut } from './snap';
 import { circleHit } from './circleHits';
 import { outDone, outFail, outFind, outGo, outGoing, outHas, outId, outOf, outSettle, type OutMsg } from './outbox';
 import { useTypingHere } from './typing';
+import { grew, msgSound } from './sounds';
+import { dmOf } from './dm';
 
 export type MsgKind = 'text' | 'voice' | 'event' | 'photo' | 'file' | 'ai';
 export interface MsgFile { name: string; size: number; mime: string; thumb?: string; w?: number; h?: number; ok: boolean }
@@ -282,6 +284,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
           last.current = next.filter((m) => !m.pending).reduce((a, m) => Math.max(a, m.id), 0);
           return next;
         });
+        if (open && was && !dmOf(code)?.muted && r.msgs.some((m) => m.id > known.current && m.uid !== me && !m.deleted && m.kind !== 'event')) msgSound();
         known.current = r.msgs.reduce((a, m) => Math.max(a, m.id), known.current);
         outSettle(code, r.msgs);
       }
@@ -289,7 +292,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
       setError(_t("Нет связи, сообщения обновятся сами"));
       if (open && !cutOff.current) { cutOff.current = true; circleHit('lost'); } // once for each time it was lost
     }
-  }, [code, open, loadAi, loadPins]);
+  }, [code, open, me, loadAi, loadPins]);
 
   // full reload now and then picks up reactions and deletions on older messages
   useEffect(() => {
@@ -567,6 +570,8 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */
 let lastUnread: Record<string, number> = {};
+/** The counts have come from the server at least once: only growth after that is a new message. */
+let counted = false;
 export function useChatUnread(): Record<string, number> {
   const [u, setU] = useState(lastUnread);
   useEffect(() => {
@@ -576,15 +581,20 @@ export function useChatUnread(): Record<string, number> {
       if (!alive) return;
       if (document.visibilityState === 'visible' && cloudMe() && (await chatReady())) {
         const r = await meRpc<Record<string, number> | null>('lm_chat_unread').catch(() => null);
-        if (r && alive) setU(lastUnread = r);
+        if (r && alive) {
+          if (counted && grew(lastUnread, r, (c) => Boolean(dmOf(c)?.muted))) msgSound();
+          counted = true;
+          setU(lastUnread = r);
+        }
       }
       t = window.setTimeout(tick, 30000);
     };
     tick();
     const now = () => { clearTimeout(t); tick(); };
     window.addEventListener('lm-chat-seen', now);
+    window.addEventListener('lm-chat-look', now); // a notification has come: count at once
     document.addEventListener('visibilitychange', now);
-    return () => { alive = false; clearTimeout(t); window.removeEventListener('lm-chat-seen', now); document.removeEventListener('visibilitychange', now); };
+    return () => { alive = false; clearTimeout(t); window.removeEventListener('lm-chat-seen', now); window.removeEventListener('lm-chat-look', now); document.removeEventListener('visibilitychange', now); };
   }, []);
   return u;
 }

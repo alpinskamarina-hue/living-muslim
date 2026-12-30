@@ -146,14 +146,34 @@ async function cycExtra(tag) {
   }
 }
 
+const HUSHED = '/__lm-call-hushed';
+async function hushedCall() {
+  try { const r = await (await caches.open('lm-local')).match(HUSHED); return r ? await r.text() : ''; } catch { return ''; }
+}
+self.addEventListener('notificationclose', (e) => {
+  const id = e.notification.data && e.notification.data.call;
+  if (id) e.waitUntil(caches.open('lm-local').then((c) => c.put(HUSHED, new Response(id))).catch(() => {}));
+});
+
+/** The app on the screen sounds by itself (src/sounds.ts), or the person switched its sounds off: the notification keeps silent. */
+async function appSounds() {
+  const ws = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((w) => w.visibilityState === 'visible' && new URL(w.url).pathname.startsWith('/app'));
+  if (!ws.length) return false;
+  return Promise.race([
+    Promise.all(ws.map((w) => new Promise((ok) => { const ch = new MessageChannel(); ch.port1.onmessage = (m) => ok(Boolean(m.data)); w.postMessage({ type: 'lm-chat-ask' }, [ch.port2]); }))).then((l) => l.some(Boolean)),
+    new Promise((ok) => setTimeout(() => ok(false), 500)),
+  ]).catch(() => false);
+}
+
 async function callPush(d) {
   const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   ws.forEach((w) => w.postMessage({ type: 'lm-call' }));
   const seen = ws.some((w) => w.visibilityState === 'visible' && new URL(w.url).pathname.startsWith('/app'));
-  const silent = Boolean(d.silent || seen);
+  // «Позвонит» several times while nobody answers (api/_call.js): swiped away once, the same call does not sound again.
+  const silent = Boolean(d.silent || seen || (d.call === 'ring' && d.id && (await hushedCall()) === d.id));
   await self.registration.showNotification(d.title, {
-    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag, data: { url: d.url || '/app/' },
-    renotify: d.call === 'ring' && !silent, silent,
+    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag, data: { url: d.url || '/app/', call: d.call === 'ring' ? d.id : undefined },
+    renotify: (d.call === 'ring' || d.call === 'room') && !silent, silent,
     ...(d.call === 'ring' ? { requireInteraction: true, ...(silent ? {} : { vibrate: [400, 200, 400, 200, 400, 200, 400] }) } : {}),
   });
 }
@@ -191,16 +211,17 @@ self.addEventListener('push', (e) => {
     }
     // A voice call (api/_call.js): an open app rings by itself, so there the notification only wakes it and stays silent.
     if (d.call) return callPush(d);
-    return Promise.all([badgeAdd(d), /^prayer-(dhuhr|isha)$/.test(tag0) ? cycExtra(tag0).catch(() => {}) : null, self.registration.showNotification(d.title || 'Living Muslim', {
+    return (/^chat-/.test(tag0) ? appSounds() : Promise.resolve(false)).then((silent) => Promise.all([badgeAdd(d), /^prayer-(dhuhr|isha)$/.test(tag0) ? cycExtra(tag0).catch(() => {}) : null, self.registration.showNotification(d.title || 'Living Muslim', {
     body: d.body || '',
     icon: '/icon-192.png',
     badge: '/badge-96.png',
     tag: d.tag || 'lm',
-    renotify: /^chat-/.test(d.tag || ''),
+    renotify: /^chat-/.test(d.tag || '') && !silent,
+    ...(silent ? { silent } : {}),
     data: { url: d.url || '/app/' },
     // Plans: «Сделано», «Через час», «Завтра» (Android and installed iPhone apps show up to 2–3 buttons).
     ...(Array.isArray(d.actions) ? { actions: d.actions.slice(0, 3) } : {}),
-  })]);
+  })]));
   }));
 });
 

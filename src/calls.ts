@@ -8,6 +8,7 @@ import { dmOf, dmsCached, type Dm } from './dm';
 import type { AvatarPick } from './avatar';
 import { _t } from './i18n';
 import { nickGate } from './nickPick';
+import { ringStart, ringStop, setSoundQuiet, soundHush, wakeSounds } from './sounds';
 
 /** in: rings here · out: we ring · join: answered, connecting · talk · lost: reconnecting · end: the last screen. */
 export type CallPhase = 'in' | 'out' | 'join' | 'talk' | 'lost' | 'end';
@@ -36,7 +37,7 @@ const DEV = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toStr
 // ---------- the state the screens read ----------
 let call: Call | null = null;
 const subs = new Set<() => void>();
-const tell = () => subs.forEach((f) => f());
+const tell = () => { soundHush('call', call !== null && call.phase !== 'end'); subs.forEach((f) => f()); };
 const put = (p: Partial<Call>) => { if (call) { call = { ...call, ...p }; tell(); } };
 export function useCall(): Call | null { return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => call); }
 const live = () => call !== null && call.phase !== 'end' && call.phase !== 'in';
@@ -63,7 +64,7 @@ export const callSettingsSet = (p: Partial<CallSettings>) => meRpc<boolean>('lm_
 
 /** Is it the 20 minutes after an adhan? Set by the app, which knows the prayer times. */
 let prayerNow: () => boolean = () => false;
-export const setCallPrayer = (f: () => boolean) => { prayerNow = f; };
+export const setCallPrayer = (f: () => boolean) => { prayerNow = f; setSoundQuiet(f); };
 
 // ---------- our server: ICE servers and pushes ----------
 export async function callServer<T>(op: 'ice' | 'ring' | 'end' | 'room', id: string, what: 'call' | 'room' = 'call'): Promise<T | null> {
@@ -79,7 +80,7 @@ export function getIce(id: string, what: 'call' | 'room' = 'call'): Promise<RTCI
   return Promise.race([ours, new Promise<RTCIceServer[]>((ok) => setTimeout(() => ok(STUN), 4000))]);
 }
 
-// ---------- sounds: made here, no files ----------
+// ---------- sounds: the melody is in sounds.ts; here the beeps of the caller and simple tones for when the melody cannot sound ----------
 let ctx: AudioContext | null = null;
 let toneTimer = 0;
 function tone(f: number, at: number, len: number, vol: number) {
@@ -94,13 +95,16 @@ function ringOn(kind: 'in' | 'out') {
   clearInterval(toneTimer); wakeAudio();
   const one = () => {
     if (kind === 'out') { tone(425, 0, 1, 0.06); return; }
-    [0, 0.9].forEach((d) => { tone(587, d, 0.24, 0.16); tone(784, d + 0.26, 0.24, 0.16); tone(988, d + 0.52, 0.3, 0.14); });
     try { navigator.vibrate?.([400, 250, 400]); } catch { /* */ }
   };
+  if (kind === 'in') ringStart(() => {
+    [0, 0.9].forEach((d) => { tone(587, d, 0.24, 0.16); tone(784, d + 0.26, 0.24, 0.16); tone(988, d + 0.52, 0.3, 0.14); });
+  });
   one();
   toneTimer = window.setInterval(one, kind === 'out' ? 4000 : 3000);
 }
 function ringOff() {
+  ringStop();
   if (toneTimer) { clearInterval(toneTimer); toneTimer = 0; try { navigator.vibrate?.(0); } catch { /* */ } }
   // a running audio context can hold the phone's sound in «music» mode during a talk
   const c = ctx; ctx = null; void c?.close().catch(() => {});
@@ -307,7 +311,7 @@ export async function startCall(d: Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 
   const my = turn;
   call = { phase: 'out', id: '', code: d.code, out: true, uid: d.uid, name: d.name, color: d.color, avatar: d.avatar, photo: d.photo, min: false, muted: false, since: 0, sec: 0, net: 0, why: '', sent: null, noMic: false };
   tell();
-  wakeAudio();
+  wakeAudio(); wakeSounds();
   let st: MediaStream;
   try { st = await micAsk(); } catch (e) { if (my === turn) finish(micWhy(e)); return; }
   if (my !== turn) { st.getTracks().forEach((t) => t.stop()); return; }
