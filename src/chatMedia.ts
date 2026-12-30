@@ -30,16 +30,30 @@ export const openMedia = (a: MediaAsk) => window.dispatchEvent(new CustomEvent<M
 /** The same rule as _lm_links in supabase/chat-media.sql: change both together. Group 2 is the address. */
 const LINK_RE = /(^|[\s(<«"„:,])((?:https?:\/\/|www\.)[^\s<>"«»]+|[a-zа-яё0-9][a-zа-яё0-9-]*(?:\.[a-zа-яё0-9-]+)*\.(?:com|net|org|ru|рф|su|app|io|ai|tv|me|info|edu|gov|eu|de|nl|fr|uk|tr|bg|be|es|pl|ua|kz|uz|kg|tj|az|by|ge|ae|sa|eg|qa|kw|pk|ca|co|ly|online|site|shop|store|link|page|dev|blog|club|pro|biz)(?:[/?#][^\s<>"«»]*)?(?![a-zа-яё0-9@-]|\.[a-zа-яё0-9]))/gi;
 export interface Link { href: string; host: string; /** the words around it, or the address itself */ title: string }
+/** The address without the sign of punctuation that only ends the sentence: «(see site.com/page).» */
+const trimUrl = (x: string) => { const t = x.replace(/[.,!?;:'…]+$/, ''); return t.endsWith(')') && !t.includes('(') ? t.slice(0, -1).replace(/[.,!?;:'…]+$/, '') : t; };
+const hrefOf = (t: string) => { try { return new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`).href; } catch { return ''; } };
+/** A text cut into words and addresses, so a chat can make the addresses tappable. */
+export function linkParts(text: string): (string | { t: string; href: string })[] {
+  const out: (string | { t: string; href: string })[] = [];
+  let from = 0;
+  for (const x of text.matchAll(LINK_RE)) {
+    const at = x.index + x[1].length, t = trimUrl(x[2]), href = hrefOf(t);
+    if (!href) continue;
+    if (at > from) out.push(text.slice(from, at));
+    out.push({ t, href });
+    from = at + t.length;
+  }
+  if (from < text.length || !out.length) out.push(text.slice(from));
+  return out;
+}
+export const firstLink = (text: string) => { const l = linkParts(text).find((x) => typeof x !== 'string'); return l && typeof l !== 'string' ? l.href : ''; };
 export function linksOf(m: Msg): Link[] {
   if (m.ref?.t === 'blog' && m.ref.u) {
     const u = new URL(m.ref.u, location.origin);
     return u.origin === location.origin ? [{ href: u.href, host: u.host, title: m.ref.h || m.body }] : [];
   }
-  const found = [...m.body.matchAll(LINK_RE)].map((x) => {
-    let t = x[2].replace(/[.,!?;:'…]+$/, '');
-    if (t.endsWith(')') && !t.includes('(')) t = t.slice(0, -1); // «(see site.com/page)»
-    return t;
-  });
+  const found = [...m.body.matchAll(LINK_RE)].map((x) => trimUrl(x[2]));
   const words = found.reduce((s, t) => s.replace(t, ' '), m.body).replace(/\s+/g, ' ').replace(/ ([,.!?:;])/g, '$1').replace(/^[\s:,.()-]+|[\s:,.()-]+$/g, '');
   return found.flatMap((t) => {
     try {

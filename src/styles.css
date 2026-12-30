@@ -15492,3 +15492,26 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .page.isb.dk { box-shadow: 0 200px 0 #0b2418; }
 @media (max-width: 430px) { .jb-ask { flex-wrap: wrap; } .jb-ask .jb-mini { margin-left: 31px; } .jb-ask span { flex: 1 1 200px; } }
 .page.jb .jb-nav { position: static; background: none; }
+
+/* a link in a chat and its preview (LinkPrev.tsx) */
+.cc-a { color: var(--green-2); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; -webkit-touch-callout: none; }
+.lkp-at { display: block; height: 0; }
+.lkp { display: block; width: 262px; max-width: calc(100% + 8px); margin: 2px -4px 7px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); text-decoration: none; -webkit-touch-callout: none; }
+.lkp-im { display: grid; place-items: center; aspect-ratio: 1.91; background: var(--green-soft) center / cover; }
+.lkp-im.v { aspect-ratio: 16 / 9; }
+.lkp-play { width: 54px; height: 54px; border-radius: 50%; background: rgba(15, 25, 18, .72); color: #fff; display: grid; place-items: center; text-decoration: none; }
+.lkp-tx { display: block; min-width: 0; padding: 9px 11px 10px; }
+.lkp b, .lkp em, .lkp-out b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.lkp b { font-size: 14.5px; line-height: 1.3; }
+.lkp em { margin-top: 3px; font-style: normal; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.lkp small, .lkp-out small { display: block; margin-top: 5px; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lkp.sm { display: flex; }
+.lkp-ic { flex: none; display: grid; place-items: center; background: var(--green-soft) center / cover; color: var(--green-2); }
+.lkp.sm .lkp-ic { width: 66px; min-height: 66px; }
+.lkp.sm .lkp-tx { flex: 1; }
+.lkp-out { display: flex; align-items: center; gap: 10px; margin: 0 10px 7px; padding: 7px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.lkp-out .lkp-ic { width: 84px; height: 50px; border-radius: 9px; }
+.lkp-out span { flex: 1; min-width: 0; }
+.lkp-out b { font-size: 13.5px; line-height: 1.25; }
+.lkp-out small { margin-top: 2px; }
+.lkp-out button { flex: none; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 18px; cursor: pointer; }

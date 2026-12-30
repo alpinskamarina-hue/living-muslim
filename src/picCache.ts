@@ -122,6 +122,7 @@ export function picDrop(kind: Kind, ids: number[]) {
 export async function picClear() {
   gen++;
   const done = run('readwrite', (meta, data) => { meta.clear(); data.clear(); }).then(() => {}, () => {});
+  try { void caches.delete('lm-links').catch(() => {}); } catch { /* no caches here */ } // previews of links (src/linkPrev.ts)
   await Promise.race([done, new Promise<void>((r) => setTimeout(r, 2000))]);
 }
 
