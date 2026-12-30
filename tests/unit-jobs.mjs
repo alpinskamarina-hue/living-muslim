@@ -1,7 +1,7 @@
 // «Работа» (30.12.2026): the answers of the platforms become our rows, what is not allowed is hidden with its reason.
 // tests/jobs-samples.json are real answers of 30.12.2026, shortened. Run: node tests/unit-jobs.mjs
 import { readFileSync } from 'node:fs';
-import { PARSE, merge, parseAz, parseNo, jobsHealth } from '../api/_jobs.js';
+import { PARSE, merge, parseNo, jobsHealth } from '../api/_jobs.js';
 import { CATS, catsOf, fits, judge, needsLang, saysOf, shapeOf } from '../src/jobsRules.js';
 
 let n = 0;
@@ -38,15 +38,6 @@ ok(judge('Kock · Restaurang Oslo', '').doubt.includes('bar') && !judge('VVS-mon
 ok(!catsOf('Chip Design & EDA Expert').includes('design') && !catsOf('English to Slovak UI & Marketing Linguist').includes('design') && catsOf('Senior Product Designer')[0] === 'design', 'чипы и CAD не попадают в «Дизайн»');
 ok(!/\(\?<[!=]/.test(readFileSync(new URL('../src/jobsRules.js', import.meta.url), 'utf8')), 'нет выражений, на которых не откроется старый iPhone');
 ok(catsOf('умею делать отопление, сантехнику, ещё сварка').join() === 'plumber,welder' && catsOf('вожу грузовик, водитель')[0] === 'driver' && catsOf('I translate texts')[0] === 'texts', 'Профессия узнаётся из своих слов');
-// Adzuna: the shape of its documentation (developer.adzuna.com/docs/search), the ads are made up
-const az = (o) => ({ id: '1', title: 'Schoonmaker kantoor', company: { display_name: 'Test BV' }, location: { display_name: 'Utrecht' }, created: '2026-12-28T10:00:00Z', redirect_url: 'http://www.adzuna.nl/details/1', description: 'Flexibele werktijden, parttime.', salary_min: 28000, salary_max: 31000, salary_is_predicted: '0', contract_time: 'part_time', ...o });
-const nl = parseAz({ results: [az({}), az({ id: '2', title: 'Accountmanager schoonmaak' }), az({ id: '3', salary_is_predicted: '1' }), az({ id: '4', redirect_url: 'https://evil.example/1' }), az({ id: '5', title: 'Schoonmaker brouwerij' })] }, 'nl', 'cleaner');
-ok(nl.length === 3 && nl[0].u === 'https://www.adzuna.nl/details/1' && nl[0].sal.cur === 'EUR' && nl[0].ty === 'part' && nl[0].f.flex, 'Adzuna: ссылка только на их сайт, оплата, часы');
-ok(nl.find((x) => x.id === 'az_nl:3').sal === null, 'Adzuna: угаданную ими зарплату не показываем');
-ok(nl.find((x) => x.id === 'az_nl:5').h === 'alcohol' && judge('Aushilfe Spielothek', '').hide === 'gambling' && judge('Medewerker varkenshouderij', '').hide === 'pork', 'Нидерландский и немецкий: запретное скрыто');
-ok(!judge('Koch (m/w/d)', '').hide && judge('Koch (m/w/d)', '').doubt.includes('bar') && !judge('Schweißer', '').hide, 'Повар под вопросом, сварщик чист');
-for (const [t, land, c] of [['Loodgieter', 0, 'plumber'], ['Anlagenmechaniker SHK (m/w/d)', 1, 'plumber'], ['Maler und Lackierer', 1, 'painter'], ['Schweißer MAG', 1, 'welder'], ['Lagerhelfer', 1, 'warehouse'], ['Healthcare Assistant / Carer', 2, 'carer'], ['HGV Driver', 2, 'driver'], ['Köchin', 1, 'cook'], ['Bäcker', 1, 'cook'], ['Lasser', 0, 'welder']]) ok(CATS.find((x) => x.id === c).azr.test(t), `${t}: ${c}`);
-ok(CATS.filter((c) => c.hand).every((c) => c.az?.length === 3 && c.azr), 'У каждой рабочей профессии есть слова для трёх стран Adzuna');
 ok(CATS.filter((c) => c.hand).length >= 12 && CATS.filter((c) => c.hand).every((c) => c.se && c.no), 'Рабочих профессий не меньше 12, у каждой слова Швеции и Норвегии');
 ok(fits('Europe', 'nl') && fits('', 'kz') && fits('Worldwide', 'xx') && !fits('USA', 'nl') && fits('Italy, Portugal, Netherlands', 'nl') && !fits('Australia', 'us') && fits('EMEA', 'eg'), 'Удалёнка подходит стране');
 ok(needsLang('Korean Quality Control', ['ru', 'en']) && !needsLang('English to Russian linguist', ['ru', 'en']) && needsLang('German Support', ['en']), 'Чужой язык в названии');

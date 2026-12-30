@@ -46,9 +46,6 @@ const placeOf = (j: Job) => {
     j.ty === 'contract' ? _t("заказ или контракт") : j.ty === 'part' ? _t("неполный день") : ''].filter(Boolean).join(' · ');
 };
 /** A Swedish or Norwegian ad is named by its profession in the person's language, the original stands under it. */
-/** Adzuna asks for its name on every ad, at least 116×23 px, with a link to its site in that country. */
-const isAz = (s: string) => s.startsWith('az_');
-const AzMark = ({ s }: { s: string }) => (isAz(s) ? <a className="jb-az" href={SRC[s].home} target="_blank" rel="noopener">Adzuna</a> : null);
 const nameOf = (j: Job): [string, string] => (j.l !== 'en' && CAT[j.cat[0]] ? [L(CAT[j.cat[0]].n), j.t] : [j.t, '']);
 
 function Chips({ l, on, tap, label }: { l: [string, string][]; on: (k: string) => boolean; tap: (k: string) => void; label: string }) {
@@ -173,7 +170,7 @@ function PrepView({ ad, m, up }: { ad: Ad; m: JobsMine; up: (p: Partial<JobsMine
   const [i, setI] = useState(0);
   const [ans, setAns] = useState('');
   const [fix, setFix] = useState<Say | Fail | null>(null);
-  const voice = ad.l === 'sv' ? 'sv-SE' : ad.l === 'no' ? 'nb-NO' : ad.l === 'nl' ? 'nl-NL' : ad.l === 'de' ? 'de-DE' : /[а-яё]{4}/i.test(ad.x) ? 'ru-RU' : 'en-US';
+  const voice = ad.l === 'sv' ? 'sv-SE' : ad.l === 'no' ? 'nb-NO' : /[а-яё]{4}/i.test(ad.x) ? 'ru-RU' : 'en-US';
   const start = async () => { setBusy(true); setOut(await help('prep', { ad: adOf(ad), me: [m.me, m.cv].filter(Boolean).join('\n'), langs: m.a?.langs })); setBusy(false); setI(0); };
   const ok = out && typeof out === 'object' && out.q?.length ? out : null, q = ok?.q[i];
   const send = async () => { if (!q) return; setBusy(true); setFix(await help('say', { ad: adOf(ad), me: m.me, langs: m.a?.langs, q: q.q, a: ans })); setBusy(false); };
@@ -209,7 +206,7 @@ function CvView({ m, up }: { m: JobsMine; up: (p: Partial<JobsMine>) => void }) 
       <h1 className="tb-h1">{_t("Резюме")}</h1>
       <Me m={m} up={up} />
       <div className="tb-lbl">{_t("На каком языке")}</div>
-      <Chips label={_t("На каком языке")} l={[['en', _t("Английский")], ['ru', _t("Русский")], ['nl', _t("Нидерландский")], ['de', _t("Немецкий")], ['sv', _t("Шведский")], ['no', _t("Норвежский")]]} on={(k) => to === k} tap={setTo} />
+      <Chips label={_t("На каком языке")} l={[['en', _t("Английский")], ['ru', _t("Русский")], ['sv', _t("Шведский")], ['no', _t("Норвежский")]]} on={(k) => to === k} tap={setTo} />
       <button type="button" className="tb-gold" disabled={busy || m.me.trim().length < 20} onClick={make}>{busy ? _t("Собираю…") : m.cv ? _t("Собрать заново") : _t("Собрать резюме")}</button>
       {typeof out === 'string' && <Oops f={out} />}
       {out && typeof out === 'object' && out.miss.length > 0 && <div className="jb-note"><b>{_t("Допиши о себе, и станет сильнее:")}</b><ul>{out.miss.map((x) => <li key={x}>{x}</li>)}</ul></div>}
@@ -284,12 +281,11 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
       {tr && typeof tr === 'object' && <div className="tb-card jb-list"><b>{tr.title}</b><p>{tr.what}</p>{tr.need.length > 0 && <><b>{_t("Нужно")}</b><ul>{tr.need.map((x) => <li key={x}>{x}</li>)}</ul></>}{tr.give.length > 0 && <><b>{_t("Предлагают")}</b><ul>{tr.give.map((x) => <li key={x}>{x}</li>)}</ul></>}{tr.how && <p>{tr.how}</p>}</div>}
       {typeof tr === 'string' && <Oops f={tr} />}
       {(LANG !== 'en' || j.l !== 'en') && !(tr && typeof tr === 'object') && <button type="button" className="tb-wh" disabled={busy} onClick={tl}>{busy ? _t("Читаю…") : _t("Перевести и объяснить")}</button>}
-      {local && !home && <p className="jb-note">{SRC[j.s].where === 'gb' ? _t("Работа в Великобритании: разрешение на работу обычно нужно и гражданам ЕС. Спроси работодателя, помогает ли он с ним. За визу и место вперёд не плати.") : _tj("Работа в другой стране: {0}. Гражданам ЕС отдельное разрешение обычно не нужно, остальным нужно. Спроси работодателя, помогает ли он с ним. За визу и место вперёд не плати.", L(LANDS[SRC[j.s].where]))}</p>}
+      {local && !home && <p className="jb-note">{_tj("Работа в другой стране: {0}. Гражданам ЕС отдельное разрешение обычно не нужно, остальным нужно. Спроси работодателя, помогает ли он с ним. За визу и место вперёд не плати.", L(LANDS[SRC[j.s].where]))}</p>}
       <div className="tb-r2"><button type="button" className="tb-wh" onClick={() => go({ v: 'letter', ad })}>{_t("Написать письмо")}</button><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Подготовиться")}</button></div>
       <a className="tb-gold" href={j.u} target="_blank" rel="noopener" onClick={() => { track('jobs', 'apply'); up({ sent: { ...m.sent, [j.id]: Date.now() }, saved: m.saved.some((x) => x.id === j.id) ? m.saved : [j, ...m.saved].slice(0, 60) }); }}>{_t("Откликнуться на сайте ↗")}</a>
       {sent && <p className="tb-tiny">{_tj("Эту вакансию здесь уже открывали: {0}. Она лежит в «Моё».", ago(sent / 1000))}</p>}
       <p className="tb-tiny">{_t("Источник:")} <a href={j.u} target="_blank" rel="noopener">{SRC[j.s].n}</a>. {_t("Полный текст и отклик у них.")} {j.at > 0 && _tj("Опубликовано: {0}.", ago(j.at))} {j.ex > 0 && _tj("Открыто до {0}.", new Date(j.ex * 1000).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long' }))}</p>
-      <AzMark s={j.s} />
       <button type="button" className="link-btn jb-more" onClick={() => { up({ gone: [j.id, ...m.gone].slice(0, 300), saved: m.saved.filter((x) => x.id !== j.id) }); go({ v: 'back' }); }}>{_t("Больше не показывать")}</button>
     </>
   );
@@ -338,7 +334,7 @@ export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () =>
     const [name, orig] = nameOf(j), p = pay(j), c = a?.cats.find((x) => j.cat.includes(x));
     return (
       <div key={j.id} className="tb-card jb-card">
-        <div className="jb-body"><button type="button" className="jb-open" onClick={() => go({ v: 'ad', j })}>
+        <button type="button" className="jb-open" onClick={() => go({ v: 'ad', j })}>
           <b>{name}</b>
           {orig && <small lang={j.l}>{orig}</small>}
           <small>{[j.c, placeOf(j)].filter(Boolean).join(' · ')}</small>
@@ -351,13 +347,13 @@ export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () =>
             {j.d.length > 0 && <i className="jb-gd wk">{_t("Есть вопрос")}</i>}
             {a?.pray && !j.f.pray && !j.f.flex && <i className="jb-gd wk">{_t("О намазе не сказано")}</i>}
           </span>
-          <small className="jb-from">{!isAz(j.s) && `${SRC[j.s].n} · `}{ago(j.at)}{seen.current > 0 && j.at > seen.current && <em>{_t("новое")}</em>}{m.sent[j.id] && <em>{_t("уже смотрели")}</em>}</small>
-          </button><AzMark s={j.s} /></div>
+          <small className="jb-from">{SRC[j.s].n} · {ago(j.at)}{seen.current > 0 && j.at > seen.current && <em>{_t("новое")}</em>}{m.sent[j.id] && <em>{_t("уже смотрели")}</em>}</small>
+        </button>
         <button type="button" className={`tb-save${has(j) ? ' on' : ''}`} aria-pressed={has(j)} aria-label={has(j) ? _t("Убрать из сохранённого") : _t("Сохранить")} onClick={() => keep(j)}><Li k="save" /></button>
       </div>
     );
   };
-  const list = (l: Job[], k: 'pick' | 'free') => <>{l.slice(0, n[k]).map(card)}{l.length > n[k] && <button type="button" className="tb-wh" onClick={() => setN({ ...n, [k]: n[k] + 12 })}>{l.some((j) => isAz(j.s)) ? _t("Показать ещё") : _tj("Показать ещё · {0}", l.length - n[k])}</button>}</>;
+  const list = (l: Job[], k: 'pick' | 'free') => <>{l.slice(0, n[k]).map(card)}{l.length > n[k] && <button type="button" className="tb-wh" onClick={() => setN({ ...n, [k]: n[k] + 12 })}>{_tj("Показать ещё · {0}", l.length - n[k])}</button>}</>;
   const wait = f === undefined ? <p className="jb-wait" role="status">{_t("Собираю свежие вакансии…")}</p> : f === null ? <div className="jb-note" role="alert">{_t("Площадки сейчас не отвечают. Проверь интернет или попробуй через минуту.")} <button type="button" className="link-btn" onClick={() => setAgain(again + 1)}>{_t("Попробовать ещё раз")}</button></div> : null;
   // work near home exists only where a platform lets us: say it, and offer what there is
   const nearNo = a && a.how.includes('near') && !landsOf(a).length;
@@ -376,7 +372,7 @@ export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () =>
       <>
         <h1 className="tb-h1">{_t("Что мы скрыли")}</h1>
         <p className="jb-under">{_t("Показываем причину, чтобы нас можно было проверить.")}</p>
-        {cur.l.map((h) => <div key={h.id} className="tb-card jb-card"><div className="jb-open"><b>{h.t}</b><small>{h.c}</small><span className="jb-tags"><i className="jb-gd no">{L(HIDE_N[h.h])}</i></span>{isAz(h.s) ? <AzMark s={h.s} /> : <small className="jb-from">{SRC[h.s].n}</small>}</div></div>)}
+        {cur.l.map((h) => <div key={h.id} className="tb-card jb-card"><div className="jb-open"><b>{h.t}</b><small>{h.c}</small><span className="jb-tags"><i className="jb-gd no">{L(HIDE_N[h.h])}</i></span><small className="jb-from">{SRC[h.s].n}</small></div></div>)}
         <p className="tb-tiny">{_t("Проверяет программа по словам в объявлении, она может ошибиться. Это подсказка, а не фетва.")}</p>
       </>
     );
@@ -388,15 +384,15 @@ export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () =>
         <div className="jb-nav" role="tablist" aria-label={_t("Работа")}>{T.map(([k, ic, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go({ v: 'main', tab: k })}><Li k={ic} s={21} />{t}</button>)}</div>
         {tab === 'pick' && a && (
           <>
-            <h1 className="tb-h1">{f ? (picks.length ? (picks.some((j) => isAz(j.s)) ? _t("Для тебя") : _tj("Для тебя · {0}", picks.length)) : _t("Пока ничего нет")) : _t("Для тебя")}<button type="button" className="link-btn jb-edit" onClick={() => go({ v: 'form' })}>{_t("Анкета")}</button></h1>
-            {nearNo && <div className="jb-note"><p>{homeN && a.cc !== 'xx' ? _tj("Рядом с домом ({0}) бесплатных площадок у нас пока нет, ищем их каждую неделю.", LANG === 'en' ? homeN[2] : homeN[1]) : _t("Рядом с домом бесплатных площадок у нас пока нет, ищем их каждую неделю.")} {_t("Такая работа уже есть в Нидерландах, Германии, Великобритании, Швеции и Норвегии.")}</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, move: true } })}>{_t("Показать эти страны")}</button></div>}
+            <h1 className="tb-h1">{f ? (picks.length ? _tj("Для тебя · {0}", picks.length) : _t("Пока ничего нет")) : _t("Для тебя")}<button type="button" className="link-btn jb-edit" onClick={() => go({ v: 'form' })}>{_t("Анкета")}</button></h1>
+            {nearNo && <div className="jb-note"><p>{homeN && a.cc !== 'xx' ? _tj("Рядом с домом ({0}) бесплатных площадок у нас пока нет, ищем их каждую неделю.", LANG === 'en' ? homeN[2] : homeN[1]) : _t("Рядом с домом бесплатных площадок у нас пока нет, ищем их каждую неделю.")} {_t("Такая работа уже есть в Швеции и Норвегии.")}</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, move: true } })}>{_t("Показать Швецию и Норвегию")}</button></div>}
             {f?.off && <p className="tb-tiny">{_t("Вакансии Норвегии ещё подключаем.")}</p>}
             {wait}
             {f && list(picks, 'pick')}
             {f && !picks.length && !nearNo && <p className="jb-note">{handOnly && !a.how.includes('near') ? _t("Работа руками бывает на месте. Открой анкету и выбери «На месте».") : _t("По этим ответам сегодня пусто. Добавь ещё одну профессию или язык в анкете, а завтра появятся новые вакансии.")}</p>}
             {f && !a.langs.includes('en') && picks.some((j) => j.l === 'en') && <p className="tb-tiny">{_t("Удалённая работа почти вся на английском. Кнопка «Перевести и объяснить» есть в каждой вакансии.")}</p>}
             <div className="tb-list">
-              {hid.length > 0 && <button type="button" className="tb-row" onClick={() => go({ v: 'hid', l: hid })}><span>{hid.some((h) => isAz(h.s)) ? _t("Что мы скрыли") : _tj("Скрыли вакансий: {0}", hid.length)}</span><em>{_t("почему ›")}</em></button>}
+              {hid.length > 0 && <button type="button" className="tb-row" onClick={() => go({ v: 'hid', l: hid })}><span>{_tj("Скрыли вакансий: {0}", hid.length)}</span><em>{_t("почему ›")}</em></button>}
               <button type="button" className="tb-row" onClick={() => go({ v: 'check' })}><i className="tb-ri"><Li k="paste" /></i><span>{sister ? _t("Нашла сама?") : _t("Нашёл сам?")}<small>{_t("Вставь текст, проверим на харам и обман")}</small></span><em>›</em></button>
             </div>
           </>
@@ -431,7 +427,7 @@ export function JobsApp({ back, onExit, state }: { back?: string; onExit?: () =>
             <p className="tb-tiny">{_t("Всё это хранится только на этом телефоне.")}</p>
           </>
         )}
-        {(tab === 'pick' || tab === 'free') && <p className="tb-tiny jb-src">{_t("Площадки:")} {Object.values(SRC).map((s, i) => <span key={s.home}>{i > 0 && ', '}<a href={s.home} target="_blank" rel="noopener">{s.n}</a>{s.n === 'Adzuna' && ` (${L(LANDS[s.where])})`}</span>)}. {_t("Скрываем алкоголь, азартные игры, работу с процентами и обман. О намазе и хиджабе пишем, только если это сказано в объявлении.")}</p>}
+        {(tab === 'pick' || tab === 'free') && <p className="tb-tiny jb-src">{_t("Площадки:")} {Object.values(SRC).map((s, i) => <span key={s.n}>{i > 0 && ', '}<a href={s.home} target="_blank" rel="noopener">{s.n}</a></span>)}. {_t("Скрываем алкоголь, азартные игры, работу с процентами и обман. О намазе и хиджабе пишем, только если это сказано в объявлении.")}</p>}
         {svc && <SeekAdd side="help" kind="job" young={false} city="" sister={sister} onClose={() => setSvc(false)} onDone={() => { setSvc(false); go({ v: 'main', tab: 'own' }); }} />}
       </>
     );

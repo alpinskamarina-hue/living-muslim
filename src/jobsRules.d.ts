@@ -1,5 +1,5 @@
 export type P2 = [string, string];
-export interface Cat { id: string; hand?: 1; n: P2; re: RegExp; se?: string; no?: RegExp; az?: [string, string, string]; azr?: RegExp }
+export interface Cat { id: string; hand?: 1; n: P2; re: RegExp; se?: string; no?: RegExp }
 export interface Says { pray: boolean; hijab: boolean; flex: boolean; part: boolean }
 /** One ad as the server sends it. */
 export interface Job {
