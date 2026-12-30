@@ -33,6 +33,8 @@ for (const [t, x, w] of [['Bartender', '', 'alcohol'], ['Marketing Manager · Pa
 ok(!judge('Designer', 'Benefits: health insurance, dental').doubt.includes('insurance'), 'Медстраховка сотрудника не помечает вакансию');
 ok(judge('Kock · Restaurang Oslo', '').doubt.includes('bar') && !judge('VVS-montör', 'Du är en bra chef').doubt.length, 'Повару подсказка про алкоголь и свинину, сантехнику нет');
 
+ok(!catsOf('Chip Design & EDA Expert').includes('design') && !catsOf('English to Slovak UI & Marketing Linguist').includes('design') && catsOf('Senior Product Designer')[0] === 'design', 'чипы и CAD не попадают в «Дизайн»');
+ok(!/\(\?<[!=]/.test(readFileSync(new URL('../src/jobsRules.js', import.meta.url), 'utf8')), 'нет выражений, на которых не откроется старый iPhone');
 ok(catsOf('умею делать отопление, сантехнику, ещё сварка').join() === 'plumber,welder' && catsOf('вожу грузовик, водитель')[0] === 'driver' && catsOf('I translate texts')[0] === 'texts', 'Профессия узнаётся из своих слов');
 ok(CATS.filter((c) => c.hand).length >= 12 && CATS.filter((c) => c.hand).every((c) => c.se && c.no), 'Рабочих профессий не меньше 12, у каждой слова Швеции и Норвегии');
 ok(fits('Europe', 'nl') && fits('', 'kz') && fits('Worldwide', 'xx') && !fits('USA', 'nl') && fits('Italy, Portugal, Netherlands', 'nl') && !fits('Australia', 'us') && fits('EMEA', 'eg'), 'Удалёнка подходит стране');

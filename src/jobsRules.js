@@ -24,7 +24,7 @@ export const CATS = [
   { id: 'nanny', hand: 1, n: ['Няня, воспитатель', 'Nanny, childcare'], re: /nanny|childcare|kindergarten|babysit|нян|воспитател|детск\S* сад/i, se: 'barnskötare', no: /barnehage|barne- og ungdomsarbeider/i },
   { id: 'tailor', hand: 1, n: ['Швея, портной', 'Tailor'], re: /tailor\b|seamstress|sewing|швея|швеи|портн|шить/i, se: 'sömmerska', no: /skredder|syer(ske)?\b/i },
   { id: 'data', n: ['Разметка данных для ИИ', 'Data labelling for AI'], re: /annotat|ads quality|quality rater|\brater\b|data label|ai train(er|ing)|разметк|асессор/i },
-  { id: 'design', n: ['Дизайн', 'Design'], re: /design(?!ated)|illustrat|\bui\b|\bux\b|motion graphic|video edit|дизайн|иллюстрат|фигма|монтаж видео|график/i },
+  { id: 'design', n: ['Дизайн', 'Design'], no: /\b(chip|electronic|electrical|mechanical|cad|instructional|automotive|structural|circuit|civil|systems?|process|hardware) design/i, re: /design(?!ated)|illustrat|\bui\b(?!.*lingu)|\bux\b|motion graphic|video edit|дизайн|иллюстрат|фигма|монтаж видео|график/i },
   { id: 'dev', n: ['Программирование', 'Programming'], re: /develop(er|ment)(?!.*business)|software|engineer|programm|devops|frontend|backend|full.?stack|python|javascript|react|\bqa\b|data scien|machine learning|программ|разработ|сайт|тестировщ|верстк|вёрстк/i },
   { id: 'marketing', n: ['Маркетинг', 'Marketing'], re: /marketing|\bseo\b|social media|\bsmm\b|growth|brand|community manager|маркет|смм|реклам|таргет/i },
   { id: 'texts', n: ['Тексты и переводы', 'Writing, translation'], re: /writer|writing|editor\b|copywrit|content|translat|locali[sz]ation|linguist|transcri|interpreter|тексты|копирайт|перевод|редактор|журналист/i },
@@ -37,8 +37,11 @@ export const CATS = [
 ];
 export const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
 
+/** `no` is taken out first. Not a lookbehind in `re`: an iPhone older than 16.4 would not open the whole app because of one. */
+const has = (x, t) => x.re.test(x.no ? t.replace(x.no, ' ') : t);
+
 /** What a person can do, from his own words or an ad's title: ids of CATS. */
-export const catsOf = (t) => CATS.filter((c) => c.re.test(String(t || ''))).map((c) => c.id);
+export const catsOf = (t) => CATS.filter((c) => has(c, String(t || ''))).map((c) => c.id);
 
 /** The categories of a remote ad: by its title first, by the platform's own category if the title says nothing. */
 export function catsOfAd(title, extra = '') {
@@ -62,7 +65,7 @@ export const HIDE = [
 
 /** Marked, never hidden (title: looked for only in the title and the company): people should ask someone who knows. */
 export const DOUBT = [
-  { id: 'insurance', n: ['Страхование: учёные говорят о нём по-разному', 'Insurance: scholars differ about it'], re: /(?<!health |medical |dental |life |vision |liability |social |travel |health, |, )\b(insurance|insurtech|försäkring\w*|forsikring\w*)\b(?! (is|coverage|benefits?|plan|included|package|allowance|premiums? (paid|covered)))|страхов(ан|ая комп)/i },
+  { id: 'insurance', n: ['Страхование: учёные говорят о нём по-разному', 'Insurance: scholars differ about it'], no: /(\b(health|medical|dental|life|vision|liability|social|travel)|,) insurance/gi, re: /\b(insurance|insurtech|försäkring\w*|forsikring\w*)\b(?! (is|coverage|benefits?|plan|included|package|allowance|premiums? (paid|covered)))|страхов(ан|ая комп)/i },
   { id: 'bank', n: ['Банк или финансы: спроси, есть ли в работе проценты', 'Bank or finance: ask whether the work involves interest'], re: /\b(bank|banks|banking|fintech|lending|lender|credit union|mortgage|bankrådgiv\w*|sparebank\w*)\b|банк(?!ет)|финтех/i },
   { id: 'crypto', n: ['Криптовалюта и торговля: спроси знающего', 'Crypto and trading: ask someone who knows'], re: /\b(crypto\w*|web3|blockchain|defi|forex|day trading|trading (platform|firm)|memecoin)\b|крипт|форекс|трейд/i },
   { id: 'music', n: ['Музыка и развлечения: спроси знающего', 'Music and entertainment: ask someone who knows'], re: /\b(music (label|streaming|producer|industry|teacher|platform)|record label|film studio|festival)\b|музык|шоу-бизнес/i },
@@ -87,7 +90,7 @@ export function saysOf(text) {
 export function judge(head, text) {
   const all = plain(text), job = `${head} ${all.slice(0, 420)}`;
   const h = HIDE.find((x) => x.re.test(x.w === 'all' ? `${head} ${all}` : job));
-  return { hide: h ? h.id : '', doubt: DOUBT.filter((x) => x.re.test(x.title ? head : job)).map((x) => x.id) };
+  return { hide: h ? h.id : '', doubt: DOUBT.filter((x) => has(x, x.title ? head : job)).map((x) => x.id) };
 }
 export const HIDE_N = Object.fromEntries(HIDE.map((x) => [x.id, x.n]));
 export const DOUBT_N = Object.fromEntries(DOUBT.map((x) => [x.id, x.n]));
