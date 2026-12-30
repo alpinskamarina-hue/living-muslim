@@ -1,7 +1,7 @@
 // «Сира» (27.12.2026): the plan of 40 episodes in 5 parts and the places of the map. DRAFT: the order, the dates and the surahs
 // are confirmed by a person of knowledge before an episode comes out. What stands inside an episode lies encrypted (public/sira-data).
 export interface View { to: readonly [number, number]; d: number; az: number; p: number }
-export type PlaceId = 'mecca' | 'hira' | 'thawr' | 'usfan' | 'juhfa' | 'abwa' | 'quba' | 'medina' | 'uhud';
+export type PlaceId = 'mecca' | 'hira' | 'thawr' | 'usfan' | 'juhfa' | 'abwa' | 'badr' | 'quba' | 'medina' | 'uhud';
 export interface Place { name: string; at: readonly [number, number]; ep?: number; text: string; near: number; left?: boolean }
 export const PLACES: Record<PlaceId, Place> = {
   mecca: { name: 'Мекка', at: [25.6, 160.87], ep: 1, near: 62, text: 'Город, где он ﷺ родился и где стоит Кааба. Отсюда начинается путь.' },
@@ -10,6 +10,7 @@ export const PLACES: Record<PlaceId, Place> = {
   usfan: { name: 'Усфан', at: [-23.85, 105.99], ep: 20, near: 95, text: 'Место на обычной дороге из Мекки на север. Проводник вёл в обход, ближе к морю.' },
   juhfa: { name: 'Аль-Джухфа', at: [-44.59, 19.68], ep: 20, near: 110, left: true, text: 'Место недалеко от Красного моря, примерно на середине пути.' },
   abwa: { name: 'Аль-Абва', at: [-50.37, -25.73], ep: 4, near: 60, left: true, text: 'Селение на полпути. Здесь умерла Амина, мать Пророка ﷺ, когда ему было шесть лет.' },
+  badr: { name: 'Бадр', at: [-81.33, -99.95], ep: 25, near: 80, left: true, text: 'Долина с колодцами к юго-западу от Медины. Здесь Аллах помог мусульманам, когда их было мало.' },
   quba: { name: 'Куба', at: [2.54, -172.97], ep: 21, near: 44, text: 'Селение перед Мединой. Здесь он ﷺ остановился сначала, и здесь заложили мечеть.' },
   medina: { name: 'Медина', at: [1.92, -176.12], ep: 22, near: 62, text: 'Город, который ждал. Здесь построили мечеть Пророка ﷺ.' },
   uhud: { name: 'Гора Ухуд', at: [1.8, -180.83], near: 62, text: 'Гора к северу от Медины. О ней расскажет серия 27.' },
@@ -47,6 +48,7 @@ export const MECCAN: Sura[] = [
   { ep: 15, s: 72, a: 1, b: 2, name: 'Джинны, 1–2', ar: 'الجن', sub: 'те, кто услышал Коран' },
   { ep: 16, s: 17, a: 1, b: 1, name: 'Ночной перенос, 1', ar: 'الإسراء', sub: 'Исра и Мирадж' },
   { ep: 20, s: 28, a: 85, b: 85, name: 'Рассказ, 85', ar: 'القصص', sub: 'обещание возвращения' },
+  { ep: 26, s: 25, a: 74, b: 74, name: 'Различение, 74', ar: 'الفرقان', sub: 'мольба о семье' },
 ];
 export const MEDINAN: Sura[] = [
   { ep: 1, s: 2, a: 127, b: 129, name: 'Корова, 127–129', ar: 'البقرة', sub: 'мольба у стен Каабы' },
@@ -57,6 +59,7 @@ export const MEDINAN: Sura[] = [
   { ep: 22, s: 59, a: 9, b: 9, name: 'Сбор, 9', ar: 'الحشر', sub: 'братство ансаров' },
   { ep: 23, s: 5, a: 1, b: 1, name: 'Трапеза, 1', ar: 'المائدة', sub: 'верность договорам' },
   { ep: 24, s: 2, a: 144, b: 144, name: 'Корова, 144', ar: 'البقرة', sub: 'кибла меняется' },
+  { ep: 25, s: 3, a: 123, b: 123, name: 'Семейство Имрана, 123', ar: 'آل عمران', sub: 'помощь при Бадре' },
   { ep: 29, s: 24, a: 11, b: 20, name: 'Свет, 11–20', ar: 'النور', sub: 'оправдание Аиши' },
   { ep: 31, s: 33, a: 21, b: 21, name: 'Сонмы, 21', ar: 'الأحزاب', sub: 'прекрасный пример' },
   { ep: 35, s: 48, a: 27, b: 27, name: 'Победа, 27', ar: 'الفتح', sub: 'умра' },
