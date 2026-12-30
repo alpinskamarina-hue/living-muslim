@@ -52,12 +52,12 @@ export function welcomeDue(): boolean {
 export interface WelcomeInfo { fresh: boolean; sent: boolean; at: number }
 
 /** Asks the server once: when the account was made, and sends «Добро пожаловать» to a new account (only once ever). */
-export async function welcomeCall(lang: string): Promise<WelcomeInfo | null> {
+export async function welcomeCall(lang: string, she = false): Promise<WelcomeInfo | null> {
   const t = await accessToken();
   const me = authMe();
   if (!t || !me) return null;
   try {
-    const r = await fetch('/api/invest?op=welcome', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) });
+    const r = await fetch('/api/invest?op=welcome', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, she, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
     if (!r.ok) return null;
     const j = await r.json();
     const at = Date.parse(j.created_at || '') || 0;

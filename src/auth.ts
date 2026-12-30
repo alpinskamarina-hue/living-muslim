@@ -255,10 +255,10 @@ export async function mailSet(p: { news?: boolean; why?: string }): Promise<bool
   if (!t) return false;
   try { const r = await post('/rest/v1/rpc/lm_mail_set', { p_news: p.news ?? null, p_why: p.why ?? null }, t); return r.ok; } catch { return false; }
 }
-export async function mailMe(): Promise<{ news: boolean; remind: boolean } | null> {
+export async function mailMe(): Promise<{ news: boolean; remind: boolean; stopped: boolean } | null> {
   const t = await accessToken();
   if (!t) return null;
-  try { const r = await post('/rest/v1/rpc/lm_mail_me', {}, t); return r.ok && r.body ? { news: Boolean(r.body.news), remind: Boolean(r.body.remind) } : null; } catch { return null; }
+  try { const r = await post('/rest/v1/rpc/lm_mail_me', {}, t); return r.ok && r.body ? { news: Boolean(r.body.news), remind: Boolean(r.body.remind), stopped: Boolean(r.body.stopped) } : null; } catch { return null; }
 }
 /** Consent from the payment sheet, before the person has signed in: kept by the address they typed. */
 export async function mailConsentByEmail(email: string, why: string): Promise<void> {
