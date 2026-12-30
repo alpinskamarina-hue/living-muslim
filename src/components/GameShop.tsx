@@ -4,28 +4,18 @@ import { LANG, _t, nw } from '../i18n';
 import { track } from '../usage';
 import { avgText, ratingsN, type SvcStat } from '../svcReviews';
 import { numText, roundText, isNew, type SvcPeople } from '../svcPeople';
-import { gamesPay } from '../kidsGames';
+
 import { SvcIcon } from './SvcIcon';
 import { ShareBtn } from './SvcShare';
 import { gamesSpec } from './SvcSpecs';
 import { IcT } from './LIcon';
+import { ShotRow } from './ShotRow';
 
 const PIC = '/games-page/c_map_lit.webp';
 const people = (n: number) => nw(LANG, n, ['человек', 'человека', 'человек'], ['person', 'people']).replace(/^\S+\s/, '');
 
-/** The wide picture on the shelf: it leads to the page of the game, «Играть» right into the game. */
-export function GameBanner({ p, onOpen, onPlay }: { p: SvcPeople; onOpen: () => void; onPlay: () => void }) {
-  const n = p.people.games;
-  const tag = n ? _t("Играют {0}", numText(n)) : isNew('games') ? _t("Новое") : '';
-  return (
-    <div className="gsh-ban" role="button" tabIndex={0} aria-label={_t("Город света")} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(); }}>
-      <img src={PIC} alt="" loading="lazy" width={780} height={1230} />
-      {tag && <i>{tag}</i>}
-      <div><span><b>{_t("Город света")}</b><small>{_t("3D-игра для детей 6–9 лет")}</small><small>{gamesPay() ? _t("Без рекламы и музыки") : _t("Бесплатно, без рекламы и музыки")}</small></span>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onPlay(); }}>{_t("Играть")}</button></div>
-    </div>
-  );
-}
+/** «Играют N» or «Новое» on the wide picture of the shelf (SvcShop.tsx). */
+export const gameTag = (p: SvcPeople) => (p.people.games ? _t("Играют {0}", numText(p.people.games)) : isNew('games') ? _t("Новое") : '');
 
 /** The top of the page of the game, down to «Как выглядит игра». */
 export function GameTop({ back, onBack, pitch, status, s, p, onPlay, onWhy, onRate }: { back: string; onBack: () => void; pitch: string; status: string; s?: SvcStat; p: SvcPeople; onPlay: () => void; onWhy: () => void; onRate: () => void }) {
@@ -49,9 +39,7 @@ export function GameTop({ back, onBack, pitch, status, s, p, onPlay, onWhy, onRa
           : <div key={x.k} data-f={x.k}><small>{x.a}</small><b>{x.b}</b><small>{x.c}</small></div>))}
       </div>
       <div className="pgl">{_t("Как выглядит игра")}</div>
-      <div className="gsh-shots" role="group" aria-label={_t("Как выглядит игра")} tabIndex={0}>
-        {[`${l}-nur`, 'market', `${l}-tracks`, 'library', `${l}-bread`, 'pier'].map((x) => <img key={x} src={`/games-page/${x}.webp`} alt="" loading="lazy" width={560} height={1120} />)}
-      </div>
+      <ShotRow label={_t("Как выглядит игра")} srcs={[`${l}-nur`, 'market', `${l}-tracks`, 'library', `${l}-bread`, 'pier'].map((x) => `/games-page/${x}.webp`)} />
     </>
   );
 }

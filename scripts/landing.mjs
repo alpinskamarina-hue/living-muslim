@@ -1,5 +1,5 @@
 // After the app build: the landing becomes the site root, the app moves to /app/.
-import { copyFileSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
 for (const f of readdirSync('dist')) if (/^quran-.*\.json$/.test(f)) copyFileSync(`dist/${f}`, `dist/app/${f}`);
@@ -193,7 +193,7 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
       '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Living Muslim">',
       `<meta property="og:title" content="${t.og}">`, `<meta property="og:description" content="${t.desc}">`,
       `<meta property="og:url" content="https://living-muslim.app${path}">`,
-      `<meta property="og:image" content="https://living-muslim.app/${cfg.ogImg ? `${svc}-page/og-${l}.jpg` : `api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}`}">`,
+      `<meta property="og:image" content="https://living-muslim.app/${cfg.ogImg ? `${svc}-page/og-${l}.jpg` : existsSync(`public/svc-page/og-${svc}-${l}.jpg`) ? `svc-page/og-${svc}-${l}.jpg` : `api/hit?svc=img&amp;s=${svc}${l === 'en' ? '&amp;en=1' : ''}`}">`,
       '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
       '<meta name="twitter:card" content="summary_large_image">',
     ].join('\n'));

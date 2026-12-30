@@ -78,8 +78,8 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
     for (const [who, n] of [[null, 1], [S, 1], [G, 1], [O, 1]]) {
       const w = await app(who); ok(await tile(w).count() === n, `«Сира» in «Сервисы», ${who || 'guest'}: ${n ? 'yes' : 'no'}`);
       if (who === O) {
-        await tile(w).scrollIntoViewIfNeeded(); await shot(w, '8-services'); await tile(w).locator('.svs-rt').click(); await w.locator('.svs-top').waitFor(); await shot(w, '9-service-page');
-        await w.locator('.svs-b1').click(); await w.locator('.sra-card').waitFor(); ok(new URL(w.url()).pathname === '/sira', '«Открыть» leads to /sira');
+        await tile(w).scrollIntoViewIfNeeded(); await shot(w, '8-services'); await tile(w).locator('.svs-rt').click(); await w.locator('.gsh-cta').waitFor(); await shot(w, '9-service-page');
+        await w.locator('.gsh-cta .svs-b1').click(); await w.locator('.sra-card').waitFor(); ok(new URL(w.url()).pathname === '/sira', '«Открыть» leads to /sira');
         await w.locator('.sra-top .sra-x').click(); await w.locator('section[data-cat], .svs-list').first().waitFor(); ok(true, '✕ leads back');
       }
     }
