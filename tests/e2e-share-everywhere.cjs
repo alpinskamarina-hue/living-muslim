@@ -36,6 +36,7 @@ const P = [[1, 'Ильгиз', 'm', 'brothrs1', 'Братья', 'brothers'], [2,
       localStorage.setItem('lm.gender', ge); localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: t, name: nm, circle: c, circles: [{ code: c, title: ti, kind: ki }] }));
     }, [uid(k), 't' + k, name, code, title, kind, g]);
     await pg.addLocatorHandler(pg.locator('.cs-sheet'), async () => { await pg.getByText('Позже', { exact: true }).click(); });
+    await pg.context().route('**/meet-new.js', (r) => r.abort()); // the greeting of a new visitor would cover the page
     await pg.route('**/api/ask', async (rt) => {
       const b = JSON.parse(rt.request().postData() || '{}');
       if (b.op === 'upost_auto') { await D.query(`update user_posts set status = 'ok', mh_at = now() where id = $1`, [b.id]); return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: `${b.id} ok` }) }); }
@@ -77,7 +78,7 @@ const P = [[1, 'Ильгиз', 'm', 'brothrs1', 'Братья', 'brothers'], [2,
     ok((await go(A).innerText()) === 'Рассказать миру и 1 кругу', 'the button says who gets it');
     await go(A).click();
     await until(async () => (await A.locator('.soc-toast').innerText()).includes('видит весь мир'), 'told');
-    await until(async () => (await q1(`select pub from stories where id = $1`, [s1])).pub === 'all' && (await q1(`select ref from chat_msgs where code = 'brothrs1'`)).ref.t === 'story', 'common now, and a card in the circle');
+    await until(async () => (await q1(`select pub from stories where id = $1`, [s1])).pub === 'all' && (await q1(`select ref from chat_msgs where coalesce(ref->>'t','') <> 'join' and code = 'brothrs1'`)).ref.t === 'story', 'common now, and a card in the circle');
     await A.goBack();
 
     // from elsewhere: the card in «Мир» opens the story, which can be shared further
