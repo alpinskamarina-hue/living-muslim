@@ -143,3 +143,28 @@ export const LANGS = [['ru', 'Русский', 'Russian', /\brussian\b|русс�
 const OTHER = /\b(japanese|korean|chinese|mandarin|cantonese|portuguese|italian|vietnamese|thai|hebrew|hindi|farsi|persian|indonesian|malay|czech|slovak|serbian|romanian|hungarian|greek|danish|finnish|croatian|bilingual)\b/i;
 /** The title asks for a language that the person did not name. */
 export const needsLang = (title, langs) => OTHER.test(title) || LANGS.some(([k, , , re]) => re.test(title) && !langs.includes(k));
+
+// What the screen expects of each answer of the helper: s = text, l = list of texts, q = the questions of the rehearsal.
+// A model sometimes gives a list as one text or leaves a field out; without this the whole page went blank (30.12.2026).
+const SHAPES = { check: { title: 's', halal: 'v', halal_why: 's', scam: 'v', scam_why: 's', says: 'l', ask: 'l', skill: 's' }, tr: { title: 's', what: 's', need: 'l', give: 'l', how: 's' }, letter: { note: 's', letter: 's', gloss: 's' }, cv: { cv: 's', miss: 'l' }, prep: { q: 'q' }, say: { good: 's', fix: 's', better: 's' } };
+const MAIN = { check: 'halal_why', tr: 'what', letter: 'letter', cv: 'cv', prep: 'q', say: 'better' };
+const text = (v) => (v == null ? '' : typeof v === 'string' ? v.trim() : typeof v === 'object' ? Object.values(v).map(text).filter(Boolean).join(': ') : String(v));
+function rows(v) {
+  if (Array.isArray(v)) return v;
+  if (typeof v !== 'string') return v && typeof v === 'object' ? Object.values(v) : [];
+  try { const j = JSON.parse(v); if (Array.isArray(j)) return j; } catch { /* plain text */ }
+  return v.replace(/<\/?\w+>/g, '\n').split(/\n+/).map((x) => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, ''));
+}
+/** The answer in the shape the screen draws, or null if the main thing is missing. */
+export function shapeOf(kind, o) {
+  const f = SHAPES[kind];
+  if (!f || !o || typeof o !== 'object') return null;
+  const r = {};
+  for (const [k, t] of Object.entries(f)) {
+    if (t === 's') r[k] = text(o[k]);
+    else if (t === 'v') r[k] = ['ok', 'ask', 'no'].includes(o[k]) ? o[k] : 'ask';
+    else if (t === 'l') r[k] = [...new Set(rows(o[k]).map(text).filter(Boolean))];
+    else r[k] = rows(o[k]).map((x) => (x && typeof x === 'object' ? { q: text(x.q), tr: text(x.tr), tip: text(x.tip) } : { q: text(x), tr: '', tip: '' })).filter((x) => x.q);
+  }
+  return r[MAIN[kind]].length ? r : null;
+}

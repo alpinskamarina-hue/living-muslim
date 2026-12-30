@@ -8,7 +8,7 @@
 import { HAIKU, SONNET, logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 import { teamTaskAdd } from './_rashid_tasks.js';
-import { CAT, CATS, SRC, catsOfAd, jobText, judge, saysOf } from '../src/jobsRules.js';
+import { CAT, CATS, SRC, catsOfAd, jobText, judge, saysOf, shapeOf } from '../src/jobsRules.js';
 
 const UA = { 'user-agent': 'LivingMuslim-Jobs/1.0', accept: 'application/json, application/rss+xml, */*' };
 const H = 3600e3, DAY = 24 * H;
@@ -275,7 +275,8 @@ export async function jobsAi(res, b, client) {
     const tool = TOOLS[kind], model = kind === 'tr' ? HAIKU : SONNET;
     const r = await askTool(client, { model, max_tokens: 2500, system: BASE(b), tools: [tool], messages: [{ role: 'user', content: parts }] }, tool.name);
     logUsage(`jobs.${kind}`, model, r.usage);
-    const out = r.content.find((x) => x.type === 'tool_use' && x.name === tool.name)?.input;
+    const raw = r.content.find((x) => x.type === 'tool_use' && x.name === tool.name)?.input, out = shapeOf(kind, raw);
+    if (raw && !out) console.error('jobs ai shape', kind, r.stop_reason, Object.entries(raw).map(([k, v]) => `${k}:${Array.isArray(v) ? 'list' : typeof v}`).join(' '));
     if (!out) return res.status(200).json({ refused: true });
     if (kind === 'check') {
       // the plain rules see it too: the stricter of the two counts

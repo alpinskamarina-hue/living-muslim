@@ -8,7 +8,7 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
 (async () => {
   const J = await import('../api/_jobs.js'), P = J.PARSE;
   const remote = J.merge([P.himalayas(S.himalayas), P.jobicy(S.jobicy), P.fourday(S.fourday)]), slow = J.merge([P.remotive(S.remotive)]), se = J.merge([P.se(S.se, 'plumber')]);
-  const AI = { letter: { note: 'Одна страница', letter: 'Hello, I am a plumber.', gloss: 'О себе' }, prep: { q: [{ q: 'Tell us about yourself', tr: 'Расскажи о себе', tip: 'Опыт' }] }, say: { good: 'Ясно', fix: 'Короче', better: 'I am a plumber.' }, cv: { cv: 'PLUMBER\n6 years', miss: ['Права'] }, tr: { title: 'Сантехник', what: 'Ремонт', need: ['Опыт'], give: ['Оклад'], how: 'На сайте' }, check: { title: 'Маркетолог', halal: 'no', halal_why: 'Кредиты', scam: 'ask', scam_why: 'Только Telegram', says: [], ask: ['Кто клиенты?'], skill: 'marketing' } };
+  const AI = { letter: { note: 'Одна страница', letter: 'Hello, I am a plumber.', gloss: 'О себе' }, prep: { q: [{ q: 'Tell us about yourself', tr: 'Расскажи о себе', tip: 'Опыт' }] }, say: { good: 'Ясно', fix: 'Короче', better: 'I am a plumber.' }, cv: { cv: 'PLUMBER\n6 years', miss: ['Права'] }, tr: { title: 'Сантехник', what: 'Ремонт', need: '- Опыт\n- Права B' }, check: { title: 'Маркетолог', halal: 'no', halal_why: 'Кредиты', scam: 'ask', scam_why: 'Только Telegram', says: [], ask: ['Кто клиенты?'], skill: 'marketing' } };
   const br = await chromium.launch();
   const open = async (lang, theme, width, url, down) => {
     const c = await br.newContext({ viewport: { width, height: 844 }, locale: lang === 'en' ? 'en-GB' : 'ru-RU', timezoneId: 'Europe/Amsterdam' }), p = await c.newPage(); p.setDefaultTimeout(9000); p.errs = []; p.asked = [];

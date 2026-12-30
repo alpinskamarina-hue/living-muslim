@@ -26,3 +26,4 @@ export const HOMES: [string, string, string][];
 export const ASK_PRAY: Record<string, string>;
 export const LANGS: [string, string, string, RegExp][];
 export const needsLang: (title: string, langs: string[]) => boolean;
+export function shapeOf(kind: string, o: unknown): Record<string, unknown> | null;

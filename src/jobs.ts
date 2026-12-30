@@ -2,7 +2,7 @@
 // (localStorage); the server gets nothing about the person until they ask the helper for a letter or a CV.
 import { accessToken } from './auth';
 import { LANG, _t } from './i18n';
-import { LANDS, SRC, catsOf, fits, needsLang, type Job, CAT } from './jobsRules';
+import { LANDS, SRC, catsOf, fits, needsLang, type Job, CAT, shapeOf } from './jobsRules';
 
 export type How = 'remote' | 'free' | 'near';
 export interface Answers { how: How[]; cats: string[]; words: string; cc: string; move: boolean; langs: string[]; pray: boolean; juma: boolean; part: boolean; hijab: boolean }
@@ -86,9 +86,9 @@ export async function help<K extends keyof Outs>(kind: K, body: Record<string, u
     const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'jobs', kind, lang: LANG, ...body }) });
     if (r.status === 401) return 'signin';
     if (r.status === 429) return 'limit';
-    const j = (await r.json().catch(() => null)) as { out?: Outs[K]; error?: string } | null;
+    const j = (await r.json().catch(() => null)) as { out?: unknown; error?: string } | null;
     if (j?.error === 'short') return 'short';
-    return r.ok && j?.out ? j.out : 'net';
+    return (r.ok && (shapeOf(kind, j?.out) as Outs[K] | null)) || 'net';
   } catch { return 'net'; }
 }
 export const failText = (f: Fail) => (f === 'signin' ? _t("Чтобы помощник написал письмо или проверил вакансию, войди по почте.")
