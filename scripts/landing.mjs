@@ -1,4 +1,5 @@
 // After the app build: the landing becomes the site root, the app moves to /app/.
+import * as BZ from '../src/business.js';
 import { copyFileSync, existsSync, mkdirSync, renameSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('dist/app', { recursive: true });
 renameSync('dist/index.html', 'dist/app/index.html');
@@ -125,6 +126,21 @@ copyFileSync('landing/investors-deck.pdf', 'dist/investors/LivingMuslim-deck-q7m
 // Language mini-apps' own landings (13.12.2026, mockups approved): /arabic + /en/arabic, and /english (Russian only:
 // it teaches English to Russian speakers). Same head, header and footer as /services; the buttons open the mini-app
 // at /<svc>/app (the service page that used to live at /<svc>).
+// The situations of /business come from src/business.js and its line icons from the app's screen: {{BIZ:tabs}}, {{BIZ:all}}, {{LI:<icon>}}.
+const bizFill = (h) => {
+  if (!h.includes('{{BIZ:')) return h;
+  const src = readFileSync('src/components/BusinessPage.tsx', 'utf8');
+  const li = (k) => { const m = src.match(new RegExp(`[{,\\s]${k}: '(M[^']+)'`)); if (!m) throw new Error(`landing: no line icon ${k}`); return `<svg class="li" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${m[1]}"/></svg>`; };
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const T = (p) => `<span lang="ru">${esc(p[0])}</span><span lang="en">${esc(p[1])}</span>`;
+  const ul = (l) => `<ul>${l.map((x) => `<li>${T(x)}</li>`).join('')}</ul>`;
+  const say = (k) => { const q = BZ.SAID[k]; return `<p class="bz-say">${T(q.t)}<small>${T(q.g === 'quran' ? q.src : q.src.map((x, i) => `${x} · ${BZ.GRADES[q.g][i]}`))}</small></p>`; };
+  const card = (c) => `${say(c.say[0])}<div class="bz-yn"><div class="y"><b>${T(['Можно', 'Allowed'])}</b>${ul(c.yes)}</div><div class="n"><b>${T(['Нельзя', 'Not allowed'])}</b>${ul(c.no)}</div></div>${c.dis ? `<div class="bz-dis"><b>${T(['Учёные расходятся', 'Scholars differ'])}</b> ${T(c.dis.q)}${c.dis.a.map((a) => `<p><b>${T(a[0])}.</b> ${T(a[1])} <small>${T(a[2])}</small></p>`).join('')}</div>` : ''}${c.src.length ? `<p class="bz-src">${T(['Источник:', 'Source:'])} ${c.src.map((k) => T(BZ.SRC[k].t)).join('; ')}</p>` : ''}<p class="bz-src"><a href="/business/${c.s}" data-en="/en/business/${c.s}">${T(['Что сделать, шаг за шагом →', 'What to do, step by step →'])}</a></p>`;
+  const tabs = `<div class="bz-tabs" role="tablist">${BZ.TILES.map(([s, t], i) => `<button type="button" role="tab" id="bz-t${i}" aria-controls="bz-p${i}" aria-selected="${!i}">${li(BZ.CARD[s].ic)}${T(t ?? BZ.CARD[s].t)}</button>`).join('')}</div>\n${BZ.TILES.map(([s], i) => `<div class="bz-pan" role="tabpanel" id="bz-p${i}" aria-labelledby="bz-t${i}"${i ? ' hidden' : ''}><h3>${T(BZ.CARD[s].t)}</h3>${card(BZ.CARD[s])}</div>`).join('\n')}`;
+  const shown = BZ.TILES.map(([s]) => s), rest = BZ.CARDS.filter((c) => !shown.includes(c.s));
+  const all = `<details class="bz-all"><summary>${T([`Ещё ${rest.length} ситуаций`, `${rest.length} more situations`])}</summary><div class="bz-in">${BZ.GROUPS.map((g) => `<h3>${T([g[1], g[2]])}</h3>${rest.filter((c) => c.g === g[0]).map((c) => `<details><summary>${T(c.t)}</summary><div>${card(c)}</div></details>`).join('')}`).join('')}</div></details>`;
+  return h.replace('{{BIZ:tabs}}', () => tabs).replace('{{BIZ:all}}', () => all).replace(/\{\{LI:(\w+)\}\}/g, (m, k) => li(k));
+};
 const LANG_LANDINGS = {
   arabic: {
     langs: ['ru', 'en'], icon: ['Арабский', 'Arabic'], svcName: ['Арабский по дням', 'Arabic day by day'],
@@ -160,6 +176,11 @@ const LANG_LANDINGS = {
     langs: ['ru', 'en'], icon: ['Наставник', 'Mentor'], svcName: ['Наставник', 'Mentor'],
     ru: { title: 'Наставник: личный помощник по умре, Корану, арабскому и книгам · Living Muslim', desc: 'Один помощник для всех целей: выбери умру, Коран, арабский, книгу, питание или тренировки. Наставник составит план по намазам, напишет первым, проверит и подстроит. Сейчас бесплатно.', og: 'Наставник: один помощник для всех целей · Living Muslim' },
     en: { title: 'Mentor: a personal helper for umrah, the Quran, Arabic and books · Living Muslim', desc: 'One helper for all your goals: choose umrah, the Quran, Arabic, a book, food or workouts. The Mentor makes a plan around your prayers, writes first, checks in and adjusts. Free now.', og: 'Mentor: one helper for all your goals · Living Muslim' },
+  },
+  business: { // 30.12.2026
+    langs: ['ru', 'en'], icon: ['Бизнес', 'Business'], svcName: ['Исламский бизнес', 'Islamic business'], signedApp: true,
+    ru: { title: 'Исламский бизнес: что можно в торговле и сделках, а чего нельзя · Living Muslim', desc: 'Кредит, инвестор, рассрочка, партнёр, сотрудники, акции и закят с бизнеса: 20 ситуаций с аятами, хадисами и решениями Академии фикха. Проверка сделки за минуту и черновики договоров.', og: 'Исламский бизнес: проверь сделку до подписи' },
+    en: { title: 'Islamic business: what is allowed in trade and deals and what is not · Living Muslim', desc: 'A loan, an investor, instalments, a partner, staff, shares and business zakat: 20 situations with ayahs, hadith and Fiqh Academy resolutions. A one-minute deal check and contract drafts.', og: 'Islamic business: check a deal before you sign' },
   },
   ai: {
     langs: ['ru', 'en'], noGuest: true, icon: ['ChatGPT и Claude', 'ChatGPT & Claude'], svcName: ['Living Muslim в ChatGPT и Claude', 'Living Muslim in ChatGPT and Claude'],
@@ -227,11 +248,11 @@ for (const [svc, cfg] of Object.entries(LANG_LANDINGS)) {
     tail = rep(tail, "if ((location.pathname === '/' || EN_PATH) && location.pathname !== want) {", `if (/^\\/(en\\/)?${svc}\\/?$/.test(location.pathname) && location.pathname !== want) {`);
     tail = rep(tail, "document.title = l === 'en' ? 'Living Muslim · habits around the five daily prayers' : 'Living Muslim · привычки вокруг пяти намазов';", `document.title = l === 'en' ? ${JSON.stringify((cfg.en || cfg.ru).title)} : ${JSON.stringify(cfg.ru.title)};`);
     // The friend's query (r=s, f=<code>…) rides along on every button into the mini-app.
-    tail = rep(tail, '</body>', `<script>(function () { var q = new URLSearchParams(location.search); q.delete('lang'); q.delete('home'); var s = q.toString(); if (!s) return; document.querySelectorAll('a[href]').forEach(function (a) { ['href', 'data-en'].forEach(function (n) { var v = a.getAttribute(n); if (v && /^\\/(en\\/)?${svc}\\/app$/.test(v)) a.setAttribute(n, v + '?' + s); }); }); })();</script>\n</body>`);
+    tail = rep(tail, '</body>', `<script>(function () { var q = new URLSearchParams(location.search); q.delete('lang'); q.delete('home'); var s = q.toString(); if (!s) return; document.querySelectorAll('a[href]').forEach(function (a) { ['href', 'data-en'].forEach(function (n) { var v = a.getAttribute(n); if (v && /^\\/(en\\/)?${svc}\\/app(\\?[^#]*)?$/.test(v)) a.setAttribute(n, v + (v.indexOf('?') < 0 ? '?' : '&') + s); }); }); })();</script>\n</body>`);
     // A Russian-only page stays Russian whatever the browser says.
     if (!both) tail = rep(tail, "var q = new URLSearchParams(location.search).get('lang');", "var q = 'ru';");
     mkdirSync(l === 'en' ? 'dist/en' : 'dist', { recursive: true });
-    let section = readFileSync(`landing/${svc}-section.html`, 'utf8');
+    let section = bizFill(readFileSync(`landing/${svc}-section.html`, 'utf8'));
     // Labels for screen readers: aria-label in Russian, data-al-en with the same in English.
     section = section.replace(/aria-label="([^"]*)" data-al-en="([^"]*)"/g, (m, r, e) => `aria-label="${l === 'en' ? e : r}"`);
     writeFileSync(l === 'en' ? `dist/en/${svc}.html` : `dist/${svc}.html`, fillLanding(`${head}\n<main id="top">\n${section}</main>\n${tail}`));

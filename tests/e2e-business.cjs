@@ -72,9 +72,19 @@ let bad = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if (!c) b
     const p = await open('ru', 'light', 390, '/business/rassrochka'); await p.locator('.isb-box.no').waitFor(); ok(true, 'a friend opens the very card'); await p.fits('/business/rassrochka'); await p.shot('web-card', true);
     await p.locator('.tb-back').click(); await p.getByRole('heading', { name: 'Что решаешь?' }).waitFor(); await p.shot('web-home', true); ok(!p.errs.length, `web: no errors ${p.errs}`); await p.context().close();
     const g = async (u) => { const r = await br.newContext().then((c) => c.request.get(B + u)); return [r.status(), await r.text()]; };
-    const [a, h] = await g('/business'), [b, c] = await g('/business/kredit'), [d] = await g('/business/net-takoy'), [e, x] = await g('/en/business');
+    const [a, h] = await g('/business/app'), [b, c] = await g('/business/kredit'), [d] = await g('/business/net-takoy'), [e, x] = await g('/en/business/app');
     ok(a === 200 && /Коран, 2:275/.test(h) && /Платный сервис/.test(h) && !/noindex/.test(h), 'the page has its answer without JavaScript and is for search'); ok(b === 200 && /noindex/.test(c), 'a card is not for search'); ok(d === 404, 'an unknown address is 404'); ok(e === 200 && /Taking a business loan/.test(x), 'English page');
   };
-  await Promise.all([ru('light', 390), ru('dark', 340), en(), web()].map((x) => x.catch((e) => ok(false, e.message.slice(0, 700)))));
+  /** the landing /business: the six situations, the rest under «Ещё 14 ситуаций», the button leads straight to the check */
+  const land = async (l, w) => {
+    const n = `landing ${l} ${w}`, e = l === 'en', p = await open(l, 'light', w, `${e ? '/en' : ''}/business`); await p.locator('.bz-tabs').waitFor(); await p.fits('landing');
+    for (let i = 0; i < 6; i++) { await p.locator('.bz-tabs button').nth(i).click(); if (await p.locator('.bz-pan:visible').count() !== 1 || !await p.locator(`#bz-p${i}`).isVisible()) ok(false, `${n}: tab ${i}`); }
+    await p.locator('.bz-all > summary').click(); ok(await p.locator('.bz-in details').count() === 14, `${n}: six and fourteen are all twenty`); await p.locator('.bz-in summary').first().click(); await p.fits('all open'); await p.shot('landing', true);
+    if (e) { for (const d of await p.locator('.al details:not([open]) > summary').all()) if (await d.isVisible()) await d.click(); const t = await p.locator('.al').innerText(); ok(!/[а-яё]/i.test(t), `${n}: no Russian ${(t.match(/.*[а-яё].*/i) ?? [''])[0]}`); }
+    ok(await p.locator('.bz-shots img').first().getAttribute('src') === `/svc-page/business-2-${l}.webp`, `${n}: pictures in the language`);
+    await p.locator('.al-hero .btn.gold').click(); await p.locator('.isb-q5').first().waitFor(); ok(/\/business\/app\?v=deal/.test(p.url()), `${n}: straight to the check`); await p.shot('landing-deal');
+    await p.locator('.tb-back').click(); await p.getByRole('heading', { name: e ? 'What are you deciding?' : 'Что решаешь?' }).waitFor(); ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
+  };
+  await Promise.all([ru('light', 390), ru('dark', 340), en(), web(), land('ru', 390), land('en', 340), land('ru', 1280)].map((x) => x.catch((e) => ok(false, e.message.slice(0, 700)))));
   await br.close(); console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);
 })();
