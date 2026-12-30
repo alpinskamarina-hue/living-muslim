@@ -32,7 +32,8 @@ let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if 
       await p.locator('.sra-quiz > .sra-b').click(); await p.waitForTimeout(300);
     }
     await p.locator('.sra-take').waitFor(); await p.locator('.sra-row', { hasText: 'Поделиться «Сирой»' }).click();
-    ok(await p.evaluate(() => window.shared?.url === 'https://living-muslim.app/sira' && /серия \d+/.test(window.shared.text)), 'the episode is shared by a link'); await p.locator('.sra-row', { hasText: 'Living Muslim' }).scrollIntoViewIfNeeded(); await shot(p, 'o2-after');
+    await p.locator('.hs-sheet .hs-apps').waitFor(); await shot(p, 'o2-share'); await p.locator('.hs-apps button', { hasText: 'Ещё' }).click();
+    ok(await p.evaluate(() => /\/sira(\?|$)/.test(window.shared?.url) && /серия \d+/.test(window.shared.text)), 'the episode is shared by a link'); await p.locator('.hs-dim').click({ position: { x: 20, y: 20 } }); await p.locator('.sra-row', { hasText: 'Living Muslim' }).scrollIntoViewIfNeeded(); await shot(p, 'o2-after');
     await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-nav button', { hasText: 'Вместе' }).click(); await p.locator('text=Позови близких').waitFor(); await p.screenshot({ path: `${OUT}o3-together.png`, fullPage: true });
     ok(await p.locator('.sira-guests').count() === 0 && await p.locator('a.sra-row[href="/app/"]').count() === 1, '«Вместе»: no list of people, a quiet line about Living Muslim');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'nothing is wider than the phone');

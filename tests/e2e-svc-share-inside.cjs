@@ -105,6 +105,28 @@ const uid = (n) => `00000000-0000-4000-a000-00000000000${n}`;
   await A.goto(`${BASE}/halal`); await A.getByText('Поделиться сканером с друзьями').click(); await A.locator('.shi-row').waitFor(); await wait(400); await shot(A, '12-halal');
   await face(A, 'Братья').click(); await A.locator('.shi-go').click(); await A.getByText(/^Отправлено:/).waitFor();
   const h = await last('brobro01'); ok(/\/halal$/.test(h.body) && h.ref.t === 'svc', 'the scanner goes too: ' + h.body);
+
+  // 7. «Всему миру» (30.12.2026): first in the sheet, a post with the card, no place in the address
+  const W = global.P1 = await person(2, all), posts = () => Q(`select body, aud, status, x from user_posts order by id`);
+  await W.context().route('**/api/ask', async (r) => { const b = JSON.parse(r.request().postData() || '{}'); if (b.op !== 'upost_auto') return r.fulfill({ status: 204 }); await wait(500); await Q(`update user_posts set status = 'ok', mh_at = now(), decided = now() where id = $1`, [b.id]); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: `${b.id} ok` }) }); });
+  await W.goto(`${BASE}/app/?tab=services`); await wait(2500);
+  await W.getByText('Кибла', { exact: true }).first().click(); await W.getByText('Поделиться киблой').click(); await W.locator('.aud-world').waitFor(); await wait(500); await shot(W, '13-world-row');
+  ok(await W.locator('.aud-world').getAttribute('aria-checked') === 'false' && await W.locator('.hs-apps').isVisible(), '«Всему миру» is there, not ticked by itself');
+  await W.locator('.aud-world').click(); await face(W, 'Семья').click(); await wait(300); await shot(W, '14-world-on');
+  ok((await W.locator('.shi-go').textContent()) === 'Рассказать миру и 1 кругу', 'the button says who gets it');
+  await W.locator('.shi-w').fill('пишите @someone'); await face(W, 'Семья').click(); await W.locator('.shi-go').click(); await W.getByText('ссылки и ники нельзя').waitFor(); ok((await posts()).length === 0, 'a nick in the words: nothing is made, the reason is said');
+  await W.locator('.shi-w').fill('Пользуюсь каждый день'); await face(W, 'Семья').click(); await W.locator('.shi-go').click(); await W.locator('.hs-sheet').waitFor({ state: 'detached' }); await W.getByText('Готово. Твой пост видит весь мир.').waitFor(); 
+  let p = await posts(); ok(p.length === 1 && p[0].aud === 'all' && p[0].body === 'Пользуюсь каждый день' && p[0].x.link.u === 'https://living-muslim.app/qibla' && /Кибла|кибла/.test(p[0].x.link.t), 'the post: ' + JSON.stringify(p));
+  ok(/\/qibla$/.test((await last('famfam01')).body), 'and the circle has its card');
+  await W.goto(`${BASE}/prayer`); await W.getByRole('button', { name: 'Поделиться временем намаза' }).first().click(); await W.locator('.aud-world').click(); await W.locator('.shi-go').click(); await W.getByText('Готово. Твой пост видит весь мир.').waitFor();
+  p = await posts(); ok(p.length === 2 && p[1].x.link.u === 'https://living-muslim.app/prayer' && p[1].x.link.t === 'Время намаза', 'prayer times: neither the city nor the point on the map goes to the world: ' + JSON.stringify(p[1].x));
+  await Q(`insert into user_posts(uid, body, photo, circles, aud, status, who, decided, mh_at, x) values ($1, 'Чужая ссылка', false, '{}', 'all', 'ok', 'all', now(), now(), '{"link":{"u":"https://evil.example/qibla","t":"Кибла","s":""}}')`, [uid(2)]);
+  global.P1 = A; await A.goto(`${BASE}/app/?tab=circle`); await wait(2500);
+  for (let i = 0; i < 6 && !(await A.locator('.cf-seg').count()); i++) { const b = A.locator('.wa-back, button:text-is("Круги")'); if (await b.count()) await b.first().click(); await wait(900); }
+  await A.locator('.cf-seg [role=tab]', { hasText: 'Лента' }).click(); await A.locator('.wa-filt button', { hasText: /^Мир/ }).click(); await A.locator('.soc-svc').first().waitFor(); await wait(1200);
+  ok(await A.locator('.soc-svc').count() === 2 && await A.locator('a.soc-link').count() === 1, 'two cards of services in «Мир»; a stranger\'s site stays a plain link');
+  await A.locator('.soc-svc').last().scrollIntoViewIfNeeded(); await wait(700); await shot(A, '15-feed'); await A.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); await wait(300); await shot(A, '16-feed-dark');
+  await A.locator('.soc-svc', { hasText: 'Время намаза' }).click(); await A.waitForURL(/localhost:5198\/prayer/); ok(true, 'the card opens the service here');
   await br.close(); srv.close(); inner.close();
   if (L.errors.length) console.log(L.errors.slice(0, 8));
   console.log('ALL OK'); process.exit(0);

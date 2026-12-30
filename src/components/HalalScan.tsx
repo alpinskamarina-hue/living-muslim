@@ -651,7 +651,7 @@ export function ShareSheet({ p, v, title, why, onClose }: { p?: HProduct; v?: Ve
           <div className="hs-pc-ft"><span>{_t("Проверь своё за 5 секунд")}</span><span>living-muslim.app/halal</span></div>
         </div>
         </div>
-        <InShare card={card} url={url} sec="halal" step={inn} onStep={setInn} onSent={onClose} />
+        <InShare card={card} foot={_t("Проверь своё за 5 секунд")} url={url} sec="halal" step={inn} onStep={setInn} onSent={onClose} />
         {!inn && <>
         <small className="fd-lbl">{_t("В другие приложения")}</small>
         <div className="hs-apps">
