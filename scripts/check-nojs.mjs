@@ -25,6 +25,7 @@ const PAGES = {
   '/ramadan-2027/moscow': [svc({ s: 'ramadan', city: 'moscow' }), ['Москв', /\d\d:\d\d/], ['Moscow', /\d\d:\d\d/]],
   '/azkar': [svc({ s: 'azkar' }), ['Утренние азкары', 'Вечерние азкары', 'Аят аль-Курси', 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ'], ['Morning adhkar', 'Evening adhkar', 'Ayat al-Kursi']],
   '/dua': [svc({ s: 'dua' }), ['Дуа'], ['Dua']],
+  '/jobs': [svc({ s: 'jobs' }), ['Сантехник', 'Himalayas', 'Platsbanken', 'алкоголь'], ['Plumber', 'Himalayas', 'Platsbanken', 'alcohol']],
   '/tibb': [svc({ s: 'tibb' }), ['Кашель и простуда', 'аль-Бухари', 'Чёрный тмин', 'к врачу'], ['Cough and cold', 'al-Bukhari', 'Black seed', 'doctor']],
   '/business/app': [svc({ s: 'business' }), ['Беру кредит на бизнес', 'Коран, 2:275'], ['Taking a business loan', 'Quran 2:275']],
   '/business': ['business.html', ['Беру кредит на бизнес', 'Коран, 2:275', 'Международная академия фикха', 'Платный сервис'], ['Taking a business loan', 'Quran 2:275', 'Fiqh Academy', 'paid service']],

@@ -27,6 +27,7 @@ import { SVC, svcRpc } from './_svc_owner.js';
 import { linkTask } from './_link_task.js';
 import { teamUse } from './_team_use.js';
 import { phWeek, phCheck, phOn } from './_posthog.js';
+import { jobsHealth } from './_jobs.js';
 import { aiVisits, secRound } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -90,6 +91,7 @@ export const SERVICES = [
   { k: 'ramadan27', name: 'Рамадан 2027 по городам', path: '/ramadan-2027', expect: '<html', sql: [], deps: [], note: 'api/hit.js?svc=page&s=ramadan&city=… → api/_svc.js: календарь Рамадана 2027 по городам (/ramadan-2027/<город>).' },
   { k: 'namaz', name: 'Как совершать намаз', path: '/namaz', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=namaz; /how-to-pray ведёт туда же.' },
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
+  { k: 'jobs', name: 'Работа', path: '/jobs', expect: '<html', sql: ['seek'], deps: [], note: 'api/_jobs.js: вакансии восьми площадок без своей базы, правила src/jobsRules.js, экран components/JobsPage.tsx; «Свои» = доска «Ищут». Площадка молчит → тревога jobs:<площадка>.' },
   { k: 'tibb', name: 'Медицина Пророка ﷺ', path: '/tibb', expect: '<html', sql: ['tibb'], deps: [], note: 'api/_svc.js s=tibb, тексты src/tibb.js, экран components/TibbPage.tsx. Без tibb.sql работает всё, кроме счёта людей.' },
   { k: 'business', name: 'Исламский бизнес', path: '/business', expect: '<html', sql: ['business'], deps: [], note: 'api/_svc.js s=business, тексты src/business.js, экран components/BusinessPage.tsx. Без business.sql работает всё, кроме счёта людей.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
@@ -686,6 +688,8 @@ export async function hakimRound(secret, oidc) {
   else await settle('sql');
   // Безопасность (09.12.2026): robots hitting the limits, bursts of sign-ins, the database filling up.
   await secRound(secret, raise, settle).catch((e) => console.error('secRound', String(e?.message || e).slice(0, 120)));
+  // «Работа» (30.12.2026): do the job platforms still answer (api/_jobs.js, four times a day).
+  await jobsHealth(raise, settle).catch((e) => console.error('jobsHealth', String(e?.message || e).slice(0, 120)));
   return out.join(', ') || 'ok';
 }
 

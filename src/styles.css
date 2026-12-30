@@ -15396,6 +15396,53 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 :root[data-theme="dark"] :is(.tb-red .tb-tel, .tb-red.soft .tb-tiny) { color: #ffb8a8; }
 :root[data-theme="dark"] .tb-gd { background: #23452f; color: #bfe6cb; } :root[data-theme="dark"] .tb-gd.weak { background: #4a3a12; color: #f3d58a; } :root[data-theme="dark"] .tb-gd.not { background: #4a231c; color: #f6cfc5; }
 
+/* ── «Работа» (30.12.2026, JobsPage.tsx): stands on the base of .tb, own parts .jb-* ── */
+.jb-li { flex: none; }
+.jb-qr { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+.jb-qr button { min-height: 44px; border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; }
+.jb-qr button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fbf4e6; }
+.jb-sub { font-size: 13.5px; font-weight: 700; color: var(--ink-2); margin: 12px 0 7px; }
+.jb-more { display: block; min-height: 44px; margin: 4px 0; padding: 0; }
+.jb-say { position: relative; margin: 0 0 8px; }
+.jb-say input, .jb-say textarea, .jb-sel, .jb-cv { width: 100%; box-sizing: border-box; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 13px 52px 13px 15px; font: 500 16px/1.4 var(--f-body); color: var(--ink); }
+.jb-say textarea, .jb-cv { resize: vertical; } .jb-cv { padding: 14px; font-size: 14.5px; white-space: pre-wrap; margin: 12px 0 8px; }
+.jb-say button { position: absolute; right: 5px; top: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--green-2); display: grid; place-items: center; } .jb-say button.on { background: #a3271f; color: #fff; }
+.jb-say small { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 5px; }
+.jb-sel { padding: 0 15px; height: 50px; }
+.jb-chk { display: flex; gap: 10px; align-items: center; min-height: 48px; font-weight: 600; font-size: 14.5px; } .jb-chk input { width: 22px; height: 22px; accent-color: var(--green); flex: none; }
+.jb-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 2px; background: var(--bg); border-bottom: 1px solid var(--line); margin: 0 -4px 12px; padding: 4px 0; }
+.jb-nav button { flex: 1; min-width: 0; min-height: 52px; border: 0; background: none; border-radius: 14px; font-weight: 700; font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.jb-nav button[aria-selected="true"] { color: var(--green-2); background: var(--green-soft); }
+.jb-edit { margin-left: auto; min-height: 44px; font-size: 14px; font-family: var(--f-body); }
+.jb-open strong.none { color: var(--ink-2); font-weight: 600; } .jb .tb-tiny a { color: var(--green-2); }
+.jb-under { margin: -6px 0 12px; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .jb-under b { display: block; color: var(--ink); font-size: 16px; margin-top: 3px; } .jb-under i { font-style: normal; font-weight: 600; }
+.jb-card { display: flex; gap: 6px; align-items: flex-start; }
+.jb-open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; overflow-wrap: anywhere; }
+.jb-open b { display: block; font-size: 15.5px; line-height: 1.25; } .jb-open small { display: block; font-size: 12.8px; line-height: 1.35; color: var(--ink-2); margin-top: 2px; font-weight: 500; }
+.jb-open strong { display: block; font-size: 14px; color: var(--green-2); margin: 5px 0 7px; }
+.jb-card .tb-save { margin: -8px -10px 0 0; flex: none; }
+.jb-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.jb-gd { font-style: normal; display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.2; border-radius: 999px; padding: 4px 9px; background: #dfe9d3; color: #175a3c; }
+.jb-gd.wk { background: #f7e2b0; color: #6d4a06; } .jb-gd.no { background: #f3d3ca; color: #7c1d16; }
+.jb-open .jb-from { margin-top: 7px; } .jb-from em { font-style: normal; font-weight: 700; color: var(--green-2); margin-left: 7px; }
+.jb-wait { text-align: center; padding: 34px 0; color: var(--ink-2); }
+.jb-ck p { display: flex; gap: 10px; align-items: center; margin: 0; padding: 7px 0; font-size: 14px; line-height: 1.35; } .jb-ck .jb-gd { flex: none; min-width: 74px; text-align: center; box-sizing: border-box; }
+.jb-ask { display: flex; gap: 11px; align-items: center; background: #e4ebf0; border: 1.5px solid #a9bccb; color: #1f3d54; border-radius: 16px; padding: 11px 13px; margin: 0 0 10px; }
+.jb-ask span { flex: 1; min-width: 0; } .jb-ask b { display: block; font-size: 14px; } .jb-ask small { display: block; font-size: 13px; line-height: 1.38; margin-top: 2px; }
+.jb-mini { flex: none; min-height: 44px; border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 6px 11px; font-weight: 700; font-size: 12.5px; }
+.jb-x { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; } .jb-letter { white-space: pre-wrap; font-size: 15px; line-height: 1.5; }
+.jb-note { background: var(--gold-soft); border-radius: 15px; padding: 11px 14px; font-size: 14px; line-height: 1.45; margin: 0 0 10px; } .jb-note p { margin: 0 0 9px; } .jb-note ul { margin: 6px 0 0; padding-left: 18px; }
+.jb-green { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; box-sizing: border-box; border: 0; border-radius: 999px; background: var(--green); color: #fbf4e6; font-weight: 800; font-size: 14.5px; padding: 8px 14px; margin: 0 0 8px; }
+.jb-green:disabled, .jb .tb-gold:disabled, .jb .tb-wh:disabled { opacity: .5; } .tb-r2 .jb-green { margin: 0; } .jb-note .jb-green { margin: 0; }
+.jb-ver { border-radius: 16px; padding: 12px 14px; margin: 0 0 9px; background: #dfe9d3; color: #174a33; border: 1.5px solid #a9c79a; } .jb-ver b { display: block; font-size: 15px; } .jb-ver p { margin: 4px 0 0; font-size: 14px; line-height: 1.42; }
+.jb-ver.ask { background: #f7e2b0; color: #5a3d05; border-color: #dcb96a; } .jb-ver.no { background: #fbe6df; color: #7c1d16; border-color: #d98d7e; }
+.jb-list { font-size: 14.5px; line-height: 1.45; } .jb-list p { margin: 4px 0 9px; } .jb-list ul { margin: 4px 0 9px; padding-left: 19px; } .jb-list :last-child { margin-bottom: 0; }
+.jb-det summary { font-weight: 700; font-size: 14.5px; min-height: 30px; display: flex; align-items: center; cursor: pointer; }
+.jb-src { margin-top: 16px; } .jb .tb-r2 { margin: 8px 0; } .jb > .tb-wh { margin: 0 0 8px; }
+:root[data-theme="dark"] .jb-gd { background: #23452f; color: #bfe6cb; } :root[data-theme="dark"] .jb-gd.wk { background: #4a3a12; color: #f3d58a; } :root[data-theme="dark"] .jb-gd.no { background: #4a231c; color: #ffc4b6; }
+:root[data-theme="dark"] .jb-ask { background: #1c2e3b; border-color: #3c5a70; color: #cfe2f0; }
+:root[data-theme="dark"] .jb-ver { background: #1d3a29; color: #cfeeda; border-color: #396b4d; } :root[data-theme="dark"] .jb-ver.ask { background: #3c2f10; color: #f3d58a; border-color: #6f5a22; } :root[data-theme="dark"] .jb-ver.no { background: #3a1d18; color: #f6cfc5; border-color: #7a3a2f; }
+
 /* «Исламский бизнес» (30.12.2026): components/BusinessPage.tsx, on the base of .tb */
 .isb a.tb-row { color: inherit; text-decoration: none; box-sizing: border-box; }
 .tb-sos.isb-deal { background: #11553a; }
@@ -15425,3 +15472,5 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 :root[data-theme="dark"] .isb-ask, .isb.dk .isb-ask { background: #1f303e; color: #d5e4f0; border-color: #3d566a; }
 .isb .tb-h1:has(.tb-save) { flex-wrap: nowrap; } .isb .tb-h1 .tb-save { flex: none; }
 .page.isb.dk { box-shadow: 0 200px 0 #0b2418; }
+@media (max-width: 430px) { .jb-ask { flex-wrap: wrap; } .jb-ask .jb-mini { margin-left: 31px; } .jb-ask span { flex: 1 1 200px; } }
+.page.jb .jb-nav { position: static; background: none; }

@@ -8,7 +8,7 @@ import { ensureRefCode, myRefCode, myRefName, refOn, setRefOn, syncRefName, with
 import { track } from '../usage';
 import { cardFrom, InShare, type InStep } from './InShare';
 
-export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'tibb' | 'business' | 'namaz' | 'games';
+export type SvcKey = 'prayer' | 'qibla' | 'mosques' | 'zakat' | 'test' | 'quran' | 'azkar' | 'khutba' | 'courses' | 'course' | 'new' | 'food' | 'umrah' | 'basket' | 'books' | 'ramadan' | 'arabic' | 'english' | 'workout' | 'ask' | 'nikah' | 'halal' | 'services' | 'dua' | 'tibb' | 'jobs' | 'business' | 'namaz' | 'games';
 /** What a link may lead to: also «Сира» (its own page) and /s/<id>, a service that lives only in the app. */
 export type ShareKey = SvcKey | 'sira' | 's';
 export type TestKey = 'umrah' | 'salah' | 'hard';
