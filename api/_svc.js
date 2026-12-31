@@ -12,6 +12,7 @@ import { arLines } from './_ar.js';
 import { BUILTIN_INFO } from './_builtin-courses.js';
 import { CITIES, CITY, CITY_GROUPS, COUNTRIES, COUNTRY, nearOf } from '../src/cities.js';
 import { bingOpen, amsDay, openCount, BING_ORDER, BING_START, PER_DAY } from '../src/bingOpen.js';
+import { yaOpen } from '../src/yandexOpen.js';
 import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import { AZKAR_ROWS } from '../src/azkarData.js';
 import { CATS as JCATS, HIDE as JHIDE, JOBS_PATH, SRC as JSRC, LANDS as JLANDS } from '../src/jobsRules.js';
@@ -792,7 +793,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? noidxTag(L.noindex) : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? noidxTag(L) : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
   const base = await appShell(host);
   let html;
   if (base) {
@@ -818,9 +819,14 @@ export async function svcPage(req, res) {
  * Only the 139 hand-made cities stay in the index; the ~1 100 generated ones (extra) still open for people, with noindex. */
 // 26.12.2026 (src/bingOpen.js): from 27.12, 40 of them a day open for Bing (ChatGPT searches through Bing); for those the
 // noindex is written for Google and Yandex only, so Google sees exactly what it saw before.
-const noidx = (c) => (c.extra ? { noindex: bingOpen(c.slug) ? 'google' : true } : {});
-/** The noindex tag: for everyone, or only for Google and Yandex. */
-const noidxTag = (v) => (v === 'google' ? '\n<meta name="googlebot" content="noindex">\n<meta name="yandex" content="noindex">' : '\n<meta name="robots" content="noindex">');
+// 31.12.2026 (src/yandexOpen.js): from 02.01, 10 of them a day open for Yandex too, the Russian pages only.
+export const noidx = (c, day = amsDay()) => (c.extra ? { noindex: bingOpen(c.slug, day) ? 'google' : true, yaOpen: yaOpen(c.slug, day) } : {});
+/** The noindex tag: for everyone, or by name for those search engines the page is still closed for (Google always). */
+export const noidxTag = (L) => {
+  const ya = Boolean(L.yaOpen) && L.lang === 'ru';
+  if (L.noindex !== 'google' && !ya) return '\n<meta name="robots" content="noindex">';
+  return ['googlebot', ...(L.noindex === 'google' ? [] : ['bingbot']), ...(ya ? [] : ['yandex'])].map((b) => `\n<meta name="${b}" content="noindex">`).join('');
+};
 
 function aboutOf(L) {
   if (L.noindex || !L.path || (L.s === 'nikah' && L.k)) return null;

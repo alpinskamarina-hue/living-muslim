@@ -31,6 +31,7 @@ import { linkOn, links } from './_link_task.js';
 import { aiRefs, refQuestions } from './_ai_refs.js';
 import { ruleChecks, ruleText } from '../src/articleRule.js';
 import { bingBatch, openCount, BING_ORDER } from '../src/bingOpen.js';
+import { yaBatch, yaCount, YA_ORDER } from '../src/yandexOpen.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -699,7 +700,11 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
       const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
       const fresh = (view?.urls?.fresh || []).filter((u) => hours(u.first_seen) < 30).map((u) => u.url);
       const seen = Object.fromEntries(Object.entries(st.ya_seen || {}).filter(([, t]) => hours(t) < 24 * 14));
-      const y = await yandexRound({ fresh, seen });
+      // 31.12.2026 (src/yandexOpen.js): the cities that opened for Yandex today and in the two days before (if a round was missed)
+      const cities = [0, 1, 2].flatMap((n) => yaBatch(new Date(Date.parse(`${a.day}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10)))
+        .flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].map((k) => `${SITE}/${k}/${c}`)).filter((u) => !seen[u]);
+      const y = await yandexRound({ fresh: [...cities, ...fresh], seen, max: 20 + cities.length });
+      y.cities = { open: yaCount(a.day), of: YA_ORDER.length };
       for (const u of y.sent) seen[u] = y.at;
       stPatch.yandex = y; stPatch.ya_seen = seen;
       out.push(`yandex ${y.searchable ?? '?'} in search, sent ${y.sent.length}${y.errors.length ? `, ${y.errors.length} skipped` : ''}`);
