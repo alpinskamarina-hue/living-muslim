@@ -23,6 +23,15 @@ Work on a point of «Штаб → Стратегия» (`src/strategy.ts`) is ov
 
 Words in simple Russian, he reads them on the card. Write a point only when its «Готово, когда» is true; `wait` when it is not finished and we wait for somebody. `api/_task_pr.js` closes the tasks, `stSync` in `src/strategy.ts` ticks the plan.
 
+## A new service goes to Хазин the same day
+
+Ильгиз must never find out about a payment from his bank. Any outside service that costs money or can start to (a key in the code, a subscription bought by card for the project, a free plan with a limit) gets one line in `SERVICES` in `src/kzservices.js` **in the same pull request**: price with tax, next charge, on which mail it is, the limit in `note`. That is all: Хазин takes the line into «Сервисы» within an hour of the release, writes a card and reminds 3 days before each charge.
+
+- `npm run build` runs `scripts/check-services.mjs`: it stops when the code uses a key or an API address no line owns. Free for good (open data, our own secret)? Then `NOT_PAID` there, with the reason.
+- Bought without code (a voice, a video, a tool for Claude)? The build cannot see it: make a small pull request with the line, and tell Ильгиз the price before buying.
+- The price or the plan changed, or we stopped paying: change the line and raise its `rev`.
+- Register it on hello@living-muslim.app: a receipt there from a service that is not in the list becomes a card too (`kzBill` in `api/_khazin.js`).
+
 ## Robots of AI go through, and can read the answer
 
 ChatGPT, Claude and Perplexity name us only if their robots can open and read our pages («Стратегия», 4.4 and 4.8).

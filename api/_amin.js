@@ -14,6 +14,7 @@ import { APP_GUIDE } from './_appguide.js';
 import { linkTask } from './_link_task.js';
 import { teamTaskAdd } from './_rashid_tasks.js';
 import { channelOf, MAIL_TASKS_DAY } from './_channels.js';
+import { kzBill } from './_khazin.js';
 import { NOM } from './_pause.js';
 // A letter about a breakage («не приходит код», «не открывается», «ошибка»).
 const BROKEN = /не приход|не открыва|не работа|не загруж|ошибк|завис|вылета|не могу войти|не получается войти|сломал|bug|error|doesn'?t work|not working|can'?t (log|sign) ?in|crash|won'?t open|no code/i;
@@ -291,6 +292,8 @@ export async function aminRound(secret, client) {
       if (ch) row.svc = ch.name;
       const id = await rpc('lm_amin_save', { p_secret: secret, p_m: row });
       out[s.cat]++;
+      // a receipt of a service Хазин does not know (31.12): a card in his «Решить», once per sender
+      if (id && s.cat !== 'spam' && !s.susp) await kzBill(secret, { ...m, gist: s.gist }).catch((e) => console.error('kzBill', e?.message));
       if (id && ch && !s.susp && (ch.owner !== 'hakim' || s.act) && mailTasks < MAIL_TASKS_DAY) {
         if (await mailTask(secret, id, m, s, ch).catch((e) => { console.error('amin task', e?.message); return false; })) { mailTasks++; out.to = [...(out.to || []), ch.owner]; }
       }

@@ -57,7 +57,7 @@ export function HakimSec() {
         <div className="hk-kpi hks-kpi">
           <div><b className={s.deny_hour > L.denyHour ? 'hks-r' : ''}>{s.deny_hour}</b><small>отказов лимитов за час</small><small className="hk-d">за сутки {s.deny_day}</small></div>
           <div><b className={s.new_auth_hour > L.authHour ? 'hks-r' : ''}>{s.new_auth_hour}</b><small>новых входов за час</small><small className="hk-d">за сутки {s.new_auth_day}</small></div>
-          <div><b className={s.db_mb > L.dbYellow ? 'hks-y' : ''}>{s.db_mb} МБ</b><small>база из 500 МБ</small><i className="hks-bar"><i style={{ width: `${Math.min(100, s.db_mb / 5)}%` }} /></i></div>
+          <div><b className={s.db_mb > L.dbYellow ? 'hks-y' : ''}>{s.db_mb} МБ</b><small>база из 8 ГБ</small><i className="hks-bar"><i style={{ width: `${Math.min(100, s.db_mb / 81.92)}%` }} /></i></div>
         </div>
       </section>
 
