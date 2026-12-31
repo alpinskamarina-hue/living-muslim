@@ -144,6 +144,7 @@ export function tkWhere(x: RsTask): { t: string; tone: TkTone } {
     if (x.pr.st === 'fail') return { t: '⏱ Тестовая ссылка не собралась · Claude поправит', tone: tone('ok') };
     return { t: '⏱ Claude сделал · тестовая ссылка собирается', tone: 'ok' };
   }
+  if (x.hold) return { t: `⏱ У Claude: ${x.hold}`, tone: 'ok' };
   if (x.code) return { t: `⏱ ${tkReviewAt(x).t}`, tone: tone('ok') };
   if (/Принять/.test(x.by || '') || (ACCEPTS.has(x.to) && !x.ans && !rsAnswerable(x))) return { t: '✋ Ждёт твоего «Принять» в его комнате', tone: tone('me') };
   if (x.to === 'rashid' && x.url) return { t: '⏱ Рашид ждёт Google: проверит страницу и закроет сам', tone: tone('ok') };

@@ -65,7 +65,7 @@ const TASKS = { list: [
 const GEO = (named, total) => ({
   at: new Date().toISOString(), total, named, brands: [['Muslim Pro', 14], ['Umma', 8], ['Athan', 5]],
   by_engine: { chatgpt: { named: 2, cited: 1, asked: 30 }, perplexity: { named: 3, cited: 2, asked: 30 }, google: { named: 1, cited: 0, asked: 30 }, claude: { named: 1, cited: 1, asked: 30 } },
-  res: [{ q: 'Какое приложение для намаза на русском лучше?', ru: true, at: '', by: { chatgpt: { named: false, brands: ['Muslim Pro', 'Umma'], said: 'Muslim Pro, Umma, Athan…' }, perplexity: { named: true, cited: true, brands: [], said: 'Living Muslim…' }, google: { named: false, brands: ['Athan'] }, claude: { error: 'timeout' } } }],
+  res: [{ q: 'Какое приложение для намаза на русском лучше?', ru: true, at: '', by: { chatgpt: { named: false, brands: ['Muslim Pro', 'Umma'], said: 'Muslim Pro, Umma, Athan…' }, perplexity: { named: true, cited: true, brands: [], said: 'Living Muslim…' }, google: { named: false, brands: ['Athan'] }, claude: { error: 'timeout' } }, full: 'said:2026-12-07:0' }, { q: 'best qibla app', ru: false, at: '', by: { chatgpt: { named: false, brands: [], said: 'Several apps…' } } }],
   summary: 'Нас называют в 5 из 30 вопросов, чаще Perplexity со ссылкой на блог. Вместо нас советуют Muslim Pro и Umma.',
   actions: [{ to: 'owner', t: 'Страница /ru «Living Muslim: что это» с короткими фактами' }, { to: 'bashir', t: 'Упоминания на Reddit и в Telegram-каналах' }],
 });
@@ -109,6 +109,7 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
           ('https://living-muslim.app/english', 'pages', 'yes', 'Submitted and indexed', now(), now(), now() - interval '6 hours')`);
         await L.q(`insert into rashid_kv(k, v) values ('day:2026-12-07', $1), ('week:2026-12-07', $2), ('tasks', $3), ('geo:2026-12-07', $4), ('geo:2026-11-30', $5), ('rev:ru:namaz-v-poezde', $6), ('serp:2026-12-07', $7)`,
           [DAY, WEEK, TASKS, GEO(5, 30), GEO(2, 30), REV, { at: new Date().toISOString(), rows: [{ q: 'время намаза амстердам', lang: 'ru', c: 'NL', pos: 9, was: 14, url: '', top: ['muslimpro.com', 'namaz.nl', 'islamicfinder.org'] }, { q: 'halal scanner app', lang: 'en', c: 'US', pos: null, was: null, url: null, top: ['scanhalal.com'] }] }]);
+        await L.q(`insert into rashid_kv(k, v) values ('said:2026-12-07:0', $1)`, [{ q: 'Какое приложение для намаза на русском лучше?', at: '', by: { chatgpt: { text: `Muslim Pro, Umma и Athan подходят лучше всего.\n\n${'Длинный ответ о каждом приложении. '.repeat(30)}КОНЕЦ ОТВЕТА`, urls: ['https://www.muslimpro.com/ru'] }, perplexity: { text: 'Living Muslim на русском.', urls: [], cut: true } } }]);
         await L.q(`update rashid_cfg set st = jsonb_build_object('last', now(), 'sitemap', jsonb_build_object('at', now(), 'n', 1412, 'fresh', 7, 'seed', false), 'spent', jsonb_build_object('m', to_char(now() at time zone 'Europe/Amsterdam', 'YYYY-MM'), 'ai', 3.41, 'treg', 1.2)),
           cfg = cfg || '{"props":[{"id":"p2026-12-07-0","t":"Всегда год в заголовках про Рамадан","why":"«Рамадан 2027 в Утрехте» ищут в 4 раза чаще, чем без года","at":"2026-12-07T08:00:00Z"}]}'::jsonb`);
         return ok({ r: 'sitemap 1412 seed' });
@@ -153,8 +154,8 @@ const REV = { sha: 'sha-train', lang: 'ru', slug: 'namaz-v-poezde', title: 'Ка
     await tab('ИИ-поиск');
     check(await O.locator('.rsd-hero b', { hasText: '5 из 30' }).count() === 1, 'GEO: 5 of 30, was 2');
     check(await O.locator('.rsd-eng > div').count() === 4, 'four engines');
-    await O.locator('.rsd-ex').first().click(); await wait(300);
-    check(await O.locator('.rsd-said').count() >= 2, 'an example opens with the answers');
+    await O.locator('.rsd-ex').first().click(); await wait(1200);
+    check(await O.locator('.rsd-said', { hasText: 'КОНЕЦ ОТВЕТА' }).count() === 1 && await O.locator('.rsd-said a', { hasText: 'muslimpro.com' }).count() === 1, 'a question opens with the whole answers and their links');
     await shot(O, 'rs-4-geo');
     await tab('Статьи');
     check(await O.locator('.rsd-score', { hasText: '78' }).count() === 1, 'article review: 78');

@@ -32,10 +32,10 @@ export function ownMark(url) {
   } catch { return ''; }
 }
 
-// ---------- subreddits that forbid text written by AI (30.12.2026) ----------
-// r/islam and r/converts say «No AI-generated text». There Башир gives only thoughts in Russian and the owner writes himself:
-// nothing to copy, and no help to make AI text look like a person's.
-const AI_BAN = ['islam', 'converts']; // read 30.12.2026; the rest is learned from the rules (st.subs, api/_bashir_post.js)
+// ---------- subreddits that forbid text written by AI (rules read 30.12.2026) ----------
+// r/islam and r/converts say «No AI-generated text». There Башир shows no text of his own: the owner says his opinion by
+// voice (api/_bashir_voice.js), and a translation is named openly by SAID_LINE. Nothing here helps AI text to pass as a person's.
+const AI_BAN = ['islam', 'converts']; // the rest is learned from the rules (st.subs, api/_bashir_post.js)
 export const subOf = (s) => (String(s || '').match(/(?:^|\/)r\/([A-Za-z0-9_]{2,30})/)?.[1] || '').toLowerCase();
 export const aiBanned = (rules) => /\bno (use of )?(ai|chatgpt|llm)\b|\b(ai|chatgpt|llm)[- ]?(generated|written|assisted|content|posts?|slop|text)\b|artificial intelligence|\bchatgpt\b/i.test(String(rules || ''));
 /** place: «r/islam» or an address on Reddit. */
@@ -48,3 +48,4 @@ export function postUrl(s) {
   const m = String(s || '').trim().match(/^https?:\/\/(?:www\.|old\.|new\.|m\.)?reddit\.com\/r\/([A-Za-z0-9_]{2,30})\/comments\/([a-z0-9]{4,12})(?:[/?#]|$)/i);
   return m ? `https://www.reddit.com/r/${m[1]}/comments/${m[2].toLowerCase()}/` : '';
 }
+export const SAID_LINE = 'I said this in Russian and used a translator.';

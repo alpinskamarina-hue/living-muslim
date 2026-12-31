@@ -8,6 +8,12 @@
 //   pr: { n, url, br, sha, did, path, at, st, prev, ready_at, ship_at, live_at, note, told }
 //   st: build (test link is being built) → ready (test link works: «Проверь», «Выложить») → merged → live («На сайте ✓»,
 //   the task closes by itself); closed = the pull request was closed without merging (back to Claude).
+// A point of «Стратегия» that is finished closes itself the same way (30.12.2026, Ильгиз: «когда мы какую-то задачу
+// выполнили, чтобы она автоматически была выполнена»). Claude writes, in the pull request that finishes it (counts when
+// it is live) or, when nothing on the site changes, in an issue closed as completed:
+//   <!-- lm-strategy {"1.6":"what is done", "1.7":{"wait":"what we wait for"}} -->
+// Its tasks close with proof.pt, and src/strategy.ts stSync puts the tick in the plan. "wait" only says it on the card.
+//
 // «Выложить» (api/ask.js op 'task_ship') merges the pull request on GitHub and asks Vercel to build the site from main.
 // It needs GITHUB_TOKEN on the server (fine-grained, this repo, Pull requests + Contents: read and write). Without it
 // the button says so and the owner writes Claude «выложи», as before. Nothing here writes the database by itself
@@ -62,6 +68,64 @@ export function prTasks(body) {
     }
     return out;
   } catch { return {}; }
+}
+
+/** The points of «Стратегия» a pull request or an issue speaks about: { '1.6': { note } | { wait } }. */
+export function prPoints(body) {
+  const m = String(body || '').match(/<!--\s*lm-strategy\s+([\s\S]*?)\s*-->/);
+  if (!m) return {};
+  try {
+    const out = {};
+    for (const [id, x] of Object.entries(JSON.parse(m[1]) || {})) {
+      if (!/^[1-9]\.\d{1,2}$/.test(id)) continue;
+      if (typeof x === 'string' && x.trim()) out[id] = { note: x.trim().slice(0, 200) };
+      else if (typeof x?.wait === 'string' && x.wait.trim()) out[id] = { wait: x.wait.trim().slice(0, 200) };
+    }
+    return out;
+  } catch { return {}; }
+}
+/** The tasks of one point: from «Начать» and everything that came out of them, but not the hints to neighbours. */
+export function pointTasks(list, id) {
+  const ids = new Set(list.filter((x) => x.from === 'strategy' && String(x.t || '').startsWith(`Стратегия, пункт ${id}:`)).map((x) => x.id));
+  for (let more = true; more;) {
+    const next = list.filter((x) => x.parent && ids.has(x.parent) && !ids.has(x.id) && !String(x.from || '').endsWith(':note'));
+    next.forEach((x) => ids.add(x.id));
+    more = next.length > 0;
+  }
+  return list.filter((x) => ids.has(x.id));
+}
+const OWNER = REPO.split('/')[0];
+/** What the finished pull requests and closed issues say about points: { fin: id → proof, hold: id → words, add: [task] }. */
+async function pointsDone(list, prs, issues) {
+  const fin = new Map(), hold = new Map(), add = [];
+  const src = [
+    ...prs.filter((p) => p.merged_at).map((p) => ({ p, at: p.merged_at, pr: true })),
+    // the repository is public: only an issue of the owner's own account counts
+    ...issues.filter((i) => i.state === 'closed' && i.state_reason !== 'not_planned' && i.user?.login === OWNER).map((p) => ({ p, at: p.closed_at })),
+  ].filter((s) => Date.now() - Date.parse(s.at) < 14 * DAYMS).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const said = new Set(); // the newest word about a point wins
+  for (const { p, at, pr } of src) {
+    let live = !pr; // asked once, and only when there is something to change
+    for (const [id, v] of Object.entries(prPoints(p.body))) {
+      if (said.has(id)) continue;
+      const ys = pointTasks(list, id);
+      // started again after this was finished: a new round, not touched
+      const open = ys.filter((x) => openish(x) && Date.parse(x.sent || x.at) < Date.parse(at));
+      const rec = `st${id.replace('.', 'x')}n${p.number}`;
+      const known = list.some((x) => x.id === rec || (x.proof?.pt === id && Date.parse(x.proof.at) >= Date.parse(at)));
+      const todo = v.wait ? open.filter((x) => x.hold !== v.wait) : open;
+      if (!todo.length && (v.wait || known)) { said.add(id); continue; }
+      if (!live) live = await isLive(p.merge_commit_sha).catch(() => false);
+      if (!live) break;
+      said.add(id);
+      if (v.wait) { todo.forEach((x) => hold.set(x.id, v.wait)); continue; }
+      const proof = { st: 'ok', note: v.note, at: new Date().toISOString(), pt: id };
+      if (open.length) open.forEach((x) => fin.set(x.id, proof));
+      // nobody pressed «Начать», or his tasks are closed already: a finished line, so that the plan learns of it
+      else add.push({ id: rec, to: 'hakim', t: `Стратегия, пункт ${id}: сделано`, why: '', from: 'strategy', st: 'done', code: true, at, sent: at, done: proof.at, by: 'Claude сделал', res: v.note, proof });
+    }
+  }
+  return { fin, hold, add };
 }
 
 // The Vercel project is not connected to Git (api/_blog.js rebuild): test links and the site are built through the
@@ -186,13 +250,14 @@ export async function taskPrCron(secret, mm) {
   }
   // 24 hours without an answer: one push of Хадиджа (once per question).
   const remind = list.filter((x) => openish(x) && x.ask && !x.ask.ans && !x.ask.told && Date.now() - Date.parse(x.ask.at) > DAYMS && !asks.has(x.id));
-  if (!ch.size && !asks.size && !remind.length) return 'no change';
+  const pts = await pointsDone(list, prs, issues);
+  if (!ch.size && !asks.size && !remind.length && !pts.fin.size && !pts.hold.size && !pts.add.length) return 'no change';
   // Save on the freshest list (the owner may have pressed something a moment ago).
   const now = (await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null))?.tasks?.list || list;
   const iso = new Date().toISOString();
   const toldIso = new Date().toISOString();
   const told = new Set(remind.map((x) => x.id));
-  const next = now.map((x0) => {
+  const moved = now.map((x0) => {
     let x = x0;
     if (asks.has(x.id) && !x.ask?.ans) { const a = asks.get(x.id); x = { ...x }; if (a) x.ask = a; else delete x.ask; }
     else if (told.has(x.id) && x.ask && !x.ask.ans) x = { ...x, ask: { ...x.ask, told: toldIso } };
@@ -203,13 +268,18 @@ export async function taskPrCron(secret, mm) {
     if (x.st === 'ok') return { ...y, st: 'took', took: x.took || iso, code: true, by: 'Claude взял' };
     return y;
   });
+  const next = [...pts.add.filter((x) => !now.some((y) => y.id === x.id)), ...moved.map((x) => {
+    const proof = pts.fin.get(x.id);
+    if (proof && x.st !== 'no') { const y = { ...x, st: 'done', done: x.done || iso, by: 'Claude сделал', res: proof.note, proof }; delete y.hold; return y; }
+    return pts.hold.has(x.id) && openish(x) ? { ...x, hold: pts.hold.get(x.id), by: pts.hold.get(x.id) } : x;
+  })];
   await teamTasksSave(secret, now, next, 'Claude · PR');
   // Шаг 7: no push per ready task. «Claude сделал N → Выложить все» is one card in «Решить» and one line in the
   // 08:00 / evening push of Хадиджа (api/_khadija.js shipReady).
   const newAsks = [...asks.values()].filter(Boolean);
   if (newAsks.length) await notify(secret, 'Ждёт тебя', newAsks.length === 1 ? `Вопрос от Claude: ${newAsks[0].q.slice(0, 140)}` : `Claude спрашивает тебя по ${newAsks.length} задачам. Ответ кнопкой в «Решить».`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
   if (remind.length) await notify(secret, 'Хадиджа · Штаб', remind.length === 1 ? `Ждёт твоего ответа уже сутки: «${remind[0].ask.q.slice(0, 120)}». Нажми кнопку на карточке.` : `${remind.length} вопроса ждут твоего ответа больше суток. Открой «Решить».`, { agent: 'khadija', kind: 'ask', url: '/hq?board=1' }).catch(() => 0);
-  return `tasks ${ch.size}${fresh.length ? `, ready ${fresh.length}` : ''}${asks.size ? `, asks ${asks.size}` : ''}${remind.length ? `, remind ${remind.length}` : ''}`;
+  return `tasks ${ch.size}${fresh.length ? `, ready ${fresh.length}` : ''}${asks.size ? `, asks ${asks.size}` : ''}${pts.fin.size || pts.add.length ? `, points ${pts.fin.size + pts.add.length}` : ''}${remind.length ? `, remind ${remind.length}` : ''}`;
 }
 
 /** GitHub answers 405 both to a conflict and while it still counts after the previous merge: ask again before saying it. */

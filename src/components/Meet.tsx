@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent as PEv, 
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
 import { Btn, camHow, Down, micHow, mmss, useSec } from './Calls';
+import { RoadBtn, RoadNote } from './OnRoad';
 import { shortOf } from './CircleChat';
 import { cloudMe, currentCircle, meRpc } from '../cloud';
 import { useChat, type ChatApi } from '../chat';
@@ -167,6 +168,7 @@ export function Meet({ r, onChat }: { r: Room; onChat: (code: string) => void })
       <header className="vmeet-top">
         <h2>{r.title}</h2>
         <p aria-live="polite">{say}{who && <> · {_t("{0} показывает экран", first(who.name))}</>}</p>
+        {!desk && <RoadBtn top />}
         {desk && <button type="button" onClick={() => foldRoom(true)}>{_t("Свернуть")}</button>}
       </header>
       {r.scr && <div className="vmeet-bar"><Ic e="screen" /><b>{_t("Ты показываешь экран")}</b><button type="button" onClick={() => void showRoom()}>{_t("Остановить")}</button></div>}
@@ -183,6 +185,7 @@ export function Meet({ r, onChat }: { r: Room; onChat: (code: string) => void })
         {desk && side && <SideChat chat={chat} seats={r.seats} />}
       </div>
       <div className="vmeet-notes">
+        <RoadNote quiet={r.quiet ?? 0} />
         {r.say && r.say !== 'camno' ? <div className="vcall-why" role="status">{SAY()[r.say]}</div>
           : r.noMic ? <div className="vcall-why"><b>{_t("Нет доступа к микрофону")}</b>{_t("Ты слышишь всех, но тебя не слышно.")} {micHow()}</div>
           : r.phase === 'in' && seats.length === 1 ? <div className="vcall-net"><span>{_t("Ты пока один. Карточка созвона видна в чате круга.")}</span></div>

@@ -73,4 +73,26 @@ ok(C.probeDue({}, T('2027-01-11T04:52:00Z')) && !C.probeDue({}, T('2027-01-11T09
 ok(C.rulesText({ rules: [{ t: 'Будь краток', kind: 'do' }], notes: [], examples: [] }).includes('safety rules above always win') && C.rulesText(null) === '', 'the rules of the owner go in under the safety rules');
 const { mentorPushOk } = await import('../api/push-tick.js');
 ok(['04:50:01', '12:50:00', '20:50:59', '22:59:30'].every((x) => mentorPushOk(T(`2027-01-11T${x}Z`)) === true), 'the check of the reminders passes when they work');
+// a plan of the model in any form it was seen to take, and never an empty week for a person
+{
+  const { mentorProbe } = await import('../api/_mentor.js');
+  const it = [{ dir: 'quran', t: 'Сура 18, аяты 1–10', at: 'fajr', go: 'quran', min: 15 }];
+  const week = Array.from({ length: 7 }, () => ({ items: it }));
+  const run = async (...plans) => {
+    let n = 0; const seen = [];
+    const client = { messages: { create: async (p) => {
+      const name = p.tools[0].name; seen.push(name);
+      return { usage: {}, stop_reason: 'tool_use', content: [{ type: 'tool_use', name, input: name === 'reply' ? { text: 'Отдохни.' } : { goal: 'g', hello: 'h', days: plans[Math.min(n++, plans.length - 1)] } }] };
+    } } };
+    return { got: await mentorProbe(client), plans: seen.filter((x) => x === 'save_plan').length };
+  };
+  for (const [name, days] of Object.entries({ 'a list': week, 'a JSON text': JSON.stringify(week), 'days as lists': week.map((d) => d.items), 'items as text': week.map((d) => ({ items: JSON.stringify(d.items) })), 'one level deeper': { days: week }, 'another key': week.map((d) => ({ d: '2026-12-30', tasks: d.items })) })) {
+    const r = await run(days);
+    ok(r.got.plan === true && r.plans === 1, `a plan sent as ${name} is read`);
+  }
+  const again = await run([], week);
+  ok(again.got.plan === true && again.plans === 2, 'an empty plan is asked for once more');
+  const none = await run([]);
+  ok(none.got.plan === false && none.plans === 2, 'still empty: refused, not an empty week');
+}
 console.log(bad ? `${bad} FAILED` : 'ALL OK'); process.exit(bad ? 1 : 0);

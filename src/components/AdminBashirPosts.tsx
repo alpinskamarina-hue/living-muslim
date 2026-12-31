@@ -1,8 +1,8 @@
 // Башир · «Reddit» → «Посты»: the post of the week and the answers under his posts (30.12.2026, mockup
 // /mnt/project-files/reddit/posts approved; the server is api/_bashir_post.js). The owner posts everything himself.
 import { useState } from 'react';
-import { bashirOp, bsNoAi, bsPostWait, type BashirState, type BsPost, type BsPosted, type BsPostReply } from '../bashir';
-import { postUrl } from '../redditPlan.js';
+import { bashirOp, bsPostWait, type BashirState, type BsPost, type BsPosted, type BsPostReply } from '../bashir';
+import { noAi, postUrl } from '../redditPlan.js';
 import { ago } from './AdminBashir';
 
 const ERR: Record<string, string> = { rules: 'Не получилось прочитать правила разделов. Попробуй позже.', url: 'Это не адрес поста. Открой пост и скопируй адрес целиком, в нём есть «/comments/».', none: 'Обнови страницу: здесь уже что-то изменилось.', notoken: 'Нужен ключ Treg.', nosecret: 'На сервере нет ключа.' };
@@ -16,7 +16,6 @@ const put = async (t: string, url?: string) => {
   if (url) window.open(url, '_blank', 'noopener');
   try { if (!cp) throw new Error('noclip'); await cp; return true; } catch { prompt('Скопируй текст:', t); return false; }
 };
-export const NOAI = 'Здесь запрещены тексты, написанные ИИ. Напиши своими словами, мысли ниже только в помощь.';
 
 function Draft({ p, s, reload }: { p: BsPost; s: BashirState; reload: () => void }) {
   const [busy, setBusy] = useState('');
@@ -32,7 +31,7 @@ function Draft({ p, s, reload }: { p: BsPost; s: BashirState; reload: () => void
   const holes = /\[[^\]]+\]/.test(p.body);
   const mark = (k: string) => { setCopied(k); setTimeout(() => setCopied(''), 4000); };
   const pick = (k: typeof open) => { setOpen((v) => (v === k ? '' : k)); setT(''); };
-  if (bsNoAi(`r/${p.sub}`, s)) return <p className="bs-warn">В r/{p.sub} теперь запрещены тексты от ИИ. Этот пост туда нельзя. <button type="button" className="link-btn" disabled={Boolean(busy)} onClick={() => go('new', { v: 'new' })}>Написать другой</button></p>;
+  if (noAi(`r/${p.sub}`, s.st.subs)) return <p className="bs-warn">В r/{p.sub} теперь запрещены тексты от ИИ. Этот пост туда нельзя. <button type="button" className="link-btn" disabled={Boolean(busy)} onClick={() => go('new', { v: 'new' })}>Написать другой</button></p>;
   return (
     <div className="kt-dr bs-dr bs-post">
       <div className="kt-hd bs-hd"><b className="bs-place">Пост недели · r/{p.sub}</b><span className="kt-tm">{ago(p.at)}</span></div>
@@ -66,15 +65,15 @@ function Draft({ p, s, reload }: { p: BsPost; s: BashirState; reload: () => void
 function Answer({ p, x, s, reload }: { p: BsPosted; x: BsPostReply; s: BashirState; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
-  const no = bsNoAi(p.url || `r/${p.sub}`, s);
+  const no = noAi(p.url || `r/${p.sub}`, s.st.subs);
   const mark = async (v: string) => { setBusy(true); await send({ v: 'reply', id: p.id, k: x.k, s: v }); setBusy(false); reload(); };
   return (
     <div className="bs-ans">
       <div className="kt-hd bs-hd"><b className="bs-place">u/{x.author}</b><span className="kt-tm">{ago(x.at)}</span></div>
       <p className="bs-q">{x.text}</p>
       <p className="bs-ru"><b>По-русски:</b> {x.ru}</p>
-      {no ? <p className="bs-warn">{NOAI}</p> : <div className="bs-rep"><div className="bs-rh"><span>Ответ</span></div><p>{x.reply}</p></div>}
-      <p className="bs-ru"><b>{no ? 'Мысли для ответа:' : 'Ответ по-русски:'}</b> {x.ru_reply || x.reply}</p>
+      {no ? <p className="bs-warn"><b>Здесь нельзя тексты от ИИ.</b> Ответь своими словами.</p> : <div className="bs-rep"><div className="bs-rh"><span>Ответ</span></div><p>{x.reply}</p></div>}
+      {!no && x.ru_reply && <p className="bs-ru"><b>Ответ по-русски:</b> {x.ru_reply}</p>}
       {no ? <a className="pri-btn big-btn bs-btn" href={x.url} target="_blank" rel="noopener noreferrer">Открыть на Reddit</a>
         : <button type="button" className="pri-btn big-btn bs-btn" onClick={async () => { if (await put(x.reply, x.url)) { setOk(true); setTimeout(() => setOk(false), 4000); } }}>{ok ? '✓ Скопировано, вставь в ответ' : 'Скопировать и открыть'}</button>}
       <div className="kt-acts">

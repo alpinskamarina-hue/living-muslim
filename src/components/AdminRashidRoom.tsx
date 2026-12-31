@@ -8,9 +8,9 @@ import { RashidNews } from './RashidNews';
 import { TeamFace } from './TeamFace';
 import { FIX_FLOW, RashidCheck, blogFix, loadBlog, type Art } from './AdminBlogReview';
 import { RashidInbox, TaskOffer } from './RashidInbox';
-import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC } from '../rashidBase';
+import { BASE, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, ownName } from '../rashidBase';
 import { AiWork } from './Prog';
-import { RS_DAT, RS_ST, RS_TO, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksNew, scInspectOpen, type RashidState, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsQuery, type RsSec, type RsTo, type RsUrl, type RsReview } from '../rashid';
+import { RS_DAT, RS_ST, RS_TO, rashidCfgSet, rashidLoad, rashidOp, rsPropsNew, rsReviews, rsTasksAdd, rsTasksAnswer, rsTasksNew, rashidSaid, scInspectOpen, type RashidState, type RsGeoQ, type RsSaid, type RsAdvice, type RsBing, type RsYandex, type RsCfg, type RsQuery, type RsSec, type RsTo, type RsUrl, type RsReview } from '../rashid';
 import { ToChip, PropCard, uid, RashidTasks } from './AdminRashid';
 
 const TZ = 'Europe/Amsterdam';
@@ -248,15 +248,50 @@ function Queries({ s, run, busy }: { s: RashidState; run: (w: string) => void; b
   );
 }
 
+/** The answers to one question, whole (30.12.2026, «Стратегия» 6.2). Rounds before that day kept only the first 400 signs. */
+function Said({ r }: { r: RsGeoQ }) {
+  const [full, setFull] = useState<RsSaid | null | 'nosql' | 'net'>(null);
+  const [load, setLoad] = useState(Boolean(r.full));
+  useEffect(() => {
+    if (!r.full) return;
+    let on = true;
+    rashidSaid(r.full).then((x) => { if (on) setFull(x); }, (e) => { if (on) setFull(String((e as Error).message) === 'nosql' ? 'nosql' : 'net'); }).finally(() => { if (on) setLoad(false); });
+    return () => { on = false; };
+  }, [r.full]);
+  if (load) return <p className="tiny">Открываю ответы…</p>;
+  const by = full && typeof full === 'object' ? full.by : null;
+  return (
+    <div className="rsd-full">
+      {!by && <p className="tiny">{!r.full ? 'В этой проверке сохранялось только начало ответов. Со следующей проверки они будут целиком.' : full === 'nosql' ? 'Чтобы открыть ответы целиком, нужно запустить supabase/rashid-said.sql в Supabase. Пока показано начало.' : 'Ответы целиком сейчас не открылись. Пока показано начало.'}</p>}
+      {Object.entries(r.by).map(([e, x]) => {
+        const f = by?.[e];
+        if (!f && !x.said) return null;
+        return (
+          <div key={e} className="rsd-said">
+            <b>{ENGINES[e as keyof typeof ENGINES] ?? e}{x.named ? ' · нас называют ✓' : ''}</b>
+            <p>{f ? f.text : x.said}</p>
+            {f?.cut && <small>Поисковик сам оборвал ответ здесь.</small>}
+            {f && f.urls.length > 0 && <small>Источники: {f.urls.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer nofollow">{hostOf(u)}{i < f.urls.length - 1 ? ', ' : ''}</a>)}</small>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+const hostOf = (u: string) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return u.slice(0, 40); } };
+
 function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run: (w: string) => void; busy: string }) {
-  const [ex, setEx] = useState<number | null>(null);
+  const [ex, setEx] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const g = s.geo[0]?.v;
   const prev = s.geo[1]?.v;
   const go = s.st.geo?.on ? s.st.geo : null;
   const total = (s.cfg.qs?.length || DEFAULT_QS.length) + (go?.extra?.length || 0);
   const refs = g?.refs;
   const refQs = (g?.res || []).filter((r) => r.ref);
-  const examples = (g?.res || []).filter((r) => Object.values(r.by).some((x) => x.brands?.length || x.named));
+  // all questions (30.12.2026), first those where we or somebody else are named
+  const said = (r: RsGeoQ) => (Object.values(r.by).some((x) => x.named) ? 2 : Object.values(r.by).some((x) => x.brands?.length) ? 1 : 0);
+  const asked = (g?.res || []).filter((r) => Object.values(r.by).some((x) => x.said)).sort((x, y) => said(y) - said(x));
   return (
     <div className="rsd-geo">
       {go && <p className="bs-warn">Идёт проверка: {go.i ?? 0} из {total} вопросов. Один вопрос каждые 5 минут, итог придёт через Хадиджу.{go.stop === new Date().toISOString().slice(0, 10) ? ' Сегодня дневной бюджет Рашида кончился, вопросы продолжатся завтра с 10:00.' : ''}</p>}
@@ -298,17 +333,23 @@ function Geo({ s, reload, run, busy }: { s: RashidState; reload: () => void; run
           {g.actions!.map((x, i) => <Advice key={i} s={s} x={x} from={`geo:${s.geo[0].k}`} reload={reload} />)}
           <SendAll s={s} xs={g.actions!} from={`geo:${s.geo[0].k}`} reload={reload} />
         </>}
-        {examples.length > 0 && <>
-          <div className="hq-sec"><span>Примеры вопросов</span><i>{examples.length}</i></div>
-          {examples.slice(0, ex === -1 ? 30 : 4).map((r, i) => (
-            <button key={r.q} type="button" className="rsd-ex" onClick={() => setEx(ex === i ? null : i)}>
-              <b>«{r.q}»</b>
-              <span>{Object.entries(r.by).map(([e, x]) => <i key={e} className={x.error ? 'err' : x.named ? 'yes' : 'no'}>{ENGINES[e as keyof typeof ENGINES] ?? e}{x.error ? ' —' : x.named ? ' ✓' : ''}</i>)}</span>
-              {(() => { const b = [...new Set(Object.values(r.by).flatMap((x) => x.brands || []))]; return b.length ? <small>Называют: {b.join(', ')}.</small> : null; })()}
-              {ex === i && Object.entries(r.by).filter(([, x]) => x.said).map(([e, x]) => <small key={e} className="rsd-said"><b>{ENGINES[e as keyof typeof ENGINES] ?? e}:</b> {x.said}</small>)}
-            </button>
-          ))}
-          {ex !== -1 && examples.length > 4 && <button type="button" className="link-btn" onClick={() => setEx(-1)}>Все примеры</button>}
+        {asked.length > 0 && <>
+          <div className="hq-sec"><span>Вопросы и ответы</span><i>{asked.length}</i></div>
+          <p className="tiny">Нажми на вопрос, и откроются ответы целиком.</p>
+          {(all ? asked : asked.slice(0, 4)).map((r) => {
+            const b = [...new Set(Object.values(r.by).flatMap((x) => x.brands || []))];
+            return (
+              <div key={r.q} className="rsd-qa">
+                <button type="button" className="rsd-ex" aria-expanded={ex === r.q} onClick={() => setEx(ex === r.q ? null : r.q)}>
+                  <b>«{r.q}»</b>
+                  <span>{Object.entries(r.by).map(([e, x]) => <i key={e} className={x.error ? 'err' : x.named ? 'yes' : 'no'}>{ENGINES[e as keyof typeof ENGINES] ?? e}{x.error ? ' —' : x.named ? ' ✓' : ''}</i>)}</span>
+                  {b.length ? <small>Называют: {b.join(', ')}.</small> : null}
+                </button>
+                {ex === r.q && <Said r={r} />}
+              </div>
+            );
+          })}
+          {asked.length > 4 && <button type="button" className="link-btn" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Все вопросы (${asked.length})`}</button>}
         </>}
       </>}
       <div className="kh-run"><button type="button" className="ghost-btn" disabled={!!busy || !!go} onClick={() => run('geo')}>{busy === 'geo' ? 'Спрашиваю…' : go ? 'Проверка идёт' : '↻ Проверить сейчас'}</button></div>
@@ -499,10 +540,11 @@ function Settings({ s, set, run, busy }: { s: RashidState; set: (c: RsCfg) => Pr
       <details className="rsd-fx"><summary>Показать вопросы</summary>
         {qs.map((q) => <div key={q} className="kh-off"><span>{q}</span><button type="button" className="link-btn" onClick={() => set({ qs: qs.filter((y) => y !== q) })}>Убрать</button></div>)}
       </details>
-      <form className="bs-add" onSubmit={(e) => { e.preventDefault(); const t = nq.trim(); if (t && !qs.includes(t)) void set({ qs: [...qs, t].slice(0, 40) }); setNq(''); }}>
+      <form className="bs-add" onSubmit={(e) => { e.preventDefault(); const t = nq.trim(); if (ownName(t)) return; if (t && !qs.includes(t)) void set({ qs: [...qs, t].slice(0, 40) }); setNq(''); }}>
         <input value={nq} onChange={(e) => setNq(e.target.value)} placeholder="Вопрос, как его задаёт человек" maxLength={200} />
-        <button type="submit" className="ghost-btn" disabled={!nq.trim()}>Добавить</button>
+        <button type="submit" className="ghost-btn" disabled={!nq.trim() || ownName(nq)}>Добавить</button>
       </form>
+      {ownName(nq) && <p className="tiny hk-warn">Убери из вопроса название Living Muslim: иначе ИИ просто повторит его за нами, и число будет нечестным.</p>}
       <div className="hq-sec"><span>Запросы, за местами которых следит</span><i>{track.length} из 20</i></div>
       {track.map((t) => <div key={`${t.q}${t.loc}`} className="kh-off"><span>{t.q}<small> · {LOC[t.loc] ?? t.loc}</small></span><button type="button" className="link-btn" onClick={() => set({ track: track.filter((y) => !(y.q === t.q && y.loc === t.loc)) })}>Убрать</button></div>)}
       <form className="bs-add" onSubmit={(e) => { e.preventDefault(); const q = nt.trim().toLowerCase(); if (q && !track.some((y) => y.q === q && y.loc === loc)) void set({ track: [...track, { q, lang: isRu(q) ? 'ru' : 'en', loc }].slice(0, 20) }); setNt(''); }}>

@@ -4,7 +4,7 @@
 // «Начать» (28.12, Ильгиз: «если я что-то выбрал, оно должно сразу превратиться в задание и уходить моим помощникам») makes a
 // normal team task for everybody in the point (stParts → src/rashid.ts rsTasksStart, from 'strategy'); the point follows them.
 import { accessToken } from './auth';
-import type { RashidState, RsPart, RsTask, RsTo } from './rashid';
+import { rashidLoad, rsTasksPatch, type RashidState, type RsPart, type RsTask, type RsTo } from './rashid';
 import { tkWhere } from './teamTasks';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -21,7 +21,7 @@ export interface StItem {
   due?: string; when?: string;
   /** What Ильгиз himself gives. */
   me?: { t: string; min: number; due?: string; /** the button: he says it is already done, it starts nothing */ ok: string;
-    /** first the others prepare it, then it is his turn */ prep?: true; /** his part is an answer: it goes into «Заметку» */ say?: true };
+    /** first the others prepare it, then it is his turn */ prep?: true; /** his part is the last step: with it the point is done */ end?: true; /** his part is an answer: it goes into «Заметку» */ say?: true };
   /** Points that must be ready before this one. */
   after?: string[];
   /** A ready text he can take or change. */
@@ -50,8 +50,8 @@ export const ST_DIRS: StDir[] = [
     { id: '1.3', after: ['1.2'], t: 'Проверить на 30 вопросах', why: 'По-русски и по-английски, времена намаза сверить с сайтом.', ready: 'Все 30 ответов верные, времена совпали с сайтом.', who: ['claude', 'rashid'], due: '2027-01-15', stage: 2 },
     { id: '1.4', after: ['1.2'], t: 'Страница «Living Muslim в ChatGPT и Claude»', why: 'Человек должен понять, как подключить, что это умеет и какие данные видит.', ready: 'Страница на сайте на двух языках.', who: ['claude'], due: '2027-01-18', stage: 2 },
     { id: '1.5', t: 'Решить, на кого оформляем публикацию', why: 'Каталоги спрашивают, кто издатель: человек или компания. ChatGPT проверяет личность или компанию.', ready: 'Ты выбрал: на себя или на компанию.', who: ['ilgiz'], due: '2027-01-15', stage: 2, me: { t: 'Решить, на кого оформляем публикацию', min: 2, ok: 'Я решил', say: true } },
-    { id: '1.6', after: ['1.2', '1.3', '1.4', '1.5'], t: 'Подать в каталог Claude', why: 'В каталоге нас увидят люди, которые ищут инструменты. Нужен платный тариф Claude.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог Claude, Claude всё подготовит', min: 5, ok: 'Я отправил заявку', prep: true } },
-    { id: '1.7', after: ['1.2', '1.3', '1.4', '1.5'], t: 'Подать в каталог плагинов ChatGPT', why: 'Срок их проверки заранее неизвестен, часть плагинов может быть недоступна в Европе. Поэтому на один ChatGPT не рассчитываем.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог ChatGPT, Claude всё подготовит', min: 10, ok: 'Я отправил заявку', prep: true } },
+    { id: '1.6', after: ['1.2', '1.3', '1.4', '1.5'], t: 'Подать в каталог Claude', why: 'В каталоге нас увидят люди, которые ищут инструменты. Нужен платный тариф Claude.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог Claude, Claude всё подготовит', min: 5, ok: 'Я отправил заявку', prep: true, end: true } },
+    { id: '1.7', after: ['1.2', '1.3', '1.4', '1.5'], t: 'Подать в каталог плагинов ChatGPT', why: 'Срок их проверки заранее неизвестен, часть плагинов может быть недоступна в Европе. Поэтому на один ChatGPT не рассчитываем.', ready: 'Заявка отправлена.', who: ['claude', 'ilgiz'], due: '2027-01-25', stage: 2, me: { t: 'Отправить заявку в каталог ChatGPT, Claude всё подготовит', min: 10, ok: 'Я отправил заявку', prep: true, end: true } },
     { id: '1.8', after: ['1.2'], t: 'Вторая версия: халяль по штрихкоду и мечети рядом', why: 'Добавляем то, чего нет у похожих инструментов.', ready: 'Обе функции отвечают внутри ChatGPT и Claude.', who: ['claude'], due: '2027-03-31', when: 'март', stage: 4 },
   ] },
   { n: 2, t: 'Содержание, которого нет у других', s: 'Содержание', why: 'Общую статью помощник напишет сам. Ему нужны личный опыт, свои цифры и точный ответ. По каждой теме одна сильная страница на двух языках, а не десять похожих.', items: [
@@ -71,7 +71,7 @@ export const ST_DIRS: StDir[] = [
   { n: 3, t: 'Нас упоминают другие', s: 'Упоминания', why: 'Google видит две внешние ссылки на весь сайт. Пока это так, на вопрос «какое приложение выбрать» помощники будут называть других. Все аккаунты заводим на hello@living-muslim.app.', items: [
     { id: '3.1', t: 'YouTube: 6 коротких роликов', why: 'Понятный вопрос в названии и ссылка в описании.', ready: 'Шесть роликов вышли.', who: ['safir', 'ilgiz'], due: '2027-02-08', stage: 2, me: { t: 'Записать 6 коротких роликов, Сафир подготовит тексты', min: 60, ok: 'Я записал ролики', prep: true } },
     { id: '3.2', t: 'Reddit: 3 недели просто полезно отвечать', why: 'Помощники часто берут ответы из Reddit. Сначала помогаем людям, без ссылок на себя.', ready: 'Аккаунту три недели, есть полезные ответы.', who: ['bashir', 'ilgiz'], due: '2027-01-26', when: 'с 5 января', stage: 2, me: { t: 'Публиковать ответы в Reddit, Башир их подготовит', min: 5, due: '2027-01-05', ok: 'Я публикую ответы', prep: true } },
-    { id: '3.3', after: ['3.2'], t: 'Reddit: честный рассказ основателя', why: '«Я сделал приложение, вот что получилось». Только там, где правила раздела это разрешают, и сразу пишем, что мы авторы.', ready: 'Рассказ опубликован.', who: ['ilgiz', 'bashir'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Опубликовать рассказ основателя в Reddit', min: 15, ok: 'Я опубликовал рассказ', prep: true } },
+    { id: '3.3', after: ['3.2'], t: 'Reddit: честный рассказ основателя', why: '«Я сделал приложение, вот что получилось». Только там, где правила раздела это разрешают, и сразу пишем, что мы авторы.', ready: 'Рассказ опубликован.', who: ['ilgiz', 'bashir'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Опубликовать рассказ основателя в Reddit', min: 15, ok: 'Я опубликовал рассказ', prep: true, end: true } },
     { id: '3.4', t: 'Threads и Telegram: раз в неделю одна цифра', why: 'Цифра или таблица из наших данных со ссылкой.', ready: 'Четыре недели подряд пост вышел.', who: ['safir'], due: '2027-02-02', when: 'с 5 января', stage: 2 },
     { id: '3.5', t: '10 честных отзывов', why: 'Попросить настоящих пользователей написать там, где они сами бывают. Отзывы не покупаем.', ready: 'Десять человек написали отзыв.', who: ['ilgiz', 'karina'], due: '2027-02-28', when: 'февраль', stage: 3, me: { t: 'Попросить знакомых пользователей об отзыве', min: 15, ok: 'Я попросил' } },
     { id: '3.6', t: 'Google Play', why: 'Нас нет ни в одном магазине, поэтому нас нет и в подборках «лучшие приложения».', ready: 'Приложение можно скачать в Google Play.', who: ['claude', 'ilgiz'], when: AFTER, stage: 5 },
@@ -174,6 +174,46 @@ export function stTasks(m: StMark, team: RsTask[]): RsTask[] {
     more = next.length > 0;
   }
   return out.filter((y) => y.st !== 'no');
+}
+/** Closed not by words: it is on the site, or the check of the site / Claude confirmed it («ответ есть» only says that a text came). */
+const sure = (y: RsTask) => y.pr?.st === 'live' || (y.proof?.st === 'ok' && y.proof.note !== 'ответ есть');
+/**
+ * The day a point got finished by the work itself (30.12, Ильгиз: «чтобы она автоматически была выполнена»), or undefined:
+ * Claude said so (proof.pt), or all its tasks are closed, one of them surely, and nothing is left for Ильгиз.
+ * «Вернуть в работу» (done: null) wins: it is not closed over his word.
+ */
+export function stFinished(x: StItem, m: StMark, team: RsTask[]): string | undefined {
+  if (m.off || m.done === null || stDone(x, m)) return undefined;
+  const day = (iso?: string) => stToday(iso ? Date.parse(iso) : undefined);
+  const said = team.find((y) => y.st === 'done' && y.proof?.pt === x.id && (!m.gave || y.proof.at >= m.gave));
+  if (said) return day(said.proof!.at);
+  const ys = stTasks(m, team);
+  if (!ys.length || ys.some(stOpen) || ys.some((y) => y.proof?.st === 'part' || y.proof?.st === 'fail')) return undefined;
+  if (x.me && !(m.me && (x.me.end || !x.me.prep))) return undefined;
+  const now = ys.filter((y) => !m.gave || !y.done || y.done >= m.gave); // started again: the old round does not close the new one
+  return now.some(sure) || (now.length && m.me && x.me?.end) ? day(now.map((y) => y.done ?? '').sort().pop() || undefined) : undefined;
+}
+/** The open tasks of a closed point: they have nothing to do any more. Work that waits for «Выложить» stays. */
+export function stLeft(x: StItem, m: StMark, team: RsTask[]): RsTask[] {
+  const own = team.filter((y) => y.from === 'strategy' && y.t.startsWith(`Стратегия, пункт ${x.id}:`)).map((y) => y.id);
+  return stTasks({ tks: [...new Set([...(m.tks ?? (m.tk ? [m.tk] : [])), ...own])] }, team).filter((y) => stOpen(y) && (!y.pr || y.pr.st === 'closed'));
+}
+export const stClosed = (ys: RsTask[]): Record<string, Partial<RsTask>> => Object.fromEntries(ys.map((y) => [y.id, { st: 'done' as const, done: new Date().toISOString(), by: 'пункт закрыт в «Стратегии»' }]));
+/** Work and plan say the same: finished points get their tick, tasks of ticked points close. Runs when the Штаб opens and in «Стратегия». */
+export async function stSync(d: StData, team: RsTask[]): Promise<{ marks: StData; closed: number }> {
+  const marks: StData = {}, left: RsTask[] = [];
+  for (const x of ST_ALL) {
+    const m = stMark(d, x.id);
+    const day = stFinished(x, m, team);
+    if (day) { const v = { ...m, done: day }; if ((await put(`i:${x.id}`, v)) !== true) throw new Error('save'); marks[`i:${x.id}`] = v; }
+    if (!m.off && (day || stDone(x, m))) left.push(...stLeft(x, m, team));
+  }
+  if (left.length) await rsTasksPatch(stClosed(left));
+  return { marks, closed: left.length };
+}
+export async function stSyncAll(): Promise<number> {
+  const [s, r] = await Promise.all([rashidLoad(1), stLoad()]);
+  return s?.tasks && !r.here ? (await stSync(r.data, s.tasks.list)).closed : 0;
 }
 /** What is asked of Ильгиз is shown a month ahead, not in December about March. */
 export function stAsks(x: StItem, m: StMark, today = stToday(), team: RsTask[] = []): boolean {

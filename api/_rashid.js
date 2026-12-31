@@ -22,7 +22,7 @@ import { costOf } from './_aicost.js';
 import { bingNumbers, bingOn, bingLine, bingSubmit, bingQuota } from './_bing.js';
 import { yandexOn, yandexRound, yandexLine } from './_yandex.js';
 import { kzSpend } from './_kzspend.js';
-import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, secOf } from '../src/rashidBase.js';
+import { BASE, BRANDS, DEFAULT_QS, DEFAULT_TRACK, ENGINES, LOC, SEC, ownName, secOf } from '../src/rashidBase.js';
 import { taskPrompt, taskOf, teamTaskAdd, teamTasksSave, tasksTrim, canLine } from './_rashid_tasks.js';
 import { SVC, svcRpc } from './_svc_owner.js';
 import { techWork } from './_task_check.js';
@@ -31,6 +31,7 @@ import { linkOn, links } from './_link_task.js';
 import { aiRefs, refQuestions } from './_ai_refs.js';
 import { ruleChecks, ruleText } from '../src/articleRule.js';
 import { bingBatch, openCount, BING_ORDER } from '../src/bingOpen.js';
+import { yaBatch, yaCount, YA_ORDER } from '../src/yandexOpen.js';
 
 // Google's coverage states that are a technical breakage of the site (Хаким's area), in English and Russian.
 export const TECH_RE = /404|5xx|robots\.txt|noindex|redirect error|ошибка переадресации|server error|ошибка сервера/i;
@@ -261,7 +262,7 @@ const ENGINE = {
     return a;
   },
   async perplexity(q) {
-    const b = await treg('perplexity.web.answer.fast', { preset: 'fast', input: q, max_steps: 1, max_output_tokens: 400 }, { max: 0.03, timeout: 40000 });
+    const b = await treg('perplexity.web.answer.fast', { preset: 'fast', input: q, max_steps: 1, max_output_tokens: 512 }, { max: 0.03, timeout: 40000 });
     const out = (b?.output || []).flatMap((o) => o.content || []);
     const text = out.map((c) => c.text || '').join('\n');
     // links can sit in annotations, citations, search_results or in separate search output items
@@ -269,7 +270,7 @@ const ENGINE = {
     const found = (b?.output || []).flatMap((o) => (o.type === 'search_results' ? (o.results || []).map((x) => x.url) : [])).filter(Boolean);
     const urls = [...out.flatMap((c) => (c.annotations || []).map((a) => a.url).filter(Boolean)), ...(b?.citations || []), ...(b?.search_results || []).map((x) => x.url), ...found, ...urlsIn(text), ...urlsDeep(b?.output)];
     if (!text.trim()) throw new Error('Perplexity: пустой ответ');
-    return { text, urls };
+    return { text, urls, cut: b?.status === 'incomplete' };
   },
   async google(q, ru) {
     const b = await treg('cloro.google.serp.ai_mode', { prompt: q, gl: ru ? 'NL' : 'US', hl: ru ? 'ru' : 'en', include: { markdown: true } }, { max: 0.02 });
@@ -293,17 +294,23 @@ const ENGINE = {
     return { text, urls };
   },
 };
+/** «Полный ответ» (30.12.2026, «Стратегия» 6.2): the whole answer of every engine with its links. It is kept in its own row
+ * rashid_kv 'said:<day of the round>:<n>', not in 'geo:…': that row is loaded with every screen of Штаб, and 40 questions
+ * with full texts would add half a megabyte to it. Read by one tap: supabase/rashid-said.sql. */
+export const saidRow = (a) => ({ text: String(a.text || '').trim().slice(0, 12000), urls: [...new Set((a.urls || []).filter((u) => /^https?:\/\//.test(u)))].slice(0, 15).map((u) => u.slice(0, 500)), ...(a.cut ? { cut: true } : {}) });
 /** One question to all four engines. */
 async function askEngines(q, client, cfg) {
   const ru = /[а-яё]/i.test(q);
   const on = Object.keys(ENGINES).filter((e) => !(cfg?.engines_off || {})[e] && (e !== 'claude' || client) && (e === 'claude' || process.env.TREG_TOKEN));
+  const full = {};
   const res = await Promise.all(on.map(async (e) => {
     try {
       const a = await ENGINE[e](q, ru, client);
+      if (String(a.text || '').trim()) full[e] = saidRow(a);
       return [e, { ...judge(a.text, a.urls), said: clip(a.text, 400) }];
     } catch (x) { return [e, { error: err(x) }]; }
   }));
-  return { q, ru, at: new Date().toISOString(), by: Object.fromEntries(res) };
+  return { r: { q, ru, at: new Date().toISOString(), by: Object.fromEntries(res) }, full };
 }
 
 // ---------- the blog: review before it goes out ----------
@@ -693,7 +700,11 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
       const view = await rpc('lm_rashid_recent', { p_secret: secret, p_days: 1 }).catch(() => null);
       const fresh = (view?.urls?.fresh || []).filter((u) => hours(u.first_seen) < 30).map((u) => u.url);
       const seen = Object.fromEntries(Object.entries(st.ya_seen || {}).filter(([, t]) => hours(t) < 24 * 14));
-      const y = await yandexRound({ fresh, seen });
+      // 31.12.2026 (src/yandexOpen.js): the cities that opened for Yandex today and in the two days before (if a round was missed)
+      const cities = [0, 1, 2].flatMap((n) => yaBatch(new Date(Date.parse(`${a.day}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10)))
+        .flatMap((c) => ['prayer', 'qibla', 'ramadan-2027'].map((k) => `${SITE}/${k}/${c}`)).filter((u) => !seen[u]);
+      const y = await yandexRound({ fresh: [...cities, ...fresh], seen, max: 20 + cities.length });
+      y.cities = { open: yaCount(a.day), of: YA_ORDER.length };
       for (const u of y.sent) seen[u] = y.at;
       stPatch.yandex = y; stPatch.ya_seen = seen;
       out.push(`yandex ${y.searchable ?? '?'} in search, sent ${y.sent.length}${y.errors.length ? `, ${y.errors.length} skipped` : ''}`);
@@ -740,7 +751,7 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   }
 
   // 7) AI search: Sunday from 10:00 a new round; one question every 5 minutes until the list is done
-  const base = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).slice(0, 40);
+  const base = (Array.isArray(cfg.qs) && cfg.qs.length ? cfg.qs : DEFAULT_QS).filter((q) => !ownName(q)).slice(0, 40);
   let g = st.geo && st.geo.on ? st.geo : null;
   // 26.12.2026: a round that ended with questions lost to the day's budget runs again the next day (redo).
   const redo = Boolean(st.geo?.redo && String(st.geo.done || '').slice(0, 10) !== a.day && a.hh >= 10 && a.hh < 18);
@@ -774,13 +785,15 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
   if (g && !over && !(waits && force !== 'geo') && (force === 'geo' || (!force && a.mm % 5 === 2))) {
     if (g.i < qs.length && !tregOver) {
       const ref = (g.extra || []).find((x) => x.q === qs[g.i]);
-      const r = await askEngines(qs[g.i], ai, cfg);
+      const { r, full } = await askEngines(qs[g.i], ai, cfg);
       const by = Object.values(r.by || {});
       if (by.length && by.every((x) => /^budget/.test(String(x?.error || '')))) {
         g.stop = budDay;
         out.push(`geo paused at ${g.i}/${qs.length}: day budget`);
       } else {
-        g.res = [...(g.res || []), { ...r, ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];
+        const k = `said:${String(g.at || a.day).slice(0, 10)}:${g.i}`;
+        const kept = Object.keys(full).length > 0 && await rpc('lm_rashid_save', { p_secret: secret, p_kv: [{ k, v: { q: r.q, at: r.at, by: full } }], p_st: {} }).catch((e) => { out.push(`said error: ${err(e)}`); return false; });
+        g.res = [...(g.res || []), { ...r, ...(kept ? { full: k } : {}), ...(ref ? { ref: { p: ref.p, src: ref.src } } : {}) }];
         g.i += 1;
         out.push(`geo ${g.i}/${qs.length}`);
       }

@@ -58,6 +58,18 @@ check(A.keyFor({ ip: '1.2.3.4' }, '2026-12-28') !== A.keyFor({ ip: '1.2.3.4' }, 
 const src = readFileSync(new URL('../src/asstReport.ts', import.meta.url), 'utf8').match(/AR_TOPIC[^{]*\{([\s\S]*?)\n\};/)[1];
 check(Object.entries(A.TOPICS).every(([k, t]) => src.includes(`${k}: '${t}'`)) && (!AR_TOPIC || Object.keys(AR_TOPIC).length === Object.keys(A.TOPICS).length), 'the topics have the same names on the screen');
 
+{
+  const two = (proof) => { let n = 0; return { messages: { create: async () => { const y = n++ ? proof : V({ topic: 'about', result: 'wrong', question: 'Как установить?', note: 'Такой кнопки нет' }); if (y instanceof Error) throw y; return { usage: {}, content: [{ type: 'text', text: JSON.stringify(y) }] }; } } }; };
+  const res = async (proof) => A.check(two(proof), 'talk');
+  let r = await res({ kind: 'invented', words: '«Поставить»' });
+  check(r.res === 'ok' && r.q === '' && r.note === '', '«Поставить» is in the guides: the answer was right, nothing is stored', r);
+  r = await res({ kind: 'invented', words: 'Скачать из Google Play за звёзды' }); check(r.res === 'wrong' && r.q, 'a name that is nowhere in the guides: wrong', r);
+  r = await res({ kind: 'contradicts', words: 'puts the app on the home screen of the phone' }); check(r.res === 'wrong', 'the words of the guides are there: wrong', r);
+  r = await res({ kind: 'contradicts', words: 'баннер стоит на вкладке Цели' }); check(r.res === 'ok', 'words that the guides do not have prove nothing', r);
+  r = await res({ kind: 'none', words: '' }); check(r.res === 'ok', 'not sure: not wrong', r);
+  r = await res(new Error('down')); check(r.res === 'wrong', 'no second answer: the first look stands', r);
+}
+
 console.log('2. Counting an answer');
 const x = { uid: 'u1', token: 't', me: 'm', msgs: [{ role: 'user', content: 'Как войти?' }], text: 'Нажми «Войти».' };
 reset(); await A.counted(model(V()), x);

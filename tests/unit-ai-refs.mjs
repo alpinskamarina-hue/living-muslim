@@ -1,5 +1,6 @@
 // api/_ai_refs.js: real visits from AI assistants (GA) → extra questions for Рашид's Sunday AI-search round.
 // Run: node tests/unit-ai-refs.mjs
+import { DEFAULT_QS, ownName } from '../src/rashidBase.js';
 import { aiName, questionOf, closedOf, refQuestions, aiRefs } from '../api/_ai_refs.js';
 let fails = 0;
 const check = (ok, what) => { console.log(ok ? '  ✓' : '  ✗', what); if (!ok) fails++; };
@@ -17,6 +18,9 @@ const pages = ['/app', '/en/mosques', '/en/nikah', '/en/qibla/arusha', '/en/qibl
 const ex = refQuestions(pages, ['find mosques near me app'], 8);
 check(ex.length === 7 && !ex.some((x) => x.q === 'find mosques near me app'), 'skips app pages and questions already in the list');
 check(ex[0].p === '/en/nikah' && ex[0].src === 'ChatGPT', 'keeps the page and the source');
+
+check(refQuestions([{ p: '/blog/about-us', src: 'ChatGPT', n: 1 }], [], 8, () => 'Что такое Living Muslim?').length === 0, 'a title with our name is not asked');
+check(!DEFAULT_QS.some(ownName) && ownName('living-muslim.app отзывы') && ownName('Ливинг Муслим приложение') && !ownName('best muslim app for daily living'), 'our name is in no question of the list');
 
 const realFetch = globalThis.fetch;
 let gaBody = null;

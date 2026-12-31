@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
 import { Btn, Down, FoldTab, micHow, mmss, useSec } from './Calls';
+import { RoadBtn, RoadNote } from './OnRoad';
 import { cloudMe, currentCircle } from '../cloud';
 import { isEn, _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
@@ -96,6 +97,7 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
         </div>}
       </div>
       <div className="vcall-mid">
+        {inside && <RoadNote quiet={r.quiet ?? 0} />}
         {inside && r.phase !== 'lost' && seats.length === 1 && <div className="vcall-net"><span>{_t("Ты пока один. Карточка разговора видна в чате круга.")}</span></div>}
         {inside && r.noMic && <div className="vcall-why"><b>{_t("Нет доступа к микрофону")}</b>{_t("Ты слышишь всех, но тебя не слышно.")} {micHow()}</div>}
         {end && <div className="vcall-why">{end.t && <b>{end.t}</b>}{end.s}</div>}
@@ -103,8 +105,9 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
       <div className="vcall-bs">
         {inside ? <>
           <Btn cls={r.muted ? 'wht' : ''} on={r.muted} label={r.muted ? _t("Без звука") : _t("Микрофон")} onClick={() => void muteRoom()}><Ic e={r.muted ? 'mic-off' : '🎙'} /></Btn>
-          <Btn cls="red" label={_t("Выйти")} onClick={leaveRoom}><Down /></Btn>
+          <RoadBtn />
           <Btn label={here ? _t("В чат") : _t("Свернуть")} onClick={toChat}><Ic e="💬" /></Btn>
+          <Btn cls="red" label={_t("Выйти")} onClick={leaveRoom}><Down /></Btn>
         </> : <>
           {(r.phase === 'look' || end?.go) && <Btn cls="grn" label={end?.go ?? JOIN()} onClick={enter}><Ic e="📞" /></Btn>}
           <Btn label={here ? _t("В чат") : _t("Закрыть")} onClick={toChat}><Ic e="💬" /></Btn>

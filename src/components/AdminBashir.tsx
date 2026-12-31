@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { hush, listen, sttAvailable, type Listening } from '../speech';
 import { TeamFace } from './TeamFace';
 import { AiWork } from './Prog';
-import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMode, bsNoAi, bsQuiet, bsRdCount, bsRu, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
+import { OwnVoice } from './AdminBashirVoice';
+import { BS_PLAT, BS_TOPIC, bashirAct, bashirEdit, bashirOp, bsMine, bsMode, bsNoAi, bsQuiet, bsRdCount, bsRu, bsText, bsTop, type BashirState, type BsItem, type BsPlat } from '../bashir';
 export const ago = (iso: string | null) => {
   if (!iso) return '';
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -76,11 +77,18 @@ const MODES: [BsItem['mode'], string][] = [['none', 'Без ссылки'], ['en
 /** One find as the owner checks it: in «Решить» and in the room. */
 export function FindCard({ x, reload, s, full = false }: { x: BsItem; reload: () => void; s?: BashirState | null; full?: boolean }) {
   const quiet = bsQuiet(x, s);
-  // r/islam and others forbid text by AI: only the thoughts in Russian, nothing to copy.
-  const no = x.plat === 'reddit' && x.status === 'draft' && bsNoAi(x.place, s);
+  // His own opinion (31.12.2026). no: the place forbids AI text, so there is no text of Башир, only his words, and no link.
+  const mine = bsMine(x, s), no = bsNoAi(x, s);
   const [mode0, setMode] = useState<BsItem['mode']>(() => bsMode(x));
-  const mode = quiet ? 'none' : mode0;
+  const mode = quiet || no ? 'none' : mode0;
   const ru = bsRu(x, s);
+  const [say, setSay] = useState<'' | 'rec' | 'edit'>('');
+  const back = async () => {
+    setBusy(true);
+    const r = await bashirOp<{ item?: unknown }>({ act: 'voice', id: x.id, back: true });
+    setBusy(false);
+    if (r.item) reload(); else alert('Не получилось. Попробуй ещё раз.');
+  };
   const [ruBusy, setRuBusy] = useState(false);
   const toRu = async () => {
     setRuBusy(true);
@@ -97,7 +105,7 @@ export function FindCard({ x, reload, s, full = false }: { x: BsItem; reload: ()
     setBusy(true);
     try { const r = await bashirAct(x.id, a, mode); if (r?.r !== 'ok') alert('Не получилось. Обнови страницу.');
       else if (s && x.plat === 'reddit' && (a === 'done' || (a === 'back' && x.status === 'done'))) await bsRdCount(s, a === 'done' ? 1 : -1); } catch { alert('Нет связи. Попробуй ещё раз.'); }
-    setBusy(false); setFix(false); reload();
+    setBusy(false); setFix(false); setSay(''); reload();
   };
   const pickMode = async (m: BsItem['mode']) => { setMode(m); if (x.status === 'draft') bashirEdit(x.id, { mode: m }).catch(() => {}); };
   const copyOpen = async () => {
@@ -125,27 +133,38 @@ export function FindCard({ x, reload, s, full = false }: { x: BsItem; reload: ()
       {x.why && <p className="bs-why">Почему: {x.why}</p>}
       {x.status === 'draft' && <>
         {quiet && <p className="bs-warn"><b>Первые 21 день на Reddit</b> отвечаем без ссылок и не рассказываем о приложении.</p>}
-        {!quiet && !x.link_ok && <p className="bs-warn"><b>Правила площадки:</b> {x.rules || 'ссылки здесь удаляют.'} Башир советует ответ <b>без ссылки</b>.</p>}
-        {!quiet && <div className="bs-modes" role="group" aria-label="Ссылка">
+        {!quiet && !no && !x.link_ok && <p className="bs-warn"><b>Правила площадки:</b> {x.rules || 'ссылки здесь удаляют.'} Башир советует ответ <b>без ссылки</b>.</p>}
+        {!quiet && !no && <div className="bs-modes" role="group" aria-label="Ссылка">
           {MODES.map(([m, t]) => <button key={m} type="button" aria-pressed={mode === m} disabled={m === 'end' && !x.link_line} onClick={() => pickMode(m)}>{t}</button>)}
         </div>}
       </>}
-      {no ? <p className="bs-warn"><b>Правила {x.place}:</b> тексты, написанные ИИ, запрещены. Напиши своими словами, мысли ниже только в помощь.</p> : <div className="bs-rep">
-        <div className="bs-rh"><span>Ответ · {x.lang === 'en' ? 'EN' : 'RU'}</span><small>голос Ильгиза · {words(bsText(x, mode))} слов</small></div>
+      {no && !mine && x.status === 'draft' && <p className="bs-warn"><b>Здесь нельзя тексты от ИИ.</b> Поэтому Башир не пишет за тебя, а записывает твои слова.</p>}
+      {mine?.tr && <p className="bs-ru"><b>Твои слова:</b> {mine.said}</p>}
+      {(mine || !no) && <div className="bs-rep">
+        <div className="bs-rh"><span>{mine?.tr ? 'Перевод твоих слов' : mine ? 'Твои слова' : 'Ответ'} · {x.lang === 'en' ? 'EN' : 'RU'}</span><small>{mine ? '' : 'голос Ильгиза · '}{words(bsText(x, mode))} слов</small></div>
         <p>{x.reply}</p>
         {mode === 'end' && x.link_line && <p className="bs-link">{x.link_line}</p>}
       </div>}
-      {x.lang !== 'ru' && (ru.reply ? <p className="bs-ru"><b>{no ? 'Мысли для ответа:' : 'Ответ по-русски:'}</b> {ru.reply}</p>
-        : x.status === 'draft' && <button type="button" className="link-btn" disabled={ruBusy} onClick={toRu}>{ruBusy ? 'Перевожу…' : no ? 'Показать мысли по-русски' : 'Перевести на русский'}</button>)}
+      {mine?.tr && no && x.status === 'draft' && <p className="tiny">Последняя строка честно говорит о переводе. Здесь она нужна: в {x.place} запрещены тексты от ИИ.</p>}
+      {!mine && !no && x.lang !== 'ru' && (ru.reply ? <p className="bs-ru"><b>Ответ по-русски:</b> {ru.reply}</p>
+        : x.status === 'draft' && <button type="button" className="link-btn" disabled={ruBusy} onClick={toRu}>{ruBusy ? 'Перевожу…' : 'Перевести на русский'}</button>)}
       {x.status === 'draft' && mode === 'none' && x.link_line && <p className="tiny">Ответ без ссылки: польза сразу, а кто заглянет в твой профиль, увидит Living Muslim.</p>}
       {x.status === 'draft' && mode === 'profile' && <p className="tiny">Ссылку поставь в описание своего профиля на этой площадке, в ответе её не будет.</p>}
       {x.status === 'draft' && (
         <>
-          {no ? <a className="pri-btn big-btn bs-btn" href={x.url} target="_blank" rel="noopener noreferrer">Открыть пост</a> : <button type="button" className="pri-btn big-btn bs-btn" onClick={copyOpen}>{copied ? '✓ Скопировано, вставь в ответ' : 'Скопировать и открыть пост'}</button>}
-          {fix && <Fix x={x} onSaved={reload} />}
+          {say || (no && !mine) ? <OwnVoice key={say} x={x} own={say === 'edit' ? mine : null} onSaved={() => { setSay(''); reload(); }} /> : <button type="button" className="pri-btn big-btn bs-btn" onClick={copyOpen}>{copied ? '✓ Скопировано, вставь в ответ' : 'Скопировать и открыть пост'}</button>}
+          <div className="bs-row">
+            {no && !mine && <a className="ghost-btn" href={x.url} target="_blank" rel="noopener noreferrer">Открыть пост</a>}
+            {say ? <button type="button" className="ghost-btn" onClick={() => setSay('')}>Отмена</button> : mine ? <>
+              <button type="button" className="ghost-btn" disabled={busy} onClick={() => setSay('edit')}>Поправить слово</button>
+              <button type="button" className="ghost-btn" disabled={busy} onClick={() => setSay('rec')}>Записать заново</button>
+              {!no && <button type="button" className="ghost-btn" disabled={busy} onClick={back}>Вернуть ответ Башира</button>}
+            </> : !no && <button type="button" className="ghost-btn" disabled={busy} onClick={() => { setFix(false); setSay('rec'); }}>Сказать своё мнение</button>}
+          </div>
+          {fix && !mine && !say && <Fix x={x} onSaved={reload} />}
           <div className="kt-acts">
             <button type="button" className="p" disabled={busy} onClick={() => act('done')}>Я ответил ✓</button>
-            {!no && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
+            {!no && !mine && !say && <button type="button" disabled={busy} onClick={() => setFix((v) => !v)}>{fix ? 'Готово' : 'Поправить'}</button>}
             <button type="button" disabled={busy} onClick={() => act('skip')}>Не подходит</button>
           </div>
         </>
