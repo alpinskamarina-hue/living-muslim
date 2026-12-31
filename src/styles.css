@@ -9352,7 +9352,7 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bs-own .av-mic { margin: 22px auto 18px; }
 .bs-in { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 4px 0 8px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
 .bs-rd .bs-rep, .bs-rd > .bs-ru, .bs-rd > .bs-warn { margin: 8px 0; }
-.bs-rd .bs-ab { margin: 10px 0; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
+.bs-rd .bs-ab { margin: 10px 0; } .bs-rd .bs-post, .bs-rd .bs-posted { margin: 10px 0; } .bs-ans { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: grid; gap: 8px; } .bs-ans .bs-rep { margin: 0; } a.bs-btn { text-decoration: none; text-align: center; } .bs-rd .bs-warn a { color: inherit; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
 .bp-row { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font: inherit; color: var(--ink); }
 .bp-row > span:last-child, .bp-h > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .bp-row b, .bp-h b { font-size: 14.5px; } .bp-row small, .bp-h small { font-size: 12.3px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }

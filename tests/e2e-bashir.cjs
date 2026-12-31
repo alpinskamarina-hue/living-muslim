@@ -46,6 +46,8 @@ const FINDS = `insert into bashir_items(plat, topic, url, k, place, author, titl
     E'Брат, у меня было так же. Считай пальцами: один ракаат, один палец. И читай вслух шёпотом, так легче держать счёт. Пусть Аллах облегчит тебе', '', 'h4n6xyz')`;
 
 const H = (h) => new Date(Date.now() - h * 36e5).toISOString();
+const posts = [];
+const POST = { id: 'p1', sub: 'MuslimLounge', title: 'What actually helped you keep Fajr consistent?', body: 'Assalamu alaikum. Not looking for a perfect routine, just what really worked for you: sleeping earlier, a friend who calls, something else?', ru_title: 'Что на самом деле помогло вам не пропускать Фаджр?', ru: 'Ассаляму алейкум. Ищу не идеальный распорядок, а то, что правда сработало.', topic: 'Фаджр', check: 'Здесь запрещена реклама, в посте её нет.', at: H(0) };
 const ABOUT = [
   { k: 'a1', url: 'https://www.reddit.com/r/MuslimLounge/comments/9/app/', plat: 'reddit', place: 'r/MuslimLounge', author: 'u/one', text: 'Living Muslim app keeps showing the wrong Asr time for me in Rotterdam, anyone else?', kind: 'complaint', ru: 'Приложение показывает неверное время Асра в Роттердаме.', reply: 'Assalamu alaikum, I am the founder. Asr depends on the madhhab: please check it in the settings, and tell me if it is still wrong.', ru_reply: 'Ассаляму алейкум, я основатель. Аср зависит от мазхаба: проверьте его в настройках и напишите, если время всё ещё неверное.', at: H(1), posted: H(5) },
   { k: 'a2', url: 'https://site.example/best-muslim-apps', plat: 'web', place: 'site.example', author: '', text: 'Ten Muslim apps without ads: Living Muslim …', kind: 'link', ru: 'Список приложений без рекламы, мы в нём есть.', reply: '', ru_reply: '', at: H(1), posted: '' },
@@ -98,6 +100,16 @@ async function consent(pg) {
       if (b.act === 'ru') {
         await L.q(`update bashir_cfg set st = st || jsonb_build_object('ru', jsonb_build_object($1::text, jsonb_build_object('post', 'Как вы на самом деле научились молиться после принятия ислама?', 'reply', 'Брат, ты не один. Учи по одному намазу.')))`, [String(b.id)]);
         return rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ru":{}}' });
+      }
+      if (b.act === 'post') {
+        const st = (await L.q('select st from bashir_cfg'))[0].st, put = (o) => L.q('update bashir_cfg set st = st || $1::jsonb', [JSON.stringify(o)]);
+        posts.push(b.v);
+        if (b.v === 'new') await put({ post: POST });
+        if (b.v === 'fix') await put({ post: { ...POST, title: 'What helped you wake up for Fajr?' } });
+        if (b.v === 'done') await put({ post: null, posts: [{ id: 'p1', sub: 'MuslimLounge', title: POST.title, body: POST.body, url: 'https://www.reddit.com/r/MuslimLounge/comments/1abcd/', at: H(1), replies: [] }] });
+        if (b.v === 'look') await put({ posts: [{ ...st.posts[0], ups: 34, n: 18, seen: H(0), replies: [{ k: 'a', author: 'newmuslim_a', text: 'I still miss it twice a week. Is that bad?', url: 'https://www.reddit.com/r/MuslimLounge/comments/1abcd/comment/a/', ru: 'Я всё ещё пропускаю дважды в неделю. Это плохо?', reply: 'Keep going, twice is less than it was.', ru_reply: 'Продолжай, дважды уже меньше, чем было.', at: H(3), s: '' }] }] });
+        if (b.v === 'reply') await put({ posts: [{ ...st.posts[0], replies: st.posts[0].replies.map((x) => ({ ...x, s: b.s })) }] });
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: b.v === 'look' ? '{"r":"posts: new 1"}' : '{"ok":true}' });
       }
       if (b.act === 'about') {
         await L.q(`update bashir_cfg set st = st || $1::jsonb`, [JSON.stringify({ about_at: new Date().toISOString(), about: ABOUT })]);
@@ -225,8 +237,35 @@ async function consent(pg) {
     await shot(O, 'bs-r1-reply', true);
     await tab('Посты');
     check(await O.locator('.bs-rd button', { hasText: 'Написать черновик' }).count() === 0, 'the story is closed in the 21 days');
+    // the post of the week
+    await O.locator('.bs-rd button', { hasText: 'Написать пост сейчас' }).click(); await wait(2000);
+    check(await O.locator('.bs-post .bs-ru', { hasText: 'не пропускать Фаджр' }).count() === 1, 'the post with its translation');
+    await shot(O, 'bs-p1-post', true);
+    await O.locator('.bs-post .kt-acts button', { hasText: 'Поправить' }).click();
+    await O.locator('.bs-post .bs-in').fill('Заголовок проще'); await O.locator('.bs-post button.big-btn', { hasText: 'Поправить' }).click(); await wait(2000);
+    check(await O.locator('.bs-post', { hasText: 'wake up for Fajr' }).count() === 1, 'changed by his words');
+    await O.context().route(/reddit\.com/, (rt) => rt.fulfill({ status: 200, contentType: 'text/html', body: 'post' }));
+    const [sub] = await Promise.all([O.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), O.locator('.bs-post .bs-btn', { hasText: 'Скопировать и открыть' }).click()]);
+    check(sub && sub.url().includes('/r/MuslimLounge/submit') && sub.url().includes('title=What'), 'Reddit opens with the title'); if (sub) await sub.close().catch(() => {});
+    await O.locator('.bs-post .kt-acts button.p').click();
+    await O.locator('.bs-post .bs-in').fill('https://www.reddit.com/r/MuslimLounge/');
+    check(await O.locator('.bs-post button', { hasText: 'следи за ответами' }).isDisabled(), 'an address that is not a post is not taken');
+    await O.locator('.bs-post .bs-in').fill('https://www.reddit.com/r/MuslimLounge/comments/1abcd/x/');
+    await O.locator('.bs-post button', { hasText: 'следи за ответами' }).click(); await wait(2000);
+    await O.locator('.bs-rd button', { hasText: 'Проверить ответы' }).click(); await wait(2000);
+    check(await O.locator('.bs-ans', { hasText: 'newmuslim_a' }).count() === 1, 'an answer under his post waits');
+    await shot(O, 'bs-p2-answers', true);
+    await O.locator('.bs-ans .kt-acts button.p').click(); await wait(2000);
+    check(await O.locator('.bs-ans').count() === 0 && posts.join() === 'new,fix,done,look,reply', 'answered: gone from the list');
     await O.locator('.bs-rd button', { hasText: 'Письмо модераторам' }).click(); await wait(300);
     await shot(O, 'bs-r2-posts-closed', true);
+    // r/islam forbids text by AI: his own words only
+    await L.q("update bashir_items set place = 'r/islam' where plat = 'reddit'");
+    await O.goto(BASE + '/app/?go=bashir'); await wait(3500);
+    await O.locator('.bs-room .hk-tabs button', { hasText: 'Reddit' }).click(); await wait(500);
+    check(await O.locator('.bs-rd .bs-warn', { hasText: 'нельзя тексты от ИИ' }).count() === 1 && await O.locator('.bs-rd .bs-rep').count() === 0 && await O.locator('.bs-rd button', { hasText: 'Скопировать' }).count() === 0, 'r/islam: no text to copy');
+    await shot(O, 'bs-p3-islam', true);
+    await L.q("update bashir_items set place = 'r/reverts' where plat = 'reddit'");
     await tab('Ответы');
     await O.locator('.bs-rd .kt-acts button.p').click(); await wait(2500);
     let c = await cfgNow();
@@ -239,7 +278,7 @@ async function consent(pg) {
     await shot(O, 'bs-r4-about', true);
     const ab = (t) => O.locator('.bs-ab', { hasText: t });
     await ab('Роттердам').locator('button', { hasText: 'Отдать Хакиму' }).click(); await wait(2000);
-    check(await ab('Роттердам').locator('p[role=status]', { hasText: 'Задача поставлена' }).count() === 1, 'a complaint goes to Хаким as a task');
+    check(await ab('Роттердам').locator('p[role=status]', { hasText: 'Задача поставлена' }).count() === 1, `a complaint goes to Хаким as a task (${await ab('Роттердам').locator('p[role=status]').allInnerTexts()})`);
     await ab('Роттердам').locator('.kt-acts button.p').click(); await wait(2000);
     await ab('странице Корана').locator('button', { hasText: 'Это мы' }).click(); await wait(2000);
     c = await cfgNow();

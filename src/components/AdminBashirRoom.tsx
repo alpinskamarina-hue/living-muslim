@@ -4,7 +4,7 @@ import { hqLoad, hqPeek } from '../hqCache';
 import { useEffect, useState } from 'react';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
-import { BS_OFF, BS_PLAT, BS_PLATS, BS_TOPIC, bashirCfgSet, bashirLoad, bashirOp, bsAboutNew, bsWaiting, type BashirState, type BsCfg, type BsPlat } from '../bashir';
+import { BS_OFF, BS_PLAT, BS_PLATS, BS_TOPIC, bashirCfgSet, bashirLoad, bashirOp, bsAboutNew, bsPostsWait, bsWaiting, type BashirState, type BsCfg, type BsPlat } from '../bashir';
 import { PlatSign, nf, ago, FindCard } from './AdminBashir';
 import { BashirReddit } from './AdminBashirReddit';
 import { BashirPlaces } from './AdminBashirPlaces';
@@ -144,7 +144,7 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
     <div className="kh-room bs-room">
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'finds'} onClick={() => setView('finds')}>Находки</button>
-        <button type="button" aria-pressed={view === 'reddit'} onClick={() => setView('reddit')}>Reddit{bsAboutNew(s).length > 0 && <em>{bsAboutNew(s).length}</em>}</button>
+        <button type="button" aria-pressed={view === 'reddit'} onClick={() => setView('reddit')}>Reddit{bsAboutNew(s).length + bsPostsWait(s) > 0 && <em>{bsAboutNew(s).length + bsPostsWait(s)}</em>}</button>
         <button type="button" aria-pressed={view === 'places'} onClick={() => setView('places')}>Площадки</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'res'} onClick={() => setView('res')}>Итоги</button>
