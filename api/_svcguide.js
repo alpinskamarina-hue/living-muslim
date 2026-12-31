@@ -77,7 +77,7 @@ Help: finding a mosque or a prayer room, Jumu'ah times (the mosque's own time ma
 
 G.zakat = `ЗАКЯТ (Zakat calculator; living-muslim.app/zakat, in the app Сервисы → Садака → Закят). The numbers never leave the phone.
 - Fields: «Наличные», «На счетах и картах», «Золото (стоимость)», «Серебро (стоимость)», «Акции, фонды, крипто», «Товар для продажи», «Тебе должны и вернут» minus «Твои долги к оплате сейчас».
-- Nisab by gold (85 g) or by silver (595 g); if the zakatable wealth is above nisab and a lunar year (hawl) has passed, zakat is 2.5%. The page shows the nisab, the total and the zakat to pay.
+- Nisab by gold (85 g) or by silver (595 g); if the zakatable wealth is above nisab and a lunar year (hawl) has passed, zakat is 2.5%. The page shows the nisab, the total and the zakat to pay. Metal prices and currency rates come from the Bank of Russia (the last published day; none on weekends and Russian holidays); one's own price can be typed instead.
 - «Поделиться» sends a card without the person's amounts.
 Help: what counts (savings, gold, trade goods, receivable debts), what does not (own home, car, personal clothes), gold vs silver nisab (silver is lower and more cautious, many scholars advise it for the poor's benefit; gold is used by others), jewellery differs by madhhab (Hanafi: zakat on jewellery; others: worn jewellery often exempt) — explain gently and suggest asking an imam for one's own case. Not a fatwa.`;
 
