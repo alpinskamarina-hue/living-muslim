@@ -9351,6 +9351,19 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bs-in { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 4px 0 8px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
 .bs-rd .bs-rep, .bs-rd > .bs-ru, .bs-rd > .bs-warn { margin: 8px 0; }
 .bs-rd .bs-ab { margin: 10px 0; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
+.bp-row { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font: inherit; color: var(--ink); }
+.bp-row > span:last-child, .bp-h > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.bp-row b, .bp-h b { font-size: 14.5px; } .bp-row small, .bp-h small { font-size: 12.3px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.bp .kh-tag { font: 700 11.5px/1.35 var(--f-body); text-transform: none; letter-spacing: 0; white-space: normal; text-align: left; padding: 3px 9px; } .bp-row .kh-tag { margin: 3px 0 0; } .bp .bs-card a:not([class]) { color: inherit; overflow-wrap: anywhere; } .bp-no { background: var(--surface-2); color: var(--ink-2); }
+.bs-pl.bp-l { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+.bp-h { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; } .bp-back { display: block; margin: 2px 0 8px; }
+.bp-st { display: flex; gap: 10px; } .bp-st > i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12.5px; font-weight: 800; background: #0b4f4a; color: #fff; }
+.bp-st > div { flex: 1; min-width: 0; } .bp-st.off > i { background: var(--surface-2); color: var(--ink-2); }
+.bp-st .ghost-btn, .bp-st .pri-btn { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; margin: 8px 0 0; text-align: center; text-decoration: none; }
+.bp-st .bs-rep, .bp-st .bs-ru, .bp-st .bs-why { margin: 8px 0 0; } .bp .bs-rep p { color: var(--ink); margin: 0; }
+.bp-ck { display: flex; gap: 9px; align-items: center; min-height: 44px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; margin-top: 8px; font-weight: 700; }
+.bp-ck input { width: 20px; height: 20px; accent-color: #1f6b4a; flex: none; } .bp-ck.on { background: color-mix(in srgb, #2f9a8f 12%, var(--surface)); }
+.bp-f { display: block; margin-top: 8px; font-size: 12.3px; font-weight: 700; color: var(--ink-2); } .bp-f .bs-in { display: block; min-height: 44px; font-weight: 400; margin-bottom: 0; } .bp-f + .pri-btn, .bp .bs-card > .bs-warn { margin-top: 10px; }
 /* 06.12 Ильгиз: inside an open circle chat (and its «Данные круга») no profile strip above the green header */
 .screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info) > .me-bar { display: none; }
 
