@@ -43,7 +43,7 @@ const TZ = 'Europe/Amsterdam';
  */
 export const SERVICES = [
   { k: 'landing', name: 'Лендинг', path: '/', expect: 'Living Muslim', sql: ['admin', 'signups', 'mail', 'bot-guard'], deps: ['turnstile', 'brevo', 'ga'], note: 'landing/index.html, счётчик public/hit.js → api/hit.js → rpc lm_hit (таблица visits); почта со страницы → signups; гостевой помощник public/guest-ai.js → api/ask.js (guest, Haiku).' },
-  { k: 'app', name: 'Приложение', path: '/app/', expect: '<div id="root"', sql: ['nicks', 'push', 'assistant', 'usage', 'backup', 'claim-fix'], deps: ['supabase', 'anthropic'], note: 'React-сборка dist/app, данные на телефоне (localStorage) + круги в Supabase; вход Supabase Auth (код на почту через Brevo, Google OAuth); помощник api/ask.js (Sonnet 5.5), счёт разделов src/usage.ts → rpc lm_use; ошибки браузера src/errlog.ts → rpc lm_err.' },
+  { k: 'app', name: 'Приложение', path: '/app/', expect: '<div id="root"', sql: ['nicks', 'nick-reserved', 'push', 'assistant', 'usage', 'backup', 'claim-fix'], deps: ['supabase', 'anthropic'], note: 'React-сборка dist/app, данные на телефоне (localStorage) + круги в Supabase; вход Supabase Auth (код на почту через Brevo, Google OAuth); помощник api/ask.js (Sonnet 5.5), счёт разделов src/usage.ts → rpc lm_use; ошибки браузера src/errlog.ts → rpc lm_err.' },
   { k: 'investors', name: 'Для инвесторов', path: '/investors/', expect: 'Living Muslim', sql: ['invest', 'founders', 'founders-badges'], deps: ['brevo', 'telegram', 'stripe'], note: 'landing/investors.html, заявки api/invest.js → rpc lm_invest_lead + Telegram + письмо с PDF через Brevo; Stripe-ключи ещё не заданы.' },
   { k: 'services', name: 'Страница «Сервисы»', path: '/services', expect: 'Living Muslim', sql: ['store-pay'], deps: [], note: 'Собирается scripts/landing.mjs из landing/services-section.html.' },
   { k: 'about', name: 'О Living Muslim', path: '/about', expect: 'hello@living-muslim.app', sql: [], deps: [], note: 'Страница «О Living Muslim»: scripts/landing.mjs из landing/about-section.html.' },
@@ -91,7 +91,7 @@ export const SERVICES = [
   { k: 'ramadan27', name: 'Рамадан 2027 по городам', path: '/ramadan-2027', expect: '<html', sql: [], deps: [], note: 'api/hit.js?svc=page&s=ramadan&city=… → api/_svc.js: календарь Рамадана 2027 по городам (/ramadan-2027/<город>).' },
   { k: 'namaz', name: 'Как совершать намаз', path: '/namaz', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=namaz; /how-to-pray ведёт туда же.' },
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
-  { k: 'jobs', name: 'Работа', path: '/jobs', expect: '<html', sql: ['seek'], deps: [], note: 'api/_jobs.js: вакансии восьми площадок без своей базы, правила src/jobsRules.js, экран components/JobsPage.tsx; «Свои» = доска «Ищут». Площадка молчит → тревога jobs:<площадка>.' },
+  { k: 'jobs', name: 'Работа', path: '/jobs', expect: '<html', sql: ['seek', 'jobs'], deps: [], note: 'api/_jobs.js: вакансии восьми площадок без своей базы, правила src/jobsRules.js, экран components/JobsPage.tsx; «Свои» = доска «Ищут». Площадка молчит → тревога jobs:<площадка>.' },
   { k: 'tibb', name: 'Медицина Пророка ﷺ', path: '/tibb', expect: '<html', sql: ['tibb'], deps: [], note: 'api/_svc.js s=tibb, тексты src/tibb.js, экран components/TibbPage.tsx. Без tibb.sql работает всё, кроме счёта людей.' },
   { k: 'business', name: 'Исламский бизнес', path: '/business', expect: '<html', sql: ['business'], deps: [], note: 'api/_svc.js s=business, тексты src/business.js, экран components/BusinessPage.tsx. Без business.sql работает всё, кроме счёта людей.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
@@ -105,7 +105,7 @@ export const SERVICES = [
 
 /** One database function per SQL file: if it is missing, that file was not run in Supabase. */
 export const SQL_FNS = {
-  'rashid-said': 'lm_rashid_said',
+  'rashid-said': 'lm_rashid_said', 'nick-reserved': '_lm_nick_kept',
   'circle-watch': 'lm_cw_open', 'app-watch': 'lm_aw_ask',
   funnel: 'lm_admin_funnel',
   'safir-social': 'lm_safir_social_ok', kutubi: 'lm_kutubi_state', muallim: 'lm_muallim_state', 'muallim-yt': 'lm_muallim_list_put',
@@ -157,7 +157,7 @@ export const SQL_FNS = {
   'post-writers': 'lm_post_writers',
 };
 // SQL files that only change tables or replace functions of other files: nothing to check by name.
-const SQL_NO_FN = ['visits-pack', 'team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
+const SQL_NO_FN = ['tibb', 'business', 'jobs', 'visits-pack', 'team-structure', 'blog-visits', 'visits-svc', 'visits-touch', 'post-views', 'usage-real', 'bot-guard', 'chat-reads', 'claim-fix', 'course-plan', 'nikah-country', 'nikah-name', 'schema', 'signups', 'umrah-group', 'reactions8', 'stories-video', 'anon-lockdown', 'team-owner-call-2', 'channel-owners', 'team-svc-settings', 'safir-groups-ru', 'dm-two-only', 'safir-places', 'safir-threads', 'feedback-seen-fix', 'backup-no-cycle'];
 
 /** Checks that are not a service page. */
 export const CHECKS = {
