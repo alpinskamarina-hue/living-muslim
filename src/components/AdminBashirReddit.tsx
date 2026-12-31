@@ -1,7 +1,7 @@
 // Башир · «Reddit» (30.12.2026, mockup /mnt/project-files/reddit approved): replies with a translation and the 21 days of
 // plain help, who talks about us, and where the founder's story may go. Nothing is posted by the app (src/redditPlan.js).
 import { useState } from 'react';
-import { BS_PLAT, bashirOp, bsAboutMark, bsAboutNew, bsWaiting, type BashirState, type BsAbout, type BsKind, type BsStory } from '../bashir';
+import { BS_PLAT, bashirOp, bsAboutMark, bsAboutNew, bsNoAi, bsWaiting, type BashirState, type BsAbout, type BsKind, type BsStory } from '../bashir';
 import { RD_DAYS, ownMark, rdPhase } from '../redditPlan.js';
 import { rsTasksAdd, type RsTo } from '../rashid';
 import { FindCard, PlatSign, ago } from './AdminBashir';
@@ -19,6 +19,7 @@ function AboutCard({ x, s, reload }: { x: BsAbout; s: BashirState; reload: () =>
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const st = s.cfg.about?.[x.k];
+  const no = bsNoAi(x, s); // no text by AI there: he answers in his own words
   const [n, c] = KIND[x.kind] ?? KIND.link;
   const mark = async (v: 'done' | 'skip' | null, own?: string) => {
     setBusy(true);
@@ -40,12 +41,12 @@ function AboutCard({ x, s, reload }: { x: BsAbout; s: BashirState; reload: () =>
       <p className="bs-ru">{x.ru}</p>
       <p className="bs-q">{x.text}</p>
       {!st && x.reply && <>
-        <div className="bs-rep"><div className="bs-rh"><span>Ответ от основателя</span></div><p>{x.reply}</p></div>
-        {x.ru_reply && <p className="bs-ru"><b>Ответ по-русски:</b> {x.ru_reply}</p>}
+        {no ? <p className="bs-warn"><b>Здесь нельзя тексты от ИИ.</b> Ответь своими словами.</p> : <div className="bs-rep"><div className="bs-rh"><span>Ответ от основателя</span></div><p>{x.reply}</p></div>}
+        {!no && x.ru_reply && <p className="bs-ru"><b>Ответ по-русски:</b> {x.ru_reply}</p>}
       </>}
       <div className="bs-row">
         <a className="ghost-btn" href={x.url} target="_blank" rel="noopener noreferrer">Открыть</a>
-        {!st && x.reply && <Copy t={x.reply} label="Скопировать ответ" />}
+        {!st && x.reply && !no && <Copy t={x.reply} label="Скопировать ответ" />}
         {!st && to && !note && <button type="button" className="ghost-btn" disabled={busy} onClick={give}>{to === 'hakim' ? 'Отдать Хакиму' : 'Отдать Рашиду'}</button>}
       </div>
       {note && <p className="tiny" role="status">{note}</p>}

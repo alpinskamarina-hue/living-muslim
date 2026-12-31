@@ -9348,6 +9348,8 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bs-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .bs-row .ghost-btn { width: auto; flex: none; min-height: 0; margin: 0; padding: 8px 12px; font-size: 12.5px; text-decoration: none; }
 .kh-tag.bs-k.ok { background: #e3f1e7; color: #1f6a3f; } .kh-tag.bs-k.q { background: #fbefc9; color: #6b4f0e; } .kh-tag.bs-k.bad { background: #fde3dd; color: #a2321e; }
+.bs-own { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.bs-own .av-mic { margin: 22px auto 18px; }
 .bs-in { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 4px 0 8px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
 .bs-rd .bs-rep, .bs-rd > .bs-ru, .bs-rd > .bs-warn { margin: 8px 0; }
 .bs-rd .bs-ab { margin: 10px 0; } .bs-rd > .kh-chips { margin: 8px 0; } .bs-rd .hq-sec { margin-top: 16px; }
