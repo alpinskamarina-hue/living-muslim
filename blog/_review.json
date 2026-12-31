@@ -1,6 +1,28 @@
 {
  "articles": [
   {
+   "date": "2027-01-02",
+   "decided": "2026-12-31T07:11:23.38132+00:00",
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/dua-na-kazhdyj-den.md",
+   "slug": "dua-na-kazhdyj-den",
+   "status": "approved",
+   "title": "Дуа на каждый день: какие читать и когда?"
+  },
+  {
+   "date": "2027-01-02",
+   "decided": "2026-12-31T07:11:23.512638+00:00",
+   "lang": "en",
+   "live": false,
+   "note": "",
+   "path": "blog/en/daily-duas.md",
+   "slug": "daily-duas",
+   "status": "approved",
+   "title": "Daily Duas: Which Ones to Say and When?"
+  },
+  {
    "date": "2027-01-01",
    "decided": "2026-12-30T05:49:04.89008+00:00",
    "lang": "en",
@@ -13,25 +35,47 @@
   },
   {
    "date": "2026-12-31",
-   "decided": null,
+   "decided": "2026-12-31T07:11:56.977066+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/korotkie-sury-dlya-namaza.md",
    "slug": "korotkie-sury-dlya-namaza",
-   "status": "pending",
+   "status": "approved",
    "title": "Короткие суры для намаза: какие читать и в каком порядке?"
   },
   {
    "date": "2026-12-31",
+   "decided": "2026-12-31T07:11:57.111733+00:00",
+   "lang": "en",
+   "live": true,
+   "note": "",
+   "path": "blog/en/short-surahs-for-salah.md",
+   "slug": "short-surahs-for-salah",
+   "status": "approved",
+   "title": "Short Surahs for Salah: Which to Read and in What Order?"
+  },
+  {
+   "date": "2026-12-30",
+   "decided": null,
+   "lang": "ru",
+   "live": false,
+   "note": "",
+   "path": "blog/ru/ramadan-mubarak-znachenie.md",
+   "slug": "ramadan-mubarak-znachenie",
+   "status": "pending",
+   "title": "Рамадан мубарак: что это значит и что ответить?"
+  },
+  {
+   "date": "2026-12-30",
    "decided": null,
    "lang": "en",
    "live": false,
    "note": "",
-   "path": "blog/en/short-surahs-for-salah.md",
-   "slug": "short-surahs-for-salah",
+   "path": "blog/en/ramadan-mubarak-meaning.md",
+   "slug": "ramadan-mubarak-meaning",
    "status": "pending",
-   "title": "Short Surahs for Salah: Which to Read and in What Order?"
+   "title": "Ramadan Mubarak: What Does It Mean and How to Reply?"
   },
   {
    "date": "2026-12-29",
@@ -397,6 +441,17 @@
  "voices": [
   {
    "article_en": "",
+   "article_ru": "dua-na-kazhdyj-den",
+   "author_words_en": "Assalamu alaykum, dear readers. When it comes to daily duas, it is important to build habits: without built-in habits, it will be hard.\n\nThe most important is the morning. We wake up, pray the morning prayer, then do the adhkar. Right after the adhkar it is good to make dua: in the adhkar we praise the Almighty, so it is logical to make dua straight away and strengthen those adhkar.\n\nNext, Living Muslim has different features built in. For example, if it is raining, the app shows that it is raining and immediately suggests a dua. That is the second point. The third is the evening adhkar. In the evening we need to close the day, do the adhkar and make dua too. And the highest level, let's call it that, is to make dua at night in tahajjud. That is probably the best there can be.",
+   "author_words_ru": "Ассаламу алейкум, уважаемые читатели. Что касается дуа на каждый день, здесь важно внедрять привычки: если нет встроенных привычек, будет тяжело.\n\nСамое главное — утро. Мы проснулись, прочитали утренний намаз, потом азкары. Именно после азкаров неплохо сделать дуа: в азкарах мы восхваляем Всевышнего, и логично сразу сделать дуа, усилить эти азкары.\n\nДальше, в Living Muslim встроены разные фишки. Например, если идёт дождь, программа показывает, что идёт дождь, и сразу предлагает дуа. Это второе. Третий момент — вечерние азкары. Вечером нужно завершить день, сделать азкары и тоже сделать дуа. И самый высший пилотаж, назовём это так, — сделать дуа ночью в тахаджуде. Это, наверное, самое лучшее, что может быть.",
+   "id": "a-dua-na-kazhdyj-den",
+   "question": "Дуа на каждый день: какие читать и когда?",
+   "question_en": "",
+   "tag": "",
+   "voice": true
+  },
+  {
+   "article_en": "",
    "article_ru": "korotkie-sury-dlya-namaza",
    "author_words_en": "Assalamu alaykum. The most important surah is, of course, Al-Fatiha, and it is present in all our prayers. After the Fatiha you read any surah that you know, that you have learned.\n\nI am not a scholar, but it matters which prayer you are praying. If it is the morning prayer, there is enough time, and you can read a long surah if you know it. In Islam, flexibility and context matter: the time you are in and your state. You regulate it yourself, as is convenient for you. But the main thing is to remember that the Fatiha is the foundation, and after that you fit in the surahs that you know.\n\nThe most important thing is to try to understand what a surah is about. Even if you know only five surahs, but you understand what they say, it will be easier for you. Believe me, they are very deep. Sometimes, if you read them consciously in a certain period or context, they can make you think very deeply about the eternal.",
    "author_words_ru": "Ассаляму алейкум. Самая главная сура — это, конечно, Аль-Фатиха, и она присутствует во всех наших намазах. После Фатихи вы читаете любую суру, которую знаете, которую выучили.\n\nЯ не учёный, но здесь важно смотреть, какой намаз вы читаете. Если это утро, времени достаточно, и можно прочитать длинную суру, если вы её знаете. В исламе важны гибкость и контекст: время, в котором вы находитесь, и ваше состояние. Вы сами регулируете, как вам удобно. Но главное — не забывать, что Фатиха — это основа, а дальше вы подставляете те суры, которые знаете.\n\nСамое главное — постараться понять, о чём сура. Если вы будете знать даже пять сур, но понимать, о чём они, вам будет проще. Поверьте, они очень глубокие. Иногда, если прочитать их осознанно в определённый период или в определённом контексте, они могут очень сильно заставить задуматься о вечном.",
@@ -517,6 +572,17 @@
    "voice": true
   },
   {
+   "article_en": "how-to-memorize-a-surah",
+   "article_ru": "kak-vyuchit-suru-naizust",
+   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
+   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
+   "id": "q-261217-mtsdb",
+   "question": "Как быстро выучить суру наизусть?",
+   "question_en": "How to memorize a surah quickly?",
+   "tag": "Коран",
+   "voice": true
+  },
+  {
    "article_en": "new-muslim-where-to-start",
    "article_ru": "prinyal-islam-s-chego-nachat",
    "author_words_en": "When you accept Islam, the most important thing is the basics. I took them myself when I accepted Islam. And the first of them is, without question, salah. Without salah nothing will work out. At first it is hard, but you just have to take it and make it a habit. If something is unclear, ask the imam or a brother who has been praying for a long time: how to hold your hands, which surahs to read, and so on. There is already a lot of material on this. By the way, here at Living Muslim we have a section for beginners, and I hope the link will be nearby.\n\nThe most common mistake beginners make is wanting everything at once. It is an emotional impulse, when you want to prove something, especially to your relatives. But take care of yourself. The Almighty says in the Quran that on the Day of Judgment each of us will answer for himself, so let us put ourselves in order.\n\nTo a brother in his first week, I would advise salah first of all. Everything starts with salah. And this is a reminder to myself first: there are people who have been in Islam for 10 to 20 years and still do not properly know how to pray. At least, there are shortcomings. So salah, salah, and salah once again.",
@@ -525,17 +591,6 @@
    "question": "Я принял ислам, с чего начать?",
    "question_en": "I just became Muslim, where do I start?",
    "tag": "Новый мусульманин",
-   "voice": true
-  },
-  {
-   "article_en": "first-umrah-checklist",
-   "article_ru": "chek-list-pervoj-umry",
-   "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
-   "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
-   "id": "q-261217-3un96",
-   "question": "Чек-лист для первой умры: что нужно знать и взять?",
-   "question_en": "First Umrah checklist: what to know and pack?",
-   "tag": "Умра",
    "voice": true
   },
   {
@@ -550,14 +605,14 @@
    "voice": true
   },
   {
-   "article_en": "how-to-memorize-a-surah",
-   "article_ru": "kak-vyuchit-suru-naizust",
-   "author_words_en": "How do you memorize a surah quickly? It is up to each person, because Allah created us different: some memorize fast, some slowly. But the principle is this: you just have to take it and do it, there is no other way.\n\nIt is like learning to drive, may Allah forgive me for such a comparison: whether you want to or not, you will learn, because you need to get somewhere. And this is your religion, it is the most important thing. You have to make yourself do it, and if being strict does not work, then gently remind yourself everywhere. For example, hang the surahs you need to learn at the breakfast table. Repeat them in the morning when you wake up, repeat them in the evening, and so on until it becomes automatic, until you have learned the first three or four surahs needed for salah.\n\nWhat gets in the way of learning? Rushing. Everyone knows themselves, their body, their mind, and you just need to come to an agreement with yourself. And with children, do not force them: use games, prizes and so on. Allahu a'lam, I am not that knowledgeable, I am just a simple servant of Allah.",
-   "author_words_ru": "Как быстро выучить суру наизусть? Это дело каждого, потому что Аллах создал нас разными: кто-то запоминает быстро, кто-то медленно. Но принцип такой: нужно просто взять и сделать, по-другому никак.\n\nЭто как с вождением машины, пусть Аллах меня простит за такое сравнение: хочешь не хочешь, научишься, потому что тебе нужно ехать. А это ваша религия, это самое важное. Нужно себя заставить, а если жёстко не получается, то мягко напоминать себе везде. Например, за завтраком повесить суры, которые нужно выучить. Утром, когда проснулись, повторили, вечером повторили, и так до автоматизма, пока не выучите первые три-четыре суры, необходимые для намаза.\n\nЧто мешает выучить? Спешка. Каждый знает себя, свой организм, свой мозг, и нужно просто договориться с самим собой. А с детьми не надо заставлять: через игры, через призы и так далее. Аллаху аʼлям, я не такой знающий, я всего лишь простой раб Аллаха.",
-   "id": "q-261217-mtsdb",
-   "question": "Как быстро выучить суру наизусть?",
-   "question_en": "How to memorize a surah quickly?",
-   "tag": "Коран",
+   "article_en": "first-umrah-checklist",
+   "article_ru": "chek-list-pervoj-umry",
+   "author_words_en": "In 2025 I did my first Umrah. The first Umrah is emotional, and you forget everything: when you find yourself near Al-Haram, it simply takes your breath away. Everyone who has done Umrah feels this. I would say the first Umrah is a test one, may Allah accept it. But the first time is the first time: everyone remembers doing something for the first time and often forgetting everything, even after preparing a lot. The second time is more conscious, and I did it not with a guide but with a brother.\n\nThe most important thing is the intention. Then come the practical things: buy the ihram, prepare yourself, take a bath, put your body in order. And work out the miqats correctly. Often people arrive and keep asking which miqat to enter from; here you really need to look into it. For those who go through an agency, the agency does everything, but the most important thing is still the intention.\n\nWhen you are at the tawaf, InshaAllah, prepare several good duas of the Prophet ﷺ; it is very important to know them. And prepare what you want from Allah, which things in your life you need. Don't forget to write it down; it's fine if you write it in your phone. And my last recommendation: please, don't take selfies and don't show off, it will lead to nothing good.",
+   "author_words_ru": "В 2025 году я сделал свою первую умру. Первая умра эмоциональная, ты всё забываешь: когда оказываешься около Аль-Харама, у тебя просто перебивает дыхание. Все, кто делал умру, это чувствуют. Первая умра, я могу сказать, тестовая, пусть Аллах её примет. Но первый раз есть первый раз: все помнят, как в первый раз делали что-то и часто всё забывали, хотя много готовились. Второй раз уже более осознанный, и я делал его не с гидом, а с братом.\n\nСамое главное — намерение. Потом уже атрибутика: купить ихрам, подготовить тело, искупаться, привести всё в порядок. И правильно рассчитать микаты. Часто люди приезжают, и у них постоянно вопрос, с какого миката заезжать, здесь надо реально всё посмотреть. Те, кто едет через агентство, там агентство всё делает, но самое главное всё равно намерение.\n\nКогда вы, иншаАллах, будете на таwафе, подготовьте несколько хороших дуа Пророка ﷺ, их очень важно знать. И подготовьтесь, что вы хотите от Аллаха, какие жизненные вещи вам необходимы. Не забудьте записать, ничего страшного, если запишете в телефон. И последняя рекомендация: пожалуйста, не делайте селфи и всю эту показуху, ни к чему хорошему это не приведёт.",
+   "id": "q-261217-3un96",
+   "question": "Чек-лист для первой умры: что нужно знать и взять?",
+   "question_en": "First Umrah checklist: what to know and pack?",
+   "tag": "Умра",
    "voice": true
   }
  ]
