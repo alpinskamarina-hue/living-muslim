@@ -12,8 +12,10 @@ import { kzSpend } from './_kzspend.js';
 import { SONNET, logUsage } from './_route.js';
 import { notify } from './_hakim.js';
 import { askTool } from './_tool.js';
-import { rdPhase } from '../src/redditPlan.js';
+import { noAi, rdPhase } from '../src/redditPlan.js';
 import { aboutRun, bashirRu, bashirStory } from './_bashir_reddit.js';
+import { postAct, postCron, subsLearn } from './_bashir_post.js';
+import { bashirVoice, mineOf } from './_bashir_voice.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -213,8 +215,9 @@ const PICK_TOOL = {
             ru_post: { type: 'string', description: 'only when the post is not in Russian: a plain Russian translation of what the person asks, up to 60 words; else empty' },
             ru_reply: { type: 'string', description: 'only when the reply is not in Russian: an exact plain Russian translation of the reply, so that Ильгиз sees what he posts; else empty' },
             link: { type: 'string', description: 'the allowed path used in link_line, e.g. /new, or empty' },
+            hints: { type: 'array', items: { type: 'string' }, description: 'exactly 3 short questions in Russian to Ильгиз («ты»), up to 9 words each, that help him to say his OWN opinion about this post by voice: was it so with him, what helped him, what he wishes the person. Only questions, never a ready answer' },
           },
-          required: ['id', 'why', 'lang', 'score', 'reply', 'link_line'],
+          required: ['id', 'why', 'lang', 'score', 'reply', 'link_line', 'hints'],
         },
       },
       skip: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, v: { type: 'string', enum: ['off', 'old', 'promo', 'dispute', 'answered'] } }, required: ['id', 'v'] } },
@@ -306,7 +309,7 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
     const linkOk = c.plat === 'x' || c.plat === 'web';
     items.push({
       plat: c.plat, topic: c.topic, url: c.url, k: c.k, place: clip(c.place, 160), author: clip(c.author, 80), title: clip(c.title, 300), body: clip(c.body, 1500),
-      stats: { ...(c.stats || {}), rank: Math.max(1, Math.min(100, Math.round(Number(f.score) || 50))), ru_post: clip(f.ru_post, 900), ru_reply: clip(f.ru_reply, 1500) }, posted: c.age != null ? new Date(Date.now() - c.age).toISOString() : '', lang: f.lang === 'en' ? 'en' : lang(f.reply),
+      stats: { ...(c.stats || {}), rank: Math.max(1, Math.min(100, Math.round(Number(f.score) || 50))), ru_post: clip(f.ru_post, 900), ru_reply: clip(f.ru_reply, 1500), hints: (Array.isArray(f.hints) ? f.hints : []).map((h) => clip(h, 120)).filter(Boolean).slice(0, 3) }, posted: c.age != null ? new Date(Date.now() - c.age).toISOString() : '', lang: f.lang === 'en' ? 'en' : lang(f.reply),
       why: clip(f.why, 300), rules: PLATS[c.plat].rules.replace(/^[^:]+: /, ''), link_ok: linkOk, reply: clip(f.reply, 2000),
       link_line: c.plat === 'reddit' && quiet ? '' : clip(withCode(f.link_line, cd), 400), code: cd,
     });
@@ -327,6 +330,9 @@ ${list.map((c) => `${c.id}. [${c.plat} ${c.place}${c.age != null ? `, ${Math.max
     st.ask_at = now;
     await notify(secret, 'Башир', `За 7 дней ты не ответил ни на один из ${num(wk.skipped) + num(wk.drafts)} вопросов. Искать реже или в других местах? Настрой в моей комнате: часы и площадки.`, { url: '/app/?go=bashir', agent: 'bashir', kind: 'ask' }).catch(() => {});
   }
+  // Where a subreddit forbids text by AI, he offers no text of his own (src/redditPlan.js noAi).
+  const reds = items.filter((x) => x.plat === 'reddit').map((x) => x.place);
+  if (reds.length) st.subs = await subsLearn(st0.subs, reds);
   const saved = await rpc('lm_bashir_save', { p_secret: secret, p_items: items, p_seen: seenList, p_st: st });
   const a = amsterdam();
   if (saved > 0 && cfg.push !== false && a.hh >= 8 && a.hh < 22) {
@@ -349,7 +355,8 @@ export async function bashirCron(secret, client) {
   const run = await bashirRun(secret, client).catch((e) => `run error: ${String(e?.message || e).slice(0, 160)}`);
   // Once a day: who talks about us («Reddit» → «О нас», 30.12.2026).
   const about = await aboutRun(secret, client).catch((e) => `about error: ${String(e?.message || e).slice(0, 160)}`);
-  return `${run} · ${about}`;
+  const post = await postCron(secret, client).catch((e) => `post error: ${String(e?.message || e).slice(0, 160)}`);
+  return `${run} · ${about} · ${post}`;
 }
 
 /** st.ru = { id: { post?, reply? } }: translations made later than the find; the newest 40 stay. */
@@ -378,6 +385,7 @@ export async function bashirFix(token, client, id, ask, secret) {
   if (!st) return { error: 'owner' };
   const d = (st.items || []).find((x) => x.id === Number(id));
   if (!d || d.status !== 'draft') return { error: 'none' };
+  if (mineOf(st.st, d) || noAi(d.place, st.st?.subs)) return { error: 'own' }; // his own words, or a place without AI text: never rewritten
   const r = await askTool(client, {
     task: 'bashir.fix', model: SONNET, max_tokens: 1500, system: VOICE(st.cfg || {}), tools: [FIX_TOOL],
     messages: [{ role: 'user', content: `Ильгиз asks to change the reply: «${String(ask).slice(0, 600)}».
@@ -411,14 +419,19 @@ export async function bashirOwner(res, b, token, client, secret) {
       const r = await bashirFix(token, client, b.id, String(b.ask || '').slice(0, 600), secret);
       return res.status(r.error ? 400 : 200).json(r);
     }
+    if (b.act === 'voice') {
+      if (!secret) return res.status(400).json({ error: 'nosecret' });
+      const r = await bashirVoice(token, client, secret, b);
+      return res.status(r.error ? 400 : 200).json(r);
+    }
     if (b.act === 'run') {
       if (!secret) return res.status(400).json({ error: 'nosecret' });
       return res.status(200).json({ r: await bashirRun(secret, client, { force: true }) });
     }
-    if (['about', 'story', 'ru'].includes(b.act)) {
+    if (['about', 'story', 'ru', 'post'].includes(b.act)) {
       if (!secret) return res.status(400).json({ error: 'nosecret' });
       if (b.act === 'about') return res.status(200).json({ r: await aboutRun(secret, client, { force: true }) });
-      const r = b.act === 'ru' ? await bashirRu(token, client, secret, b.id) : await bashirStory(token, client, secret, String(b.ask || '').slice(0, 600));
+      const r = b.act === 'post' ? await postAct(secret, client, b) : b.act === 'ru' ? await bashirRu(token, client, secret, b.id) : await bashirStory(token, client, secret, String(b.ask || '').slice(0, 600));
       return res.status(r.error ? 400 : 200).json(r);
     }
   } catch (e) {

@@ -8,6 +8,7 @@ import type { AppState, Ping } from '../types';
 import { LANG, _t, _tj } from '../i18n';
 import { CARD, CARDS, CLAIMS, DEAL, DOC, DOCS, GRADES, GROUPS, SAID, SRC, TILES, badTerm, bizZakat, docText, findBiz, lossShare, payments, type Dis, type Grade, type P2, type Step } from '../business';
 import { ISO, NISAB_G, metal, type Metal } from '../metal';
+import { MetalSource } from './MetalSource';
 import { LATER_PAID } from '../svcStore';
 import { pushState } from '../push';
 import { track } from '../usage';
@@ -85,7 +86,7 @@ function BizZakat({ state, update, onAsk }: { state?: AppState; update?: Upd; on
   const set = (p: ZV) => setZ((o) => { const n = { ...o, ...p }; wr(K_ZAKAT, n); return n; });
   const cur = z.cur ?? state?.sadaqa?.cur ?? '€', basis = z.basis ?? state?.sadaqa?.zakat?.basis ?? (state?.settings.madhab === 'hanafi' ? 'silver' : 'gold'), minus = z.minus ?? true;
   const [live, setLive] = useState<Metal | null | undefined>(undefined);
-  useEffect(() => { let on = true; void metal().then((m) => { if (on) setLive(m); }); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; void metal(LANG === 'en').then((m) => { if (on) setLive(m); }); return () => { on = false; }; }, []);
   const rate = live?.rates[ISO[cur] ?? cur] ?? 0, auto = live && rate ? live[basis] * rate : 0;
   const price = auto || parseFloat((z.price ?? '').replace(',', '.')) || 0, nisab = price * NISAB_G[basis];
   const r = bizZakat({ ...z, minus }, nisab), any = [z.goods, z.cash, z.owed].some((x) => parseFloat((x ?? '').replace(',', '.')) > 0);
@@ -112,7 +113,7 @@ function BizZakat({ state, update, onAsk }: { state?: AppState; update?: Upd; on
       <div className="isb-zk"><b>{_t("Не считают")}</b><p>{_t("Помещение, станки, машину, мебель: то, чем работаешь, а не продаёшь.")}</p></div>
       <div className="tb-lbl">{_t("Нисаб")}</div>
       <div className="tb-seg" role="group" aria-label={_t("Нисаб")}><button type="button" aria-pressed={basis === 'gold'} onClick={() => set({ basis: 'gold' })}>{_t("По золоту, 85 г")}</button><button type="button" aria-pressed={basis === 'silver'} onClick={() => set({ basis: 'silver' })}>{_t("По серебру, 595 г")}</button></div>
-      {auto ? <p className="tb-tiny">{_tj("Сегодня это {0}. Закят платят, если всё вместе не меньше нисаба и с этого дня прошёл лунный год.", money(nisab, cur))}</p>
+      {auto ? <p className="tb-tiny">{_tj("Сегодня это {0}. Закят платят, если всё вместе не меньше нисаба и с этого дня прошёл лунный год.", money(nisab, cur))} <MetalSource en={LANG === 'en'} cur={ISO[cur] ?? cur} /></p>
         : live === undefined ? <p className="tb-tiny">{_t("Узнаём цену металла…")}</p> : <label className="isb-f"><span>{_tj("Цена за 1 грамм, {0}", cur)}</span><input inputMode="decimal" value={z.price ?? ''} onChange={(e) => set({ price: onlyNum(e.target.value) })} /></label>}
       {state && update && <button type="button" className={mine.length ? 'tb-wh' : 'tb-gold'} onClick={remind}>{mine.length ? _tj("Напомним {0} · отменить", new Date(mine[0].at).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })) : _t("Напомнить через лунный год")}</button>}
       {off && mine.length > 0 && <p className="tb-tiny">{_t("Уведомления на этом телефоне выключены.")} <a href="/app/?go=remind">{_t("Включить напоминания")}</a></p>}

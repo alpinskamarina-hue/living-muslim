@@ -1,9 +1,10 @@
 // Башир · «Reddit» (30.12.2026, mockup /mnt/project-files/reddit approved): replies with a translation and the 21 days of
 // plain help, who talks about us, and where the founder's story may go. Nothing is posted by the app (src/redditPlan.js).
 import { useState } from 'react';
-import { BS_PLAT, bashirOp, bsAboutMark, bsAboutNew, bsWaiting, type BashirState, type BsAbout, type BsKind, type BsStory } from '../bashir';
+import { BS_PLAT, bashirOp, bsAboutMark, bsAboutNew, bsNoAi, bsPostsWait, bsWaiting, type BashirState, type BsAbout, type BsKind, type BsStory } from '../bashir';
 import { RD_DAYS, ownMark, rdPhase } from '../redditPlan.js';
 import { rsTasksAdd, type RsTo } from '../rashid';
+import { PostWeek } from './AdminBashirPosts';
 import { FindCard, PlatSign, ago } from './AdminBashir';
 
 const KIND: Record<BsKind, [string, string]> = { question: ['вопрос', 'q'], praise: ['хвалят', 'ok'], complaint: ['жалоба', 'bad'], idea: ['идея', 'q'], link: ['ссылка на нас', 'ok'] };
@@ -19,6 +20,7 @@ function AboutCard({ x, s, reload }: { x: BsAbout; s: BashirState; reload: () =>
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const st = s.cfg.about?.[x.k];
+  const no = bsNoAi(x, s); // no text by AI there: he answers in his own words
   const [n, c] = KIND[x.kind] ?? KIND.link;
   const mark = async (v: 'done' | 'skip' | null, own?: string) => {
     setBusy(true);
@@ -40,12 +42,12 @@ function AboutCard({ x, s, reload }: { x: BsAbout; s: BashirState; reload: () =>
       <p className="bs-ru">{x.ru}</p>
       <p className="bs-q">{x.text}</p>
       {!st && x.reply && <>
-        <div className="bs-rep"><div className="bs-rh"><span>Ответ от основателя</span></div><p>{x.reply}</p></div>
-        {x.ru_reply && <p className="bs-ru"><b>Ответ по-русски:</b> {x.ru_reply}</p>}
+        {no ? <p className="bs-warn"><b>Здесь нельзя тексты от ИИ.</b> Ответь своими словами.</p> : <div className="bs-rep"><div className="bs-rh"><span>Ответ от основателя</span></div><p>{x.reply}</p></div>}
+        {!no && x.ru_reply && <p className="bs-ru"><b>Ответ по-русски:</b> {x.ru_reply}</p>}
       </>}
       <div className="bs-row">
         <a className="ghost-btn" href={x.url} target="_blank" rel="noopener noreferrer">Открыть</a>
-        {!st && x.reply && <Copy t={x.reply} label="Скопировать ответ" />}
+        {!st && x.reply && !no && <Copy t={x.reply} label="Скопировать ответ" />}
         {!st && to && !note && <button type="button" className="ghost-btn" disabled={busy} onClick={give}>{to === 'hakim' ? 'Отдать Хакиму' : 'Отдать Рашиду'}</button>}
       </div>
       {note && <p className="tiny" role="status">{note}</p>}
@@ -101,6 +103,7 @@ function Posts({ s, reload }: { s: BashirState; reload: () => void }) {
   };
   const holes = /\[[^\]]+\]/.test(story?.body ?? '');
   return <>
+    <PostWeek s={s} reload={reload} />
     <div className="bs-card"><b>Рассказ основателя</b><p>{ph.on ? (ph.end ? `Откроется ${dm(ph.end)}. До этого только помогаем людям.` : `Откроется через ${RD_DAYS} день после твоего первого ответа на Reddit.`) : 'Черновик на английском с переводом. Публикуешь ты.'}</p></div>
     {!ph.on && <>
       {story && <>
@@ -119,8 +122,8 @@ function Posts({ s, reload }: { s: BashirState; reload: () => void }) {
       <button type="button" className="link-btn" onClick={() => setMod((v) => !v)}>{mod ? 'Скрыть письмо' : 'Письмо модераторам'}</button>
       {mod && <><p>{MOD_EN}</p><p className="bs-ru"><b>По-русски:</b> {MOD_RU}</p><div className="bs-row"><Copy t={MOD_EN} label="Скопировать" /><a className="ghost-btn" href="https://www.reddit.com/message/compose?to=r/MuslimLounge" target="_blank" rel="noopener noreferrer">Написать им</a></div></>}
     </div>
-    <div className="bs-card"><b>r/converts</b><p>Нельзя: реклама запрещена, только помощь.</p></div>
-    <p className="tiny">Правила проверены 30.12.2026 по сводкам, их могут менять. Один текст в один раздел: одинаковые посты Reddit считает спамом.</p>
+    <div className="bs-card"><b>r/converts</b><p>Нельзя: реклама и тексты от ИИ запрещены. То же в r/islam.</p></div>
+    <p className="tiny">Правила прочитаны 30.12.2026, их могут менять. Один текст в один раздел: одинаковые посты Reddit считает спамом.</p>
   </>;
 }
 
@@ -128,13 +131,13 @@ export function BashirReddit({ s, reload, busy, run, msg }: { s: BashirState; re
   const [tab, setTab] = useState<'reply' | 'about' | 'posts'>('reply');
   const ph = rdPhase(s.cfg), n = s.cfg.rd?.n ?? 0;
   const wait = bsWaiting(s).filter((x) => x.plat === 'reddit');
-  const about = bsAboutNew(s).length;
+  const about = bsAboutNew(s).length, posts = bsPostsWait(s);
   return (
     <div className="bs-rd">
       <div className="kh-chips">
         <button type="button" aria-pressed={tab === 'reply'} onClick={() => setTab('reply')}>Ответы{wait.length ? ` ${wait.length}` : ''}</button>
         <button type="button" aria-pressed={tab === 'about'} onClick={() => setTab('about')}>О нас{about ? ` ${about}` : ''}</button>
-        <button type="button" aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>Посты</button>
+        <button type="button" aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>Посты{posts ? ` ${posts}` : ''}</button>
       </div>
       {tab === 'reply' && <>
         <div className="bs-card">
