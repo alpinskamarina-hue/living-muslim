@@ -819,7 +819,7 @@ export async function svcPage(req, res) {
  * Only the 139 hand-made cities stay in the index; the ~1 100 generated ones (extra) still open for people, with noindex. */
 // 26.12.2026 (src/bingOpen.js): from 27.12, 40 of them a day open for Bing (ChatGPT searches through Bing); for those the
 // noindex is written for Google and Yandex only, so Google sees exactly what it saw before.
-// 31.12.2026 (src/yandexOpen.js): from 02.01, 10 of them a day open for Yandex too, the Russian pages only.
+// 31.12.2026 (src/yandexOpen.js): from 31.12, 10 of them a day open for Yandex too, the Russian pages only.
 export const noidx = (c, day = amsDay()) => (c.extra ? { noindex: bingOpen(c.slug, day) ? 'google' : true, yaOpen: yaOpen(c.slug, day) } : {});
 /** The noindex tag: for everyone, or by name for those search engines the page is still closed for (Google always). */
 export const noidxTag = (L) => {

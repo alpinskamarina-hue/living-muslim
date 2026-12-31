@@ -8,7 +8,7 @@
 import { CITIES } from './cities.js';
 import { amsDay } from './bingOpen.js';
 
-export const YA_START = '2027-01-02';
+export const YA_START = '2026-12-31';
 export const YA_PER_DAY = 10;
 const COUNTRIES = ['RU', 'KZ', 'UZ', 'BY', 'KG', 'TJ', 'TM', 'AM', 'GE', 'TR', 'SA', 'AE', 'EG'];
 
