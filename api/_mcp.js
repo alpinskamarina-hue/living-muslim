@@ -186,7 +186,7 @@ async function zakat(a, en) {
     line('gold'), line('silver'),
     en ? 'Zakat is 2.5% of money, gold, silver, goods for sale and investments, minus debts due now, if held above the nisab for a lunar year. Home, car and personal things are not counted. Hanafis often use silver, most others gold; for a hard case ask a scholar.'
       : 'Закят: 2,5% с денег, золота, серебра, товара для продажи и вложений за вычетом долгов к оплате сейчас, если сумма держалась выше нисаба лунный год. Дом, машина и личные вещи не считаются. Ханафиты чаще берут серебро, большинство других золото; в сложном случае спроси знающего человека.',
-    `${en ? 'Metal prices of' : 'Цены металлов на'} ${m.at.slice(0, 10)}. ${page}`,
+    `${en ? 'Metal prices of' : 'Цены металлов на'} ${m.at.slice(0, 10)}. ${en ? 'Rates by Exchange Rate API' : 'Курсы валют: Exchange Rate API'}, https://www.exchangerate-api.com. ${page}`,
   ];
 }
 

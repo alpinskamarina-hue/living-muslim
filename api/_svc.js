@@ -956,7 +956,7 @@ function zakatHead(L) {
 }
 function zakatText(L) {
   const x = T[L.lang].zakat;
-  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</noscript>\n`;
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p>${L.lang === 'en' ? 'Rates by' : 'Курсы валют:'} <a href="https://www.exchangerate-api.com">Exchange Rate API</a></p></noscript>\n`;
 }
 
 /** «Как совершать намаз»: RU ↔ EN (different addresses), the questions, the steps and the breadcrumbs for search. */

@@ -66,6 +66,7 @@ export function Zakat({ state, update, l }: { state: AppState; update: Update; l
         {livePrice > 0 && (z.manual
           ? <button type="button" className="link-btn zk-live" onClick={() => set({ manual: false })}>{t(`Взять цену на сегодня: ${money(livePrice)} за 1 г`, `Use today's price: ${money(livePrice)} per gram`)}</button>
           : <small className="zk-live">{t(`Цена на сегодня по мировому рынку, обновлено ${new Date(live!.at).toLocaleDateString(loc, { day: 'numeric', month: 'long' })}. Можно ввести свою.`, `Today's world market price, updated ${new Date(live!.at).toLocaleDateString(loc, { day: 'numeric', month: 'long' })}. You can type your own.`)}</small>)}
+        {livePrice > 0 && cur !== '$' && <small>{t('Курсы валют: ', 'Rates by ')}<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Exchange Rate API</a></small>}
         <small>{t('Нисаб по серебру ниже, поэтому закят платят больше людей и больше получают бедные; так считают ханафиты и многие современные советы. По золоту считает большинство остальных.', 'The silver nisab is lower, so more people pay and the poor receive more; Hanafis and many modern councils use it. Most others use gold.')}</small>
       </div>
 

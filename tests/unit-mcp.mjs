@@ -110,6 +110,7 @@ check(zd.bad && zd.t.includes('85 g of gold') && zd.t.includes('/en/zakat'), 'no
 metalDown = false;
 const z = await say('calculate_zakat', { wealth: 1000 });
 check(z.t.includes('Nisab by gold (85 g): 4,250 EUR. 1,000 EUR is below it') && z.t.includes('Nisab by silver (595 g): 297.5 EUR. Zakat on 1,000 EUR: 25 EUR'), 'zakat by both nisabs', z.t);
+check(z.t.includes('https://www.exchangerate-api.com') && /\/en\/zakat\s*$/.test(z.t), 'the source of the rates is named (their free access asks for it), our page is still last', z.t);
 check(!(await say('calculate_zakat', { currency: 'rub', language: 'ru' })).t.includes('undefined') && (await say('calculate_zakat', { currency: 'BTC' })).bad && (await say('calculate_zakat', { wealth: -5 })).bad && (await say('calculate_zakat', { wealth: '5' })).bad, 'other currencies; bad numbers are refused');
 let miss = 0; for (const c of CITIES) for (const n of [c.en, c.ru]) { const r = await say('get_qibla_direction', { city: n, country: '' }); if (r.bad || /undefined|NaN/.test(r.t)) miss++; }
 check(miss === 0, `all ${CITIES.length} cities are found by both names`, miss);
