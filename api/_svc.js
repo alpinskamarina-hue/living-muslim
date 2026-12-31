@@ -5,7 +5,8 @@
 // Wave 2 (approved 04.12.2026): /quran (/quran/36, /quran/94/5 with the ayah in the picture), /azkar, /khutba,
 // /courses and /course/<id>, /new. The Quran's pages also carry the text for search engines.
 // Reached through api/hit.js (?svc=page | ?svc=img), because the Hobby plan allows only 12 functions.
-import { METAL_SRC, metalNow } from './_metal.js';
+import { metalFor } from './_metal.js';
+import { metalSources } from '../src/metalSrc.js';
 import { readFile } from 'node:fs/promises';
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes } from 'adhan';
 import { appShell, crescent, loadFonts } from './_halal.js';
@@ -697,7 +698,7 @@ async function look(req) {
       pt: { city: name, day: ct.day, times: [ct.today[0], ct.today[2], ct.today[3], ct.today[4], ct.today[5]] }, path: `/prayer/${slug}`, cityQ: { city: slug }, ...noidx(c) };
   }
   if (s === 'zakat') {
-    const x = t.zakat, nb = nisabEur(await Promise.race([metalNow(), new Promise((r) => setTimeout(() => r(null), 2500))]));
+    const x = t.zakat, nb = nisabEur(await Promise.race([metalFor(lang === 'en'), new Promise((r) => setTimeout(() => r(null), 2500))]));
     const loc = lang === 'en' ? 'en-GB' : 'ru-RU', n = (v) => v.toLocaleString(loc).replace(/\u00a0/g, ' ');
     return { lang, s, ...x, d: nb ? fill(x.dNow, n(nb.gold), n(nb.silver)) : x.d, path: '/zakat', zakatQ: true };
   }
@@ -924,9 +925,9 @@ function rmcText(L, nm, pre) {
   return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><table><tr><th>${x.day}</th><th>${x.date}</th><th>${x.suhoor}</th><th>${x.iftar}</th><th>${x.len}</th></tr>${rows}</table><p>* ${esc(x.maybe)}</p><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${P}">${esc(fill(x.all, RM_YEAR))}</a> · <a href="${pre}/prayer/${L.city.slug}">${esc(fill(x.prayer, L.inName))}</a> · <a href="${pre}/ramadan">${esc(x.home)}</a></p></noscript>\n`;
 }
 
-/** GET ?svc=metal: today's prices per gram in USD with rates, for the zakat calculator. */
+/** GET ?svc=metal (&w=1 for English, other sources: src/metalSrc.js): today's prices per gram in USD with rates, for the zakat calculator. */
 export async function metalPrices(req, res) {
-  const v = await metalNow();
+  const v = await metalFor(req.query?.w === '1');
   res.setHeader('Cache-Control', v ? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'no-store');
   return v ? res.status(200).json(v) : res.status(503).json({ error: 'unavailable' });
 }
@@ -940,7 +941,7 @@ function zakatHead(L) {
 }
 function zakatText(L) {
   const x = T[L.lang].zakat;
-  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p>${L.lang === 'en' ? 'Metal prices and currency rates:' : 'Цены металлов и курсы валют:'} <a href="${METAL_SRC}">${L.lang === 'en' ? 'Bank of Russia' : 'Банк России'}</a></p></noscript>\n`;
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}${`<p>${metalSources(L.lang === 'en').map((s) => `${s.what}: <a href="${s.url}">${s.name}</a>`).join('. ')}</p>`}</noscript>\n`;
 }
 
 /** «Как совершать намаз»: RU ↔ EN (different addresses), the questions, the steps and the breadcrumbs for search. */

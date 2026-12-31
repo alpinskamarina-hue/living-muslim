@@ -1,9 +1,9 @@
-// Gold and silver per gram and currency rates for the zakat nisab. 31.12.2026: from the Bank of Russia only (its site lets
+// Gold and silver per gram and currency rates for the zakat nisab. Who gives what and why: src/metalSrc.js.
+// metalNow (Russian), from 31.12.2026: from the Bank of Russia only (its site lets
 // its materials be reused with a link to the source); before that from two free APIs whose terms did not say so clearly.
 // One request each: the daily rates (RUB for a unit) and the accounting prices of metals (RUB for a gram).
 // Neither changes on weekends and Russian holidays (1–10 January too): the date of the price is given with it.
 const BASE = 'https://www.cbr.ru/scripts/';
-export const METAL_SRC = 'https://www.cbr.ru/hd_base/metall/metall_base_new/';
 const KEEP = ['EUR', 'USD', 'RUB', 'GBP', 'KZT', 'UZS', 'TRY', 'AED', 'SAR'];
 /** The official pegs to the dollar, when the table has no such currency. */
 const PEG = { AED: 3.6725, SAR: 3.75 };
@@ -60,3 +60,27 @@ export async function metalNow() {
   CACHE = { t: now, v };
   return v;
 }
+
+// ===== worldNow (English) =====
+const OZ = 31.1034768; // grams in a troy ounce
+/** Units of a currency for one euro, from the daily file of the European Central Bank. */
+export const parseEcb = (xml) => Object.fromEntries([...String(xml).matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)].map(([, c, v]) => [c, Number(v)]).filter(([, v]) => v > 0));
+/** The same shape as metalFrom. The rouble, tenge and sum are taken from the Russian table when it is there. */
+export function worldFrom(gold, silver, ecbXml, ru, now = Date.now()) {
+  const e = parseEcb(ecbXml), usd = e.USD;
+  if (!(gold > 0) || !(silver > 0) || !usd) return null;
+  const has = { ...PEG, EUR: 1 / usd, USD: 1, GBP: e.GBP / usd, TRY: e.TRY / usd, RUB: ru?.rates.RUB, KZT: ru?.rates.KZT, UZS: ru?.rates.UZS };
+  return { at: new Date(now).toISOString().slice(0, 10), gold: gold / OZ, silver: silver / OZ, rates: Object.fromEntries(KEEP.map((k) => [k, has[k]]).filter(([, x]) => x > 0)) };
+}
+const price = async (m) => { try { return Number(JSON.parse(await getText(`https://api.gold-api.com/price/${m}`)).price); } catch { return 0; } };
+let WORLD = null;
+export async function worldNow() {
+  const now = Date.now();
+  if (WORLD && now - WORLD.t < 6 * 3600_000) return WORLD.v;
+  const [g, s, e, ru] = await Promise.all([price('XAU'), price('XAG'), getText('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'), metalNow()]);
+  const v = worldFrom(g, s, e ?? '', ru, now);
+  if (!v) return WORLD && now - WORLD.t < 5 * 864e5 ? WORLD.v : null;
+  WORLD = { t: now, v };
+  return v;
+}
+export const metalFor = (en) => (en ? worldNow() : metalNow());

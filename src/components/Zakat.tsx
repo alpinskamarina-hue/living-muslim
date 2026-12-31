@@ -5,7 +5,8 @@ import { type Lang, tr, _t } from '../i18n';
 import { ShareBtn } from './SvcShare';
 import { ResultShare } from './ResultShare';
 import { zakatSpec } from './SvcSpecs';
-import { ISO, METAL_SRC, NISAB_G, metal, type Metal } from '../metal';
+import { ISO, NISAB_G, metal, type Metal } from '../metal';
+import { MetalSource } from './MetalSource';
 
 type Update = (fn: (s: AppState) => AppState) => void;
 const zOf = (s: AppState): ZakatState => ({ basis: s.settings.madhab === 'hanafi' ? 'silver' : 'gold', gold: 0, silver: 0, items: {}, paid: [], ...(s.sadaqa?.zakat ?? {}) });
@@ -36,7 +37,7 @@ export function Zakat({ state, update, l }: { state: AppState; update: Update; l
   const set = (p: Partial<ZakatState>) => update((s) => patchZ(s, () => p));
   const total = ITEMS.reduce((a, it) => a + (it.minus ? -1 : 1) * (z.items[it.id] ?? 0), 0);
   const [live, setLive] = useState<Metal | null>(null);
-  useEffect(() => { let on = true; void metal().then((m) => { if (on) setLive(m); }); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; void metal(l === 'en').then((m) => { if (on) setLive(m); }); return () => { on = false; }; }, [l]);
   const rate = live?.rates[ISO[cur] ?? cur] ?? 0;
   const livePrice = live && rate ? Math.round(live[z.basis] * rate * 100) / 100 : 0;
   const typed = z.basis === 'gold' ? z.gold : z.silver;
@@ -65,8 +66,8 @@ export function Zakat({ state, update, l }: { state: AppState; update: Update; l
         </label>
         {livePrice > 0 && (z.manual
           ? <button type="button" className="link-btn zk-live" onClick={() => set({ manual: false })}>{t(`Взять цену на сегодня: ${money(livePrice)} за 1 г`, `Use today's price: ${money(livePrice)} per gram`)}</button>
-          : <small className="zk-live">{t(`Последняя цена Банка России, ${new Date(live!.at).toLocaleDateString(loc, { day: 'numeric', month: 'long' })}. Можно ввести свою.`, `Latest Bank of Russia price, ${new Date(live!.at).toLocaleDateString(loc, { day: 'numeric', month: 'long' })}. You can type your own.`)}</small>)}
-        {livePrice > 0 && <small>{t('Цены металлов и курсы валют: ', 'Metal prices and currency rates: ')}<a href={METAL_SRC} style={{ color: 'var(--green-2)' }} target="_blank" rel="noopener noreferrer">{t('Банк России', 'Bank of Russia')}</a></small>}
+          : <small className="zk-live">{t(`Последняя цена Банка России, ${new Date(live!.at).toLocaleDateString(loc, { day: 'numeric', month: 'long' })}. Можно ввести свою.`, `Latest market price, ${new Date(live!.at).toLocaleDateString(loc, { day: 'numeric', month: 'long' })}. You can type your own.`)}</small>)}
+        {livePrice > 0 && <small><MetalSource en={l === 'en'} cur={ISO[cur] ?? cur} /></small>}
         <small>{t('Нисаб по серебру ниже, поэтому закят платят больше людей и больше получают бедные; так считают ханафиты и многие современные советы. По золоту считает большинство остальных.', 'The silver nisab is lower, so more people pay and the poor receive more; Hanafis and many modern councils use it. Most others use gold.')}</small>
       </div>
 
