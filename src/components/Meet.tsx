@@ -6,6 +6,7 @@ import { Ava } from './Nick';
 import { Ic } from './LIcon';
 import { Btn, camHow, Down, micHow, mmss, useSec } from './Calls';
 import { RoadBtn, RoadNote } from './OnRoad';
+import { Live } from './Live';
 import { shortOf } from './CircleChat';
 import { cloudMe, currentCircle, meRpc } from '../cloud';
 import { useChat, type ChatApi } from '../chat';
@@ -23,19 +24,6 @@ const SAY = (): Record<Exclude<Say, '' | 'camno'>, string> => ({
   owner: _t("В этом круге экран показывает только владелец."),
   off: _t("Владелец выключил камеру и показ экрана."),
 });
-
-/** A live picture. It appears with its first frame, so there is never a black square instead of a face. */
-function Live({ st, cls = '' }: { st: MediaStream; cls?: string }) {
-  const el = useRef<HTMLVideoElement>(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const v = el.current; if (!v) return;
-    setOn(false);
-    v.muted = true; v.srcObject = st; void v.play().catch(() => {});
-    return () => { v.srcObject = null; };
-  }, [st]);
-  return <video ref={el} className={`vmeet-v ${cls}${on ? ' on' : ''}`} muted playsInline autoPlay onLoadedData={() => setOn(true)} onResize={() => setOn(true)} />;
-}
 
 function Tile({ s, cam }: { s: Seat; cam: boolean }) {
   const st = cam && s.cam && s.st === 'on' ? pictureOf(s.uid, 'cam') : null;

@@ -11,7 +11,7 @@ import { _t } from './i18n';
 export interface HistItem {
   t: 'call' | 'room'; id: string; code: string; at: string; out: boolean; k: string; sec: number;
   /** how long it rang */ rang: number;
-  miss: boolean; uid: string; name: string; color: string; avatar: AvatarPick; photo: string; kind: string; people: number; /** I was in it */ mine: boolean;
+  miss: boolean; uid: string; name: string; color: string; avatar: AvatarPick; photo: string; kind: string; people: number; /** I was in it */ mine: boolean; /** a video call (dm-video.sql) */ v?: boolean;
 }
 export interface HistPage { items: HistItem[]; more: boolean; total: { n: number; sec: number } | null }
 export interface HistRoom { id: string; code: string; at: string; sec: number; starter: string; who: { uid: string; name: string; color: string; avatar: AvatarPick; photo: string; sec: number }[] }

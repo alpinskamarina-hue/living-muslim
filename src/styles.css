@@ -13479,6 +13479,18 @@ button.hqx-fn-row { cursor: pointer; }
 .vcall-line > i.ok { background: #e0f2e5; color: #1d6b49; } .vcall-line > i.no { background: #fbe5e0; color: #b3412e; }
 .vcall-line > span { flex: 1; min-width: 0; } .vcall-line b { display: block; font-size: 14.5px; } .vcall-line small { font-size: 12px; color: var(--wa-ink2); }
 .vcall-line button { flex: none; min-height: 38px; border: 0; background: none; color: var(--green-2); font-weight: 700; font-size: 13.5px; }
+/* Video in private calls (31.12.2026, components/Calls.tsx) */
+.vcam-big { position: absolute; inset: 0; background: #06140d; } .vcam-big::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(6, 20, 13, .72), rgba(6, 20, 13, 0) 24%, rgba(6, 20, 13, 0) 58%, rgba(6, 20, 13, .82)); }
+.vcall.vcam { overflow: hidden; } .vcall.vcam > :not(.vcam-big, .dim, .sheet) { position: relative; }
+.vcam .vcall-mid { margin-top: auto; }
+.vcam-top { text-align: center; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); } .vcam-top h2 { font-size: 26px; } .vcam-top p { margin: 4px 0 0; font-size: 16px; color: #fbf4e6; font-variant-numeric: tabular-nums; }
+.vcam-me { align-self: flex-end; position: relative; width: 104px; height: 146px; padding: 0; overflow: hidden; border: 2px solid #fbf4e6; border-radius: 16px; background: #143d2b; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+.vcam .vcall-net { text-shadow: 0 1px 6px rgba(0, 0, 0, .7); } .vcam .vcall-b > span:not(.red, .wht) { background: rgba(8, 28, 20, .6); }
+.vcall-mid > .vmeet-off { display: flex; align-items: center; gap: 4px; padding: 7px 4px 7px 14px; border-radius: 14px; background: #e0b45c; color: #2b2219; font-size: 13.5px; }
+.vcall .dim { z-index: 20; } .vcall .vmeet-sheet { z-index: 21; color: var(--ink); }
+.vcall-bs:has(> :nth-child(5)) .vcall-b > span { width: 56px; height: 56px; } .vcall-bs:has(> :nth-child(5)) .vcall-b > span svg { width: 25px; height: 25px; } .vcall-bs:has(> :nth-child(5)) .vcall-b small { font-size: 12px; }
+@media (min-aspect-ratio: 1/1) { .vcam-big .vmeet-v { object-fit: contain; } .vcam-me { width: 176px; height: 124px; } }
+@media (max-width: 370px) { .vcall-hv { width: 34px; } }
 /* Conversations in circles (24.12.2026, components/Room.tsx) */
 .vroom-top { width: 100%; max-width: 400px; text-align: center; }
 .vroom h2 { font-size: 31px; }

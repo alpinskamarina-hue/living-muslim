@@ -39,6 +39,7 @@ await nap(200); call = { status: 'ring', out: true }; pushed = []; await run('ri
 await nap(300); ok(pushed.length === 12 && pushed.every((p) => p[1].tag === 'chat-abc' && p[1].id === C) && pushed[11][2].TTL === 6, 'then five more to each phone, in the same notification');
 pushed = []; await run('ring', me); call = { status: 'talk', out: true }; await nap(150); ok(pushed.length === 2, 'answered: no more');
 call = { status: 'ring', out: true }; pushed = []; await run('ring', me, 's', true); await nap(150); ok(pushed.length === 2, 'after the adhan it does not repeat');
+ok(callText('ring', 'Али', {}, true).title === 'Али звонит с видео' && callText('end', 'Али', {}, true).title === 'Пропущенный видеозвонок' && !/видео/.test(callText('ring', 'Али', { quiet: true }, true).title), 'a video call says so, unless the person hides it');
 ok(callText('ring', 'Ali', { lang: 'en' }).title === 'Ali is calling', 'English');
 
 // ---------- conversations in circles ----------

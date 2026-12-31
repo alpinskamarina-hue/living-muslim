@@ -52,11 +52,12 @@ const call = async (a, b, ago, k, sec = 0, rang = 20) => {
     await pg.context().routeWebSocket(/supabase\.co/, () => {});
     await pg.context().addInitScript(([u, tk, name, c, t, dk, tb]) => {
       if (localStorage.getItem('lm.cloud')) return;
-      localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
+      localStorage.setItem('lm.onb', 'skip'); localStorage.setItem('lm.consent', 'no'); localStorage.setItem('lm.docs', JSON.stringify({ v: '2026-12-06', at: Date.now(), faith: Date.now() }));
       localStorage.setItem('lm.cloud', JSON.stringify({ uid: u, token: tk, name, circle: c, circles: [{ code: c, title: t, kind: 'brothers' }] }));
       if (dk) localStorage.setItem('lm.theme', 'dark');
       sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.circleTab', tb);
     }, [uid(n), `t${n}`, NAMES[n], C, T, dark, tab]);
+    await pg.addLocatorHandler(pg.locator('.rwd-sheet'), async (l) => { await l.locator('button').last().click(); }); // «Твои часы» greets a new person
     await pg.goto(BASE + '/app/');
     await pg.locator('.cf-seg').waitFor({ timeout: 20000 });
     if (dark) await pg.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });

@@ -39,12 +39,12 @@ export async function iceServers(env = process.env) {
 }
 
 /** What the notification says. `quiet`: the person hides everything religious and personal on the lock screen. */
-export function callText(what, from, prefs) {
+export function callText(what, from, prefs, video = false) {
   const en = prefs.lang === 'en';
   if (prefs.quiet) return { title: en ? 'New message' : 'Новое сообщение', body: en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.' };
   const who = from || (en ? 'Someone' : 'Собеседник');
-  return what === 'ring' ? { title: en ? `${who} is calling` : `${who} звонит`, body: en ? 'Tap to answer' : 'Нажми, чтобы ответить' }
-    : { title: en ? 'Missed call' : 'Пропущенный звонок', body: en ? `${who} · tap to call back` : `${who} · нажми, чтобы перезвонить` };
+  return what === 'ring' ? { title: en ? `${who} is calling${video ? ' with video' : ''}` : `${who} звонит${video ? ' с видео' : ''}`, body: en ? 'Tap to answer' : 'Нажми, чтобы ответить' }
+    : { title: en ? (video ? 'Missed video call' : 'Missed call') : video ? 'Пропущенный видеозвонок' : 'Пропущенный звонок', body: en ? `${who} · tap to call back` : `${who} · нажми, чтобы перезвонить` };
 }
 
 /** «Ильгиз начал разговор» for the people of the circle. */
@@ -93,7 +93,7 @@ async function push(secret, call, what, inPrayer, rings) {
   await Promise.all((p.subs || []).map(async (s) => {
     const prefs = s.prefs || {};
     const silent = p.muted || (p.quiet && inPrayer(prefs, Date.now()));
-    const t = callText(what, p.from, prefs);
+    const t = callText(what, p.from, prefs, Boolean(p.video));
     const text = JSON.stringify({ ...t, call: what, id: call, silent: Boolean(silent), tag: `chat-${p.code}`, url: `/app/?chat=${p.code}` });
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
