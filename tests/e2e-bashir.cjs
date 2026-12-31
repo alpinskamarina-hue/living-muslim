@@ -173,6 +173,39 @@ async function consent(pg) {
     check(await O.locator('.bs-res .kh-off', { hasText: 'Реклама' }).count() === 1, 'what he left out by himself');
     await shot(O, 'bs-4-results', true);
 
+    // 6a. «Площадки»: the rules first, then the day and the link; a place of his own
+    const pl = async () => (await L.q('select cfg from bashir_cfg'))[0].cfg.places ?? {};
+    const row = (t) => O.locator('.bp-row', { hasText: t });
+    await O.locator('.bs-room .hk-tabs button', { hasText: 'Площадки' }).click(); await wait(500);
+    check(await O.locator('.bp-row').count() === 5 && await O.locator('.bp', { hasText: 'Стоим на 1 из 5' }).count() === 1, 'five places, we are on one');
+    check(await row('Product Hunt').locator('text=Опубликовано 16 декабря').count() === 1 && await row('AlternativeTo').locator('text=ждём проверки').count() === 1, 'what was done before is there');
+    await shot(O, 'bs-p1-list', true);
+    await row('SaaSHub').click(); await wait(300);
+    check(await O.locator('.bp-st.off').count() === 2 && await O.locator('.bp button', { hasText: 'Я опубликовал' }).count() === 0, 'closed until the rules are read');
+    await shot(O, 'bs-p2-closed', true);
+    await O.locator('.bp-ck input').click(); await wait(2000);
+    check(/^\d{4}-\d\d-\d\d$/.test((await pl()).sh?.read) && await O.locator('.bp-st.off').count() === 0, 'db: the rules are read, the steps open');
+    await shot(O, 'bs-p3-open', true);
+    await O.context().route(/saashub\.com/, (rt) => rt.fulfill({ status: 200, contentType: 'text/html', body: 'form' }));
+    const [pp] = await Promise.all([O.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), O.locator('.bp a.bs-btn').click()]);
+    check(pp && pp.url().includes('saashub.com'), 'the place opens in a new tab'); if (pp) await pp.close().catch(() => {});
+    check((await O.evaluate(() => navigator.clipboard.readText()).catch(() => '')).startsWith('Living Muslim is a free app'), 'the approved text is copied');
+    await O.locator('.bp button', { hasText: 'Я опубликовал' }).click(); await wait(300);
+    const inp = O.locator('.bp-f input');
+    await inp.nth(1).fill('javascript:alert(1)'); await O.locator('.bp .pri-btn').click(); await wait(300);
+    check(await O.locator('.bp .bs-warn').count() === 1 && !(await pl()).sh.st, 'not a web address: not saved');
+    await inp.nth(1).fill('saashub.com/living-muslim'); await inp.nth(2).fill('Приложения'); await shot(O, 'bs-p4-form', true);
+    await O.locator('.bp .pri-btn').click(); await wait(2000);
+    const sh = (await pl()).sh;
+    check(sh.st === 'live' && sh.url === 'https://saashub.com/living-muslim' && sh.where === 'Приложения' && sh.at && sh.read, 'db: the day, the link and the section');
+    await shot(O, 'bs-p5-done', true);
+    await O.locator('.bp-back').click(); await wait(300);
+    check(await O.locator('.bp', { hasText: 'Стоим на 2 из 5' }).count() === 1, 'now on two');
+    await O.locator('.bp-add').click(); await inp.nth(0).fill('Форум отцов'); await inp.nth(1).fill('forum.example/rules'); await O.locator('.bp .pri-btn').click(); await wait(2000);
+    check(await row('Форум отцов').count() === 1, 'a place of his own');
+    await row('Форум отцов').click(); await O.locator('.bp button', { hasText: 'Убрать из списка' }).click(); await wait(2000);
+    check(await row('Форум отцов').count() === 0 && Object.keys(await pl()).join() === 'sh', 'and gone; the others stay');
+
     // 6b. «Reddit»: the translation, the 21 days, mentions, posts
     const tab = (t) => O.locator('.bs-rd > .kh-chips').first().locator('button', { hasText: t }).click().then(() => wait(400));
     const cfgNow = async () => (await L.q('select cfg from bashir_cfg'))[0].cfg;

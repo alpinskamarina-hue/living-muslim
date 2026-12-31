@@ -7,6 +7,7 @@ import { RashidInbox } from './RashidInbox';
 import { BS_OFF, BS_PLAT, BS_PLATS, BS_TOPIC, bashirCfgSet, bashirLoad, bashirOp, bsAboutNew, bsWaiting, type BashirState, type BsCfg, type BsPlat } from '../bashir';
 import { PlatSign, nf, ago, FindCard } from './AdminBashir';
 import { BashirReddit } from './AdminBashirReddit';
+import { BashirPlaces } from './AdminBashirPlaces';
 
 const TZ = 'Europe/Amsterdam';
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -117,7 +118,7 @@ function Hire({ onDone }: { onDone: () => void }) {
 export function AdminBashir({ onChange }: { onChange?: () => void }) {
   const [s, setS] = useState<BashirState | null>(() => hqPeek<BashirState>('bashir'));
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'finds' | 'reddit' | 'ask' | 'res' | 'where' | 'voice'>('finds');
+  const [view, setView] = useState<'finds' | 'reddit' | 'places' | 'ask' | 'res' | 'where' | 'voice'>('finds');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [all, setAll] = useState(false);
@@ -144,6 +145,7 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
       <div className="hk-tabs">
         <button type="button" aria-pressed={view === 'finds'} onClick={() => setView('finds')}>Находки</button>
         <button type="button" aria-pressed={view === 'reddit'} onClick={() => setView('reddit')}>Reddit{bsAboutNew(s).length > 0 && <em>{bsAboutNew(s).length}</em>}</button>
+        <button type="button" aria-pressed={view === 'places'} onClick={() => setView('places')}>Площадки</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'res'} onClick={() => setView('res')}>Итоги</button>
         <button type="button" aria-pressed={view === 'where'} onClick={() => setView('where')}>Где искать</button>
@@ -153,6 +155,7 @@ export function AdminBashir({ onChange }: { onChange?: () => void }) {
         <div className="bs-warn"><b>Баширу нужен ключ Treg.</b> Открой treg.to → Dashboard → API keys, создай ключ и добавь его в Vercel (проект living-muslim → Settings → Environment Variables) как <code>TREG_TOKEN</code>. Или пришли ключ Claude, он добавит сам.</div>
       )}
       {view === 'reddit' && <BashirReddit s={s} reload={reload} busy={busy} run={run} msg={msg} />}
+      {view === 'places' && <BashirPlaces s={s} reload={reload} />}
       {view === 'ask' && <AgentAsk agent="bashir" onRule={reload} />}
       {view === 'res' && <Results s={s} />}
       {view === 'where' && <Where cfg={s.cfg} set={set} />}

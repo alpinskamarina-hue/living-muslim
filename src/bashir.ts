@@ -35,6 +35,8 @@ export interface BsCfg {
   rd?: { start?: string; n?: number };
   /** what he did with a mention (by its key), and the accounts he marked «Это мы» */
   about?: Record<string, 'done' | 'skip'>; own?: string[];
+  /** «Площадки» (31.12.2026): his marks on catalogues and communities, src/bashirPlaces.ts */
+  places?: Record<string, import('./bashirPlaces').BpMark>;
 }
 export type BsKind = 'question' | 'praise' | 'complaint' | 'idea' | 'link';
 export interface BsAbout { k: string; url: string; plat: BsPlat; place: string; author: string; text: string; kind: BsKind; ru: string; reply: string; ru_reply: string; at: string; posted: string }
