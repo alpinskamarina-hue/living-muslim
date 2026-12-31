@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState, Ping } from '../types';
 import { LANG, _t, _tj } from '../i18n';
 import { CARD, CARDS, CLAIMS, DEAL, DOC, DOCS, GRADES, GROUPS, SAID, SRC, TILES, badTerm, bizZakat, docText, findBiz, lossShare, payments, type Dis, type Grade, type P2, type Step } from '../business';
-import { ISO, NISAB_G, metal, type Metal } from '../metal';
+import { ISO, METAL_SRC, NISAB_G, metal, type Metal } from '../metal';
 import { LATER_PAID } from '../svcStore';
 import { pushState } from '../push';
 import { track } from '../usage';
@@ -112,7 +112,7 @@ function BizZakat({ state, update, onAsk }: { state?: AppState; update?: Upd; on
       <div className="isb-zk"><b>{_t("Не считают")}</b><p>{_t("Помещение, станки, машину, мебель: то, чем работаешь, а не продаёшь.")}</p></div>
       <div className="tb-lbl">{_t("Нисаб")}</div>
       <div className="tb-seg" role="group" aria-label={_t("Нисаб")}><button type="button" aria-pressed={basis === 'gold'} onClick={() => set({ basis: 'gold' })}>{_t("По золоту, 85 г")}</button><button type="button" aria-pressed={basis === 'silver'} onClick={() => set({ basis: 'silver' })}>{_t("По серебру, 595 г")}</button></div>
-      {auto ? <p className="tb-tiny">{_tj("Сегодня это {0}. Закят платят, если всё вместе не меньше нисаба и с этого дня прошёл лунный год.", money(nisab, cur))} {_t("Курсы валют:")} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Exchange Rate API</a></p>
+      {auto ? <p className="tb-tiny">{_tj("Сегодня это {0}. Закят платят, если всё вместе не меньше нисаба и с этого дня прошёл лунный год.", money(nisab, cur))} {_t("Цены металлов и курсы валют:")} <a href={METAL_SRC} target="_blank" rel="noopener noreferrer">{_t("Банк России")}</a></p>
         : live === undefined ? <p className="tb-tiny">{_t("Узнаём цену металла…")}</p> : <label className="isb-f"><span>{_tj("Цена за 1 грамм, {0}", cur)}</span><input inputMode="decimal" value={z.price ?? ''} onChange={(e) => set({ price: onlyNum(e.target.value) })} /></label>}
       {state && update && <button type="button" className={mine.length ? 'tb-wh' : 'tb-gold'} onClick={remind}>{mine.length ? _tj("Напомним {0} · отменить", new Date(mine[0].at).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })) : _t("Напомнить через лунный год")}</button>}
       {off && mine.length > 0 && <p className="tb-tiny">{_t("Уведомления на этом телефоне выключены.")} <a href="/app/?go=remind">{_t("Включить напоминания")}</a></p>}
