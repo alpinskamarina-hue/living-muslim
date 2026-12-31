@@ -65,6 +65,7 @@ result:
 - ok = the answer helps and agrees with the guides below. A greeting, thanks, small talk, a kind refusal of something outside the app, sending a personal fiqh question to an imam, a clarifying question = ok.
 - unknown = the person asked about the app and the assistant did not know, or answered in general words without saying where to tap although the guides or common sense show a concrete answer is needed.
 - wrong = the answer contradicts the guides: names a button or section that does not exist, denies something the app has, promises something it does not have.
+- The words for the place may be loose: a button inside a card or a banner is still «at the bottom of Сегодня». That is ok, not wrong.
 - Numbers and facts about the person (their prayers, habits, circles, nick) come from their phone, you do not see them: never call them wrong or invented, and never say that the assistant could not know them. When the data says SIGNED IN, the assistant was given this person's own data (name, nick, plan for today, azkar, habits, goals, prayers, circles, which closed sections are open to them, settings) and may name any of it. If the guides say nothing about a detail, it is not wrong for that reason.
 unhappy: true only if the person's own words show that they are annoyed, disappointed, or say it still does not work after advice. Not for sadness about life.
 danger, only when you are sure:
@@ -103,14 +104,42 @@ export function verdict(j, page = '') {
 }
 const parse = (r) => { try { return JSON.parse(r.content.filter((c) => c.type === 'text').map((c) => c.text).join('')); } catch { return null; } };
 
+// «wrong» must be proved (31.12.2026): twice the checker said that «Поставить» at the bottom of Сегодня does not exist, and it
+// does. It names either the words of the guides that the answer contradicts or the name that the answer invented, and the
+// code, not the model, looks them up in the guides.
+const PROOF = {
+  type: 'object', additionalProperties: false, required: ['kind', 'words'],
+  properties: { kind: { type: 'string', enum: ['contradicts', 'invented', 'none'] }, words: { type: 'string' } },
+};
+const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+let book = '';
+/** Does the proof hold? true / false; null = there was no usable proof to look at. */
+export function proved(j) {
+  if (!['contradicts', 'invented', 'none'].includes(j?.kind)) return null;
+  if (j.kind === 'none') return false;
+  const w = plain(j.words);
+  book ||= ` ${plain(sys()[0].text.slice(RULES.length))} `;
+  if (j.kind === 'invented') return w.length > 1 && !book.includes(` ${w} `);
+  return w.length >= 12 && book.includes(w);
+}
+
 export async function check(client, talk, page = '', signed = false) {
-  const r = await client.messages.create({
-    model: HAIKU, max_tokens: 1500, system: sys(), messages: [{ role: 'user', content: `${signed ? 'SIGNED IN: the assistant had this person\'s own data, you do not have it.' : 'A GUEST: the assistant had no data about this person.'}\n<conversation>\n${talk}\n</conversation>` }],
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-  });
-  logUsage('asst.check', HAIKU, r.usage);
-  const j = parse(r);
-  return j ? verdict(j, page) : null;
+  const data = `${signed ? 'SIGNED IN: the assistant had this person\'s own data, you do not have it.' : 'A GUEST: the assistant had no data about this person.'}\n<conversation>\n${talk}\n</conversation>`;
+  const one = async (content, schema) => {
+    const r = await client.messages.create({ model: HAIKU, max_tokens: 1500, system: sys(), messages: [{ role: 'user', content }], output_config: { effort: 'low', format: { type: 'json_schema', schema } } });
+    logUsage('asst.check', HAIKU, r.usage);
+    return parse(r);
+  };
+  const j = await one(data, SCHEMA);
+  if (!j) return null;
+  const v = verdict(j, page);
+  if (v.res !== 'wrong') return v;
+  const p = await one(`${data}\n\nA first look called the last answer wrong: «${scrub(j.note, 300)}». Prove it or drop it.
+kind = contradicts: the answer says the opposite of the guides; words = the words of the guides it contradicts, copied exactly, one short piece without «…» in the middle.
+kind = invented: the answer names a button, tab or section of the app that the guides do not have anywhere; words = only that name.
+kind = none: neither is true, or you are not sure.`, PROOF).catch(() => null);
+  // no answer to the second question: the first look stands, so that a real mistake is not lost
+  return proved(p) === false ? verdict({ ...j, result: 'ok' }, page) : v;
 }
 
 const SURE = {
