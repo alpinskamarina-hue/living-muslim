@@ -8,7 +8,7 @@ import { FounderMark } from './FounderBadge';
 import { FirstMark } from './Rewards';
 import { isVideo } from '../chatVideo';
 import { shrinkStop, warmVideo } from '../media';
-import { FILE_MAX, callsAi, menOf, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
+import { FILE_MAX, callsAi, canEdit, menOf, trReady, type ChatApi, type Msg, type MsgRef, type ReadState } from '../chat';
 import { aiName } from '../assistant';
 import { placeOf } from '../plansCloud';
 import { setAskFor } from '../cweek';
@@ -32,7 +32,7 @@ import { plural } from '../dates';
 import { _t, _tj, LANG, LOC, isEn } from '../i18n';
 import { DAY_AYAHS } from '../ayahs';
 import { Globe, TrText, WordsCtx } from './TrText';
-import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
+import { chatLangs, fromLabel, inLabel, langName, offerOn, outLang, rememberSent, sentOriginal, setOutLang, translateOut, useTrSettings, voiceAuto } from '../translate';
 import { isJoin, joinText } from '../circleInvite';
 import { sexOf } from './Words';
 import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
@@ -42,7 +42,7 @@ import { RoomCard, RoomLine } from './Room';
 import type { SrvRoom } from '../room';
 import { useLayer } from '../layer';
 import { isSister } from '../sisters';
-import { canFwd, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
+import { canFwd, fwdErr, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
 import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
 import { firstLink, linkParts, takeGoto } from '../chatMedia';
@@ -525,6 +525,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const [opts, setOpts] = useState(false);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
+  // «Изменить»: my message is in the field instead of what I was writing; `own`: these are my words, it went out translated
+  const [edit, setEdit] = useState<{ m: Msg; from: string; own: boolean } | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   // Late growth (dua replies, ayah card, web fonts, photos) happens after the jump to the bottom on open.
@@ -560,10 +562,10 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (dkNow.current !== dk) { // another chat in the same window
       dkNow.current = dk;
       const k = snapGet<Kept>(dk);
-      setText(k?.text ?? ''); setRef(k?.ref ?? null); picked.current = k?.men ?? [];
+      setText(k?.text ?? ''); setRef(k?.ref ?? null); picked.current = k?.men ?? []; setEdit(null);
       return;
     }
-    if (!chat.code) return;
+    if (!chat.code || edit) return;
     if (text.trim() || ref) snapPut(dk, { text, ref, men: picked.current.map((p) => ({ ...p, avatarUrl: '' })) } satisfies Kept);
     else if (snapGet<Kept>(dk)?.text || snapGet<Kept>(dk)?.ref) snapPut(dk, { text: '', ref: null });
   }, [dk, text, ref]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -593,7 +595,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
 
   useEffect(() => {
     if (!draft) return;
-    setText(draft.text); setRef(draft.ref);
+    setEdit(null); setText(draft.text); setRef(draft.ref);
     onDraftUsed();
     setTimeout(() => ta.current?.focus(), 50);
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -678,7 +680,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const [outOpen, setOutOpen] = useState(false);
   const [prev, setPrev] = useState<{ src: string; to: string; text: string; err?: string } | null>(null);
   const outSrc = text.trim();
-  const outNow = Boolean(outTo && outSrc && !file && !callsAi(forAi(outSrc), myAi));
+  const outNow = Boolean(!edit && outTo && outSrc && !file && !callsAi(forAi(outSrc), myAi));
   useEffect(() => {
     if (!outNow || !chat.code || (prev && prev.src === outSrc && prev.to === outTo)) return;
     const h = setTimeout(async () => {
@@ -690,7 +692,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const prevNow = prev && prev.src === outSrc && prev.to === outTo ? prev : null;
 
   // a link to a service of ours has its own card (src/svcCard.ts)
-  const linkOut = useLinkOut(text, !blog && !svcInMsg({ kind: 'text', body: text, ref: null, deleted: false }));
+  const linkOut = useLinkOut(text, !blog && !edit && !svcInMsg({ kind: 'text', body: text, ref: null, deleted: false }));
 
   const send = async (body = text, kind: 'text' | 'event' = 'text') => {
     const art = kind === 'text' && body === text ? blog : null;
@@ -757,7 +759,39 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   // the finger must stay ours: without this Android takes a long press for its own menu and cuts the recording
   const micRef = useCallback((el: HTMLButtonElement | null) => { el?.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }, []);
 
-  const replyTo = (m: Msg) => { setRef({ r: m.id }); setMenu(null); setTimeout(() => ta.current?.focus(), 50); };
+  /** What was being written before «Изменить» comes back from the draft. */
+  const endEdit = () => {
+    const k = snapGet<Kept>(dk);
+    setEdit(null); setText(k?.text ?? ''); setRef(k?.ref ?? null); picked.current = k?.men ?? [];
+  };
+  useLayer(Boolean(edit), endEdit);
+  const startEdit = (m: Msg) => {
+    const mine = m.ref?.tt ? sentOriginal(m.body) : '', from = mine || m.body;
+    dropFile(); setMenu(null); setRef(null); setText(from); setEdit({ m, from, own: Boolean(mine) });
+    picked.current = people.filter((p) => !p.nick && m.ref?.mn?.includes(p.uid.slice(0, 8)));
+    setTimeout(() => { const e = ta.current; e?.focus(); e?.setSelectionRange(from.length, from.length); }, 50);
+  };
+  useLayoutEffect(() => { const e = ta.current; if (e) { e.style.height = 'auto'; e.style.height = `${Math.min(110, e.scrollHeight)}px`; } }, [edit]);
+  const editEmpty = Boolean(edit && edit.m.kind === 'text' && !text.trim());
+  const saveEdit = async () => {
+    if (!edit || sending || editEmpty) return;
+    const src = text.trim();
+    if (src === edit.from.trim()) { endEdit(); return; }
+    setSending(true);
+    let words = src;
+    if (edit.own && src && chat.code) {
+      words = (await translateOut(src, edit.m.ref!.tt!, chat.code)).text || '';
+      if (!words) { setSending(false); flash(_t("Перевод не получился. Попробуй ещё раз")); return; }
+      rememberSent(words, src);
+    }
+    const e = await chat.edit(edit.m.id, words, menRef(words, picked.current)?.mn);
+    setSending(false);
+    if (!e) { endEdit(); flash(_t("Сообщение изменено")); return; }
+    flash(e === 'late' ? _t("Прошло больше 24 часов, изменить уже нельзя") : e === 'gone' ? _t("Сообщение уже удалено") : e === 'slow' ? _t("Слишком часто. Подожди минуту")
+      : /^(dm_|open_)/.test(e) ? fwdErr(e) : _t("Не сохранилось. Проверь интернет и попробуй ещё раз."));
+  };
+
+  const replyTo = (m: Msg) => { if (edit) endEdit(); setRef({ r: m.id }); setMenu(null); setTimeout(() => ta.current?.focus(), 50); };
 
   // long press opens the menu
   const press = useRef<{ t?: number; x: number; y: number; held?: boolean }>({ x: 0, y: 0 });
@@ -886,7 +920,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           {isOwner && chat.ai.ready && <button type="button" onClick={async () => { const on = !chat.ai.on; if (await chat.setAi(on, chat.ai.all)) flash(on ? _t("Помощник в круге включён") : _t("Помощника в круге больше нет")); }}><IcT t={chat.ai.on ? _t("✨ Помощник в круге: вкл") : _t("✨ Помощник в круге: выкл")} /></button>}
           {isOwner && chat.ai.ready && chat.ai.on && <button type="button" onClick={async () => { const all = chat.ai.all === 'all' ? 'owner' : 'all'; if (await chat.setAi(true, all)) flash(all === 'all' ? _t("Напомнить всем может любой участник") : _t("Напомнить всем может только амир")); }}><IcT t={chat.ai.all === 'all' ? _t("📣 Напоминания всем: любой участник") : _t("📣 Напоминания всем: только амир")} /></button>}
           {chat.ai.ready && chat.ai.on && <small>{_tj("Напиши «@{0}», чтобы попросить помощника: напомнить тебе или всем, записать просьбу о дуа, рассказать итоги круга. Без «@» он переписку не читает.", myAi)}</small>}
-          <small>{_tj("Долгое нажатие на сообщение: ответить, реакция, пожаловаться{0}.", isOwner ? _t(", удалить любое (ты владелец круга)") : _t(", удалить своё"))}</small>
+          <small>{_tj("Долгое нажатие на сообщение: ответить, реакция, пожаловаться{0}.", (chat.editOn ? _t(", изменить своё") : '') + (isOwner ? _t(", удалить любое (ты владелец круга)") : _t(", удалить своё")))}</small>
         </div>
       )}
       {quiet && <div className="cc-quiet"><IcT t={_tj("🕌 Сейчас {0}. Уведомления придут после намаза", quiet)} /></div>}
@@ -1012,7 +1046,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                 {(!mine || tipped) && <small>{_t("Знаешь, кто может помочь? Подскажи или напиши.")}</small>}
                 <div className="cc-ev-row">
                   {personOk() && <button type="button" onClick={() => openPerson(who)}>{mine && !tipped ? _t("Мой профиль") : _t("Открыть профиль")}</button>}
-                  {!mine && <button type="button" onClick={() => { setText(`${nm(m.uid).split(' ')[0]}, `); setRef({ r: m.id }); setTimeout(() => ta.current?.focus(), 50); }}>{_t("Подсказать")}</button>}
+                  {!mine && <button type="button" onClick={() => { setEdit(null); setText(`${nm(m.uid).split(' ')[0]}, `); setRef({ r: m.id }); setTimeout(() => ta.current?.focus(), 50); }}>{_t("Подсказать")}</button>}
                 </div>
                 <small className="cc-time">{hm(m.at)}</small>
               </div>,
@@ -1129,7 +1163,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
                   : m.kind === 'photo' && m.file ? <><Photo m={m} chat={chat} onOpen={setView} />{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : m.kind === 'file' && m.file ? <>{isVideo(m.file) ? <Video m={m} chat={chat} onOpen={(u, n) => { setFilm(n); setView(u); }} /> : <FileCard m={m} chat={chat} />}{m.body && <TrText id={m.id} text={m.body} code={chat.code} mine={mine} cls="cc-t cc-cap" />}</>
                   : <>{m.kind === 'text' && !m.ref?.np && firstLink(m.body) && <LinkCard href={firstLink(m.body)} onClick={goLink} />}<TrText id={m.id} text={m.body} code={chat.code} mine={mine} tl={m.ref?.tl} tt={m.ref?.tt} /></>}
-                <small className="cc-time">{m.failed ? <IcT t={_t("⚠ Не отправлено · нажми, чтобы повторить")} /> : <>{hm(m.at)}{mine ? (m.pending ? <> <Ic e="clock" cls="rx" /></> : <> <Ticks s={chat.readOf(m)?.state ?? 'sent'} /></>) : ''}</>}</small>
+                <small className="cc-time">{m.failed ? <IcT t={_t("⚠ Не отправлено · нажми, чтобы повторить")} /> : <>{m.ed && !m.deleted ? `${_t("изменено")} · ` : ''}{hm(m.at)}{mine ? (m.pending ? <> <Ic e="clock" cls="rx" /></> : <> <Ticks s={chat.readOf(m)?.state ?? 'sent'} /></>) : ''}</>}</small>
               </div>
               {!mine && quickF}
               {rs.length > 0 && (
@@ -1176,6 +1210,12 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         {!other && !men.open && <MenJump chat={chat} mine={(m) => m.uid !== me && !m.deleted && m.kind !== 'event' && m.kind !== 'ai' && menCalls(m.body, m.ref, people, me)} start={topic ? [] : menOf(chat.code)} go={(id) => goToMsg(chat, id, flash)} />}
         {notice}
         {(file || recorder.rec) && <FwdHint sister={sister} onOpen={() => setTicks(true)} />}
+        {edit && (
+          <div className="cc-reply cc-edit">
+            <span><b><Ic e="✎" cls="lead" />{_t("Изменить сообщение")}</b>{shortOf(edit.m, 80)}</span>
+            <button type="button" aria-label={_t("Не менять сообщение")} onClick={endEdit}><Ic e="✕" /></button>
+          </div>
+        )}
         {reply && (
           <div className="cc-reply">
             <span><b>{_tj("Ответ {0}", reply.uid === me ? _t("себе") : nm(reply.uid))}</b>{shortOf(reply, 80)}</span>
@@ -1197,7 +1237,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         )}
           <>
             {!recorder.rec && <>
-            {quick.length > 0 && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
+            {quick.length > 0 && !edit && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
             {file && (
               <div className="cc-reply cc-pick">
                 <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : isVideo(file) ? _t("🎬 Видео") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
@@ -1205,7 +1245,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               </div>
             )}
             <MenPick m={men} />
-            {offer && outLangs.length > 0 && !file && (outOpen || outNow) && (
+            {offer && outLangs.length > 0 && !file && !edit && (outOpen || outNow) && (
               <div className="tr-out">
                 <div className="tr-out-h">
                   <b><Globe />{_t("Уйдёт так")}</b>
@@ -1225,7 +1265,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               </div>
             )}
             {linkOut.bar}
-            {blog && (
+            {blog && !edit && (
               <div className="cc-blog-out">
                 <span><small>{_t("Статья из блога уйдёт в круг")}</small><b>{blog.h}</b></span>
                 <button type="button" aria-label={_t("Не отправлять статью")} onClick={() => { setBlog(null); clearBlogShare(); }}>✕</button>
@@ -1239,15 +1279,15 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               </Fragment>}
               {!recorder.rec && <Fragment key="in">
               <input ref={fileIn} type="file" hidden onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
-              {!main && chat.filesOn && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
+              {!main && chat.filesOn && !edit && <button type="button" className="cc-clip" disabled={sending} aria-label={_t("Прикрепить фото или файл")} onClick={() => fileIn.current?.click()}>{sending ? '…' : <Ic e="clip" />}</button>}
               <div className={main ? 'cc-field' : 'cc-field plain'}>
-              <textarea ref={ta} rows={1} value={text} maxLength={2000} placeholder={file ? _t("Подпись, можно без неё") : ref ? _t("Ответ…") : placeholder ?? _t("Написать в круг…")}
-                onChange={(e) => { setText(e.target.value); men.track(e); if (e.target.value.trim()) iType(chat.code, topic, 't'); else iStop(chat.code, topic); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
-                onSelect={men.track} onKeyDown={(e) => { if (men.key(e)) return; if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); if (file) sendFile(); else send(); } }} />
-              {main && <button type="button" className="cc-plus" disabled={sending} aria-label={_t("Прикрепить и действия круга")} onClick={() => setPlus(true)}>{sending ? '…' : <ClipIcon />}</button>}
-              {main && chat.filesOn && !text.trim() && !file && <button type="button" className="cc-cam" disabled={sending} aria-label={_t("Камера")} onClick={() => pickKind(true, true)}><CamIcon /></button>}
+              <textarea ref={ta} rows={1} value={text} maxLength={edit && edit.m.kind !== 'text' ? 1000 : 2000} placeholder={file || (edit && edit.m.kind !== 'text') ? _t("Подпись, можно без неё") : ref ? _t("Ответ…") : placeholder ?? _t("Написать в круг…")}
+                onChange={(e) => { setText(e.target.value); men.track(e); if (edit) { /* a correction is not «печатает…» */ } else if (e.target.value.trim()) iType(chat.code, topic, 't'); else iStop(chat.code, topic); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(110, e.target.scrollHeight)}px`; }}
+                onSelect={men.track} onKeyDown={(e) => { if (men.key(e)) return; if (edit && e.key === 'Escape') { e.preventDefault(); endEdit(); return; } if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); if (edit) void saveEdit(); else if (file) sendFile(); else send(); } }} />
+              {main && !edit && <button type="button" className="cc-plus" disabled={sending} aria-label={_t("Прикрепить и действия круга")} onClick={() => setPlus(true)}>{sending ? '…' : <ClipIcon />}</button>}
+              {main && chat.filesOn && !text.trim() && !file && !edit && <button type="button" className="cc-cam" disabled={sending} aria-label={_t("Камера")} onClick={() => pickKind(true, true)}><CamIcon /></button>}
               </div>
-              {offer && outLangs.length > 0 && !file && (
+              {offer && outLangs.length > 0 && !file && !edit && (
                 <button type="button" className={`tr-out-btn${outTo ? ' on' : ''}`} aria-expanded={outOpen || outNow} aria-label={outTo ? _tj("Уйдёт {0}. Сменить язык", inLabel(outTo)) : _t("Ответить на их языке")} onClick={() => setOutOpen((o) => !o)}>
                   <Globe />{outTo && <b>{outTo.toUpperCase()}</b>}
                 </button>
@@ -1255,6 +1295,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               </Fragment>}
               {recorder.rec?.locked ? (
                 <button key="rs" type="button" className="cc-send" aria-label={_t("Отправить голосовое")} onClick={() => recorder.stop(false)}><Ic e="send" /></button>
+              ) : edit ? (
+                <button key="save" type="button" className="cc-send" disabled={editEmpty || sending} aria-label={_t("Сохранить")} onClick={() => void saveEdit()}><Ic e="check" /></button>
               ) : !recorder.rec && (file || text.trim() || blog || !recorder.supported || !chat.voiceOn) ? (
                 <button key="send" type="button" className="cc-send" disabled={(!text.trim() && !file && !blog) || sending} aria-label={_t("Отправить")} onClick={() => { if (file) sendFile(); else send(); if (ta.current) ta.current.style.height = 'auto'; }}><Ic e="send" /></button>
               ) : (
@@ -1308,6 +1350,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
               <button type="button" className="cc-bzm" onClick={() => { biz.make('event', menu); setMenu(null); }}><IcT t={_t("📅 Поставить в календарь")} /></button>
               <button type="button" className="cc-bzm" onClick={() => { biz.make('dec', menu); setMenu(null); }}><IcT t={_t("✅ Записать как решение")} /></button>
             </>}
+            {chat.editOn && canEdit(menu, me) && <button type="button" onClick={() => startEdit(menu)}><Ic e="✎" cls="lead" />{_t("Изменить")}</button>}
             {!menu.deleted && <button type="button" onClick={() => replyTo(menu)}><IcT t={_t("↩️ Ответить")} /></button>}
             {fwdOn && canFwd(menu) && <>
               <button type="button" onClick={() => { setFwd([menu]); setMenu(null); }}><Ic e="forward" cls="lead" />{_t("Переслать")}</button>

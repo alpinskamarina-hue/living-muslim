@@ -10,7 +10,7 @@ import { LANG } from './i18n';
 import { loadQuran } from './components/Quran';
 
 export type TrKind = 'text' | 'quran' | 'sacred' | 'same';
-export interface TrResult { kind: TrKind; lang: string; text: string; s?: number; a?: number; err?: string }
+export interface TrResult { kind: TrKind; lang: string; text: string; s?: number; a?: number; err?: string; /** of which words: an edited message is translated again */ of?: string }
 
 /** Languages a person may say they understand, besides the app language. */
 export const KNOWN_LANGS: { k: string; n: string }[] = [
@@ -92,12 +92,13 @@ function save(id: number, r: TrResult) {
   if (keys.length > 600) for (const k of keys.slice(0, keys.length - 500)) delete c[k];
   write(K_CACHE, c);
 }
-export const cached = (id: number): TrResult | null => cache()[cacheKey(id)] ?? null;
+const mark = (s: string) => { const t = s.slice(0, 2000); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return `${t.length}.${h}`; };
+export const cached = (id: number, text: string): TrResult | null => { const r = cache()[cacheKey(id)]; return r && (!r.of || r.of === mark(text)) ? r : null; };
 
 interface Job { id: number; text: string; code: string; res: (r: TrResult) => void }
 let queue: Job[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
-const inflight = new Map<number, Promise<TrResult>>();
+const inflight = new Map<string, Promise<TrResult>>();
 
 async function ayahText(s: number, a: number): Promise<string> {
   try {
@@ -133,24 +134,24 @@ async function flush() {
       const t = await ayahText(x.s, x.a);
       out = t ? { kind: 'quran', lang: 'ar', text: t, s: x.s, a: x.a } : { kind: 'sacred', lang: 'ar', text: '' };
     }
-    save(job.id, out);
+    save(job.id, { ...out, of: mark(job.text) });
     job.res(out);
   }
 }
 
 /** Translate one message; several taps within a moment go to the server together. Same-circle only per batch. */
 export function translate(id: number, text: string, code: string): Promise<TrResult> {
-  const c = cached(id);
+  const c = cached(id, text), key = `${id}.${mark(text)}`;
   if (c) return Promise.resolve(c);
-  const p0 = inflight.get(id);
+  const p0 = inflight.get(key);
   if (p0) return p0;
   if (queue.length && queue[0].code !== code) void flush();
   const p = new Promise<TrResult>((res) => {
     queue.push({ id, text: text.slice(0, 2000), code, res });
     timer ??= setTimeout(flush, 250);
   });
-  inflight.set(id, p);
-  p.then((r) => { inflight.delete(id); if (r.err) return; });
+  inflight.set(key, p);
+  p.then((r) => { inflight.delete(key); if (r.err) return; });
   return p;
 }
 
@@ -198,7 +199,7 @@ export function chatLangs(msgs: ChatMsgLike[], me: string): string[] {
     seen++;
     // a message they sent through «ответ на их языке» says which language they think in
     if (m.ref?.tl) { add(m.ref.tl, 3); continue; }
-    add(cached(m.id)?.lang || guessLang(m.body));
+    add(cached(m.id, m.body)?.lang || guessLang(m.body));
   }
   return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 3);
 }

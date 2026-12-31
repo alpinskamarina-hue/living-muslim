@@ -35,6 +35,8 @@ export interface Msg {
   deleted: boolean; at: string; voice: boolean; file?: MsgFile | null; pending?: boolean; failed?: boolean;
   /** How many times it was passed on in a row (chat-forward.sql). */
   fwd?: number;
+  /** When its author corrected it (chat-edit.sql). */
+  ed?: string | null;
 }
 export interface ListRes { msgs: Msg[]; seen: number; voice: boolean; owner: string }
 
@@ -73,6 +75,23 @@ function pinsReady(): Promise<boolean> {
   return pinsP;
 }
 interface PinsRes { can: boolean; pins: Msg[] }
+
+/** Correcting one's own message needs supabase/chat-edit.sql. */
+let editP: Promise<boolean> | null = null;
+function editReady(): Promise<boolean> {
+  if (!isCloud) return Promise.resolve(false);
+  try { if (sessionStorage.getItem('lm.edit.ok') === '1') return Promise.resolve(true); } catch { /* */ }
+  editP ??= serverHas('lm_chat_edit', { p_uid: null, p_token: null, p_id: 0, p_body: '' }).then((ok) => {
+    if (ok) try { sessionStorage.setItem('lm.edit.ok', '1'); } catch { /* */ }
+    return ok;
+  });
+  return editP;
+}
+/** My own words of the last 24 hours: a text, or the words under a photo, a video or a file. The same rule stands in the database. */
+export function canEdit(m: Msg, me: string): boolean {
+  return m.uid === me && !m.deleted && !m.pending && !m.failed && !m.fwd && (m.kind === 'text' || m.kind === 'photo' || m.kind === 'file')
+    && (!m.ref?.t || m.ref.t === 'dua' || m.ref.t === 'st') && Date.now() - Date.parse(m.at) < 24 * 3600e3;
+}
 
 export function readsReady(): Promise<boolean> {
   if (!isCloud) return Promise.resolve(false);
@@ -131,6 +150,10 @@ export interface ChatApi {
   retry: (m: Msg) => void;
   /** Throws away a message that did not go. */
   drop: (m: Msg) => void;
+  /** «Изменить» may be shown (chat-edit.sql is run). */
+  editOn: boolean;
+  /** New words for my message: '' when saved, else why not (gone, late, slow, open_links, open_wait, dm_…, net). */
+  edit: (id: number, body: string, mn?: string[]) => Promise<string>;
   remove: (id: number) => Promise<boolean>;
   report: (id: number, reason: string) => Promise<boolean>;
   older: () => Promise<void>;
@@ -236,6 +259,8 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   useEffect(() => { if (!open || !code) return; shown.code = code; return () => { if (shown.code === code) shown.code = ''; }; }, [open, code]);
 
   const [filesOn, setFilesOn] = useState(false);
+  const [editOn, setEditOn] = useState(false);
+  useEffect(() => { if (ready) editReady().then(setEditOn); }, [ready]);
   const [ai, setAiState] = useState<ChatApi['ai']>({ ready: false, on: true, all: 'owner', mine: {} });
   const lastSent = useRef(0);
   const [pinsOn, setPinsOn] = useState(false);
@@ -425,6 +450,15 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     meRpc<Msg | null>('lm_chat_react', { p_id: id, p_emoji: e }).then((r) => { if (r) setMsgs((m) => merge(m, [r])); }).catch(() => {});
   };
 
+  const edit = async (id: number, body: string, mn?: string[]) => {
+    try {
+      const r = await meRpc<(Msg & { error?: string }) | null>('lm_chat_edit', { p_id: id, p_body: body, p_mn: mn ?? null });
+      if (!r || r.error) return r?.error || 'net';
+      setMsgs((m) => merge(m, [r]));
+      setPinned((p) => ({ ...p, pins: p.pins.map((x) => (x.id === id ? { ...x, ...r } : x)) }));
+      return '';
+    } catch (e) { const t = String((e as Error)?.message); return dmCode(t) || /open_(wait|links|text)/.exec(t)?.[0] || 'net'; }
+  };
   const remove = async (id: number) => {
     const ok = await meRpc<boolean>('lm_chat_delete', { p_id: id }).catch(() => false);
     if (ok) setMsgs((m) => m.map((x) => (x.id === id ? { ...x, deleted: true, body: '', reacts: {}, voice: false, file: null } : x)));
@@ -565,7 +599,7 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   };
 
   const mineP = pinned.code === code;
-  return { loaded, voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs: wideMsgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, drop, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl: chatFileUrl, transcribe };
+  return { loaded, voiceMax: pinsOn ? 1200 : 60, pins: mineP ? pinned.pins : [], canPin: pinsOn && mineP && pinned.can, pin, reach, code, ai, askAi, aiPing, setAi, ready, filesOn, msgs: wideMsgs, seenAtOpen, readOf, seen, unread, voiceOn, owner, more, error, send, sendVoice, react, retry, drop, editOn, edit, remove, report, older, setVoice, voiceBlob, lastVoiceId: () => lastVoice.current, sendFile, fileUrl: chatFileUrl, transcribe };
 }
 
 /** Unread messages in each of my circles, for the bottom bar and the circle chips. Every 30 s while visible. */
