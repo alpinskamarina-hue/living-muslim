@@ -126,7 +126,7 @@ export async function khRoute(secret, t, title, body, opts = {}) {
 // ===== the digest =====
 
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
-const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', blog: 'статьи', claude: 'вопросы Claude', own: 'твои дела', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
+const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', blog: 'статьи', claude: 'вопросы Claude', own: 'твои дела', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', mentor: 'правила Наставника', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
 
 /** How many questions that is on the screen «Нужно от тебя»: an article, a question of Claude and his own task each apart,
  *  the posts, letters and messages of one assistant together (as groupOf in src/components/NeedYou.tsx). */
@@ -175,10 +175,11 @@ async function telegram(text) {
 
 // ===== «Одно решение в день» (20.12.2026, шаг 4, макет /mnt/project-files/team-one утверждён Ильгизом) =====
 // The same weights as src/dayOne.ts ONE_W: the morning push names one group, the screen «Решить» opens on it.
-export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, kutubi: 6, blog: 14, claude: 13, own: 7 };
+export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, mentor: 9, kutubi: 6, blog: 14, claude: 13, own: 7 };
 // 26.12.2026 (макет /mnt/project-files/hq-clear утверждён): the push carries the question itself, in plain words.
 const many = (n, one, few, lots) => `${n} ${plural(n, one, few, lots)}`;
 const ONE_Q = {
+  mentor: (n) => `принять ${n > 1 ? many(n, 'новое правило', 'новых правила', 'новых правил') : 'новое правило'} Наставника`,
   khazin: (n) => (n > 1 ? `что делать с недоплатами (${n})` : 'что делать с недоплатой'),
   fb: (n) => (n > 1 ? `что ответить людям (${many(n, 'обращение', 'обращения', 'обращений')})` : 'что ответить человеку из «Обращений»'),
   amin: (n) => (n > 1 ? `отправить ответы на ${many(n, 'письмо', 'письма', 'писем')}` : 'отправить ответ на письмо'),
