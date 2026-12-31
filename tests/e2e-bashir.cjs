@@ -64,6 +64,7 @@ async function consent(pg) {
   await L.q('truncate users cascade');
   await L.q('delete from bashir_items');
   await L.q("delete from lm_team_tasks where data::text like '%Башир нашёл упоминание%'");
+  await L.q("delete from rashid_kv where k = 'tasks'"); // the same task of an earlier run would not be added again
   await L.q('delete from bashir_seen');
   await L.q(`update bashir_cfg set cfg = '{}'::jsonb, st = '{}'::jsonb`);
   await L.q("insert into lm_admins(email) values ('owner@test.dev') on conflict do nothing");
