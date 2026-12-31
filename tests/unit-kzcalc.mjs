@@ -1,6 +1,6 @@
 // src/kzcalc.js: the month's money, due charges, balances and the limit checks of Хазин (08.12.2026).
 // Run: node tests/unit-kzcalc.mjs
-import { monthMoney, dueSoon, balances, kzChecks, finBrief, entryIn } from '../src/kzcalc.js';
+import { monthMoney, dueSoon, balances, kzChecks, finBrief, entryIn, nextCharge } from '../src/kzcalc.js';
 let fails = 0;
 const ok = (c, w) => { console.log(c ? '  ✓' : '  ✗', w); if (!c) fails++; };
 const now = new Date('2026-12-10T12:00:00Z');
@@ -46,6 +46,18 @@ ok(keys.some((k) => k.startsWith('month:2026-12')), 'бюджет месяца')
 ok(c.find((a) => a.key === 'pre:anthropic:2026-12-10')?.level === 'r', 'Anthropic кончается: срочно');
 ok(keys.includes('due:max:2026-12-12'), 'списание через 3 дня');
 ok(keys.includes('mail:2026-12'), 'не на hello@');
+// 31.12.2026: subscriptions apart from the month's limit, the whole AI Gateway, dates that repeat
+ok(line('max').g === 'subs' && Math.abs(x.varyFc - (x.forecast - 100)) < 0.01, 'подписка в «Подписках» и не ест месячный лимит');
+ok(!monthMoney({ ...d, services: [{ ...d.services[3], since: '2026-12-04' }] }, '2026-11', 0.86, now).lines.some((l) => l.k === 'max'), 'до своего начала подписка не считается');
+const gwd = { ...d, gw: [{ m: '2026-12', used: 21, counted: 3 }], gw_day: 1, pic: { items: [...d.pic.items, { k: 'gateway', balance: 3.8, used: 21 }] } };
+ok(Math.abs(monthMoney(gwd, '2026-12', 0.86, now).lines.find((l) => l.k === 'gateway').usd - 11) < 0.01, 'шлюз: 21 − 3 посчитанных − 7 видео = 11');
+ok(kzChecks(gwd, 0.86, now).some((a) => a.key === 'pre:gateway:2026-12-10' && /остаток Хазин|Остаток Хазин/.test(a.text)), 'шлюз кончается: предупреждает');
+const nx = (s, t) => nextCharge(s, new Date(t)).toISOString().slice(0, 10);
+ok(nx({ kind: 'plan', next_at: '2027-01-04' }, '2027-01-20T12:00:00Z') === '2027-02-04', 'после списания дата идёт на следующий месяц');
+ok(nx({ kind: 'plan', next_at: '2027-01-31' }, '2027-02-10T12:00:00Z') === '2027-02-28' && nx({ kind: 'plan', next_at: '2027-01-31' }, '2027-03-10T12:00:00Z') === '2027-03-31', '31-е число в коротком месяце');
+ok(nx({ kind: 'year', next_at: '2027-12-02' }, '2028-01-01T12:00:00Z') === '2028-12-02', 'раз в год');
+const noPrice = kzChecks({ ...d, services: [{ k: 'x', name: 'X', kind: 'plan', usd: null, next_at: null, on: true, mail: 'hello' }] }, 0.86, now);
+ok(noPrice.some((a) => a.key === 'price:x:2026-12' && a.title === 'X: нет цены и даты списания'), 'без цены и даты: спрашивает');
 const f = finBrief(d, 0.86, now);
 ok(JSON.stringify(f).length < 30000 && f.months[0].current, `сводка для чата ${JSON.stringify(f).length} знаков`);
 console.log(fails ? `FAIL ${fails}` : 'ALL OK');

@@ -83,7 +83,7 @@ const PROJECT = 'prj_PK4Ae1JKqTl9THx82rAuYCCUqvsW';
 const FW = `https://vercel.com/habibi9/living-muslim/firewall`;
 
 // When Hakim speaks up. A normal day: a few refusals, a handful of new sign-ins an hour, the base around 50 MB of 500.
-export const SEC_LIMITS = { denyHour: 200, denyOne: 100, authHour: 30, dbYellow: 350, dbRed: 450, aiTool: 120 };
+export const SEC_LIMITS = { denyHour: 200, denyOne: 100, authHour: 30, dbYellow: 6500, dbRed: 7600, aiTool: 120 };
 
 /** Names of the limits, for people. */
 export const KIND = {
@@ -125,7 +125,7 @@ export async function secRound(secret, raise, settle, now = Date.now()) {
     await raise('sec:signups', 'red', null, { title: `Много новых входов: ${s.new_auth_hour} за час`, sample: `за сутки ${s.new_auth_day}`, todo: 'Похоже на роботов-регистраторов. Хаким → Безопасность: «Режим атаки»; Штаб → Пользователи: посмотреть новых.' });
   } else if (s.new_auth_hour < L.authHour / 2) await settle('sec:signups');
   if (s.db_mb > L.dbYellow) {
-    await raise('sec:db', s.db_mb > L.dbRed ? 'red' : 'yellow', null, { title: `База заполнена: ${s.db_mb} МБ из 500`, sample: `перенос данных: ${s.move_mb} МБ`, todo: 'Supabase → Database → размер таблиц; при 500 МБ бесплатная база перестаёт сохранять.' });
+    await raise('sec:db', s.db_mb > L.dbRed ? 'red' : 'yellow', null, { title: `База заполнена: ${s.db_mb} МБ из 8192`, sample: `перенос данных: ${s.move_mb} МБ`, todo: 'Supabase → Database → размер таблиц; при 8 ГБ (Pro, Spend Cap включён) база перестаёт сохранять.' });
   } else await settle('sec:db');
   if (s.ai_tool_max > L.aiTool) {
     await raise('sec:ai', 'yellow', null, { title: `Помощник: у одного человека ${s.ai_tool_max} ходов инструментов за день`, todo: 'Похоже на попытку обойти лимит. Хаким → Безопасность.' });

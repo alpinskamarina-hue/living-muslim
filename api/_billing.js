@@ -10,7 +10,7 @@
 //  - Google Maps: the €10 budget publishes its spend to Pub/Sub topic lm-billing; Hakim pulls subscription
 //    lm-billing-hakim as ga-reader (the same OIDC sign-in as Google Analytics), no key;
 //  - Treg: the owner's last «Сейчас там $X» (Treg has no balance API we can reach);
-//  - Supabase Free: database and files size by SQL; Brevo Free: letters today; the domain: Hakim's domain check.
+//  - Supabase Pro: database and files size by SQL; Brevo Free: letters today; the domain: Hakim's domain check.
 import { googleToken } from './_ga.js';
 import { notify } from './_hakim.js';
 
@@ -22,7 +22,8 @@ const GCP = 'project-87a23447-9ec2-4a09-a81';
 const SUB = 'lm-billing-hakim';
 const VERCEL_PLAN = 20;      // Pro, $ a month
 const VERCEL_INCLUDED = 20;  // usage included in Pro, $ a month
-const DB_LIMIT = 500 * 1024 * 1024, FILES_LIMIT = 1024 * 1024 * 1024, MAIL_DAY = 300;
+const GB = 1024 ** 3;
+const DB_LIMIT = 8 * GB, FILES_LIMIT = 100 * GB, MAIL_DAY = 300; // Supabase Pro since 24.12.2026 (in the organization Veksa, Spend Cap on)
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {
@@ -236,11 +237,11 @@ export async function billingPicture(raw, oidc, now = new Date()) {
   }
 
   // AI Gateway
-  if (gw.na) add({ k: 'gateway', name: 'Vercel AI Gateway', kind: 'paid', level: 'na', value: '?', sub: '', note: `Расшифровка голосовых. ${gw.na}.` });
+  if (gw.na) add({ k: 'gateway', name: 'Vercel AI Gateway', kind: 'paid', level: 'na', value: '?', sub: '', note: `Видео, картинки, живой голос, расшифровка голосовых. ${gw.na}.` });
   else {
-    const lvl = gw.balance < 0.5 && gw.used > 0 ? 'y' : 'ok';
-    add({ k: 'gateway', name: 'Vercel AI Gateway', kind: 'paid', level: lvl, value: money(gw.balance), sub: 'кредит', note: `Расшифровка голосовых. Потрачено всего ${money(gw.used)}.`, detail: gw });
-    if (lvl !== 'ok') alerts.push({ k: 'gateway', level: lvl, text: `AI Gateway: осталось ${money(gw.balance)} кредита, расшифровка голосовых может остановиться.` });
+    const lvl = gw.balance < 1 && gw.used > 0 ? 'r' : gw.balance < 5 && gw.used > 0 ? 'y' : 'ok'; // ≈ $1 a day in the last week of December
+    add({ k: 'gateway', name: 'Vercel AI Gateway', kind: 'paid', level: lvl, value: money(gw.balance), sub: 'кредит', note: `Видео, картинки, живой голос, расшифровка голосовых. Потрачено всего ${money(gw.used)}.`, detail: gw });
+    if (lvl !== 'ok') alerts.push({ k: 'gateway', level: lvl, text: `AI Gateway: осталось ${money(gw.balance)} кредита. Когда кончится, встанут живой голос, расшифровка голосовых, видео и картинки Сафира. Пополнить: vercel.com → AI Gateway.` });
   }
 
   // the domain
@@ -255,9 +256,9 @@ export async function billingPicture(raw, oidc, now = new Date()) {
   // free with a limit
   const db = Number(raw.db_bytes) || 0, files = Number(raw.files_bytes) || 0;
   const sp = Math.max(pct(db, DB_LIMIT), pct(files, FILES_LIMIT));
-  add({ k: 'supabase', name: 'База Supabase (Free)', kind: 'limit', level: sp >= 100 ? 'r' : sp >= S.pct ? 'y' : 'ok', value: `${sp}%`, pct: sp,
-    note: `база ${Math.round(db / 1048576)} МБ из 500 МБ · файлы ${(files / 1073741824).toFixed(1).replace('.', ',')} ГБ из 1 ГБ` });
-  if (sp >= S.pct) alerts.push({ k: `supabase:${sp >= 100 ? 100 : S.pct}`, level: sp >= 100 ? 'r' : 'y', text: `База Supabase заполнена на ${sp}% бесплатного лимита. Пора чистить старое или переходить на Pro ($25 в месяц).` });
+  add({ k: 'supabase', name: 'База Supabase (Pro)', kind: 'limit', level: sp >= 100 ? 'r' : sp >= S.pct ? 'y' : 'ok', value: `${sp}%`, pct: sp,
+    note: `база ${(db / GB).toFixed(2).replace('.', ',')} ГБ из 8 ГБ · файлы ${(files / GB).toFixed(1).replace('.', ',')} ГБ из 100 ГБ` });
+  if (sp >= S.pct) alerts.push({ k: `supabase:${sp >= 100 ? 100 : S.pct}`, level: sp >= 100 ? 'r' : 'y', text: `База Supabase заполнена на ${sp}% лимита тарифа Pro. Сверх него база может остановиться: пора чистить старое или снять Spend Cap в Supabase.` });
   if (!mail.na) {
     const mp = pct(mail.sent, MAIL_DAY);
     add({ k: 'brevo', name: 'Письма Brevo (Free)', kind: 'limit', level: mp >= 100 ? 'r' : mp >= S.pct ? 'y' : 'ok', value: `${mp}%`, pct: mp, note: `за сутки ${mail.sent} писем из ${MAIL_DAY}` });
