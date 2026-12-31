@@ -54,13 +54,13 @@ const as = (email) => ({ sub: L.uidOf(email), email, role: 'authenticated' });
     await q(`update lm_sira_keys set key = '${'A'.repeat(43)}=' where ep in (1, 2, 26)`); // the database holds keys of old recordings: the open ones win
     p = await page(G); await p.locator('.sra-card').waitFor(); await us(p); ok(await p.locator('.sira-guests').count() === 0, 'the invited person sees the app without the list of people');
     if (process.env.LM_SIRA_KEYS || process.env.LM_KEYS) {
-      for (const n of process.env.LM_SHORT ? [1, 26] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]) {
+      for (const n of process.env.LM_SHORT ? [1, 29] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) {
         await p.locator('.sra-nav button', { hasText: 'Путь' }).click(); await p.locator('.sra-part li button', { hasText: new RegExp(`^${n}\\. `) }).click(); await p.locator('.sra-sheet .sra-b').click();
         const f = p.frameLocator('.sira-play iframe'); await f.locator('#go').waitFor(); await f.locator('#ld').waitFor({ state: 'detached', timeout: 60000 });
         await f.locator('#go').click(); await p.waitForTimeout(2500);
         const fr = p.frames().find((x) => x.url().startsWith('blob:'));
         ok(await fr.evaluate(() => Number(document.querySelector('#sl').value) > 0), `episode ${n} opens and plays`);
-        if (n < 26) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
+        if (n < 29) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
         else { await fr.evaluate(() => parent.postMessage('sira-end', '*')); await p.locator('.sra-stop').waitFor(); await p.locator('.sra-full .sra-x').click(); await p.locator('.sra-part em').waitFor(); ok(true, 'the end of an episode is remembered'); }
       }
     }
