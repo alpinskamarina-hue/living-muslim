@@ -11,6 +11,7 @@ import { linkTask } from './_link_task.js';
 import { aiClient } from './_aicost.js';
 import { kzChecks, monthMoney, monthKey } from '../src/kzcalc.js';
 import { budHour } from './_budget.js';
+import { forRegister, unknownBill } from '../src/kzservices.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -202,12 +203,22 @@ export async function khazinRound(secret, { force = false } = {}) {
 
 const USD_EUR = 0.86; // the same rough rate the room uses when the day's rate is not known
 export async function kzWatch(secret, { force = false } = {}) {
-  const raw = await sb('lm_kz_raw', { p_secret: secret }).catch(() => null);
+  let raw = await sb('lm_kz_raw', { p_secret: secret }).catch(() => null);
   if (!raw?.cfg?.hired) return 'off';
   const hour = new Date().toISOString().slice(0, 13);
   if (!force && raw.cfg.st?.kz_hour === hour) return 'have';
   const push = raw.cfg.rules?.push !== false;
   let fresh = 0;
+  // the list of the code (src/kzservices.js) → the register: a new service is under control within the hour
+  const sync = await sb('lm_kz_svc_sync', { p_secret: secret, p_list: forRegister() }).catch(() => null); // before kz-services.sql: null
+  if (sync?.added?.length || sync?.changed?.length) {
+    raw = (await sb('lm_kz_raw', { p_secret: secret }).catch(() => null)) || raw;
+    const a = svcCard(sync);
+    if (await sb('lm_kz_alert', { p_secret: secret, p_key: `svc:${hour}`, p_level: 'y', p_title: a.title, p_text: a.text, p_st: null }).catch(() => false)) {
+      fresh++;
+      if (push) await notify(secret, 'Хазин', `${a.title}. ${a.text}`, { url: URL_ROOM, agent: 'khazin', kind: 'info' }).catch(() => 0);
+    }
+  }
   for (const a of kzChecks(raw, USD_EUR)) {
     const isNew = await sb('lm_kz_alert', { p_secret: secret, p_key: a.key, p_level: a.level, p_title: a.title, p_text: a.text, p_st: null }).catch(() => false);
     if (!isNew) continue;
@@ -216,8 +227,29 @@ export async function kzWatch(secret, { force = false } = {}) {
   }
   await sb('lm_kz_alert', { p_secret: secret, p_key: null, p_level: 'i', p_title: '', p_text: '', p_st: { kz_hour: hour } }).catch(() => null);
   // «Доли бюджета» (09.12.2026): the month's spending for the stop at 100 %, the 80 % warning, Monday's shares
-  const bud = await budHour(secret, monthMoney(raw, monthKey(), USD_EUR).spent).catch((e) => `bud error ${e?.message}`);
+  const bud = await budHour(secret, monthMoney(raw, monthKey(), USD_EUR).vary).catch((e) => `bud error ${e?.message}`);
   return `alerts ${fresh}; ${bud}`;
+}
+
+/** The card about services that came to the register or changed there. */
+export function svcCard({ added = [], changed = [] }) {
+  const title = added.length ? `Взял на учёт новые сервисы: ${added.length}` : `Обновил сервисы: ${changed.length}`;
+  const text = [added.length ? `Новые: ${added.join(', ')}.` : '', changed.length ? `Изменились: ${changed.join(', ')}.` : '', 'Проверь цену и дату в «Сервисы».'].filter(Boolean).join(' ');
+  return { title, text };
+}
+
+/** A receipt on hello@ from a service he does not know (api/_amin.js, every sorted letter) → one card per sender. */
+export async function kzBill(secret, m) {
+  if (!unknownBill(m)) return false; // most letters: no request to the database
+  const raw = await sb('lm_kz_raw', { p_secret: secret }).catch(() => null);
+  if (!raw?.cfg?.hired) return false;
+  const x = unknownBill(m, raw.services);
+  if (!x) return false;
+  const title = `Чек от незнакомого сервиса: ${x.name}`;
+  const text = `Письмо на hello@: «${String(m.subject || '').slice(0, 120)}». В «Сервисах» его нет. Если это наш, добавь: «Сервисы» → «+ Добавить сервис или подписку». Если ты ничего не покупал, не плати и не нажимай ссылки в письме.`;
+  const isNew = await sb('lm_kz_alert', { p_secret: secret, p_key: `bill:${x.key}`, p_level: 'y', p_title: title, p_text: text, p_st: null }).catch(() => false);
+  if (isNew && raw.cfg.rules?.push !== false) await notify(secret, 'Хазин', `${title}. ${text}`, { url: URL_ROOM, agent: 'khazin', kind: 'info' }).catch(() => 0);
+  return isNew;
 }
 
 // «Пополнил Anthropic на 50 долларов» → a record the owner checks before «Записать» (never saved here).

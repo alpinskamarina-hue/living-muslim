@@ -18,7 +18,7 @@ export const APP = {
   app: 'Марьям и Юсуф', guest: 'Помощник на лендинге', book: 'Книги с пересказом', food: 'Фото еды и чеки', translate: 'Перевод в кругах',
   khutba: 'Перевод хутбы', circle: 'ИИ в кругах', remember: 'Память помощника', transcribe: 'Итоги голосовых', upost: 'Проверка постов людей',
 };
-export const GROUPS = { site: 'Сайт и сборки · Vercel', team: 'ИИ-команда Штаба', app: 'ИИ в приложении', video: 'Видео Сафира · AI Gateway', data: 'Данные · Treg', other: 'Карты, домен, подписки, прочее' };
+export const GROUPS = { site: 'Сайт и сборки · Vercel', team: 'ИИ-команда Штаба', app: 'ИИ в приложении', video: 'Видео, голос, картинки · AI Gateway', data: 'Данные · Treg', subs: 'Подписки', other: 'Карты, домен, прочее' };
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
@@ -47,6 +47,8 @@ export function entryIn(e, m) {
  * → { m, lines: [{g, k, name, usd, fc}], spent, forecast, byGroup: {g: {usd, fc}}, team: [{k, name, role, ai, treg, video, usd, fc}],
  *     app: [{k, name, usd}], inEur, inLines: [{name, eur}], topups: [{k, usd, at}] }
  * usd = used up to now, fc = by the end of the month (a past month: the same).
+ * vary / varyFc = without the fixed subscriptions of the register (group subs): the month's limit is about what can
+ * grow, and at 100 % of it the assistants stop, so a subscription must not eat it (31.12.2026).
  */
 export function monthMoney(d, m, rate = 0.86, now = new Date()) {
   const cur = m === monthKey(now);
@@ -75,6 +77,10 @@ export function monthMoney(d, m, rate = 0.86, now = new Date()) {
   add('data', 'treg', 'Treg: данные для SEO', tregUsd);
   add('video', 'safir', 'Видео и кадры Сафира', video, video); // he spends by the plan, not by the day
 
+  // the rest of the AI Gateway (live voice, transcripts, tests): all it charged minus what is counted by who above
+  const gw = (d.gw || []).find((x) => x.m === m);
+  if (gw) add('video', 'gateway', 'AI Gateway: голос, расшифровка, прочее', Math.max(0, n(gw.used) - n(gw.counted) - video));
+
   // Vercel: the morning picture (this month) or the last picture of a past month, else the plan
   const pv = (d.pic?.items || []).find((i) => i.k === 'vercel');
   const past = (d.months || []).find((x) => x.m === m);
@@ -92,8 +98,8 @@ export function monthMoney(d, m, rate = 0.86, now = new Date()) {
 
   // the register: paid plans and yearly ones that Хазин does not read himself
   for (const s of d.services || []) {
-    if (s.on === false || s.auto || s.usd == null || !n(s.usd)) continue;
-    if (s.kind === 'plan') add('other', s.k, s.name, toUsd(s.usd, s.cur, rate) * (cur ? elapsed(m, now) / monthDays(m) : 1), toUsd(s.usd, s.cur, rate));
+    if (s.on === false || s.auto || s.usd == null || !n(s.usd) || (s.since && String(s.since).slice(0, 7) > m)) continue;
+    if (s.kind === 'plan') add('subs', s.k, s.name, toUsd(s.usd, s.cur, rate) * (cur ? elapsed(m, now) / monthDays(m) : 1), toUsd(s.usd, s.cur, rate));
     if (s.kind === 'year' && s.next_at && sameMonthOfYear(s.next_at.replace(/^\d{4}/, '0000'), m)) add('other', s.k, `${s.name} (раз в год)`, cur && String(s.next_at).slice(8, 10) > now.toISOString().slice(8, 10) ? 0 : toUsd(s.usd, s.cur, rate), toUsd(s.usd, s.cur, rate));
   }
   // the owner's records
@@ -127,6 +133,7 @@ export function monthMoney(d, m, rate = 0.86, now = new Date()) {
   return {
     m, lines: lines.sort((a, b) => b.fc - a.fc), byGroup, team: teamList, app: appList, topups, inLines, inEur,
     spent: lines.reduce((a, l) => a + l.usd, 0), forecast: lines.reduce((a, l) => a + l.fc, 0),
+    vary: lines.reduce((a, l) => a + (l.g === 'subs' ? 0 : l.usd), 0), varyFc: lines.reduce((a, l) => a + (l.g === 'subs' ? 0 : l.fc), 0),
   };
 }
 
@@ -138,6 +145,20 @@ export function monthsOf(d, now = new Date()) {
   return [...s].sort().reverse().slice(0, 12);
 }
 
+/** The next charge of a service: a plan repeats every month and a yearly one every year from the date in the register. */
+export function nextCharge(s, now = new Date()) {
+  if (!s.next_at) return null;
+  const at = new Date(`${s.next_at}T08:00:00Z`);
+  if (Number.isNaN(at.getTime())) return null;
+  if (s.kind !== 'plan' && s.kind !== 'year') return at;
+  const day = at.getUTCDate(), y = at.getUTCFullYear(), mo = at.getUTCMonth();
+  for (let i = 0, d = at; ; i += s.kind === 'plan' ? 1 : 12) {
+    // the 31st in a short month = its last day
+    d = new Date(Date.UTC(y, mo + i, Math.min(day, new Date(Date.UTC(y, mo + i + 1, 0)).getUTCDate()), 8));
+    if (d.getTime() >= now.getTime() - 86400000) return d;
+  }
+}
+
 /** Charges coming within `days` (the register's next_at and Vercel from the picture). */
 export function dueSoon(d, days = 7, now = new Date()) {
   const out = [];
@@ -145,7 +166,7 @@ export function dueSoon(d, days = 7, now = new Date()) {
   const pv = (d.pic?.items || []).find((i) => i.k === 'vercel');
   for (const s of d.services || []) {
     if (s.on === false || s.kind === 'free') continue;
-    let at = s.next_at ? Date.parse(`${s.next_at}T08:00:00Z`) : NaN;
+    let at = nextCharge(s, now)?.getTime() ?? NaN;
     let usd = s.usd;
     if (s.k === 'vercel' && pv?.next) { at = Date.parse(pv.next); usd = pv.charge ?? usd; }
     if (Number.isFinite(at) && at >= now.getTime() - 86400000 && at <= lim) out.push({ k: s.k, name: s.name, at: new Date(at).toISOString(), usd: usd == null ? null : n(usd), cur: s.cur });
@@ -176,7 +197,7 @@ export function balances(d) {
   return [
     { k: 'anthropic', name: 'Anthropic (Claude)', left: d.ai_left, day: aiDay, mark: d.ai_mark },
     { k: 'treg', name: 'Treg', left: d.treg_left, day: tregDay, mark: d.treg_mark },
-    { k: 'gateway', name: 'Vercel AI Gateway', left: gw?.balance ?? null, day: 0, mark: null },
+    { k: 'gateway', name: 'Vercel AI Gateway', left: gw?.balance ?? null, day: n(d.gw_day), mark: null },
   ].map((b) => ({ ...b, days: b.left != null && b.day > 0 ? Math.max(0, b.left / b.day) : null }));
 }
 
@@ -186,7 +207,7 @@ export function finBrief(d, rate = 0.86, now = new Date()) {
   const ms = monthsOf(d, now).slice(0, 6).map((m) => {
     const x = monthMoney(d, m, rate, now);
     return {
-      month: m, current: m === monthKey(now), spent_usd: r2(x.spent), forecast_usd: r2(x.forecast), in_eur: r2(x.inEur),
+      month: m, current: m === monthKey(now), spent_usd: r2(x.spent), forecast_usd: r2(x.forecast), counted_in_month_limit_usd: r2(x.vary), in_eur: r2(x.inEur),
       by_group: Object.fromEntries(Object.entries(x.byGroup).map(([g, v]) => [GROUPS[g] || g, r2(v.usd)])),
       lines: x.lines.map((l) => ({ name: l.name, usd: r2(l.usd), by_month_end: r2(l.fc) })),
       team: x.team.map((t) => ({ who: t.name, role: t.role, claude: r2(t.ai), treg: r2(t.treg), video: r2(t.video) })),
@@ -196,7 +217,7 @@ export function finBrief(d, rate = 0.86, now = new Date()) {
   const since = d.ai_m?.length ? d.ai_m.map((x) => x.m).sort()[0] : null;
   return {
     usd_to_eur: rate, months: ms, counted_since: since,
-    services: (d.services || []).map((s) => ({ name: s.name, why: s.why, kind: s.kind, usual: s.usd, cur: s.cur, next_charge: s.next_at, mail: s.mail === 'hello' ? 'hello@living-muslim.app' : s.mail === 'none' ? '—' : 'personal gmail (not hello@ yet)', counted_by_khazin: s.auto, on: s.on, note: s.note })),
+    services: (d.services || []).map((s) => ({ name: s.name, why: s.why, kind: s.kind, usual: s.usd, cur: s.cur, next_charge: nextCharge(s, now)?.toISOString().slice(0, 10) ?? null, mail: s.mail === 'hello' ? 'hello@living-muslim.app' : s.mail === 'none' ? '—' : 'personal gmail (not hello@ yet)', counted_by_khazin: s.auto, on: s.on, note: s.note })),
     balances: balances(d).map((b) => ({ name: b.name, left_usd: b.left == null ? 'not marked' : r2(b.left), per_day: r2(b.day), days_left: b.days == null ? null : Math.round(b.days) })),
     due_14_days: dueSoon(d, 14, now), limits: d.lim || {}, open_alerts: (d.alerts || []).map((a) => a.title + ': ' + a.text),
     records: (d.entries || []).slice(0, 30).map((e) => ({ at: e.at, kind: e.kind, service: e.k, amount: `${e.cur}${e.usd}`, every: e.every, note: e.note })),
@@ -230,21 +251,27 @@ export function kzChecks(d, rate = 0.86, now = new Date()) {
     }
   }
   const mm = monthMoney(d, m, rate, now);
-  const top = mm.lines.slice(0, 2).map((l) => `${l.name} ${money(l.fc)}`).join(', ');
+  const top = mm.lines.filter((l) => l.g !== 'subs').slice(0, 2).map((l) => `${l.name} ${money(l.fc)}`).join(', ');
   // «Добавить $50 к месяцу» (Хазин → Бюджет, 09.12.2026) raises this month's cap
   if (L.month != null && L.month > 0) L.month = n(L.month) + n(d.cfg?.rules?.bud?.add?.[m]);
   if (L.month != null && L.month > 0) {
-    if (mm.spent > L.month) out.push({ key: `month:${m}:r`, level: 'r', title: `Бюджет месяца превышен: ${money(mm.spent)} из ${money(L.month)}`, text: `К концу месяца выйдет ≈ ${money(mm.forecast)}. Больше всего: ${top}.` });
-    else if (mm.forecast > L.month) out.push({ key: `month:${m}:y`, level: 'y', title: `К концу месяца выйдет ≈ ${money(mm.forecast)}, бюджет ${money(L.month)}`, text: `Сейчас ушло ${money(mm.spent)}. Больше всего: ${top}.` });
+    if (mm.vary > L.month) out.push({ key: `month:${m}:r`, level: 'r', title: `Бюджет месяца превышен: ${money(mm.vary)} из ${money(L.month)}`, text: `К концу месяца выйдет ≈ ${money(mm.varyFc)}, это без подписок. Больше всего: ${top}.` });
+    else if (mm.varyFc > L.month) out.push({ key: `month:${m}:y`, level: 'y', title: `К концу месяца выйдет ≈ ${money(mm.varyFc)}, бюджет ${money(L.month)}`, text: `Сейчас ушло ${money(mm.vary)}, это без подписок. Больше всего: ${top}.` });
   }
   if (L.pre != null) {
     for (const b of balances(d)) {
-      if (b.left == null || b.k === 'gateway') continue;
-      if (b.left < L.pre || (b.days != null && b.days < 5)) out.push({ key: `pre:${b.k}:${day}`, level: b.left <= 1 || (b.days != null && b.days < 2) ? 'r' : 'y', title: `${b.name}: осталось ≈ ${money(Math.max(0, b.left))}`, text: `${b.days != null ? (b.days < 1 ? 'При нынешнем темпе не хватит и на день. ' : `При нынешнем темпе хватит примерно на ${Math.floor(b.days)} дн. `) : ''}Пополняешь ты, потом отметь в Хазине: «Записать» → «Пополнил баланс».` });
+      if (b.left == null) continue;
+      if (b.left < L.pre || (b.days != null && b.days < 5)) out.push({ key: `pre:${b.k}:${day}`, level: b.left <= 1 || (b.days != null && b.days < 2) ? 'r' : 'y', title: `${b.name}: осталось ≈ ${money(Math.max(0, b.left))}`, text: `${b.days != null ? (b.days < 1 ? 'При нынешнем темпе не хватит и на день. ' : `При нынешнем темпе хватит примерно на ${Math.floor(b.days)} дн. `) : ''}${b.k === 'gateway' ? 'Кончится: замолчат живой голос и расшифровка голосовых, встанут видео и картинки Сафира. Пополняешь ты: vercel.com → AI Gateway. Остаток Хазин увидит сам на следующее утро.' : 'Пополняешь ты, потом отметь в Хазине: «Записать» → «Пополнил баланс».'}` });
     }
   }
   if (L.due !== 'off') {
     for (const x of dueSoon(d, 3, now)) out.push({ key: `due:${x.k}:${x.at.slice(0, 10)}`, level: 'i', title: `${x.name}: списание ${new Date(x.at).toLocaleDateString('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'long' })}`, text: `${x.usd != null ? `≈ ${x.cur}${(Math.round(x.usd * 100) / 100).toFixed(2).replace('.', ',')}. ` : ''}Проверь, что карта действует.` });
+  }
+  // a subscription without a price or a date is not under control: asks once a month
+  for (const s of d.services || []) {
+    if (s.on === false || (s.kind !== 'plan' && s.kind !== 'year')) continue;
+    const no = [s.usd == null ? 'цены' : '', !s.next_at && s.k !== 'vercel' ? 'даты списания' : ''].filter(Boolean);
+    if (no.length) out.push({ key: `price:${s.k}:${m}`, level: 'i', title: `${s.name}: нет ${no.join(' и ')}`, text: 'Пока их нет, Хазин не считает этот сервис и не напомнит о списании. Впиши: Хазин → «Сервисы» → нажми на строку.' });
   }
   if (L.mail !== 'off') {
     const bad = (d.services || []).filter((s) => s.on !== false && s.kind !== 'free' && (s.mail === 'gmail' || s.mail === 'other'));

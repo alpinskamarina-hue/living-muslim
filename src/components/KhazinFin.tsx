@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GROUPS, LIM_DEF, balances, dueSoon, monthDays, monthKey, monthMoney, monthsOf, type KzEntry, type KzFin, type KzService } from '../kzcalc';
+import { GROUPS, LIM_DEF, balances, dueSoon, monthDays, monthKey, monthMoney, monthsOf, nextCharge, type KzEntry, type KzFin, type KzService } from '../kzcalc';
 import { kzAlertDone, kzEntryAdd, kzEntryDel, kzEntryPic, kzFin, kzLimits, kzSvcDel, kzSvcSave, khazinOp, monthName, type KzAlert } from '../khazin';
 import { useMic } from './AgentAsk';
 import { BudAlertCard } from './KhazinBudget';
@@ -48,7 +48,7 @@ export function FinKassa({ d, rate, go }: { d: KzFin; rate: number; go: (v: 'svc
   const x = useMemo(() => monthMoney(d, m, rate), [d, m, rate]);
   const inUsd = x.inEur / rate;
   const due = dueSoon(d, 7);
-  const low = balances(d).filter((b) => b.left != null && b.k !== 'gateway' && ((b.left ?? 0) < (d.lim.pre ?? LIM_DEF.pre ?? 5) || (b.days != null && b.days < 7)));
+  const low = balances(d).filter((b) => b.left != null && ((b.left ?? 0) < (d.lim.pre ?? LIM_DEF.pre ?? 5) || (b.days != null && b.days < 7)));
   const groups = Object.keys(GROUPS).map((g) => ({ g, ...(x.byGroup[g] ?? { usd: 0, fc: 0 }) }));
   const since = d.ai_m.length ? d.ai_m.map((a) => a.m).sort()[0] : null;
   return (
@@ -88,8 +88,9 @@ function svcValue(s: KzService, d: KzFin, rate: number): [string, string] {
   if (b && b.left != null) return [usd(Math.max(0, b.left)), 'остаток'];
   if (s.k === 'maps' && it?.cost != null) return [eur(it.cost), `из ${eur(it.budget ?? 10)}`];
   if (s.k === 'nowpay') { const x = monthMoney(d, monthKey(), rate).lines.find((l) => l.k === 'nowpay'); return [usd(x?.usd ?? 0), 'за месяц']; }
-  if (s.k === 'supabase' || s.k === 'brevo') return [it?.value ?? '$0', s.k === 'supabase' ? 'база' : 'писем за сутки'];
+  if ((s.k === 'supabase' || s.k === 'brevo') && s.kind === 'free') return [it?.value ?? '$0', s.k === 'supabase' ? 'база' : 'писем за сутки'];
   if (s.kind === 'free') return ['$0', 'Free'];
+  if (s.kind === 'usage') return ['?', 'по расходу'];
   if (s.usd != null) return [money(s.usd, s.cur), s.kind === 'year' ? 'в год' : 'в месяц'];
   if (s.k === 'treg' || s.k === 'anthropic') return ['?', 'нет отметки'];
   return ['—', ''];
@@ -139,11 +140,12 @@ export function FinServices({ d, rate, reload, openPay }: { d: KzFin; rate: numb
   const Row = ({ s }: { s: KzService }) => {
     const [v, sub] = svcValue(s, d, rate);
     const mail = MAIL[s.mail];
+    const next = nextCharge(s);
     return (
       <button type="button" className={`kz-pay kzf-svc${s.on ? '' : ' kz-dim'}`} onClick={() => setEdit(s)}>
         <span className="kz-n">
           <b>{s.name} <span className={`kzf-src ${s.kind === 'free' ? 'free' : s.auto && !HANDBAL.has(s.k) ? 'auto' : 'hand'}`}>{s.kind === 'free' ? 'FREE' : HANDBAL.has(s.k) ? 'ОСТАТОК ВРУЧНУЮ' : s.auto ? 'АВТО' : 'ВРУЧНУЮ'}</span></b>
-          <small>{s.why}{s.next_at && s.kind !== 'free' ? ` · ${dm(s.next_at)}` : ''}{mail[0] ? <> · <span className={`kzf-mail ${mail[1]}`}>{mail[0]}</span></> : null}{!s.on ? ' · не пользуемся' : ''}</small>
+          <small>{s.why}{next && s.kind !== 'free' ? ` · ${dm(next.toISOString())}` : ''}{mail[0] ? <> · <span className={`kzf-mail ${mail[1]}`}>{mail[0]}</span></> : null}{!s.on ? ' · не пользуемся' : ''}</small>
         </span>
         <span className="kz-v">{v}<small>{sub}</small></span>
       </button>
@@ -158,6 +160,7 @@ export function FinServices({ d, rate, reload, openPay }: { d: KzFin; rate: numb
       {free.map((s) => <Row key={s.k} s={s} />)}
       <button type="button" className="kzf-add" onClick={() => setEdit(null)}>+ Добавить сервис или подписку</button>
       {notHello.length > 0 && <p className="amn-warn">Не на hello@: {notHello.map((s) => s.name).join(', ')}. Счета и письма о списаниях приходят на личную почту, Амин их не видит. Перенос делаем отдельно, по одному сервису.</p>}
+      <p className="tiny">Новый сервис попадает сюда сам: сайт не соберётся, пока его нет в этом списке, а чек от незнакомого сервиса на hello@ придёт карточкой в «Решить».</p>
       <button type="button" className="link-btn" onClick={openPay}>Счета подробно и отметки остатка ›</button>
     </div>
   );
@@ -295,7 +298,7 @@ export function FinLimits({ d, reload, back }: { d: KzFin; reload: () => void; b
       <button type="button" className="link-btn kzf-back" onClick={back}>‹ Касса</button>
       <div className="hq-sec"><span>Лимиты</span></div>
       <div className="kz-box">
-        <Row k="month" t="Бюджет проекта в месяц" />
+        <Row k="month" t="Бюджет проекта в месяц, без подписок" />
         <Row k="team_day" t="ИИ-команда в день" />
         <Row k="app_day" t="ИИ в приложении в день" />
         <Row k="pre" t="Предоплата меньше" />
