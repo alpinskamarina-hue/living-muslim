@@ -94,6 +94,7 @@ const B: Record<string, string> = {
   'mic': '<path d="M9 6Q9 3 12 2.2Q15 3 15 6v5.2a3 3 0 0 1-6 0z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/><path d="M12 2.2v1.6" class="a"/>',
   'cam': '<rect x="2.5" y="6" width="13" height="12" rx="2.6"/><path d="M15.5 10.6 21.5 7.4v9.2l-6-3.2"/>',
   'cam-off': '<path d="M9 6h3.9a2.6 2.6 0 0 1 2.6 2.6v2l6-3.2v9.2l-3-1.6M15.3 16.4A2.6 2.6 0 0 1 12.9 18H5.1a2.6 2.6 0 0 1-2.6-2.6V8.6A2.6 2.6 0 0 1 5 6M3 3l18 18"/>',
+  'flip': '<path d="M4.5 11.2A7.6 7.6 0 0 1 18.4 8M19.5 12.8A7.6 7.6 0 0 1 5.6 16"/><path d="M18.8 3.8V8.2h-4.4M5.2 20.2v-4.4h4.4" class="a"/>',
   'screen': '<rect x="2.5" y="4" width="19" height="12.5" rx="2.2"/><path d="M8.5 20.5h7M12 16.5v4"/><path d="M12 13.4V7.6M9.4 10 12 7.4l2.6 2.6" class="a"/>',
   'pip': '<rect x="3" y="4.5" width="18" height="15" rx="3"/><rect x="11.5" y="11" width="6.5" height="5.5" rx="1.3" class="a"/>',
   'car': '<path d="M4 16.5v-4l2-5.2A2 2 0 0 1 7.9 6h8.2a2 2 0 0 1 1.9 1.3l2 5.2v4zM4 12.5h16M6 16.5v2M18 16.5v2"/><path d="M7.5 14.5h.01M16.5 14.5h.01" class="a"/>',

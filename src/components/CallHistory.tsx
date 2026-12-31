@@ -29,10 +29,13 @@ function byDay<T>(l: T[], at: (x: T) => string): [string, T[]][] {
 const dirOf = (x: HistItem) => (x.miss ? 'miss' : x.out ? 'out' : 'in');
 const nameOf = (x: HistItem) => x.name || (x.t === 'room' ? _t("Круг") : _t("Участник"));
 
+const kindOf = (x: HistItem) => (x.v ? (x.miss ? _t("Пропущенный видеозвонок") : x.out ? _t("Исходящий видеозвонок") : _t("Входящий видеозвонок"))
+  : x.miss ? _t("Пропущенный") : x.out ? _t("Исходящий") : _t("Входящий"));
+
 function lineOf(x: HistItem) {
   if (x.t === 'room') return [x.mine ? _t("Разговор") : _t("Без тебя"), _t("{0} чел.", x.people), lenOf(x.sec)].join(' · ');
-  if (x.miss) return _t("Пропущенный");
-  return `${x.out ? _t("Исходящий") : _t("Входящий")} · ${talked(x) ? lenOf(x.sec) : noTalk(x.k)}`;
+  if (x.miss) return kindOf(x);
+  return `${kindOf(x)} · ${talked(x) ? lenOf(x.sec) : noTalk(x.k)}`;
 }
 
 function RoomAva({ code, kind, size = 46 }: { code: string; kind: string; size?: number }) {
@@ -215,7 +218,7 @@ function PersonDetail({ x, chat, onOpen }: { x: HistItem; chat?: CircleRef; onOp
             {l.map((i) => (
               <div key={i.id} className="chist-it">
                 <i className={i.miss ? 'miss' : ''}><Arr k={dirOf(i)} /></i>
-                <span><b className={i.miss ? 'miss' : ''}>{i.miss ? _t("Пропущенный") : i.out ? _t("Исходящий") : _t("Входящий")}</b><small>{talked(i) ? lenOf(i.sec) : i.miss ? _t("гудки {0}", lenOf(i.rang)) : noTalk(i.k)}</small></span>
+                <span><b className={i.miss ? 'miss' : ''}>{kindOf(i)}</b><small>{talked(i) ? lenOf(i.sec) : i.miss ? _t("гудки {0}", lenOf(i.rang)) : noTalk(i.k)}</small></span>
                 <time dateTime={i.at}>{hm(i.at)}</time>
               </div>
             ))}
