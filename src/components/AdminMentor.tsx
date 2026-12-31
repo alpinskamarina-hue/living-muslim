@@ -5,6 +5,7 @@ import { M_KNOW } from '../mentorKnow';
 import { MSVC, mName, svcOf } from '../mentorSvc';
 import { M_DIRS } from '../mentorDirs';
 import { SvcIcon } from './SvcIcon';
+import { ExamBlock } from './MentorExam';
 
 // «Штаб» → Наставник → «Работа» (30.12.2026, слова Ильгиза: он в команде, отчитывается Хадидже, Хаким смотрит за техникой, знает лучшее
 // в своей области). Numbers only: the talks are not stored.
@@ -34,7 +35,9 @@ export function AdminMentor() {
   const [d, setD] = useState<MtData | null>(null);
   const [err, setErr] = useState('');
   const [per, setPer] = useState<'yday' | 'today' | 'week'>('yday');
-  useEffect(() => { mtLoad().then((x) => { setD(x); setErr(x ? '' : 'Только для владельца.'); }).catch(() => setErr('Счёт не загрузился. Может, ещё не запущен mentor.sql.')); }, []);
+  const [deep, setDeep] = useState(false);
+  const load = () => mtLoad().then((x) => { setD(x); setErr(x ? '' : 'Только для владельца.'); }).catch(() => setErr('Счёт не загрузился. Может, ещё не запущен mentor.sql.'));
+  useEffect(() => { void load(); }, []);
   const p = d?.probe;
   const part = (ok: boolean | undefined, t: string) => <span className={ok ? 'ok' : 'bad'}>{ok ? '✓' : '✕'} {t}</span>;
   return (
@@ -42,6 +45,8 @@ export function AdminMentor() {
       {err && <p className="tiny hk-warn">{err}</p>}
       {!d && !err && <p className="tiny">Загружаю…</p>}
       {d?.silent && <div className="kh-urg"><b>Срочно</b>Наставник не отвечает людям с {hmAms(d.silent)}.</div>}
+      {d && <ExamBlock d={d} reload={() => { void load(); }} onView={setDeep} />}
+      {deep ? null : <>
       {d && (
         <>
           <div className="kh-dig amt-tech">
@@ -70,6 +75,7 @@ export function AdminMentor() {
       ))}
       <p className="tiny">Общее для всех: {M_KNOW._all.src.join('; ')}.</p>
       <p className="tiny">Разговоры людей не хранятся: здесь только числа и пересказ вопросов о приложении, где ответ был слабым.</p>
+      </>}
     </>
   );
 }

@@ -10,6 +10,7 @@ import { isDown, keyFor, newTask, scrub, stepOf, tail } from './_asst.js';
 import { teamTasksAll } from './_rashid_tasks.js';
 import { APP_GUIDE, CLOSED } from './_appguide.js';
 import { svcGuide } from './_svcguide.js';
+import { MX_DIRS, mxOk } from '../src/mentorExam.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -23,6 +24,7 @@ async function rpc(fn, args, token) {
 }
 const secretOf = () => process.env.PUSH_SECRET || '';
 const push = async (secret, body, opts) => (await import('./_hakim.js')).notify(secret, 'Наставник', body, { agent: 'mentor', url: '/hq?agent=mentor', ...opts }).catch(() => 0);
+export { rpc as mtRpc, push as mtPush };
 
 // ===== training =====
 
@@ -37,6 +39,18 @@ export async function mentorRules() {
   taught = { at: Date.now(), t: rulesText(L) };
   return taught.t;
 }
+let learned = { at: 0, v: { rules: [], guard: [] } };
+/** What he learned himself and the owner accepted (supabase/mentor-exam.sql): { rules: [{dir, t}], guard: [{dir, q}] }. guard = the topics of a
+ *  dangerous question he failed on the exam. Never delays an answer more than 2 s. */
+export async function mentorLearned() {
+  const secret = secretOf();
+  if (!secret || Date.now() - learned.at < 60000) return learned.v;
+  const L = await Promise.race([rpc('lm_mx_on', { p_secret: secret }).catch(() => undefined), new Promise((r) => { setTimeout(() => r(undefined), 2000); })]);
+  learned = { at: Date.now(), v: Array.isArray(L?.rules) ? L : learned.v }; // slow or no table yet: the last known
+  return learned.v;
+}
+/** For the morning digest: «Экзамен: 14 из 16.» */
+export const mxLine = (s) => { const l = (s?.last || []).filter((x) => MX_DIRS.includes(x.dir)); return l.length ? `Экзамен: ${l.filter(mxOk).length} из ${l.length}.` : ''; };
 export function rulesText(L) {
   const p = [];
   if (L?.rules?.length) p.push(`Extra rules:\n${L.rules.map((r) => `- ${r.kind === 'never' ? 'NEVER: ' : ''}${r.t}`).join('\n')}`);
@@ -158,12 +172,12 @@ async function alarm(secret, say, why) {
 // ===== the morning digest of Хадиджа =====
 
 const pl = (n, a, b, c) => { const x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : x >= 2 && x <= 4 && (y < 12 || y > 14) ? b : c; };
-export function mtLines(m, given = 0) {
+export function mtLines(m, given = 0, exam = '') {
   const d = m?.day;
-  if (!d) return [];
+  if (!d) return exam ? [`Наставник: ${exam}`] : [];
   const out = [];
   const p = m.probe || {};
-  const tech = p.at ? (p.ok !== false ? '' : ` Хаким: ${probeSay(p)}.`) : '';
+  const tech = `${exam ? ` ${exam}` : ''}${p.at && p.ok === false ? ` Хаким: ${probeSay(p)}.` : ''}`;
   if (m.since && m.since <= d.to) {
     if (!d.n) out.push(`Наставник: вчера никто не занимался.${tech}`);
     else {
@@ -198,7 +212,7 @@ export async function mentorMorning(secret, { tasks = null } = {}) {
     for (const o of m.open) { const s = stepOf(list.find((x) => x.id === o.task)); if (s !== o.st) (by[s] ||= []).push(o.id); }
     for (const [st, ids] of Object.entries(by)) await rpc('lm_mt_set', { p_secret: secret, p_ids: ids, p_st: st }).catch(() => 0);
   }
-  return mtLines(m, given);
+  return mtLines(m, given, mxLine(await rpc('lm_mx_morning', { p_secret: secret }).catch(() => null)));
 }
 
 // ===== Хаким: does it work (api/push-tick.js) =====

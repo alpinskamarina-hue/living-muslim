@@ -14,6 +14,8 @@ import { incPlain } from '../incPlain';
 import type { HakimState } from './AdminHakim';
 import { rashidAccept } from '../rashidAccept';
 import { needSnooze, needSnoozed, onePoints } from '../dayOne';
+import { mxNew, mxRule, type MtData } from '../mentorHq';
+import { mentorSay } from './MentorExam';
 import { SELF_RULES, selfRows } from '../khSelf';
 import { kzAlertDone, kzBudSet, type KhazinState, type KzAlert } from '../khazin';
 import { BUD_NAME } from '../kzbudget';
@@ -21,7 +23,7 @@ import { pausedOf, whenRu, type PauseData } from '../teamPause';
 import { stalePrepping } from './TeamShip';
 
 export interface NeedCard { key: string; agent: AgentId; tag: [string, string]; rank: number; node: ReactNode }
-export interface NeedData { blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null; hakim?: HakimState | null }
+export interface NeedData { blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null; hakim?: HakimState | null; mentor: MtData | null }
 /** A button of the question. run → '' when it is done, or the words to show (then the full card opens). */
 interface Act { t: string; run: () => Promise<string> }
 export interface NeedLink { t: string; url: string; main?: boolean }
@@ -160,6 +162,10 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
   if (g.startsWith('rs-a-')) return { who: role('правило'), q: 'Сделать твою задачу правилом навсегда?', no: 'правила не будет', min: 1 };
   if (g === 'kutubi') return { who: role('книги'), q: `Куда поставить ${pl(n, 'книгу', 'книги', 'книг')}?`, no: 'книга не появится на полке', min: n };
   if (g === 'muallim') return { who: role('курсы'), q: n > 1 ? `Открыть людям ${pl(n, 'курс', 'курса', 'курсов')}?` : 'Открыть людям новый курс?', no: 'курс останется черновиком', min: 5 };
+  if (g === 'mentor') return {
+    who: role('учёба'), q: n > 1 ? `Принять ${pl(n, 'новое правило', 'новых правила', 'новых правил')}?` : 'Принять новое правило?', p: mentorSay(d.mentor), no: 'он работает по старым правилам', min: n, open: 'Посмотреть',
+    main: { t: n > 1 ? 'Принять все' : 'Принять', run: async () => { try { await mxRule(mxNew(d.mentor).map((x) => x.id), 'yes'); return ''; } catch { return 'Не сохранилось. Проверь интернет.'; } } },
+  };
   if (g === 'muhtasib') return { who: role('порядок'), q: `Что решить по ${n > 1 ? `${n} случаям` : 'одному случаю'}?`, p: 'Жалобы, анкеты, гиды и знаки халяль, где он не уверен сам.', no: 'люди ждут ответа', min: n };
   if (g === 'age') return { who: 'Никах · возраст 18+', q: `Решить по возрасту: ${pl(n, 'анкета', 'анкеты', 'анкет')}?`, no: 'анкета останется закрытой', min: n * 2 };
   if (g.startsWith('hd-')) return { who: role('правка поста'), q: n > 1 ? `Применить ${pl(n, 'правку', 'правки', 'правок')}?` : 'Применить правку к вышедшему посту?', no: 'пост останется как есть', min: n };

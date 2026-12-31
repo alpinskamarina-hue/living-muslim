@@ -8,6 +8,8 @@ import { fbAdmin, fbSet, type FbAdmin } from '../feedback';
 import { fbShipped } from '../fbTaskRules.js';
 import { askedTab } from '../askedTab';
 import { mtLoad, type MtData } from '../mentorHq';
+import { mentorCards, StudyBlock } from './MentorExam';
+import { mxOk } from '../mentorExam';
 import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
 import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
@@ -198,6 +200,8 @@ function allCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string
   for (const c of kutubiCards(d.kutubi, reload)) out.push({ key: c.key, agent: 'kutubi', tag: c.tag, rank: c.rank, node: c.node });
   // Муаллим (учитель): a course is assembled and waits for «Опубликовать» (a faith course for «Проверено» first).
   for (const c of muallimCards(d.muallim, reload)) out.push({ key: c.key, agent: 'muallim', tag: c.tag, rank: c.rank, node: c.node });
+  // Наставник: rules of his weekly study that wait for «Принять».
+  for (const c of mentorCards(d.mentor, reload)) out.push({ key: c.key, agent: 'mentor', tag: c.tag, rank: c.rank, node: c.node });
   // Рашид (SEO и GEO): steps of the week to confirm, skills he proposes.
   for (const c of rashidCards(d.rashid, reload)) out.push({ key: c.key, agent: c.agent ?? 'rashid', tag: c.tag, rank: c.rank, node: c.node });
   // Мухтасиб (модератор): complaints, nikah profiles, guides, halal signs, «Не согласен» of people; the urgent first.
@@ -399,7 +403,8 @@ function Team({ d, openRoom, reload, sub = 'list', setSub, decide = 0, openInbox
       if (!m) return '';
       if (m.silent) return 'не отвечает людям';
       if (m.probe?.ok === false) return 'техническая проверка не прошла';
-      return m.since ? `вчера занимались: ${m.yday.n}, планов за неделю: ${m.week.plans}` : 'счёт начнётся с первого человека';
+      const ex = m.mx?.last.length ? `экзамен: ${m.mx.last.filter(mxOk).length} из ${m.mx.last.length}` : '';
+      return m.since ? `вчера занимались: ${m.yday.n}, ${ex || `планов за неделю: ${m.week.plans}`}` : ex || 'счёт начнётся с первого человека';
     }
     if (id === 'muallim') {
       const m = d.muallim;
@@ -631,6 +636,10 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
       { label: 'Техническая проверка', fixed: 'Хаким, три раза в день: план, ответ, напоминание' },
       { label: 'Подсказка о другом сервисе', fixed: 'Не чаще одной в день, человек может выключить' },
       { label: 'Новые правила из «Обучения»', fixed: 'Работают только после твоего «Принять»' },
+      { label: 'Экзамен', fixed: '1-го числа, 16 направлений по 12 вопросов. Проверяет отдельный ИИ' },
+      { label: 'Ошибка в опасном вопросе', fixed: 'Тебе в тот же день. До исправления по этой теме отправляет к врачу или имаму' },
+      { label: 'Учёба', fixed: 'Воскресенье вечером, три направления, только серьёзные источники' },
+      { label: 'Правило, с которым ответы стали хуже', fixed: 'Снимает сам' },
     ];
     never = 'давать фетвы, ставить диагнозы и назначать лекарства, называть цены, читать анкеты и чаты Никаха, круги и личные сообщения, хранить разговоры у нас.';
   } else if (id === 'kutubi') {
@@ -675,6 +684,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
   const [view, setView] = useState<'work' | 'tasks' | 'runs' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'runs' && id === 'hakim' ? 'runs' : tab === 'model' && id !== 'fb' && id !== 'mentor' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
+  const [deep, setDeep] = useState(false);
   const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin /> : id === 'khabar' ? <AdminKhabar /> : id === 'bashir' ? <AdminBashir /> : id === 'safir' ? <AdminSafir /> : id === 'kutubi' ? <AdminKutubi /> : id === 'muallim' ? <AdminMuallim /> : id === 'mentor' ? <AdminMentor /> : id === 'rashid' ? <AdminRashid /> : id === 'muhtasib' ? <AdminMuhtasib /> : null;
   return (
     <div className={`hq-room r-${id}`}>
@@ -691,7 +701,7 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
         <button type="button" aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Задачи{tn > 0 && <em>{tn}</em>}</button>
         {id === 'hakim' && <button type="button" aria-pressed={view === 'runs'} onClick={() => setView('runs')}>Расписание</button>}
         <button type="button" aria-pressed={view === 'rules'} onClick={() => setView('rules')}>Правила</button>
-        {id !== 'fb' && id !== 'safir' && <button type="button" aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Обучение</button>}
+        {id !== 'fb' && id !== 'safir' && <button type="button" aria-pressed={view === 'learn'} onClick={() => { setView('learn'); setDeep(false); }}>Обучение</button>}
         {id !== 'fb' && id !== 'mentor' && <button type="button" aria-pressed={view === 'model'} onClick={() => setView('model')}>Модель</button>}
         {a.manual.length > 0 && <button type="button" aria-pressed={view === 'manual'} onClick={() => setView('manual')}>Ручные экраны</button>}
       </div>
@@ -699,7 +709,8 @@ function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; 
       {view === 'tasks' && <AgentTasks id={id} d={d} reload={reload} />}
       {view === 'runs' && id === 'hakim' && <HakimRuns />}
       {view === 'rules' && <Rules id={id} d={d} reload={reload} />}
-      {view === 'learn' && id !== 'fb' && id !== 'safir' && <AgentLearn agent={id} />}
+      {view === 'learn' && id === 'mentor' && <StudyBlock d={d.mentor} reload={reload} onView={setDeep} />}
+      {view === 'learn' && id !== 'fb' && id !== 'safir' && !(id === 'mentor' && deep) && <AgentLearn agent={id} />}
       {view === 'model' && id !== 'fb' && id !== 'mentor' && <AgentModel id={id} />}
       {view === 'manual' && (
         <div className="hq-links">

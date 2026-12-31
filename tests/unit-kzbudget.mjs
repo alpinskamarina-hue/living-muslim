@@ -10,7 +10,7 @@ const base = (o = {}) => ({
 });
 
 // reserve = 5 − sum of the start shares
-const sum = Object.values(SHARE_DEF).reduce((a, b) => a + b, 0);
+const sum = Object.entries(SHARE_DEF).reduce((a, [k, b]) => a + (k === 'mentor' ? 0 : b), 0); // his exam days are apart
 t('reserve', Math.abs(budView(base(), now).reserve - (5 - sum)) < 0.001);
 t('under share ok', budDecide(base({ src: { rashid: 1 } }), 'rashid', 'rashid.day', now) === null);
 // over the share, reserve left → ok

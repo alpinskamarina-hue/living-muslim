@@ -30,6 +30,7 @@ import { khadijaCron } from './_khadija.js';
 import { asstCron } from './_asst.js';
 import { mentorCron } from './_mentor_check.js';
 import { mentorProbe } from './_mentor.js';
+import { mentorExamCron } from './_mentor_exam.js';
 import { jobsScout } from './_jobs.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
@@ -798,6 +799,8 @@ export default async function handler(req, res) {
     return [h, b, kt, am, kz, kb, bs, sf, ku, m[0], m[1]];
   })();
 
+  // «Наставник» (31.12.2026, api/_mentor_exam.js): one step of his exam or study; it may take a minute, so it runs beside the rest.
+  const mexam = part('mentorexam', null, () => mentorExamCron(secret, ai('mentor'), now));
   // ----- волна 3: то, что читает сделанное помощниками, по очереди -----
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
   const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
@@ -826,6 +829,7 @@ export default async function handler(req, res) {
   // «Идеи» в Штабе (26.12): за день до срока напоминание Ильгизу и человеку команды (api/_desk.js).
   const ideas = await run('ideas', () => ideasCron(secret));
 
+  await mexam;
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
   res.status(200).json({ ok: true, ms, mentor, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, circle, appw, nkgrow, links, prs, fblive, ship, runs });
