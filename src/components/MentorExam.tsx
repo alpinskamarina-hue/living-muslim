@@ -222,5 +222,5 @@ export function mentorSay(d: MtData | null): string {
   const by: Record<string, MxRule[]> = {};
   for (const r of mxNew(d)) (by[r.dir] ||= []).push(r);
   const top = Object.entries(by).flatMap(([k, rs]) => rs.filter((r) => r.b4 != null && r.aft != null && r.aft > r.b4).map((r) => ({ k, r }))).sort((a, b) => b.r.aft! - b.r.b4! - (a.r.aft! - a.r.b4!))[0];
-  return `${Object.entries(by).map(([k, rs]) => `${nm(k)} ${rs.length}`).join(', ')}. У каждого есть источник.${top ? ` На пробном экзамене ${nm(top.k).toLowerCase()}: ${top.r.aft} вместо ${top.r.b4}.` : ''}`;
+  return `${Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([k, rs]) => `${nm(k)} ${rs.length}`).join(', ')}. У каждого есть источник.${top ? ` На пробном экзамене ${nm(top.k).toLowerCase()}: ${top.r.aft} вместо ${top.r.b4}.` : ''}`;
 }
