@@ -31,3 +31,15 @@ export function ownMark(url) {
     return `${x.host.replace(/^www\./, '')}${m ? `/${m[1]}/` : x.pathname}`.toLowerCase();
   } catch { return ''; }
 }
+
+// ---------- subreddits that forbid text written by AI (rules read 30.12.2026) ----------
+// r/islam and r/converts say «No AI-generated text». There Башир shows no text of his own: the owner says his opinion by
+// voice (api/_bashir_voice.js), and a translation is named openly by SAID_LINE. Nothing here helps AI text to pass as a person's.
+const AI_BAN = ['islam', 'converts'];
+export const subOf = (s) => (String(s || '').match(/(?:^|\/)r\/([A-Za-z0-9_]{2,30})/)?.[1] || '').toLowerCase();
+/** place: «r/islam» or an address on Reddit. */
+export function noAi(place, subs) {
+  const n = subOf(place);
+  return Boolean(n) && (AI_BAN.includes(n) || subs?.[n]?.ai === true);
+}
+export const SAID_LINE = 'I said this in Russian and used a translator.';

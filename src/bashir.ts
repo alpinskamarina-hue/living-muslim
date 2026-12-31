@@ -2,7 +2,7 @@
 // (supabase/bashir.sql) and his server actions (api/ask.js op 'bashir' → api/_bashir.js).
 // He finds questions online and drafts replies; the owner posts them himself. Nothing is posted by the app.
 import { accessToken } from './auth';
-import { rdPhase } from './redditPlan.js';
+import { noAi, rdPhase } from './redditPlan.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -24,7 +24,7 @@ export const BS_OFF: Record<string, string> = { off: 'Не по теме или 
 
 export interface BsItem {
   id: number; created: string; plat: BsPlat; topic: string; url: string; place: string; author: string; title: string; body: string;
-  stats: { rank?: number; score?: number; comments?: number; likes?: number; views?: number; ru_post?: string; ru_reply?: string }; posted: string | null; lang: 'ru' | 'en';
+  stats: { rank?: number; score?: number; comments?: number; likes?: number; views?: number; ru_post?: string; ru_reply?: string; hints?: string[] }; posted: string | null; lang: 'ru' | 'en';
   why: string; rules: string; link_ok: boolean; reply: string; link_line: string; code: string;
   mode: 'none' | 'end' | 'profile'; status: 'draft' | 'done' | 'skipped'; done_at: string | null; clicks: number;
 }
@@ -41,10 +41,13 @@ export interface BsCfg {
 export type BsKind = 'question' | 'praise' | 'complaint' | 'idea' | 'link';
 export interface BsAbout { k: string; url: string; plat: BsPlat; place: string; author: string; text: string; kind: BsKind; ru: string; reply: string; ru_reply: string; at: string; posted: string }
 export interface BsStory { title: string; body: string; ru: string; at: string }
+/** His own opinion as the reply (31.12.2026, api/_bashir_voice.js): what he said, the text to post, is it a translation. */
+export interface BsMine { said: string; text: string; tr: boolean; at: string }
 export interface BashirState {
   cfg: BsCfg;
   st: { last?: string; read?: number; errors?: Record<string, string>; error?: string | null; week?: { from: string; usd: number }; stopped?: string[];
-    about?: BsAbout[]; about_at?: string; about_err?: string | null; about_miss?: string[]; story?: BsStory; ru?: Record<string, { post?: string; reply?: string }> };
+    about?: BsAbout[]; about_at?: string; about_err?: string | null; about_miss?: string[]; story?: BsStory; ru?: Record<string, { post?: string; reply?: string }>;
+    mine?: Record<string, BsMine>; subs?: Record<string, { ai?: boolean }> };
   items: BsItem[];
   week: { found: number; brought: number; done: number; links: number; clicks: number; app: number; by: Partial<Record<BsPlat, { done: number; clicks: number }>>; off: Record<string, number> };
   today: Partial<Record<BsPlat, number>>;
@@ -86,6 +89,10 @@ export const bsRu = (x: BsItem, s?: BashirState | null) => {
 };
 /** In the 21 days a Reddit reply goes without a link and without a word about the app. */
 export const bsQuiet = (x: Pick<BsItem, 'plat'>, s?: BashirState | null) => x.plat === 'reddit' && Boolean(s) && rdPhase(s?.cfg).on;
+/** r/islam and others forbid text by AI: no text of Башир there. */
+export const bsNoAi = (x: Pick<BsItem, 'plat' | 'place'>, s?: BashirState | null) => x.plat === 'reddit' && noAi(x.place, s?.st?.subs);
+/** His own words, when the reply that stands now is really his. */
+export const bsMine = (x: BsItem, s?: BashirState | null) => { const m = s?.st?.mine?.[x.id]; return m && m.text === x.reply.trim() ? m : null; };
 export const bsAboutNew = (s: BashirState | null) => (s?.st?.about ?? []).filter((x) => !s?.cfg?.about?.[x.k]);
 /** Remember what he did with a mention; keys of mentions that are gone fall out. */
 export const bsAboutMark = (s: BashirState, k: string, v: 'done' | 'skip' | null, own?: string) => {

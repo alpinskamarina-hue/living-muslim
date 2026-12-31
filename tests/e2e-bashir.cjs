@@ -64,14 +64,15 @@ async function consent(pg) {
   await L.q('truncate users cascade');
   await L.q('delete from bashir_items');
   await L.q("delete from lm_team_tasks where data::text like '%Башир нашёл упоминание%'");
+  await L.q("delete from rashid_kv where k = 'tasks'"); // the same task of an earlier run would not be added again
   await L.q('delete from bashir_seen');
   await L.q(`update bashir_cfg set cfg = '{}'::jsonb, st = '{}'::jsonb`);
   await L.q("insert into lm_admins(email) values ('owner@test.dev') on conflict do nothing");
   await L.q('delete from lm_team'); await L.q("insert into lm_team(email, name, role, perms, joined_at) values ('owner@test.dev', 'Ильгиз', 'super', '{}', now())");
   await L.q("delete from visits where utm like 'b%'");
   const srv = L.server(PORT);
-  const br = await L.chromium.launch();
-  let fixAsk = '';
+  const br = await L.chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  let fixAsk = '', said = null;
   try {
     const O = await L.phone(br, 'O');
     await O.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
@@ -86,6 +87,13 @@ async function consent(pg) {
           await L.q(`insert into bashir_seen(k, v) select 'reddit.com/x' || g, (array['off','off','promo','old','dispute','answered'])[1 + g % 6] from generate_series(1, 30) g`);
         }
         return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ r: 'read 64, saved 3, $0.021' }) });
+      }
+      if (b.act === 'voice') { // his own opinion: what api/_bashir_voice.js saves (its rules are in unit-bashir-voice.mjs)
+        said = b;
+        const w = b.text || 'Брат, я тоже волновался, это нормально.', text = `Brother, I was nervous too.\n\nI said this in Russian and used a translator.`;
+        await L.q(`update bashir_cfg set st = st || jsonb_build_object('mine', jsonb_build_object($1::text, $2::jsonb))`, [String(b.id), JSON.stringify({ said: w, text, tr: true, at: new Date().toISOString() })]);
+        await L.q('update bashir_items set reply = $2 where id = $1', [b.id, text]);
+        return rt.fulfill({ status: 200, contentType: 'application/json', body: '{"item":{"id":1}}' });
       }
       if (b.act === 'ru') {
         await L.q(`update bashir_cfg set st = st || jsonb_build_object('ru', jsonb_build_object($1::text, jsonb_build_object('post', 'Как вы на самом деле научились молиться после принятия ислама?', 'reply', 'Брат, ты не один. Учи по одному намазу.')))`, [String(b.id)]);
@@ -246,6 +254,38 @@ async function consent(pg) {
     check(await O.locator('.bs-rd .bs-warn', { hasText: 'квадратных скобках' }).count() === 1, 'the story with its gaps marked');
     check(await O.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out to the side');
     await shot(O, 'bs-r5-story', true);
+    // 6c. His own opinion by voice: r/islam forbids AI text, so there is only a microphone; then his words and the translation
+    await O.context().grantPermissions(['microphone', 'clipboard-read', 'clipboard-write'], { origin: BASE });
+    await L.q(`insert into bashir_items(plat, topic, url, k, place, author, title, stats, lang, reply) values ('reddit', 'umrah', 'https://www.reddit.com/r/islam/comments/5/u/', 'isl5', 'r/islam', 'u/x', 'Nervous before my first Umrah. How did you prepare?',
+      '{"ru_post":"Волнуюсь перед первой умрой. Как вы готовились?","ru_reply":"Готовый текст","hints":["Волновался ли ты сам перед умрой?","Что тебе тогда помогло?","Что пожелаешь этому человеку?"]}', 'en', 'READY AI TEXT')`);
+    await O.goto(BASE + '/app/?go=bashir'); await wait(3500);
+    const is = O.locator('.bs-room .bs-dr', { hasText: 'r/islam' }).first();
+    check(await is.locator('.av-mic').count() === 1 && await is.locator('.av-hints li').count() === 3, 'r/islam: the microphone and three questions');
+    check(!/READY AI TEXT|Готовый текст/.test(await is.innerText()) && await is.locator('button', { hasText: /Скопировать|^Поправить$/ }).count() === 0, 'r/islam: no text of Башир, nothing to copy');
+    check(await is.locator('.bs-modes').count() === 0, 'r/islam: no link choice');
+    await is.scrollIntoViewIfNeeded(); await is.screenshot({ path: OUT + 'bs-v1-ask.png' });
+    await is.locator('.av-mic').click(); await wait(1200);
+    await is.locator('button', { hasText: 'Отменить' }).click(); await wait(500);
+    check(said === null && await is.locator('.av-mic.on').count() === 0, 'a cancelled recording is not sent');
+    await is.locator('.av-mic').click(); await wait(4200);
+    check(/записываю · 0:0[34]/.test(await is.locator('.av-cap').innerText()), 'it records and counts');
+    await is.screenshot({ path: OUT + 'bs-v2-rec.png' });
+    await is.locator('button', { hasText: 'Готово' }).click(); await wait(2500);
+    check(said?.audio?.length > 1000 && /^audio\//.test(said.mime), 'the sound goes to the server');
+    check(await is.locator('.bs-ru', { hasText: 'я тоже волновался' }).count() === 1 && await is.locator('.bs-rep', { hasText: 'used a translator' }).count() === 1, 'his words, the translation and the open line');
+    await is.screenshot({ path: OUT + 'bs-v3-ready.png' });
+    await is.locator('button', { hasText: 'Поправить слово' }).click(); await wait(300);
+    check(await is.locator('textarea').inputValue() === 'Брат, я тоже волновался, это нормально.', 'he corrects his Russian words');
+    await is.locator('textarea').fill('Сестра, я тоже волновался, это нормально.'); await is.locator('.bs-own .pri-btn').click(); await wait(2500);
+    check(said.text.startsWith('Сестра') && await is.locator('.bs-ru', { hasText: 'Сестра' }).count() === 1, 'and the translation is made again');
+    await O.context().route(/reddit\.com/, (rt) => rt.fulfill({ status: 200, contentType: 'text/html', body: 'post' }));
+    const [pr] = await Promise.all([O.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), is.locator('.bs-btn').click()]);
+    if (pr) await pr.close().catch(() => {});
+    check(pr && (await O.evaluate(() => navigator.clipboard.readText()).catch(() => '')).endsWith('used a translator.'), 'copied with the open line, the post is open');
+    check(await O.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out to the side');
+    await is.locator('.kt-acts button.p').click(); await wait(2000);
+    check((await L.q("select status from bashir_items where k = 'isl5'"))[0].status === 'done', 'db: answered');
+    await L.q("delete from bashir_items where k = 'isl5'");
     // back to a waiting Reddit find for «Решить»
     await L.q("update bashir_items set status = 'draft', done_at = null where plat = 'reddit'");
     await O.goto(BASE + '/app/?go=bashir'); await wait(3500);

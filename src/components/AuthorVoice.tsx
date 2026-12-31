@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { accessToken } from '../auth';
+import { mmss, pickMime, toB64 } from '../voiceRec';
 import { TeamFace } from './TeamFace';
 
 // The owner's own voice in blog articles (17.12.2026, mockup /mnt/project-files/author-voice approved by Ильгиз).
@@ -36,14 +37,7 @@ export const needsVoice = (a: { draft?: boolean; date: string | null; pub?: stri
 
 const SRC: Record<string, [string, string]> = { paa: ['Google «Люди спрашивают»', 'g1'], gsc: ['Search Console', 'g4'], bing: ['Bing', 'g1'], geo: ['ИИ-поиск нас не называет', 'g2'], own: ['твой вопрос', 'g3'] };
 const GENERIC_HINTS = ['Был ли у тебя такой случай? Как ты поступил?', 'Что братья и сёстры чаще всего делают не так?', 'Что бы ты посоветовал брату или сестре, кто только начинает?'];
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const MAX_SEC = 180;
-
-function pickMime() {
-  const opts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
-  return opts.find((m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(m)) || '';
-}
-const toB64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(b); });
 
 /** His words with the quotes marked. */
 function Words({ text, quotes }: { text: string; quotes: string[] }) {
