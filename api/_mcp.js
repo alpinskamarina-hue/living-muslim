@@ -9,7 +9,8 @@
 import { CITIES, CITY, COUNTRY_BY_CC } from '../src/cities.js';
 import { RM_PATH, fastLen, ramadanTable, rmDatesText } from '../src/ramadanCity.js';
 import { AZKAR_ROWS } from '../src/azkarData.js';
-import { NO_TIME, cityDay, cityToday, dirOf, metalNow, qiblaOf } from './_svc.js';
+import { NO_TIME, cityDay, cityToday, dirOf, qiblaOf } from './_svc.js';
+import { METAL_SRC, metalNow } from './_metal.js';
 
 const SITE = 'https://living-muslim.app';
 const MODERN = ['2026-07-28'];
@@ -186,7 +187,7 @@ async function zakat(a, en) {
     line('gold'), line('silver'),
     en ? 'Zakat is 2.5% of money, gold, silver, goods for sale and investments, minus debts due now, if held above the nisab for a lunar year. Home, car and personal things are not counted. Hanafis often use silver, most others gold; for a hard case ask a scholar.'
       : 'Закят: 2,5% с денег, золота, серебра, товара для продажи и вложений за вычетом долгов к оплате сейчас, если сумма держалась выше нисаба лунный год. Дом, машина и личные вещи не считаются. Ханафиты чаще берут серебро, большинство других золото; в сложном случае спроси знающего человека.',
-    `${en ? 'Metal prices of' : 'Цены металлов на'} ${m.at.slice(0, 10)}. ${page}`,
+    `${en ? 'Metal prices and currency rates: Bank of Russia' : 'Цены металлов и курсы валют: Банк России'}, ${m.at.slice(0, 10)}, ${METAL_SRC}. ${page}`,
   ];
 }
 

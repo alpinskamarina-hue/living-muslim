@@ -5,6 +5,7 @@
 // Wave 2 (approved 04.12.2026): /quran (/quran/36, /quran/94/5 with the ayah in the picture), /azkar, /khutba,
 // /courses and /course/<id>, /new. The Quran's pages also carry the text for search engines.
 // Reached through api/hit.js (?svc=page | ?svc=img), because the Hobby plan allows only 12 functions.
+import { METAL_SRC, metalNow } from './_metal.js';
 import { readFile } from 'node:fs/promises';
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes } from 'adhan';
 import { appShell, crescent, loadFonts } from './_halal.js';
@@ -923,23 +924,6 @@ function rmcText(L, nm, pre) {
   return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><table><tr><th>${x.day}</th><th>${x.date}</th><th>${x.suhoor}</th><th>${x.iftar}</th><th>${x.len}</th></tr>${rows}</table><p>* ${esc(x.maybe)}</p><h2>${esc(x.faq)}</h2>${faq}<h2>${esc(x.near)}</h2><p>${near}</p><p><a href="${P}">${esc(fill(x.all, RM_YEAR))}</a> · <a href="${pre}/prayer/${L.city.slug}">${esc(fill(x.prayer, L.inName))}</a> · <a href="${pre}/ramadan">${esc(x.home)}</a></p></noscript>\n`;
 }
 
-/** Gold and silver per gram today (USD) and currency rates for the zakat nisab (SEO step 2.3, 06.12.2026). Free sources
- * without keys: api.gold-api.com (spot XAU/XAG per troy ounce) and open.er-api.com (USD rates). Kept for 6 hours. */
-let METAL = null;
-const OZ = 31.1034768;
-async function getJson(u, ms = 3500) {
-  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(u, { signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(t); }
-}
-export async function metalNow() {
-  if (METAL && Date.now() - METAL.t < 6 * 3600_000) return METAL.v;
-  const [g, sv, fx] = await Promise.all([getJson('https://api.gold-api.com/price/XAU'), getJson('https://api.gold-api.com/price/XAG'), getJson('https://open.er-api.com/v6/latest/USD')]);
-  if (!(g?.price > 0) || !(sv?.price > 0) || !fx?.rates) return METAL?.v ?? null;
-  const keep = ['EUR', 'USD', 'RUB', 'GBP', 'KZT', 'UZS', 'TRY', 'AED', 'SAR'];
-  const v = { at: new Date().toISOString(), gold: g.price / OZ, silver: sv.price / OZ, rates: Object.fromEntries(keep.filter((k) => fx.rates[k] > 0).map((k) => [k, fx.rates[k]])) };
-  METAL = { t: Date.now(), v };
-  return v;
-}
 /** GET ?svc=metal: today's prices per gram in USD with rates, for the zakat calculator. */
 export async function metalPrices(req, res) {
   const v = await metalNow();
@@ -956,7 +940,7 @@ function zakatHead(L) {
 }
 function zakatText(L) {
   const x = T[L.lang].zakat;
-  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</noscript>\n`;
+  return `<noscript><h1>${esc(L.h)}</h1><p>${esc(L.d)}</p><h2>${esc(x.ex)}</h2><p>${esc(x.exT)}</p>${x.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p>${L.lang === 'en' ? 'Metal prices and currency rates:' : 'Цены металлов и курсы валют:'} <a href="${METAL_SRC}">${L.lang === 'en' ? 'Bank of Russia' : 'Банк России'}</a></p></noscript>\n`;
 }
 
 /** «Как совершать намаз»: RU ↔ EN (different addresses), the questions, the steps and the breadcrumbs for search. */
