@@ -10,7 +10,8 @@ import { CITIES, CITY, COUNTRY_BY_CC } from '../src/cities.js';
 import { RM_PATH, fastLen, ramadanTable, rmDatesText } from '../src/ramadanCity.js';
 import { AZKAR_ROWS } from '../src/azkarData.js';
 import { NO_TIME, cityDay, cityToday, dirOf, qiblaOf } from './_svc.js';
-import { METAL_SRC, metalNow } from './_metal.js';
+import { metalFor } from './_metal.js';
+import { metalSources } from '../src/metalSrc.js';
 
 const SITE = 'https://living-muslim.app';
 const MODERN = ['2026-07-28'];
@@ -173,7 +174,7 @@ async function zakat(a, en) {
   const w = a.wealth;
   if (w !== undefined && w !== null && !(typeof w === 'number' && Number.isFinite(w) && w >= 0)) throw new Bad(en ? 'wealth must be a number, 0 or more.' : 'wealth должно быть числом от 0.');
   const page = `${en ? 'Calculator' : 'Калькулятор'}: ${pre(en)}/zakat`;
-  const m = await metalNow();
+  const m = await metalFor(en);
   const rate = m?.rates[cur];
   if (!rate) throw new Bad((en ? 'Today’s gold and silver prices are not available right now, try again in a few minutes. The nisab is 85 g of gold or 595 g of silver; zakat is 2.5%. ' : 'Сегодняшняя цена золота и серебра сейчас недоступна, попробуй через несколько минут. Нисаб: 85 г золота или 595 г серебра; закят 2,5%. ') + page);
   const money = (v) => `${(Math.round(v * 100) / 100).toLocaleString(en ? 'en-GB' : 'ru-RU', { maximumFractionDigits: 2 }).replace(/\u00a0/g, ' ')} ${cur}`;
@@ -187,7 +188,7 @@ async function zakat(a, en) {
     line('gold'), line('silver'),
     en ? 'Zakat is 2.5% of money, gold, silver, goods for sale and investments, minus debts due now, if held above the nisab for a lunar year. Home, car and personal things are not counted. Hanafis often use silver, most others gold; for a hard case ask a scholar.'
       : 'Закят: 2,5% с денег, золота, серебра, товара для продажи и вложений за вычетом долгов к оплате сейчас, если сумма держалась выше нисаба лунный год. Дом, машина и личные вещи не считаются. Ханафиты чаще берут серебро, большинство других золото; в сложном случае спроси знающего человека.',
-    `${en ? 'Metal prices and currency rates: Bank of Russia' : 'Цены металлов и курсы валют: Банк России'}, ${m.at.slice(0, 10)}, ${METAL_SRC}. ${page}`,
+    `${metalSources(en, cur).map((s) => `${s.what}: ${s.name}, ${s.url}`).join('; ')} (${m.at}). ${page}`,
   ];
 }
 

@@ -3,7 +3,7 @@
 import handler from '../api/hit.js';
 import { svcPage } from '../api/_svc.js';
 import { ramadanTable } from '../src/ramadanCity.js';
-import { metalFrom } from '../api/_metal.js';
+import { metalFrom, worldFrom } from '../api/_metal.js';
 import { CITY, CITIES } from '../src/cities.js';
 let fails = 0;
 const check = (ok, what, more) => { console.log(ok ? '  ✓' : '  ✗', what); if (!ok) { fails++; if (more !== undefined) console.log('     ', typeof more === 'string' ? more : JSON.stringify(more)); } };
@@ -15,8 +15,11 @@ const val = (c, n, v) => `<Valute ID="R1"><NumCode>1</NumCode><CharCode>${c}</Ch
 const RATES = `<?xml version="1.0" encoding="windows-1251"?><ValCurs>${val('USD', 1, '100,0000')}${val('EUR', 1, '200,0000')}${val('UZS', 10000, '80,0000')}</ValCurs>`;
 const rec = (d, c, p) => `<Record Date="${d}" Code="${c}"><Buy>${p}</Buy><Sell>${p}</Sell></Record>`;
 const metals = (d) => `<Metall>${rec(D(d + 1), 1, '9 000,00')}${rec(D(d + 1), 2, '90,00')}${rec(D(d), 1, '10 000,00')}${rec(D(d), 2, '100,00')}${rec(D(d - 1), 1, '11 000,00')}${rec(D(d), 3, '1,00')}</Metall>`;
+const ECB = `<Cube><Cube time='2026-12-31'><Cube currency='USD' rate='2.0000'/><Cube currency='GBP' rate='0.8'/><Cube currency='TRY' rate='60'/></Cube></Cube>`;
 globalThis.fetch = async (u) => {
   if (metalDown) return { ok: false, status: 503 };
+  if (String(u).includes('api.gold-api.com')) return { ok: true, text: async () => JSON.stringify({ price: String(u).endsWith('XAU') ? 3110.34768 : 31.1034768 }) };
+  if (String(u).includes('ecb.europa.eu')) return { ok: true, text: async () => ECB };
   if (!String(u).startsWith('https://www.cbr.ru/scripts/')) throw new Error(`unexpected ${u}`);
   return { ok: true, text: async () => (String(u).includes('metall') ? metals(2) : RATES) };
 };
@@ -115,7 +118,11 @@ check(zd.bad && zd.t.includes('85 g of gold') && zd.t.includes('/en/zakat'), 'no
 metalDown = false;
 const z = await say('calculate_zakat', { wealth: 1000 });
 check(z.t.includes('Nisab by gold (85 g): 4,250 EUR. 1,000 EUR is below it') && z.t.includes('Nisab by silver (595 g): 297.5 EUR. Zakat on 1,000 EUR: 25 EUR'), 'zakat by both nisabs', z.t);
-check(z.t.includes('Bank of Russia, ' + D(2).split('.').reverse().join('-')) && z.t.includes('https://www.cbr.ru/hd_base/metall/') && /\/en\/zakat\s*$/.test(z.t), 'the source and the day of the prices are named, our page is still last', z.t);
+check(z.t.includes('gold-api.com') && z.t.includes('European Central Bank') && !z.t.includes('Russia') && /\/en\/zakat\s*$/.test(z.t), 'English names its own sources, our page is still last', z.t);
+const zu = await say('calculate_zakat', { currency: 'KZT' }), zd2 = await say('calculate_zakat', { currency: 'SAR' }), zr = await say('calculate_zakat', { language: 'ru' });
+check(!zd2.t.includes('Exchange rate') && zd2.t.includes('31,875 SAR') && zu.bad, 'the riyal by its peg; a currency nobody gives is refused', [zd2.t, zu.t]);
+check(zr.t.includes('Банк России, https://www.cbr.ru/hd_base/metall/') && zr.t.includes(`(${D(2).split('.').reverse().join('-')})`) && !zr.t.includes('gold-api'), 'Russian: the Bank of Russia and the day of its price', zr.t);
+check(worldFrom(3000, 30, ECB, null).rates.RUB === undefined && worldFrom(3000, 30, ECB, null).rates.GBP === 0.4 && worldFrom(0, 30, ECB, null) === null && worldFrom(3000, 30, '', null) === null, 'without the rouble the rest works; without a metal or the ECB there is no number');
 const mf = metalFrom(RATES, metals(2));
 check(mf.gold === 100 && mf.silver === 1 && mf.rates.RUB === 100 && mf.rates.EUR === 0.5 && mf.rates.UZS === 12500 && mf.rates.SAR === 3.75 && !('KZT' in mf.rates), 'the bank files: the newest day with both metals, nominals, the peg of the riyal', mf);
 check(metalFrom(RATES, metals(12)) !== null && metalFrom(RATES, metals(25)) === null && metalFrom(RATES, '<html>') === null && metalFrom('', metals(2)) === null, 'the holidays of January pass; a price older than 20 days or a broken file gives nothing');

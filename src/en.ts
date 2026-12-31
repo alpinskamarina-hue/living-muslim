@@ -14514,8 +14514,6 @@ export const EN: Record<string, string> = {
   "Не считают": "Not counted",
   "Помещение, станки, машину, мебель: то, чем работаешь, а не продаёшь.": "Premises, machines, a vehicle, furniture: what you work with, not what you sell.",
   "Сегодня это {0}. Закят платят, если всё вместе не меньше нисаба и с этого дня прошёл лунный год.": "Today that is {0}. Zakat is due if the total is not below the nisab and a lunar year has passed since that day.",
-  "Цены металлов и курсы валют:": "Metal prices and currency rates:",
-  "Банк России": "Bank of Russia",
   "Узнаём цену металла…": "Checking the price of the metal…",
   "Цена за 1 грамм, {0}": "Price of 1 gram, {0}",
   "Напомним {0} · отменить": "We will remind you on {0} · cancel",
