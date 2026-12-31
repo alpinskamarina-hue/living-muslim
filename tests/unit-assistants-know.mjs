@@ -96,9 +96,10 @@ ok(svcGuide('halal').includes('«Поделиться сканером с дру
 ok(!CLOSED.includes('Сира') && ['Open to everybody', 'without signing in', '«Сира»', '«Слушать на карте»', '«Читать»'].every((w) => svcGuide('sira').includes(w)) && SUGGEST.includes('open sira'), 'Как послушать «Сиру», нужно ли приглашение? No: Сервисы → «Сира», open to everybody');
 
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Начать путь»', 'episode 1'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
-ok(NEWS.some((x) => !x.who && ['«Сира»', '«Путь»', '1–26'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('1–26'), 'Какие серии «Сиры» уже открыты? 1–26');
+ok(NEWS.some((x) => !x.who && ['«Сира»', '«Путь»', '1–29'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('1–29'), 'Какие серии «Сиры» уже открыты? 1–29');
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Исра и Мирадж»', '«Люди из Ясриба»', '«Путь»'].every((w) => x.t.includes(w))), 'Есть ли серия про Исра и Мирадж? Episode 16: Сервисы, «Сира», «Путь»');
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Кибла меняется»', '«Бадр»', '«Его семья»', '«Путь»'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('25 Badr'), 'Есть ли в «Сире» серия про Бадр? Episode 25: Сервисы, «Сира», «Путь»');
+ok(NEWS.some((x) => !x.who && ['«Сира»', '27 «Ухуд»', '28 «Тяжёлые вести»', '29 «Клевета и оправдание Аиши»', '«Путь»'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('27 Uhud'), 'В какой серии про Аишу и про Ухуд? Episodes 29 and 27: Сервисы, «Сира», «Путь»');
 
 ok(/type @/.test(APP_GUIDE) && NEWS.some((x) => !x.who && /type @/.test(x.t)), 'Как обратиться к одному человеку в круге? Type @ and tap the person');
 ok(/number on «Посты»/i.test(readFileSync(new URL('../api/_svcguide.js', import.meta.url), 'utf8')) && NEWS.some((x) => !x.who && ['«Посты»', '«Комментарии»'].every((w) => x.t.includes(w))), 'Что за цифра на «Постах» в круге? New posts and new comments');

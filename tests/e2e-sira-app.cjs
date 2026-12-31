@@ -49,7 +49,7 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
   try {
     if (part !== '2') {
       const p = await open(2); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a0-first');
-      ok((await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама' && await p.locator('.sra-prog', { hasText: '1–26' }).count() === 1, 'the path starts from episode 1, all in one row are open');
+      ok((await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама' && await p.locator('.sra-prog', { hasText: '1–29' }).count() === 1, 'the path starts from episode 1, all in one row are open');
       await p.evaluate(() => localStorage.setItem('lm.sira.done', '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]')); await p.reload(); await mapOk(p); await p.waitForTimeout(1200); await shot(p, 'a1-map');
       ok(await p.evaluate(() => document.querySelector('link[rel=manifest]').getAttribute('href')) === '/sira.webmanifest', 'its own icon and name when installed');
       await p.locator('.sra-pin', { hasText: 'Мекка' }).click(); await p.locator('.sra-card h2', { hasText: 'Мекка' }).waitFor(); await p.waitForTimeout(700); await shot(p, 'a2-place');
@@ -74,7 +74,7 @@ const P = [[1, 'Ильгиз', 'ilgiz'], [2, 'Рустам', 'rustam'], [3, 'М�
       await p.context().close();
     }
     if (part !== '1') {
-      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 26, '40 episodes, 26 are open');
+      const p = await open(3); await tab(p, 'Путь'); await p.locator('.sra-part.now li button').first().waitFor(); await shot(p, 'b1-path'); ok(await p.locator('.sra-part li').count() === 40 && await p.locator('.sra-part li button').count() === 29, '40 episodes, 29 are open');
       ok(await p.locator('.sra-part em').count() === 2, 'the path of another device is here'); ok(await wide(p) <= 0, 'nothing is wider than the phone');
       await p.locator('.sra-part.now li button', { hasText: 'Дорога в Медину' }).click(); await p.locator('.sra-sheet').waitFor(); await p.waitForTimeout(400); await shot(p, 'b2-episode');
       ok(await p.locator('.sra-row', { hasText: 'Аят' }).isDisabled(), 'the questions open after the episode'); await p.locator('.sra-row', { hasText: 'Читать' }).click(); await p.locator('.sra-read p').first().waitFor(); await shot(p, 'b3-read');

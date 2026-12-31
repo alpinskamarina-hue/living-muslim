@@ -268,6 +268,37 @@
    "wide"
   ]
  },
+ "27": {
+  "page": "27-60766daed8.bin",
+  "voice": "27-ee9ceaf575.bin",
+  "extra": "27-c0760396fc.bin",
+  "maps": [
+   "big",
+   "medina",
+   "wide"
+  ]
+ },
+ "28": {
+  "page": "28-36f12c4531.bin",
+  "voice": "28-98af4c3d39.bin",
+  "extra": "28-e9abd35836.bin",
+  "maps": [
+   "big",
+   "thawr",
+   "medina",
+   "wide"
+  ]
+ },
+ "29": {
+  "page": "29-b06b702126.bin",
+  "voice": "29-1a455d66fb.bin",
+  "extra": "29-9ff6817fd9.bin",
+  "maps": [
+   "big",
+   "medina",
+   "wide"
+  ]
+ },
  "tex": {
   "big.jpg": "big-95919221c7.webp",
   "big_h.png": "big_h-9ef4888ab3.webp",
@@ -414,6 +445,15 @@
   "25-50a31ad65a.bin": 10700,
   "26-497808f68f.bin": 158012,
   "26-9361ce02ca.bin": 5568856,
-  "26-c5d696dd46.bin": 10941
+  "26-c5d696dd46.bin": 10941,
+  "27-60766daed8.bin": 161151,
+  "27-ee9ceaf575.bin": 7513934,
+  "27-c0760396fc.bin": 14426,
+  "28-36f12c4531.bin": 159876,
+  "28-98af4c3d39.bin": 6248144,
+  "28-e9abd35836.bin": 12426,
+  "29-b06b702126.bin": 159371,
+  "29-1a455d66fb.bin": 6453153,
+  "29-9ff6817fd9.bin": 12539
  }
 }

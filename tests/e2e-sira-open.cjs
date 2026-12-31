@@ -17,14 +17,14 @@ let fails = 0; const ok = (c, m) => { console.log(c ? '  ✓' : '  ✗', m); if 
   };
   const shot = (p, n) => p.screenshot({ path: `${OUT}${n}.png` });
   try {
-    const raw = await open('/sira', { javaScriptEnabled: false }); ok((await raw.locator('#sira-text li').count()) >= 26 && await raw.locator('meta[name=robots]').count() === 0, 'without JavaScript: all open episodes in words, open to search'); await shot(raw, 'o0-words');
+    const raw = await open('/sira', { javaScriptEnabled: false }); ok((await raw.locator('#sira-text li').count()) >= 29 && await raw.locator('meta[name=robots]').count() === 0, 'without JavaScript: all open episodes in words, open to search'); await shot(raw, 'o0-words');
     const p = await open('/sira'); await p.locator('.sra-map[data-st=ok]').waitFor(); await p.waitForTimeout(1500); await shot(p, 'o1-guest');
     ok(await p.locator('#sira-text').count() === 0 && (await p.locator('.sra-card h2').textContent()) === 'Аравия до ислама', 'a guest is at the map at once, no door');
-    for (const n of EPS.length ? EPS : [1, 24, 25, 26]) {
+    for (const n of EPS.length ? EPS : [1, 27, 28, 29]) {
       await p.locator('.sra-nav button', { hasText: 'Путь' }).click(); await p.locator('.sra-part li button', { hasText: new RegExp(`^${n}\\. `) }).click(); await p.locator('.sra-sheet .sra-b').click();
       const f = p.frameLocator('.sira-play iframe'); await f.locator('#go', { hasText: /^Слушать$/ }).waitFor(); await f.locator('#ld').waitFor({ state: 'detached' }); await f.locator('#go').click(); await p.waitForTimeout(2500);
       ok(await p.frames().find((x) => x.url().startsWith('blob:')).evaluate(() => Number(document.querySelector('#sl').value) > 0), `episode ${n} opens and plays`);
-      if (n !== (EPS.at(-1) ?? 26)) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
+      if (n !== (EPS.at(-1) ?? 29)) { await p.goBack(); await p.locator('.sira-play').waitFor({ state: 'detached' }); }
     }
     await p.frames().find((x) => x.url().startsWith('blob:')).evaluate(() => parent.postMessage('sira-end', '*')); await p.locator('.sra-stop .sra-b').click();
     while (await p.locator('.sra-quiz').count()) {
