@@ -6,21 +6,24 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState } from '../types';
 import { LANG, _t, _tj } from '../i18n';
-import { ASK_PRAY, CAT, CATS, DOUBT_N, GROUPS, HIDE_N, NEED_N, fitOf, HOMES, LANDS, LANGS, SHOWN, SOON, SRC, catsOf, findCats, judge, landName, type FitLine, type Job, type P2 } from '../jobsRules';
-import { askList, asksLang, blank, failText, help, landsOf, loadAll, pick, quiet, readJobs, saveJobs, saveJobsPush, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Tr } from '../jobs';
+import { ASK_PRAY, CAT, CATS, DOUBT_N, GROUPS, HIDE_N, NEED_N, fitOf, HOMES, LANDS, LANGS, SHOWN, SOON, SRC, catsOf, findCats, judge, landName, type FitLine, type Job } from '../jobsRules';
+import { askList, blank, failText, help, landsOf, loadAll, pick, quiet, readJobs, saveJobs, saveJobsPush, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Tr } from '../jobs';
 import { listen, sttAvailable, type Listening } from '../speech';
 import { signInUrl } from '../auth';
 import { openSignIn } from '../emailAsk';
 import { isSister } from '../sisters';
 import { savedGender } from '../openCircles';
 import { cloudMe } from '../cloud';
+import { jobChatReady, loadJobChat, openJobChat, takeJobsGo } from '../jobsChat';
+import { sentWishes, setJobChat, wishesSent } from '../jobsChatSet';
+import { localNick, nickGate } from '../nickPick';
+import { JobTags, L, fmt, isLocal, langName, nameOf, pay, placeOf } from './JobCard';
 import { SeekAdd, SeekBoard } from './SeekBoard';
 import { useLayer } from '../layer';
 import { copyText } from '../sentMark';
 import { track } from '../usage';
 import { enablePush, onlySet, pushState, pushSupported, syncPush, isIOS, isStandalone } from '../push';
 
-const L = (x: P2) => x[LANG === 'en' ? 1 : 0];
 const pre = () => (LANG === 'en' ? '/en' : '');
 export const jobsLead = () => _t("Вакансии и фриланс без харама и обмана: от сантехника до дизайнера. Поиск бесплатный.");
 
@@ -31,30 +34,14 @@ const P: Record<string, string> = {
 };
 const Li = ({ k, s = 20 }: { k: string; s?: number }) => <svg className="jb-li" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[k]} /></svg>;
 
-const CUR: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', SEK: 'kr', NOK: 'kr', PLN: 'zł', CZK: 'Kč', RUB: '₽' };
-const fmt = (n: number) => n.toLocaleString(LANG === 'en' ? 'en-US' : 'ru-RU').replace(/\u00a0/g, ' ');
-function pay(j: Job): string {
-  if (!j.sal) return j.salt || '';
-  const { a, b, cur, per } = j.sal, c = CUR[cur] ?? cur, x = a && b && a !== b ? `${fmt(a)}–${fmt(b)}` : a && !b && !isLocal(j) ? fmt(a) : a ? (b ? fmt(a) : _tj("от {0}", fmt(a))) : _tj("до {0}", fmt(b));
-  return `${x} ${c}${per ? ` ${{ hour: _t("в час"), day: _t("в день"), month: _t("в месяц"), year: _t("в год") }[per]}` : ''}`;
-}
 function ago(at: number): string {
   const d = Math.floor((Date.now() - at * 1000) / 864e5);
   return d < 1 ? _t("сегодня") : d === 1 ? _t("вчера") : _tj("{0} дн. назад", d);
 }
-const isLocal = (j: { s: string }) => SRC[j.s].where !== 'remote';
-const placeOf = (j: Job) => {
-  const l = j.g.split(', ');
-  return [isLocal(j) ? [j.g, L(landName(SRC[j.s].where))].filter(Boolean).join(', ') : _t("Удалённо"), !isLocal(j) && (!j.g || /worldwide|anywhere/i.test(j.g) ? _t("любая страна") : l.length > 3 ? _tj("{0} стран", l.length) : j.g),
-    j.ty === 'contract' ? _t("заказ или контракт") : j.ty === 'part' ? _t("неполный день") : ''].filter(Boolean).join(' · ');
-};
 /** About how much in euros, for a pay in another money. */
 const euros = (j: Job) => { const e = j.sal?.e, l = e?.filter(Boolean) ?? []; return l.length ? _tj("примерно {0} €", l.length > 1 && l[0] !== l[1] ? `${fmt(l[0])}–${fmt(l[1])}` : fmt(l[0])) : ''; };
 /** The Czech office moved its ads to another address (January 2027): ads kept on the phone still have the old one. */
 const urlOf = (j: Job) => j.u.replace(/^https:\/\/mpsv\.gov\.cz\/(?:ru\/|en\/)?/, 'https://up.gov.cz/');
-/** A Swedish or Norwegian ad is named by its profession in the person's language, the original stands under it. */
-const nameOf = (j: Job, want?: string[]): [string, string] => { const c = CAT[want?.find((x) => j.cat.includes(x)) ?? j.cat[0]]; return j.l !== 'en' && c ? [L(c.n), j.t] : [j.t, '']; };
-
 function Chips({ l, on, tap, label }: { l: [string, string][]; on: (k: string) => boolean; tap: (k: string) => void; label: string }) {
   return <div className="jb-qr" role="group" aria-label={label}>{l.map(([k, n]) => <button key={k} type="button" aria-pressed={on(k)} onClick={() => tap(k)}>{n}</button>)}</div>;
 }
@@ -90,7 +77,7 @@ function Copy({ text, cls = 'jb-green' }: { text: string; cls?: string }) {
 }
 
 // ───── the form ─────
-const langName = (k: string) => { const l = LANGS.find((x) => x[0] === k); return l ? (LANG === 'en' ? l[2] : l[1]) : k; };
+
 type Pick = 'cats' | 'langs' | 'lands' | 'home';
 const byName = <T extends [string, string]>(l: T[]) => [...l].sort((x, y) => x[1].localeCompare(y[1], LANG === 'en' ? 'en' : 'ru'));
 
@@ -496,24 +483,35 @@ async function pushOn(state: AppState, update: Upd): Promise<string> {
   return '';
 }
 const pushFail = (e: string) => (!e ? '' : e === 'denied' ? _t("Телефон запретил уведомления. Разреши их в настройках телефона для Living Muslim.") : e === 'ios-install' ? _t("На iPhone сначала добавь приложение на экран «Домой».") : e === 'fail' ? _t("Не получилось связаться. Попробуй ещё раз чуть позже.") : _t("Этот браузер не умеет присылать уведомления."));
-function Morning({ m, up, state, update }: { m: JobsMine; up: Up; state?: AppState; update?: Upd }) {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const on = m.morning && Boolean(state?.settings.reminders?.on);
+/** «Присылать новые утром»: into the chat «Работа» in «Круг → Чаты» (a nick is needed), and a notification too where the phone lets us.
+ *  Where the server has no such chat yet, only the notification. */
+function Morning({ m, up, state, update, picks }: { m: JobsMine; up: Up; state?: AppState; update?: Upd; picks: Job[] }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [ready, setReady] = useState(false);
+  useEffect(() => { void jobChatReady().then(setReady); }, []);
+  const on = m.morning && (Boolean(m.chat) || Boolean(state?.settings.reminders?.on));
   if (!m.a?.cats.length) return null;
+  const start = async () => {
+    if (!state || !update) return;
+    setBusy(true); setErr('');
+    saveJobsPush({ ...m, morning: true, chat: ready });
+    const push = pushOn(state, update); // asked in the tap itself, and not waited for: the chat works without it
+    const chat = ready && (await setJobChat(true, { ...m, morning: true }, picks));
+    const e = chat ? '' : ready ? 'fail' : await push;
+    setBusy(false); setErr(pushFail(e));
+    if (e) saveJobsPush(m); else { track('jobs', chat ? 'morning-chat' : 'morning'); up({ morning: true, chat }); }
+  };
   const flip = async () => {
     if (!state || !update) return;
-    if (on) { up({ morning: false }); return; }
-    setBusy(true); setErr('');
-    saveJobsPush({ ...m, morning: true });
-    const e = await pushOn(state, update);
-    setBusy(false); setErr(pushFail(e));
-    if (e) saveJobsPush(m); else { track('jobs', 'morning'); up({ morning: true }); }
+    if (!on) { if (!ready || nickGate('job', '', () => void start())) void start(); return; }
+    if (m.chat) { setBusy(true); const ok = await setJobChat(false, m); setBusy(false); setErr(ok ? '' : pushFail('fail')); if (!ok) return; }
+    up({ morning: false, chat: false });
   };
-  const can = state && update && (pushSupported() || (isIOS() && !isStandalone()));
+  const can = state && update && (ready || pushSupported() || (isIOS() && !isStandalone()));
   return (
     <div className="tb-card jb-morn">
-      <div><b>{_t("Присылать новые утром")}</b><small>{on ? _t("В 8:30, не чаще раза в день и только если есть свежие.") : _t("Одно сообщение в 8:30, если появились вакансии под твою анкету.")}</small></div>
+      <div><b>{_t("Присылать новые утром")}</b><small>{ready && (m.chat || !on) ? (on ? _t("В 8:30 придёт сообщение в «Круг → Чаты», от «Работы». Только если есть свежие.") : _t("Сообщение в «Круг → Чаты» в 8:30, если появились вакансии под твою анкету.")) : on ? _t("В 8:30, не чаще раза в день и только если есть свежие.") : _t("Одно сообщение в 8:30, если появились вакансии под твою анкету.")}</small></div>
       {can ? <button type="button" role="switch" className="jb-sw" aria-checked={on} aria-label={_t("Присылать новые утром")} disabled={busy} onClick={flip}><i /></button> : !state && <a className="jb-mini" href="/app/?go=jobs">{_t("В приложении")}</a>}
+      {on && m.chat && <button type="button" className="jb-green" onClick={openJobChat}>{_t("Открыть чат «Работа»")}</button>}
       <p className="tb-tiny">{err || (on ? _t("Сервер знает только профессии, страны, языки и отметку о визе. Выключишь, и он это забудет.") : _t("Для этого сервер узнает профессии, страны, языки и отметку о визе. Письма, резюме и отклики остаются на телефоне."))}</p>
     </div>
   );
@@ -544,7 +542,8 @@ function asked(a: Answers | null): { check?: true; a0?: Answers } {
 export function JobsApp({ back, onExit, state, update }: { back?: string; onExit?: () => void; state?: AppState; update?: (fn: (s: AppState) => AppState) => void }) {
   const [m, setM] = useState<JobsMine>(readJobs);
   const [from] = useState(() => asked(m.a));
-  const [st, setSt] = useState<View[]>(() => [m.a && !from.a0 ? { v: 'main', tab: 'pick' } : { v: 'form' }, ...(from.check ? [{ v: 'check' as const }] : [])]);
+  const [chatGo] = useState(takeJobsGo); // opened from the chat «Работа»: «Назад» goes there
+  const [st, setSt] = useState<View[]>(() => chatGo && m.a ? [chatGo.v === 'main' ? { v: 'main', tab: 'pick' } : chatGo] : [m.a && !from.a0 ? { v: 'main', tab: 'pick' } : { v: 'form' }, ...(from.check ? [{ v: 'check' as const }] : [])]);
   const [f, setF] = useState<Feed | null | undefined>(undefined);
   const [n, setN] = useState({ pick: 8, free: 8 });
   const [again, setAgain] = useState(0);
@@ -559,7 +558,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   useEffect(() => { track('jobs', 'home'); up({ last: Math.floor(Date.now() / 1000) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [seg, setSeg] = useState<'apps' | 'saved' | 'cv'>('apps');
   // the wishes and the interviews for the messages: to the server only when something changed and the notifications are on
-  useEffect(() => { const r = state?.settings.reminders; if (saveJobsPush(m) && state && r?.on) void syncPush(state.settings, r); }, [m.a, m.morning, m.apps]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const r = state?.settings.reminders; if (saveJobsPush(m) && state && r?.on) void syncPush(state.settings, r); }, [m.a, m.morning, m.chat, m.apps]); // eslint-disable-line react-hooks/exhaustive-deps
   const similar = (j: Job) => { const cats = j.cat.filter((c) => CAT[c]); if (m.a && cats.length && !cats.some((c) => m.a!.cats.includes(c))) up({ a: { ...m.a, cats: [...cats, ...m.a.cats] } }); go({ v: 'main', tab: 'pick' }); };
   const key = m.a ? askList(m.a).join('|') : '';
   useEffect(() => {
@@ -570,7 +569,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
     return () => { off = true; };
   }, [key, again]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = () => { if (onExit) window.scrollTo(0, 0); else top.current?.scrollIntoView({ block: 'start' }); };
-  const pop = () => { if (st.length < 2) { onExit?.(); return; } const y = ys.current.pop() ?? 0; setSt((l) => l.slice(0, -1)); setTimeout(() => window.scrollTo(0, y), 0); };
+  const pop = () => { if (st.length < 2) { if (chatGo) openJobChat(); else onExit?.(); return; } const y = ys.current.pop() ?? 0; setSt((l) => l.slice(0, -1)); setTimeout(() => window.scrollTo(0, y), 0); };
   const go = (v: View) => {
     if (v.v === 'back') { pop(); return; }
     if (v.v === 'main') { ys.current = []; setSt([v]); } else { ys.current.push(window.scrollY); setSt((l) => [...l, v]); }
@@ -578,6 +577,17 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   };
   const a = m.a;
   const picks = useMemo(() => (a && f ? pick(f.rows, a, m) : []), [f, a, m.gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the chat «Работа»: switched on or off on another phone; the morning of before the chat existed moves there; a changed form is sent
+  useEffect(() => {
+    if (state) void loadJobChat().then((c) => {
+      if (c?.on && !m.morning) { sentWishes(m); up({ morning: true, chat: true }); }
+      else if (c !== undefined && !c?.on && m.morning && m.chat) up({ morning: false, chat: false });
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!state || !f || !m.morning || (m.chat ? wishesSent(m) : !localNick())) return;
+    void setJobChat(true, m, m.chat ? [] : picks).then((ok) => { if (ok && !m.chat) up({ chat: true }); });
+  }, [f, m.a, m.morning, m.chat]); // eslint-disable-line react-hooks/exhaustive-deps
   const free = useMemo(() => (a && f ? pick(f.rows, { ...a, how: [...new Set<How>([...a.how, 'free'])] }, m, true) : []), [f, a, m.gone]); // eslint-disable-line react-hooks/exhaustive-deps
   const hid = useMemo(() => (a && f ? f.hid.filter((h) => suits(h, a)) : []), [f, a]);
   const FL: [string, string, (j: Job) => boolean][] = [['abroad', _t("Берут иностранцев"), (j) => Boolean(j.f.abroad)], ['house', _t("Жильё"), (j) => Boolean(j.f.house)], ['pay', _t("С зарплатой"), (j) => Boolean(pay(j))]];
@@ -587,7 +597,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const keep = (j: Job) => up({ saved: has(j) ? m.saved.filter((x) => x.id !== j.id) : [j, ...m.saved].slice(0, 60) });
 
   const card = (j: Job) => {
-    const [name, orig] = nameOf(j, a?.cats), p = pay(j), fit = a ? fitOf(j, a, m.have) : [];
+    const [name, orig] = nameOf(j, a?.cats), p = pay(j);
     return (
       <div key={j.id} className="tb-card jb-card">
         <button type="button" className="jb-open" onClick={() => go({ v: 'ad', j })}>
@@ -595,17 +605,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
           {orig && <small lang={j.l}>{orig}</small>}
           <small>{[j.c, placeOf(j)].filter(Boolean).join(' · ')}</small>
           <strong className={p ? undefined : 'none'}>{p || _t("Оплата не указана")}</strong>
-          <span className="jb-tags">
-            {fit.length > 0 && <i className="jb-gd">{_tj("Подходит: {0} из {1}", fit.filter((x) => x.k === 'yes').length, fit.length)}</i>}
-            {j.f.abroad && <i className="jb-gd">{_t("Берут не из ЕС")}</i>}
-            {j.f.house && <i className="jb-gd">{_t("Есть жильё")}</i>}
-            {asksLang(j, a) && <i className="jb-gd wk">{_tj("Нужен язык: {0}", langName(asksLang(j, a)).toLowerCase())}</i>}
-            {j.f.pray && <i className="jb-gd">{_t("Есть где помолиться")}</i>}
-            {j.f.hijab && sister && <i className="jb-gd">{_t("Можно в хиджабе")}</i>}
-            {j.f.flex && <i className="jb-gd">{_t("Гибкий график")}</i>}
-            {j.d.length > 0 && <i className="jb-gd wk">{_t("Есть вопрос")}</i>}
-            {a?.pray && !j.f.pray && !j.f.flex && <i className="jb-gd wk">{_t("О намазе не сказано")}</i>}
-          </span>
+          <JobTags j={j} a={a} have={m.have} sister={sister} />
           <small className="jb-from">{SRC[j.s].n} · {ago(j.at)}{seen.current > 0 && j.at > seen.current && <em>{_t("новое")}</em>}{m.apps.some((x) => x.j.id === j.id) ? <em>{_t("отклик отправлен")}</em> : m.sent[j.id] && <em>{_t("уже смотрели")}</em>}</small>
         </button>
         <button type="button" className={`tb-save${has(j) ? ' on' : ''}`} aria-pressed={has(j)} aria-label={has(j) ? _t("Убрать из сохранённого") : _t("Сохранить")} onClick={() => keep(j)}><Li k="save" /></button>
@@ -648,11 +648,11 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
             {f && filters.length > 0 && <div className="jb-qr jb-fl" role="group" aria-label={_t("Показать только")}>{filters.map(([k, w]) => <button key={k} type="button" aria-pressed={fl.includes(k)} onClick={() => { track('jobs', `only-${k}`); setFl(fl.includes(k) ? fl.filter((x) => x !== k) : [...fl, k]); }}>{w}</button>)}</div>}
             {f && picks.length > 0 && !shown.length && <p className="jb-note">{_t("С такими условиями вместе сегодня ничего нет. Убери одно из них.")}</p>}
             {wait}
-            {f && picks.length > 0 && !m.morning && <Morning m={m} up={up} state={state} update={update} />}
+            {f && picks.length > 0 && !m.morning && <Morning m={m} up={up} state={state} update={update} picks={picks} />}
             {f && list(shown, 'pick')}
             {f && !picks.length && !nearNo && <p className="jb-note">{handOnly && !a.how.includes('near') ? _t("Работа руками бывает на месте. Открой анкету и выбери «На месте».") : _t("По этим ответам сегодня пусто. Добавь ещё одну профессию или язык в анкете, а завтра появятся новые вакансии.")}</p>}
             {f && !a.langs.includes('en') && picks.some((j) => j.l === 'en') && <p className="tb-tiny">{_t("Удалённая работа почти вся на английском. Кнопка «Перевести и объяснить» есть в каждой вакансии.")}</p>}
-            {m.morning && <Morning m={m} up={up} state={state} update={update} />}
+            {m.morning && <Morning m={m} up={up} state={state} update={update} picks={picks} />}
             <div className="tb-list">
               {hid.length > 0 && <button type="button" className="tb-row" onClick={() => go({ v: 'hid', l: hid })}><span>{_tj("Скрыли вакансий: {0}", hid.length)}</span><em>{_t("почему ›")}</em></button>}
               <button type="button" className="tb-row" onClick={() => go({ v: 'check' })}><i className="tb-ri"><Li k="paste" /></i><span>{sister ? _t("Нашла сама?") : _t("Нашёл сам?")}<small>{_t("Вставь текст, проверим на харам и обман")}</small></span><em>›</em></button>
@@ -701,7 +701,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   }
   return (
     <div ref={top} className={`${onExit ? 'page ' : ''}tb jb`}>
-      {(onExit || st.length > 1) && <button type="button" className="link-btn pro-back tb-back" onClick={pop}>{st.length > 1 ? _t("← Назад") : back}</button>}
+      {(onExit || st.length > 1) && <button type="button" className="link-btn pro-back tb-back" onClick={pop}>{st.length > 1 || chatGo ? _t("← Назад") : back}</button>}
       {body}
       {!onExit && cur.v === 'form' && <p className="tb-tiny"><a href={`${pre()}/services`}>{_t("Все сервисы")}</a></p>}
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { meRpc, cloudMe, myCircles, currentCircle, isDm, type CircleRef } from '../cloud';
 import type { Member } from '../circle';
 import { FounderMark } from './FounderBadge';
@@ -36,7 +36,11 @@ import { useHistReady, useMissed } from '../callHist';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
 import { usePicsFresh } from '../circlePic';
 import { CircleFace } from './CirclePic';
+import { askedJobChat, doneJobChat, useJobChat } from '../jobsChat';
 import { typingLine, useTypers, useTypingHere } from '../typing';
+
+const JobRow = lazy(() => import('./JobChat').then((m) => ({ default: m.JobRow })));
+const JobChat = lazy(() => import('./JobChat').then((m) => ({ default: m.JobChat })));
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
 interface Row { last: Msg | null; who: Record<string, string>; rd: [number, number] | null; miss: number }
@@ -169,7 +173,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
     const asked = askedTab<Tab>('circle'); if (asked) return asked;
     try {
       if (sessionStorage.getItem('lm.newsGo')) return 'feed';
-      if (sessionStorage.getItem('lm.asksGo')) return 'chats';
+      if (sessionStorage.getItem('lm.asksGo') || askedJobChat()) return 'chats';
       const t = sessionStorage.getItem('lm.circleTab'); return t === 'chats' || t === 'calls' ? t : 'feed';
     } catch { return 'feed'; }
   });
@@ -191,7 +195,17 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const [common, setCommon] = useState(() => { try { const g = sessionStorage.getItem('lm.commonGo'); sessionStorage.removeItem('lm.commonGo'); return Boolean(g); } catch { return false; } });
   useBack(common, () => setCommon(false), 'lmCommon');
   const [finding, setFinding] = useState(false);
-  const wideNow = tab === 'feed' || seekers || common || finding;
+  // «Работа» writes here in the morning (src/jobsChat.ts)
+  const job = useJobChat(true);
+  const [jobOpen, setJobOpen] = useState(askedJobChat);
+  useBack(jobOpen, () => setJobOpen(false), 'lmJobChat');
+  useEffect(() => {
+    doneJobChat();
+    const go = () => { doneJobChat(); setTab('chats'); setJobOpen(true); };
+    window.addEventListener('lm-jobchat-open', go);
+    return () => window.removeEventListener('lm-jobchat-open', go);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const wideNow = tab === 'feed' || seekers || common || finding || jobOpen;
   useEffect(() => { onWide?.(wideNow); }, [wideNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useBack(finding, () => setFinding(false), 'lmFind');
   const [trash, setTrash] = useState(false);
@@ -219,7 +233,10 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
     ...dmShown.filter((d) => (s ? `${d.name} ${d.nick ?? ''}`.toLowerCase().includes(s) : !d.hidden || (unread[d.code] ?? 0) > 0)).map((d) => ({ code: d.code, dm: true, last: rows[d.code]?.last?.id ?? 0 })),
   ].filter((x) => f === 'all' || (f === 'unread' ? (unread[x.code] ?? 0) + cmOf(x.code) > 0 : f === 'dm' ? x.dm : !x.dm))
     .sort((a, b) => b.last - a.last);
-  const unreadN = [...circles.map((c) => c.code), ...dmShown.map((d) => d.code)].filter((c) => (unread[c] ?? 0) + cmOf(c) > 0).length;
+  const unreadN = [...circles.map((c) => c.code), ...dmShown.map((d) => d.code)].filter((c) => (unread[c] ?? 0) + cmOf(c) > 0).length + (job?.unread ? 1 : 0);
+  const jobShown = job && (job.on || job.msgs.length > 0) && (s ? [_t("Работа"), 'работа', 'work', 'job'].some((w) => w.toLowerCase().includes(s)) : true) && (f === 'all' || f === 'dm' || (f === 'unread' && job.unread > 0));
+  const jobAt = Date.parse(job?.msgs[job.msgs.length - 1]?.at ?? '') || 0;
+  const jobI = jobShown ? items.findIndex((x) => !(Date.parse(rows[x.code]?.last?.at ?? '') > jobAt)) : -2; // before this row; -1: last
   const chatsBadge = unreadN + asks.list.length + invites.length;
 
   const ringOf = (m: Member) => (m.day !== today ? 0 : Math.min(1, (m.prayers / 5) * 0.6 + (m.total ? (m.done / m.total) * 0.4 : 0)));
@@ -228,6 +245,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   if (detail) return <CallDetail x={detail} chat={byCode.get(detail.code)} me={me} onOpen={onOpen} />;
   if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
+  if (jobOpen) return <Suspense fallback={<div className="page" />}><JobChat state={state} onBack={() => history.back()} /></Suspense>;
   if (trash) return <GonePage onBack={() => history.back()} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
   if (finding) return (
@@ -260,6 +278,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
     </div>
   ) : null;
 
+  const jobRow = jobShown ? <Suspense key="lm-job" fallback={null}><JobRow c={job} when={timeOf} onOpen={() => setJobOpen(true)} /></Suspense> : null;
   return (
     <div className={`page wa-list cf-${tab}`}>
       {/* one line (06.12, Ильгиз): «Круг», «Лента / Чаты», and the profile circle (App .me-bar sits over the right end) */}
@@ -303,34 +322,36 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
           </div>
         )}
         <div className="wa-rows">
-          {items.map((it) => {
+          {items.map((it, k) => {
             const r = rows[it.code];
             const n = unread[it.code] ?? 0;
+            const jr = k === jobI ? jobRow : null;
             if (it.dm) {
               const d = dmShown.find((x) => x.code === it.code)!;
-              return <DmRow key={it.code} d={d} r={r} n={n} me={me} onOpen={() => onOpen(byCode.get(it.code)!)} />;
+              return <Fragment key={it.code}>{jr}<DmRow d={d} r={r} n={n} me={me} onOpen={() => onOpen(byCode.get(it.code)!)} /></Fragment>;
             }
             const c = byCode.get(it.code)!;
             const m = r?.last;
             const who = m ? (m.uid === me ? _t("Ты") : (r.who[m.uid] || '').split(' ')[0]) : '';
             const text = !m ? _t("Сообщений пока нет") : isJoin(m) ? joinText(m, m.uid === me, (r.who[m.uid] || _t("Участник")).split(' ')[0], sex, c.kind) : `${m.ref?.t === 'dua' ? '🤲 ' : ''}${who ? `${who}: ` : ''}${shortOf(m, 60)}`;
             return (
-              <button key={c.code} type="button" className="wa-row" onClick={() => onOpen(c)}>
+              <Fragment key={c.code}>{jr}<button type="button" className="wa-row" onClick={() => onOpen(c)}>
                 <CircleFace code={c.code} kind={c.kind} cls="wa-av" style={{ background: KIND_BG[c.kind ?? 'other'] ?? '#eef0f3' }} />
                 <span className="wa-rt">
                   <span className="wa-l1"><b>{c.title}</b>{m && <time className={n ? 'new' : ''}>{timeOf(m.at)}</time>}</span>
                   <span className="wa-l2"><LastLine code={c.code}>{m?.uid === me && m.kind !== 'event' ? <><Ticks s={r.rd ? readStateOf(r.rd[0], r.rd[1]) : 'sent'} /> </> : ''}{text}</LastLine>{n > 0 && menOf(c.code).length > 0 && <em className="men-at" title={_t("Тебя упомянули")} aria-label={_t("Тебя упомянули")}>@</em>}{cmOf(c.code) > 0 && <em className="cm-n" title={_t("Новые комментарии: {0}", cmOf(c.code))} aria-label={_t("Новые комментарии: {0}", cmOf(c.code))}><Ic e="speak" />{cmOf(c.code)}</em>}{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span>
                 </span>
-              </button>
+              </button></Fragment>
             );
           })}
+          {jobI === -1 && jobRow}
           {!items.length && (newcomer && !s && f === 'all' ? (
             <div className="cf-start">
               <p className="wa-none">{_t("Здесь будут твои круги: семья, братья или сёстры, учёба, бизнес. Создай свой или вступи в открытый.")}</p>
               <button type="button" className="pri-btn" onClick={onNew}>{_t("Создать свой круг")}</button>
               {openOn && <button type="button" className="ghost-btn" onClick={() => setFinding(true)}>{_t("Найти круг")}</button>}
             </div>
-          ) : by.hits.length ? null : <p className="wa-none">{by.busy ? `${_t("Ищу")}…` : s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
+          ) : by.hits.length || jobShown ? null : <p className="wa-none">{by.busy ? `${_t("Ищу")}…` : s || f !== 'all' ? _t("Ничего не найдено") : _t("Пока нет ни одного круга. Создай свой или найди открытый.")}</p>)}
         </div>
         <NickHits hits={by.hits} />
         {openOn && !(newcomer && !items.length) && <button type="button" className="cf-findrow" onClick={() => setFinding(true)}>＋ {_t("Найти круг")}</button>}

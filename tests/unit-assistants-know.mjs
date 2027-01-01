@@ -94,6 +94,7 @@ ok(['«Оставить только звёзды»', 'never hidden', '«Соо�
 ok(['«Откуда это число»', 'never by name', 'from 50 people on', '«Популярно на неделе»'].every((w) => svcGuide('services').includes(w)), 'Сколько людей пользуется Арабским и видят ли в круге, что я открываю? The section of «Сервисы» answers');
 
 ok(['at most once a day', '«Напомнить о себе?»', 'Employee Card', 'up to 60 days', '«Подходишь ли ты»'].every((w) => svcGuide('jobs').includes(w)), '«Работа», шаг 2: in depth');
+ok(['«Чаты»', '«Открыть чат «Работа»»', '«Не присылать»', 'not a person', 'needs a nick'].every((w) => svcGuide('jobs').includes(w)) && /«Присылать новые утром»[^\n]*«Чаты»/.test(SUGGEST) && NEWS.some((x) => !x.who && ['«Присылать новые утром»', '«Чаты»'].every((w) => x.t.includes(w))), 'Куда приходят утренние вакансии и как их отключить? Круг, «Чаты», «Работа»');
 // one look for every service (29.12.2026)
 ok(['swiped sideways', '«Как выглядит внутри»', '«Поделиться» is on the page of every service', 'never the person'].every((w) => svcGuide('services').includes(w)) && NEWS.some((x) => !x.who && ['«Как выглядит внутри»', '«Поделиться»', '«Хочу оставить»'].every((w) => x.t.includes(w))),
   'Как посмотреть сервис до того, как открыть, и увидит ли друг мои данные? The page of the service; only the service is sent');

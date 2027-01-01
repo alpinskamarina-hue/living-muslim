@@ -1,6 +1,6 @@
 // «Работа» tells by itself (mockup approved by Ильгиз 01.01.2027, screen 8): once a day at 08:30 of the phone, only when there are
 // fresh ads that fit the wishes, and the evening before an interview. The phone sends only these wishes (src/jobs.ts jobsPush).
-import { CAT, LANDS, SRC, askLists, suitsJob } from '../src/jobsRules.js';
+import { CAT, LANDS, SRC, askLists, fitOf, suitsJob } from '../src/jobsRules.js';
 
 export const MORNING = [8, 30];
 const SITE = 'https://living-muslim.app';
@@ -22,10 +22,15 @@ export const isFresh = (j, now) => {
 };
 
 const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many; };
-/** The words of the morning. null: nothing fresh, no message. */
-export function morningText(rows, w, now, en) {
+/** What is fresh and fits, each once. */
+function freshFor(rows, w, now) {
   const seen = new Set(), l = [];
   for (const j of rows) { const k = `${j.t}|${j.c}|${j.g}`.toLowerCase(); if (seen.has(k) || !isFresh(j, now) || !suitsJob(j, w)) continue; seen.add(k); l.push(j); }
+  return l;
+}
+/** The words of the morning. null: nothing fresh, no message. */
+export function morningText(rows, w, now, en) {
+  const l = freshFor(rows, w, now);
   if (!l.length) return null;
   const i = en ? 1 : 0, n = l.length, by = (f) => { const c = {}; for (const j of l) { const k = f(j); if (k) c[k] = (c[k] || 0) + 1; } return Object.keys(c).sort((x, y) => c[y] - c[x]); };
   const cats = by((j) => w.cats.find((c) => j.cat.includes(c))).slice(0, 3).map((c) => CAT[c].n[i].toLowerCase()).join(', ');
@@ -55,7 +60,28 @@ export async function jobsMorning(prefs, day, at, now, done, ask = feed) {
   const got = await Promise.allSettled(askLists(w).map((q) => ask(q, now)));
   if (got.every((g) => g.status === 'rejected')) { console.error('jobs morning', String(got[0]?.reason?.message || got[0]?.reason).slice(0, 120)); return null; }
   const t = morningText(got.flatMap((g) => (g.status === 'fulfilled' ? g.value : [])), w, at, prefs.lang === 'en');
-  return t ? { key, at, ...t, tag: 'jobs', url: '/app/?go=jobs' } : { key, at, skip: true };
+  return t ? { key, at, ...t, tag: 'jobs', url: prefs.jobs.c ? '/app/?go=jobchat' : '/app/?go=jobs' } : { key, at, skip: true };
+}
+
+/** The message of the chat «Работа» in «Личные» (supabase/jobs-chat.sql): how many, and the three that fit best. null: nothing fresh. */
+export function chatBody(rows, a, now) {
+  const w = wishOf({ jobs: { a } }), l = w ? freshFor(rows, w, now) : [];
+  if (!l.length) return null;
+  const pts = (j) => fitOf(j, w).reduce((n, x) => n + (x.k === 'yes' ? 2 : x.k === 'need' ? -2 : 0), 0) + (j.sal || j.salt ? 1 : 0) - (j.d?.length || 0);
+  return { k: 'day', n: l.length, rows: l.map((j) => [pts(j), j]).sort((x, y) => y[0] - x[0] || y[1].at - x[1].at).slice(0, 3).map((x) => x[1]) };
+}
+/** Once a minute: whose morning has come gets the message in the chat, with or without notifications on the phone. A platform that does not answer is asked again next minute. */
+export async function jobsChatTick(rpc, secret, now = Date.now(), ask = feed) {
+  const due = (await rpc('lm_job_chat_due', { p_secret: secret }).catch((e) => { if (/\b404\b/.test(String(e?.message))) return null; throw e; })) || [];
+  let sent = 0;
+  for (let i = 0; i < due.length; i += 10) await Promise.all(due.slice(i, i + 10).map(async (x) => {
+    const w = wishOf({ jobs: { a: x.a } });
+    const got = w ? await Promise.allSettled(askLists(w).map((q) => ask(q, now))) : [];
+    if (got.length && got.every((g) => g.status === 'rejected')) return;
+    const b = chatBody(got.flatMap((g) => (g.status === 'fulfilled' ? g.value : [])), x.a, Number(x.at));
+    if ((await rpc('lm_job_chat_add', { p_secret: secret, p_uid: x.uid, p_day: x.day, p_body: b })) && b) sent += 1;
+  }));
+  return sent ? `${sent} sent` : '';
 }
 
 /** The evening before an interview (the phone counts the moment: day before at 18:00, or two hours before). */

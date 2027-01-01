@@ -17,6 +17,7 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
       s.setItem('lm.auth', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Date.now() + 36e5, user: { id: 'u1', email: 'one@test.dev' } }));
       s.setItem('qadam.v1', JSON.stringify({ version: 1, joinedAt: '2026-11-01', habits: [], log: {}, prayers: {}, settings: { place: 'Амстердам', lat: 52.37, lng: 4.9, method: 'MuslimWorldLeague', madhab: 'shafi', name: '', me: 'f', path: 'steady', onboarded: true, lang, theme } })); }, [lang, theme]);
     await p.route('**/*.supabase.co/**', (r) => r.fulfill({ json: [] }));
+    await p.route('**/rpc/lm_job_chat**', (r) => r.fulfill({ status: 404, json: { code: 'PGRST202' } }));
     await p.route('**/api/hit**', (r) => { const u = r.request().url(); if (!u.includes('svc=jobs')) return r.fulfill({ json: { ok: true, country: 'NL' } }); p.asked.push(u); if (down) return r.fulfill({ status: 503, body: '' }); return r.fulfill({ json: u.includes('set=remote') ? remote : u.includes('set=slow') ? slow : u.includes('set=se&cat=plumber') ? se : u.includes('set=be&cat=plumber') ? be : u.includes('set=cz&cat=plumber') ? cz : u.includes('set=lv') ? lv : { rows: [], hid: [] } }); });
     await p.route('**/api/ask', (r) => { let q = {}; try { q = r.request().postDataJSON(); } catch { /* */ } return r.fulfill({ json: q.op === 'jobs' ? { out: AI[q.kind] } : { ok: true } }); });
     await p.goto(B + url); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' });
@@ -104,6 +105,32 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
     await p.locator('.jb-seg button').nth(1).click(); await cyr('the saved'); await p.locator('.jb-seg button').nth(2).click(); await cyr('the CV'); await p.fits(`${n} CV`);
     await p.tab(0); await p.locator('.jb-sw').click(); await p.waitForTimeout(400); ok(!saved.pop()?.jobs?.a, `${n}: switched off, the server forgets`); ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
   };
+  /** the chat «Работа» in «Круг → Чаты» (01.01.2027): the nick, the first message at once, without notifications, back and forth, off and deleted */
+  const chat = async (l, theme, w, hasNick) => {
+    const e = l === 'en', T = (ru, x) => (e ? x : ru), n = `chat ${l} ${theme} ${w}`, p = await open(l, theme, w, '/app/?home');
+    const cyr = async (k) => { if (!e) return; const t = (await p.locator('.jc').innerText()), m = t.match(/[^\n]*[А-Яа-яЁё][^\n]*/); ok(!m, `${n}: ${k} has no Russian ${m || ''}`); };
+    const me = { uid: '00000000-0000-4000-8000-000000000001', token: 't', name: 'Timur' }, a = { how: ['near'], cats: ['plumber'], words: '', cc: 'uz', move: false, langs: ['ru'], pray: true, juma: false, part: false, hijab: false, lands: ['cz', 'se', 'be'], lv: {}, visa: true, house: false, want: [] };
+    let row = null, id = 0; const sent = [];
+    await p.evaluate(([me, a, has]) => { const s = localStorage; s.setItem('lm.jobs', JSON.stringify({ a, apps: [], saved: [], gone: [], sent: {} })); s.setItem('lm.nk.circle', '1'); if (has) { s.setItem('lm.cloud', JSON.stringify(me)); s.setItem('lm.profile', JSON.stringify({ nick: 'timur', name: 'Timur' })); } }, [me, a, hasNick]);
+    await p.route('**/rpc/**', (r) => { const f = r.request().url().split('/rpc/')[1].split('?')[0]; let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* */ }
+      if (!f.startsWith('lm_job_chat')) return hasNick ? r.fulfill({ status: 404, json: {} }) : r.fallback(); // the rest of «Круг» is not here
+      if (!b.p_uid) return r.fulfill({ body: 'null', contentType: 'application/json' });
+      if (f === 'lm_job_chat_set') { sent.push(b); if (b.p_on) { row ||= { on: true, unread: 0, msgs: [] }; row.on = true; if (b.p_first && !row.msgs.length) { row.msgs.push({ id: ++id, at: new Date().toISOString(), b: b.p_first }); row.unread = 1; } } else if (row) row.on = false; }
+      if (f === 'lm_job_chat_seen') { row.unread = 0; return r.fulfill({ json: true }); } if (f === 'lm_job_chat_del') { row = null; return r.fulfill({ json: true }); }
+      return r.fulfill({ body: JSON.stringify(row), contentType: 'application/json' }); });
+    await p.goto(`${B}/app/?go=jobs`); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' }); await p.locator('.jb-card').first().waitFor(); await p.waitForTimeout(300);
+    await p.locator('.jb-sw').click();
+    if (!hasNick) { await p.getByText(T('Чтобы получать сообщения, нужен ник', 'You need a nick to get messages')).first().waitFor(); ok(!sent.length, `${n}: without a nick nothing is sent`); await p.shot('c0-nick'); await p.context().close(); return; }
+    await p.locator('.jb-sw[aria-checked="true"]').waitFor(); ok(sent.length === 1 && sent[0].p_first.rows.length === 3 && Object.keys(sent[0].p_a).sort().join() === 'cats,cc,how,lands,langs,lv,visa', `${n}: on without notifications, only the wishes and the first three`);
+    await p.shot('c1-switch'); await p.locator('.jb-morn .jb-green').click(); await p.locator('.jc-job').first().waitFor(); ok(await p.locator('.jc-job').count() === 3, `${n}: three vacancies in the chat`); await cyr('the chat'); await p.fits(n); await p.shot('c2-chat');
+    await p.locator('.jc-job').first().click(); await p.locator('.jb-fit').waitFor(); await p.locator('.jb .tb-back').first().click(); await p.locator('.jc-job').first().waitFor(); ok(true, `${n}: a vacancy opens and «Назад» returns to the chat`);
+    await p.locator('.jc .wa-back').click(); await p.locator('.jc-row').waitFor(); ok(await p.locator('.jc-row em').count() === 0, `${n}: read, no number`); await p.shot('c3-list');
+    row.msgs.push({ id: ++id, at: new Date().toISOString(), b: { ...row.msgs[0].b, k: 'day', n: 4 } }); row.unread = 1; await p.goto(`${B}/app/?go=jobchat`); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' }); await p.getByText(T('Сегодня 4 свежие вакансии для тебя.', '4 fresh jobs for you today.')).waitFor(); ok(true, `${n}: the notification opens the chat`); await cyr('the morning'); await p.shot('c4-morning');
+    await p.locator('.jc-foot button').nth(1).click(); await p.getByText(T('Присылать снова', 'Send again')).waitFor(); ok(sent[sent.length - 1].p_on === false && await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('lm.jobs')); return !m.morning && !m.chat; }), `${n}: switched off in the chat, the switch in «Работа» too`);
+    await p.locator('.jc-foot button').nth(1).click(); await p.getByText(T('Не присылать', 'Stop sending')).waitFor(); p.on('dialog', (d) => d.accept()); await p.locator('.jc .wa-hbtn').click(); await p.locator('.dm-menu .red').click(); await p.locator('.jc').waitFor({ state: 'detached' }); await p.waitForTimeout(300); ok(!row && await p.locator('.jc-row').count() === 0, `${n}: deleted`);
+    ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
+  };
+  if (process.env.LM_CHAT) { await Promise.all([chat('ru', 'light', 390, true), chat('en', 'dark', 340, true), chat('ru', 'light', 390, false)]); await br.close(); console.log(bad ? `\n${bad} FAILED` : '\nALL OK'); process.exit(bad ? 1 : 0); }
   const ONLY2 = process.env.LM_STEP2;
   const R = await Promise.allSettled(ONLY2 ? [step2('ru', 'light', 390), step2('ru', 'dark', 340), step2('en', 'light', 390)] : [step2('ru', 'light', 390), step2('ru', 'dark', 340), step2('en', 'light', 390), land('ru', 390), land('en', 1280), ru('light', 390), ru('dark', 340), en(), off()]); for (const r of R) if (r.status === 'rejected') ok(false, String(r.reason).slice(0, 400));
   await br.close(); console.log(bad ? `${bad} BAD` : 'ALL OK'); process.exit(bad ? 1 : 0);

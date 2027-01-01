@@ -12,7 +12,7 @@ export interface Letter { t: string; c: string; text: string; at: number }
 /** One application: wait = no answer yet, talk = an interview (`when`), yes = taken, no = refused. `r`: the reminder letter was offered and dealt with. */
 export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1 }
 /** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
-export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; me: string; cv: string; letters: Letter[]; last: number }
+export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
 export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }
 
@@ -77,11 +77,13 @@ export function talkAt(when: number, now = Date.now()): number {
   const d = new Date(when); d.setDate(d.getDate() - 1); d.setHours(18, 0, 0, 0);
   return d.getTime() > now ? d.getTime() : when - 2 * 36e5 > now ? when - 2 * 36e5 : 0;
 }
+/** What the morning message needs to know of the form; null: no profession yet. */
+export const wishes = ({ a }: JobsMine) => (a?.cats.length ? { how: a.how, cats: a.cats, lands: a.lands, langs: a.langs, lv: a.lv, cc: a.cc, visa: a.visa } : null);
 const PUSH = 'lm.jobsPush';
 /** What the server may know, and only after the person asked: the wishes of the morning message, the time and the name of an interview. True: it changed. */
 export function saveJobsPush(m: JobsMine, now = Date.now()): boolean {
-  const a = m.a, t = m.apps.filter((x) => x.st === 'talk' && x.when && x.when > now).map((x) => ({ at: talkAt(x.when!, now), w: x.when!, g: [CAT[x.j.cat[0]]?.n[LANG === 'en' ? 1 : 0] ?? x.j.t, x.j.g].filter(Boolean).join(', ').slice(0, 80) })).filter((x) => x.at).slice(0, 10);
-  const v = { ...(m.morning && a?.cats.length ? { a: { how: a.how, cats: a.cats, lands: a.lands, langs: a.langs, lv: a.lv, cc: a.cc, visa: a.visa } } : {}), ...(t.length ? { t } : {}) };
+  const a = wishes(m), t = m.apps.filter((x) => x.st === 'talk' && x.when && x.when > now).map((x) => ({ at: talkAt(x.when!, now), w: x.when!, g: [CAT[x.j.cat[0]]?.n[LANG === 'en' ? 1 : 0] ?? x.j.t, x.j.g].filter(Boolean).join(', ').slice(0, 80) })).filter((x) => x.at).slice(0, 10);
+  const v = { ...(m.morning && a ? { a, ...(m.chat ? { c: 1 } : {}) } : {}), ...(t.length ? { t } : {}) };
   try {
     const s = Object.keys(v).length ? JSON.stringify(v) : '';
     if ((localStorage.getItem(PUSH) ?? '') === s) return false;

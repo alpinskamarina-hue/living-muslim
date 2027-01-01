@@ -3628,7 +3628,7 @@ button.ud-wait em { font-style: normal; }
 body:has(.fab) .ai-fab { bottom: calc(var(--nav-h) + 80px + env(safe-area-inset-bottom, 0px)); }
 body:has(.wa-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
 body:has(.bw-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
-body:has(.cc-compose) .ai-fab, body:has(.cc-compose) .ai-tip { display: none; }
+body:has(.cc-compose) .ai-fab, body:has(.cc-compose) .ai-tip, body:has(.page.jc) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none; }
 /* «Наставник» is a talk of its own: a second face over its «Отправить» only confuses */
 body:has(.mn-hd) .ai-fab, body:has(.mn-hd) .ai-tip, body:has(.mn-hd) .ai-nudge { display: none; }
 /* In the umrah section the round button sits above its own bottom keys. */
@@ -9367,7 +9367,7 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bp-ck input { width: 20px; height: 20px; accent-color: #1f6b4a; flex: none; } .bp-ck.on { background: color-mix(in srgb, #2f9a8f 12%, var(--surface)); }
 .bp-f { display: block; margin-top: 8px; font-size: 12.3px; font-weight: 700; color: var(--ink-2); } .bp-f .bs-in { display: block; min-height: 44px; font-weight: 400; margin-bottom: 0; } .bp-f + .pri-btn, .bp .bs-card > .bs-warn { margin-top: 10px; }
 /* 06.12 Ильгиз: inside an open circle chat (and its «Данные круга») no profile strip above the green header */
-.screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info) > .me-bar { display: none; }
+.screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info, .page.jc) > .me-bar { display: none; }
 
 /* ---- «Ты зарегистрирован» (06.12): ✓ / «!» on the photo, the peek, the welcome screen, the Profile line (RegStatus.tsx) ---- */
 .me-btn { position: relative; overflow: visible; }
@@ -15548,6 +15548,14 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .jb-morn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .jb-morn > div { flex: 1; min-width: 0; } .jb-morn small { display: block; font-size: 13px; color: var(--ink-2); line-height: 1.4; } .jb-morn > p { flex: 1 1 100%; margin: 4px 0 0; } .jb-morn a.jb-mini { display: flex; align-items: center; text-decoration: none; box-sizing: border-box; }
 .jb-sw { flex: none; width: 54px; height: 44px; border: 0; background: none; padding: 6px 0; } .jb-sw i { display: block; width: 54px; height: 32px; border-radius: 99px; background: var(--ink-3, #a59a86); position: relative; transition: background .15s; } .jb-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; } .jb-sw[aria-checked="true"] i { background: var(--green); } .jb-sw[aria-checked="true"] i::after { transform: translateX(22px); }
 :root[data-theme="dark"] .jb-visa { background: #1c2e3b; border-color: #3c5a70; color: #cfe2f0; }
+.jb-morn .jb-green { margin: 6px 0 0; }
+.jc-av { background: none; overflow: hidden; } .jc-av .svi, .jc .dm-hav .svi { border-radius: 50%; }
+.page.jc { display: flex; flex-direction: column; min-height: calc(100dvh - var(--nav-h)); box-sizing: border-box; padding: 0; background: var(--wa-wall); } .jc-list { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 18px; }
+.hint:has(~ .jc), .hint:has(~ * .jc) { display: none; }
+.jc-day { width: fit-content; margin: 4px auto 10px; padding: 4px 12px; border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; text-align: center; }
+.jc-msg { max-width: 420px; margin-right: 22px; padding: 11px 12px 7px; border-radius: 4px 16px 16px 16px; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.12); } .jc-msg > p { margin: 0 0 9px; font-size: 15px; line-height: 1.42; } .jc-msg > time { display: block; margin-top: 5px; text-align: right; font-size: 12px; color: var(--ink-2); }
+.jc-job { display: block; width: 100%; margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); color: inherit; font: inherit; text-align: left; } .jc-job b { display: flex; justify-content: space-between; gap: 8px; font-size: 15.5px; line-height: 1.3; } .jc-job b i { font-style: normal; color: var(--ink-2); } .jc-job small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--ink-2); } .jc-job strong { display: block; margin-top: 3px; font-size: 14px; color: var(--green-2); } .jc-job strong.none { color: var(--ink-2); font-weight: 500; }
+.jc-foot { position: sticky; bottom: calc(max(0px, var(--nav-h) - 8px) + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; gap: 8px; padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--line); } .jc-foot button { flex: 1; min-width: 0; min-height: 46px; border: 1.5px solid var(--line); border-radius: 999px; background: none; color: inherit; font-weight: 700; font-size: 14px; } .jc-foot button:disabled { opacity: .5; }
 .jb-src { margin-top: 16px; } .jb .tb-r2 { margin: 8px 0; } .jb > .tb-wh { margin: 0 0 8px; }
 :root[data-theme="dark"] .jb-gd { background: #23452f; color: #bfe6cb; } :root[data-theme="dark"] .jb-gd.wk { background: #4a3a12; color: #f3d58a; } :root[data-theme="dark"] .jb-gd.no { background: #4a231c; color: #ffc4b6; }
 :root[data-theme="dark"] .jb-ask { background: #1c2e3b; border-color: #3c5a70; color: #cfe2f0; }
