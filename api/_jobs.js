@@ -138,7 +138,7 @@ PARSE.cz = (j, names = {}, rate = 0) => {
   // the person to call: no sentence that names them goes to the screen
   const k = j.prvniKontaktSeZamestnavatelem?.komuSeHlasit, who = `${k?.jmeno || ''} ${k?.prijmeni || ''}`.split(/[\s,.]+/).filter((x) => x.length > 3).map((x) => (x.length > 5 ? x.slice(0, -1) : x));
   return row('cz', {
-    id: j.portalId, t: sent(bare(j.pozadovanaProfese?.cs)).replace(/\S*@\S+|(?:\d[\s.\-/]?){9,}/g, '').trim() || L1(cat), c: j.zamestnavatel?.nazev, u: `https://mpsv.gov.cz/volna-mista-v-cr#/volna-mista-detail/${j.portalId}`, r: 0, cat, l: 'cs',
+    id: j.portalId, t: sent(bare(j.pozadovanaProfese?.cs)).replace(/\S*@\S+|(?:\d[\s.\-/]?){9,}/g, '').trim() || L1(cat), c: j.zamestnavatel?.nazev, u: `https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/${j.portalId}`, r: 0, cat, l: 'cs',
     g: names[obec]?.[0] || names[okres]?.[0] || '', ty: rel.includes('plny') || !rel.length ? 'full' : 'part', sal: pay,
     at: j.datumZmeny, ex: j.expirace, x: noContacts(txt, who), f: { abroad: Boolean(j.zamestnaneckaKarta || j.modraKarta), house: ben.includes('ubyt') },
     lg: (j.pozadovanaJazykovaZnalost || []).filter((x) => idOf(x.urovenZnalosti) === 'akt' && !/výhod/i.test(x.popis || '')).map((x) => CZ_L[idOf(x.jazyk)]).filter(Boolean),
@@ -395,14 +395,20 @@ export async function jobsAi(res, b, client) {
 // ===== Хаким keeps an eye on it =====
 
 /** Four times a day: does every platform still answer with ads in the shape we know? Silent twice in a row → an alarm. */
+/** The list can come while the pages of the ads are gone (Czechia, 1 January 2027). Two ads are opened; only «no such page» counts: a wall against robots is not a dead link. */
+async function gone(rows) {
+  const two = [rows[0], rows[rows.length >> 1]].map((j) => fetch(j.u, { headers: { ...UA, Accept: 'text/html' }, signal: AbortSignal.timeout(9000) }).then((r) => { r.body?.cancel().catch(() => {}); return r.status === 404 || r.status === 410; }, () => false));
+  return (await Promise.all(two)).every(Boolean);
+}
+
 export async function jobsHealth(raise, settle, now = Date.now()) {
   const d = new Date(now);
   if (d.getUTCHours() % 6 !== 2) return null;
   const list = [...QUICK, 'se:plumber', 'be:plumber', 'cz:plumber', 'lv', ...(noOn() ? ['no'] : []), ...(d.getUTCHours() === 2 ? ['remotive'] : [])];
-  const bad = [];
+  const bad = [], dead = [];
   await Promise.all(list.map(async (k) => {
     for (let i = 0; i < 2; i++) {
-      try { const v = await load(k, true); if (v.length) return; if (i) bad.push([k, 'ответ пустой или другого вида']); } catch (e) { if (i) bad.push([k, String(e?.message || e).slice(0, 80)]); }
+      try { const v = await load(k, true); if (v.length) { if (await gone(v)) dead.push(k); return; } if (i) bad.push([k, 'ответ пустой или другого вида']); } catch (e) { if (i) bad.push([k, String(e?.message || e).slice(0, 80)]); }
       await new Promise((ok) => setTimeout(ok, 1500));
     }
   }));
@@ -410,6 +416,8 @@ export async function jobsHealth(raise, settle, now = Date.now()) {
     const id = k.split(':')[0], x = bad.find((y) => y[0] === k);
     if (x) await raise(`jobs:${id}`, 'yellow', null, { title: `«Работа»: площадка ${SRC[id].n} молчит`, sample: x[1], todo: `Открыть ${SRC[id].home}: не сменились ли адрес или правила. Остальные площадки работают, людям видно меньше вакансий.` });
     else await settle(`jobs:${id}`);
+    if (dead.includes(k)) await raise(`jobs:${id}:page`, 'red', null, { title: `«Работа»: объявления ${SRC[id].n} не открываются (404)`, sample: 'Список вакансий приходит, а страница объявления у них исчезла.', todo: `Открыть ${SRC[id].home}: куда переехали объявления. Исправить адрес в api/_jobs.js и SRC в src/jobsRules.js.` });
+    else if (!x) await settle(`jobs:${id}:page`);
   }
   return bad.length;
 }

@@ -60,6 +60,10 @@ globalThis.fetch = async (u) => (String(u).includes('jobtechdev') ? new Response
 await jobsHealth(async (k, l, r, x) => said.push([k, x.title]), async (k) => said.push([k, 'ok']), Date.parse('2026-12-30T08:10:00Z'));
 globalThis.fetch = real;
 ok(said.some((x) => x[0] === 'jobs:jobicy' && x[1].includes('молчит')) && said.some((x) => x[0] === 'jobs:se' && x[1] === 'ok'), 'Хаким замечает, что площадка молчит');
+{ const seen = []; globalThis.fetch = async (u) => (String(u).includes('jobtechdev') ? new Response(JSON.stringify(S.se)) : new Response('no', { status: String(u).includes('arbetsformedlingen.se/') ? 404 : 503 }));
+  await jobsHealth(async (k) => seen.push(k), async () => {}, Date.parse('2026-12-30T08:10:00Z')); globalThis.fetch = real;
+  ok(seen.includes('jobs:se:page') && !said.some((x) => x[0] === 'jobs:se:page' && x[1] !== 'ok'), 'Хаким замечает, что объявления не открываются; защита от роботов не тревога'); }
+ok(L.cz[0].u.startsWith('https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/'), 'Чехия: объявления на новом адресе');
 
 // шаг 2 (01.01.2027): «Подходишь ли ты», утреннее уведомление, собеседование
 ok(needsOf('Požadujeme svářečský průkaz a praxe nutná.').join() === 'exp,weld' && needsOf('Permis: B.').join() === 'b' && needsOf('Permis: CE.').join() === 'ce' && needsOf('Řidičský průkaz sk. B, průkaz na VZV').join() === 'b,lift' && needsOf('CE-körkort och truckkort').join() === 'ce,lift' && !needsOf('Dobrý kolektiv, vlastní doprava, praxe výhodou').length, 'Документы и опыт узнаны словами страны');
