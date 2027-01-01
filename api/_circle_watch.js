@@ -161,6 +161,7 @@ export const isSlow = (ms, u) => u > 0 && ms > SLOW_MIN && ms > u * SLOW_X;
 export function peopleWorse(v, day) {
   const y = v?.hits?.[addDay(day, -1)]; if (!y) return null;
   const week = [2, 3, 4, 5, 6, 7, 8].map((n) => v.hits[addDay(day, -n)]).filter(Boolean);
+  if (week.length < 5) return null; // two or three days are not «usual» yet
   const sum = (k) => week.reduce((s, x) => s + (x[k] || 0), 0);
   for (const [k, of, title, was] of [['lost', 'open', 'Чат чаще теряет связь у людей', 'открытий'], ['broke', 'call', 'Звонки чаще срываются у людей', 'звонков']]) {
     const n = y[k] || 0, m = y[of] || 0, n0 = sum(k), m0 = sum(of);
