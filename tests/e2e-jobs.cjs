@@ -127,8 +127,19 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
     await p.tap(T('Да, отправлен', 'Yes, sent')); await p.locator('.jb .tb-back').click(); await p.tab(3); await p.locator('.jb-app', { hasText: T('Отклик письмом: сегодня', 'Applied by letter: today') }).waitFor(); await p.shot(`m-${kind}-apps`, true);
     ok(!(await p.evaluate(() => localStorage.getItem('lm.jobs'))).includes('@example'), `${n}: the address is not kept on the phone`); ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
   };
+  /** Belgium gives no mail (01.01.2027, Ильгиз looked for the button): the letter screen says why and takes the letter to the site */
+  const noMail = async (l, theme, w) => {
+    const e = l === 'en', T = (ru, x) => (e ? x : ru), n = `no mail ${l} ${theme} ${w}`, p = await open(l, theme, w, '/app/?home'); await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(B).origin });
+    const a = { how: ['near'], cats: ['plumber'], words: '', cc: 'nl', move: false, langs: ['ru', 'cs', 'fr'], pray: true, juma: false, part: false, hijab: false, lands: ['cz', 'be'], lv: {}, visa: false, house: false, want: [] };
+    await p.evaluate((a) => localStorage.setItem('lm.jobs', JSON.stringify({ a, apps: [], saved: [], gone: [], sent: {}, name: 'Timur Karimov', me: '6 лет сантехник, есть права B' })), a);
+    await p.goto(`${B}/app/?go=jobs`); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' }); await p.locator('.jb-card').first().waitFor(); const be = p.locator('.jb-card', { hasText: 'Le Forem' }), chip = p.locator('.jb-fl button', { hasText: T('Отклик письмом', 'By letter') });
+    const all = await be.count(); await chip.click(); ok(all > 0 && await be.count() === 0 && await p.locator('.jb-card').count() > 0, `${n}: «Отклик письмом» keeps only ads with mail`); await chip.click();
+    await be.first().locator('.jb-open').click(); await p.locator('.jb .tb-r2 button').first().click(); await p.locator('.jb button.tb-gold').click(); await p.getByText(T('Отсюда письмо не отправить', 'This letter cannot be sent from here')).waitFor();
+    await p.context().route('https://www.leforem.be/**', (r) => r.fulfill({ body: 'ok' })); const [pop] = await Promise.all([p.waitForEvent('popup'), p.locator('.jb a.tb-gold').click()]); ok(pop.url().includes('leforem.be'), `${n}: the site of the ad opens`); await pop.close(); await p.bringToFront();
+    ok((await p.evaluate(() => navigator.clipboard.readText())).includes('Timur Karimov'), `${n}: the letter is copied`); await p.locator('.jb-sure').waitFor(); await p.shot('m-none', true); await p.fits(n); ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
+  };
   const UA = { android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36', ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' };
-  const mails = () => Promise.all([mail('ru', 'light', 390, undefined, 'web'), mail('en', 'dark', 340, UA.android, 'android'), mail('ru', 'dark', 390, UA.ios, 'ios')]);
+  const mails = () => Promise.all([mail('ru', 'light', 390, undefined, 'web'), mail('en', 'dark', 340, UA.android, 'android'), mail('ru', 'dark', 390, UA.ios, 'ios'), noMail('ru', 'light', 390), noMail('en', 'dark', 340)]);
   if (process.env.LM_MAIL) { await mails(); await br.close(); console.log(bad ? `\n${bad} FAILED` : '\nALL OK'); process.exit(bad ? 1 : 0); }
   /** the chat «Работа» in «Круг → Чаты» (01.01.2027): the nick, the first message at once, without notifications, back and forth, off and deleted */
   const chat = async (l, theme, w, hasNick) => {
