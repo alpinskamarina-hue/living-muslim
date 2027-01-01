@@ -57,7 +57,7 @@ export const NOT_PAID = {
   hosts: {
     'api.telegram.org': 'free', 'graph.threads.com': 'free (Meta)', 'graph.instagram.com': 'free (Meta)', 'api.instagram.com': 'free (Meta)', 'graph.facebook.com': 'free (Meta)', 'api.webmaster.yandex.net': 'free',
     'ssl.bing.com': 'free', 'api.indexnow.org': 'free', 'api.gold-api.com': 'open data', 'gold-api.com': 'open data', 'api.open-meteo.com': 'open data', 'geocoding-api.open-meteo.com': 'open data', 'overpass-api.de': 'open data (OpenStreetMap)', 'api.dictionaryapi.dev': 'open data', 'fonts.googleapis.com': 'free', 'api.frankfurter.app': 'open data',
-    'jobsearch.api.jobtechdev.se': 'open data', 'leforem-digitalwallonia.opendatasoft.com': 'open data (CC BY-SA)', 'data.mpsv.cz': 'open data', 'mpsv.gov.cz': 'link only', 'data.gov.lv': 'open data (CC0)', 'pubapi.registry.google': 'open data (WHOIS)',
+    'jobsearch.api.jobtechdev.se': 'open data', 'leforem-digitalwallonia.opendatasoft.com': 'open data (CC BY-SA)', 'data.mpsv.cz': 'open data', 'up.gov.cz': 'link only', 'data.gov.lv': 'open data (CC0)', 'pubapi.registry.google': 'open data (WHOIS)',
   },
 };
 

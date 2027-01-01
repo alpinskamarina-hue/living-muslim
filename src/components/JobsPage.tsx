@@ -50,8 +50,8 @@ const placeOf = (j: Job) => {
 };
 /** About how much in euros, for a pay in another money. */
 const euros = (j: Job) => { const e = j.sal?.e, l = e?.filter(Boolean) ?? []; return l.length ? _tj("примерно {0} €", l.length > 1 && l[0] !== l[1] ? `${fmt(l[0])}–${fmt(l[1])}` : fmt(l[0])) : ''; };
-/** The Czech site speaks Russian and English too. */
-const urlOf = (j: Job) => (j.s === 'cz' ? j.u.replace('.cz/', LANG === 'en' ? '.cz/en/' : '.cz/ru/') : j.u);
+/** The Czech office moved its ads to another address (January 2027): ads kept on the phone still have the old one. */
+const urlOf = (j: Job) => j.u.replace(/^https:\/\/mpsv\.gov\.cz\/(?:ru\/|en\/)?/, 'https://up.gov.cz/');
 /** A Swedish or Norwegian ad is named by its profession in the person's language, the original stands under it. */
 const nameOf = (j: Job, want?: string[]): [string, string] => { const c = CAT[want?.find((x) => j.cat.includes(x)) ?? j.cat[0]]; return j.l !== 'en' && c ? [L(c.n), j.t] : [j.t, '']; };
 
