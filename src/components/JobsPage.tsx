@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState } from '../types';
 import { LANG, _t, _tj } from '../i18n';
 import { ASK_PRAY, CAT, CATS, DOUBT_N, GROUPS, HIDE_N, NEED_N, fitOf, HOMES, LANDS, LANGS, SHOWN, SOON, SRC, catsOf, findCats, judge, landName, type FitLine, type Job } from '../jobsRules';
-import { askList, blank, failText, help, landsOf, loadAll, pick, quiet, readJobs, saveJobs, saveJobsPush, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Tr } from '../jobs';
+import { askList, blank, failText, help, landsOf, loadAll, mailLinks, mailOf, pick, quiet, readJobs, saveJobs, saveJobsPush, subjectOf, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Tr } from '../jobs';
 import { listen, sttAvailable, type Listening } from '../speech';
 import { signInUrl } from '../auth';
 import { openSignIn } from '../emailAsk';
@@ -190,7 +190,8 @@ function Form({ a0, sister, done }: { a0: Answers | null; sister: boolean; done:
 }
 
 // ───── letters, the CV, the rehearsal, the check ─────
-type Ad = { id?: string; t: string; c: string; x: string; l?: string };
+type Ad = { id?: string; t: string; c: string; x: string; l?: string; /** the vacancy itself, when it takes letters */ j?: Job };
+const adFrom = (j: Job): Ad => ({ id: j.id, t: j.t, c: j.c, x: j.x, l: j.l, ...(j.ml ? { j } : {}) });
 function Me({ m, up }: { m: JobsMine; up: (p: Partial<JobsMine>) => void }) {
   return (
     <>
@@ -203,15 +204,19 @@ function Me({ m, up }: { m: JobsMine; up: (p: Partial<JobsMine>) => void }) {
 const adOf = (ad: Ad) => ({ id: ad.id, t: ad.t, c: ad.c, x: ad.x });
 
 function LetterView({ ad, m, up, go, remind }: { ad: Ad; remind?: boolean; m: JobsMine; up: (p: Partial<JobsMine>) => void; go: (v: View) => void }) {
-  const [out, setOut] = useState<Lett | Fail | null>(null);
+  // back from the CV or from the mail: the letter of this ad is still here
+  const [out, setOut] = useState<Lett | Fail | null>(() => { const o = ad.j && !remind && !m.apps.some((x) => x.j.id === ad.id) ? m.letters.find((x) => x.t === ad.t && x.c === ad.c) : undefined; return o ? { note: '', letter: o.text, gloss: o.gl ?? '' } : null; });
   const [busy, setBusy] = useState(false);
+  const [own, setOwn] = useState<string | null>(null); // the letter as the person changed it
+  const [edit, setEdit] = useState(false);
   const make = async (mood = '') => {
     setBusy(true); track('jobs', 'letter');
-    const r = await help('letter', { ad: adOf(ad), me: [m.me, m.cv].filter(Boolean).join('\n'), langs: m.a?.langs, mood: mood || (remind ? 'remind' : ''), prev: mood && out && typeof out === 'object' ? out.letter : undefined });
+    const r = await help('letter', { ad: adOf(ad), me: [m.me, m.cv].filter(Boolean).join('\n'), langs: m.a?.langs, mood: mood || (remind ? 'remind' : ''), prev: mood && out && typeof out === 'object' ? own ?? out.letter : undefined });
     setBusy(false);
-    if (typeof r === 'object') { setOut(r); up({ letters: [{ t: ad.t, c: ad.c, text: r.letter, at: Date.now() }, ...m.letters.filter((x) => x.t !== ad.t || x.c !== ad.c)].slice(0, 20) }); } else setOut((o) => (o && typeof o === 'object' ? o : r));
+    if (typeof r === 'object') { setOut(r); setOwn(null); setEdit(false); up({ letters: [{ t: ad.t, c: ad.c, text: r.letter, gl: r.gloss, at: Date.now() }, ...m.letters.filter((x) => x.t !== ad.t || x.c !== ad.c)].slice(0, 20) }); } else setOut((o) => (o && typeof o === 'object' ? o : r));
   };
-  const ok = out && typeof out === 'object' ? out : null;
+  const ok = out && typeof out === 'object' ? out : null, name = (m.name ?? '').trim();
+  const signed = (s: string) => (name ? s.replace(/\[name\]/gi, name) : s), text = ok ? signed(own ?? ok.letter) : '', noName = /\[name\]/i.test(own ?? ok?.letter ?? '');
   return (
     <>
       <h1 className="tb-h1">{remind ? _t("Напомнить о себе") : _t("Письмо")}</h1>
@@ -220,16 +225,54 @@ function LetterView({ ad, m, up, go, remind }: { ad: Ad; remind?: boolean; m: Jo
       {typeof out === 'string' && <Oops f={out} />}
       {ok && (
         <>
-          <p className="jb-note">{ok.note}</p>
-          <div className="tb-card jb-letter">{ok.letter}</div>
-          {ok.gloss && <p className="jb-note"><b>{_t("О чём письмо:")}</b> {ok.gloss}</p>}
+          {ok.note && <p className="jb-note">{ok.note}</p>}
+          {noName && <label className="jb-name">{_t("Имя и фамилия в письме")}<input type="text" autoComplete="name" maxLength={60} value={m.name ?? ''} onChange={(e) => up({ name: e.target.value })} /></label>}
+          {edit ? <textarea className="jb-cv" rows={12} value={text} aria-label={_t("Письмо")} lang={ad.l} onChange={(e) => { const v = e.target.value; setOwn(v); up({ letters: m.letters.map((x) => (x.t === ad.t && x.c === ad.c ? { ...x, text: v } : x)) }); }} /> : <div className="tb-card jb-letter" lang={ad.l}>{text}</div>}
+          {ok.gloss && <p className="jb-note"><b>{_t("О чём письмо:")}</b> {signed(ok.gloss)}</p>}
           <div className="jb-qr"><button type="button" disabled={busy} onClick={() => make('short')}>{_t("Короче")}</button><button type="button" disabled={busy} onClick={() => make('warm')}>{_t("Теплее")}</button><button type="button" disabled={busy} onClick={() => make('pray')}>{_t("Спросить о намазе")}</button></div>
           {busy && <p className="tb-tiny" role="status">{_t("Пишу…")}</p>}
-          <div className="tb-r2"><Copy text={ok.letter} /><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Репетиция")}</button></div>
-          <p className="tb-tiny">{remind ? _t("Прочитай и отправь туда же, куда ушёл отклик: на почту работодателя или на сайт вакансии.") : _t("Прочитай перед отправкой. Отправить нужно на сайте вакансии.")}</p>
+          <div className="tb-r2"><button type="button" className="tb-wh" aria-pressed={edit} onClick={() => setEdit(!edit)}>{edit ? _t("Готово") : _t("Исправить")}</button><Copy text={text} /></div>
+          {ad.j ? <MailSend j={ad.j} text={text} noName={/\[name\]/i.test(text)} remind={remind} m={m} up={up} go={go} /> : <button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Репетиция")}</button>}
+          {!ad.j && <p className="tb-tiny">{remind ? _t("Прочитай и отправь туда же, куда ушёл отклик: на почту работодателя или на сайт вакансии.") : _t("Прочитай перед отправкой. Отправить нужно на сайте вакансии.")}</p>}
         </>
       )}
       <LaterPaid />
+    </>
+  );
+}
+
+/** The letter goes from the person's own mail: we only open it with everything filled in, and never see whether it was sent. */
+function MailSend({ j, text, noName, remind, m, up, go }: { j: Job; text: string; noName: boolean; remind?: boolean; m: JobsMine; up: (p: Partial<JobsMine>) => void; go: (v: View) => void }) {
+  const [to, setTo] = useState<{ mail: string } | Fail | null>(null);
+  const [n, setN] = useState(0);
+  const [cv, setCv] = useState(false);
+  const [opened, setOpened] = useState(false);
+  useEffect(() => { let off = false; setTo(null); void mailOf(j.ml!).then((x) => { if (!off) setTo(x); }); return () => { off = true; }; }, [j.ml, n]);
+  const site = <a href={urlOf(j)} target="_blank" rel="noopener">{_t("Открыть объявление ↗")}</a>;
+  if (!to) return <p className="tb-tiny" role="status">{_t("Открываю адрес…")}</p>;
+  if (typeof to === 'string') return <><Oops f={to} /><button type="button" className="tb-wh" onClick={() => setN(n + 1)}>{_t("Попробовать ещё раз")}</button></>;
+  if (!to.mail) return <p className="jb-note">{_t("Адрес для писем больше не открыт. Откликнись на сайте вакансии.")} {site}</p>;
+  const su = subjectOf(j.l, j.t, j.g, remind), body = cv && m.cv ? `${text}\n\n---\n\n${m.cv}` : text, k = mailLinks(to.mail, su, body, navigator.userAgent, isIOS());
+  const sent = () => {
+    track('jobs', remind ? 'mail-remind' : 'mail'); setOpened(true);
+    if (k.long) void copyText(body);
+    if (!remind && !m.apps.some((x) => x.j.id === j.id)) up({ sent: { ...m.sent, [j.id]: Date.now() }, mailed: [j.id, ...(m.mailed ?? []).filter((x) => x !== j.id)].slice(0, 60), saved: m.saved.some((x) => x.id === j.id) ? m.saved : [j, ...m.saved].slice(0, 60) });
+  };
+  const web = k.gmail.startsWith('https:') ? { target: '_blank', rel: 'noopener' } : {};
+  return (
+    <>
+      {opened && m.sent[j.id] && !m.apps.some((x) => x.j.id === j.id) && <Sure j={j} m={m} up={up} />}
+      <div className="tb-card jb-to"><p><span>{_t("Кому")}</span><b>{to.mail}</b></p><p><span>{_t("Тема письма")}</span><b lang={j.l}>{su}</b></p></div>
+      {m.cv ? <label className="jb-tick jb-addcv"><input type="checkbox" checked={cv} onChange={(e) => setCv(e.target.checked)} /><span>{_t("Добавить резюме под письмом")}</span></label> : !remind && <button type="button" className="tb-wh" onClick={() => go({ v: 'cv' })}>{_t("Собрать резюме")}</button>}
+      {noName ? <p className="jb-note">{_t("Впиши имя и фамилию выше, и письмо можно отправлять.")}</p> : (
+        <>
+          <a className="tb-gold" href={k.gmail} {...web} onClick={sent}>{_t("Отправить через Gmail")}</a>
+          <a className="tb-wh" href={k.other} onClick={sent}>{_t("Открыть в другой почте")}</a>
+        </>
+      )}
+      {k.long && <p className="jb-note">{_t("Письмо длинное и само в почту не поместится. Мы скопируем текст: вставь его в открывшееся письмо.")}</p>}
+      {!remind && m.apps.some((x) => x.j.id === j.id) && <p className="jb-note" role="status">{_t("Отклик отмечен в «Моё». Через 7 дней без ответа предложим напомнить о себе.")}</p>}
+      <p className="tb-tiny">{opened && _t("Gmail не открылся? Нажми «Открыть в другой почте».")} {_t("Письмо уйдёт с твоего ящика, и ответ придёт тебе. Файл можно прикрепить в самой почте. Адрес работодатель указал в объявлении для откликов: пиши только об этой работе.")} {site}</p>
     </>
   );
 }
@@ -386,11 +429,12 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
   const [tr, setTr] = useState<Tr | Fail | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, orig] = nameOf(j, m.a?.cats), p = pay(j), far = Boolean(SRC[j.s].thin) || !j.x;
-  const ad: Ad = { id: j.id, t: j.t, c: j.c, x: j.x, l: j.l };
+  const ad = adFrom(j);
   const not: [string, string] = far ? ['wk', _t("На сайте")] : ['wk', _t("Не сказано")];
   const line = (yes: boolean | undefined, t: string) => <p><span className={`jb-gd ${yes ? '' : not[0]}`}>{yes ? _t("Да") : not[1]}</span><span>{t}</span></p>;
   const tl = async () => { setBusy(true); setTr(await help('tr', { ad: adOf(ad) })); setBusy(false); };
   const phrase = ASK_PRAY[j.l] ?? ASK_PRAY.en, mine = ASK_PRAY[LANG === 'en' ? 'en' : 'ru'];
+  const bySite = () => { track('jobs', 'apply'); up({ sent: { ...m.sent, [j.id]: Date.now() }, mailed: (m.mailed ?? []).filter((x) => x !== j.id), saved: m.saved.some((x) => x.id === j.id) ? m.saved : [j, ...m.saved].slice(0, 60) }); };
   const sent = m.sent[j.id], app = m.apps.find((x) => x.j.id === j.id), local = isLocal(j), home = m.a?.cc === SRC[j.s].where;
   return (
     <>
@@ -413,10 +457,20 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
       {typeof tr === 'string' && <Oops f={tr} />}
       {(LANG !== 'en' || j.l !== 'en') && !(tr && typeof tr === 'object') && <button type="button" className="tb-wh" disabled={busy} onClick={tl}>{busy ? _t("Читаю…") : _t("Перевести и объяснить")}</button>}
       {local && !home && <VisaBox land={SRC[j.s].where} open={Boolean(m.a?.visa)} />}
-      <div className="tb-r2"><button type="button" className="tb-wh" onClick={() => go({ v: 'letter', ad })}>{_t("Написать письмо")}</button><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Подготовиться")}</button></div>
-      <a className="tb-gold" href={urlOf(j)} target="_blank" rel="noopener" onClick={() => { track('jobs', 'apply'); up({ sent: { ...m.sent, [j.id]: Date.now() }, saved: m.saved.some((x) => x.id === j.id) ? m.saved : [j, ...m.saved].slice(0, 60) }); }}>{_t("Откликнуться на сайте ↗")}</a>
+      {j.ml ? (
+        <>
+          <div className="jb-ver"><b>{_t("Работодатель принимает отклики по почте")}</b><p>{_t("Напишем письмо вместе, а отправишь его со своего ящика. Адрес подставим сами.")}</p></div>
+          <button type="button" className="tb-gold" onClick={() => go({ v: 'letter', ad })}>{_t("Откликнуться письмом")}</button>
+          <div className="tb-r2"><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Подготовиться")}</button><a className="tb-wh" href={urlOf(j)} target="_blank" rel="noopener" onClick={bySite}>{_t("На сайте ↗")}</a></div>
+        </>
+      ) : (
+        <>
+          <div className="tb-r2"><button type="button" className="tb-wh" onClick={() => go({ v: 'letter', ad })}>{_t("Написать письмо")}</button><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Подготовиться")}</button></div>
+          <a className="tb-gold" href={urlOf(j)} target="_blank" rel="noopener" onClick={bySite}>{_t("Откликнуться на сайте ↗")}</a>
+        </>
+      )}
       {app ? <p className="jb-note">{_tj("Отклик отправлен: {0}. Ответ отметь в «Моё».", ago(app.at / 1000))}</p> : sent && <Sure j={j} m={m} up={up} />}
-      <p className="tb-tiny">{_t("Источник:")} <a href={urlOf(j)} target="_blank" rel="noopener">{SRC[j.s].n}</a>. {_t("Полный текст и отклик у них.")} {j.at > 0 && _tj(SRC[j.s].upd ? "Обновлено: {0}." : "Опубликовано: {0}.", ago(j.at))} {j.ex > 0 && _tj("Открыто до {0}.", new Date(j.ex * 1000).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long' }))}</p>
+      <p className="tb-tiny">{_t("Источник:")} <a href={urlOf(j)} target="_blank" rel="noopener">{SRC[j.s].n}</a>. {j.ml ? _t("Полный текст у них.") : _t("Полный текст и отклик у них.")} {j.at > 0 && _tj(SRC[j.s].upd ? "Обновлено: {0}." : "Опубликовано: {0}.", ago(j.at))} {j.ex > 0 && _tj("Открыто до {0}.", new Date(j.ex * 1000).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long' }))}</p>
       <button type="button" className="link-btn jb-more" onClick={() => { up({ gone: [j.id, ...m.gone].slice(0, 300), saved: m.saved.filter((x) => x.id !== j.id) }); go({ v: 'back' }); }}>{_t("Больше не показывать")}</button>
     </>
   );
@@ -426,10 +480,11 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
 type Up = (p: Partial<JobsMine>) => void;
 /** The site of the source does not tell us whether the person applied there: ask. */
 function Sure({ j, m, up, name }: { j: Job; m: JobsMine; up: Up; name?: string }) {
+  const mail = Boolean(m.mailed?.includes(j.id));
   const no = () => { const sent = { ...m.sent }; delete sent[j.id]; up({ sent }); };
   return (
-    <div className="jb-note jb-sure"><p>{name && <><b>{name}</b><br /></>}{_t("Отклик на сайте отправлен?")}</p>
-      <div className="jb-qr"><button type="button" onClick={() => { track('jobs', 'applied'); up({ apps: [{ j, at: m.sent[j.id] || Date.now(), st: 'wait' as const }, ...m.apps].slice(0, 80) }); }}>{_t("Да, отправлен")}</button><button type="button" onClick={no}>{_t("Ещё нет")}</button></div></div>
+    <div className="jb-note jb-sure"><p>{name && <><b>{name}</b><br /></>}{mail ? _t("Письмо отправлено?") : _t("Отклик на сайте отправлен?")}</p>
+      <div className="jb-qr"><button type="button" onClick={() => { track('jobs', 'applied'); up({ apps: [{ j, at: m.sent[j.id] || Date.now(), st: 'wait' as const, ...(mail ? { m: 1 as const } : {}) }, ...m.apps].slice(0, 80) }); }}>{_t("Да, отправлен")}</button><button type="button" onClick={no}>{_t("Ещё нет")}</button></div></div>
   );
 }
 const two = (x: number) => String(x).padStart(2, '0');
@@ -438,12 +493,12 @@ function AppCard({ x, m, up, go, similar }: { x: App; m: JobsMine; up: Up; go: (
   const [ask, setAsk] = useState(false);
   const d = new Date(x.when ?? Date.now() + 864e5), [day, setDay] = useState(`${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`), [time, setTime] = useState(x.when ? `${two(d.getHours())}:${two(d.getMinutes())}` : '10:00');
   const set = (p: Partial<App>) => up({ apps: m.apps.map((y) => (y.j.id === x.j.id ? { ...y, ...p } : y)) });
-  const ad: Ad = { id: x.j.id, t: x.j.t, c: x.j.c, x: x.j.x, l: x.j.l }, over = x.st === 'talk' && Boolean(x.when) && x.when! < Date.now();
+  const ad = adFrom(x.j), over = x.st === 'talk' && Boolean(x.when) && x.when! < Date.now();
   const at = new Date(`${day}T${time}`).getTime();
   return (
     <div className="tb-card jb-app">
       <button type="button" className="jb-open" onClick={() => go({ v: 'ad', j: x.j })}><b>{nameOf(x.j, m.a?.cats)[0]}</b><small>{[x.j.c, placeOf(x.j)].filter(Boolean).join(' · ')}</small>
-        <small>{x.st === 'talk' && x.when ? <strong>{whenText(x.when)}</strong> : _tj("Отклик: {0}", ago(x.at / 1000))}</small></button>
+        <small>{x.st === 'talk' && x.when ? <strong>{whenText(x.when)}</strong> : x.m ? _tj("Отклик письмом: {0}", ago(x.at / 1000)) : _tj("Отклик: {0}", ago(x.at / 1000))}</small></button>
       {ask ? (
         <div className="jb-when"><label>{_t("Дата")}<input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label><label>{_t("Время")}<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <button type="button" className="jb-green" disabled={!(at > Date.now())} onClick={() => { track('jobs', 'talk'); set({ st: 'talk', when: at }); setAsk(false); }}>{_t("Сохранить")}</button><button type="button" className="link-btn" onClick={() => setAsk(false)}>{_t("Отмена")}</button></div>
@@ -465,10 +520,10 @@ function Apps({ m, up, go, similar, note }: { m: JobsMine; up: Up; go: (v: View)
   const G: [App['st'], string][] = [['talk', _t("Зовут на разговор")], ['yes', _t("Альхамдулиллях, берут")], ['wait', _t("Жду ответа")], ['no', _t("Не сложилось")]];
   return (
     <>
-      {q && <div className="jb-ask jb-week"><Li k="ask" s={22} /><span><b>{_t("Прошло 7 дней, ответа нет")}</b><small>{_tj("«{0}». Напомнить о себе?", [nameOf(q.j, m.a?.cats)[0], placeOf(q.j)].filter(Boolean).join(', '))}</small></span><div className="jb-qr"><button type="button" onClick={() => { done(q); go({ v: 'letter', ad: { id: q.j.id, t: q.j.t, c: q.j.c, x: q.j.x, l: q.j.l }, remind: true }); }}>{_t("Написать")}</button><button type="button" onClick={() => done(q)}>{_t("Не нужно")}</button></div></div>}
+      {q && <div className="jb-ask jb-week"><Li k="ask" s={22} /><span><b>{_t("Прошло 7 дней, ответа нет")}</b><small>{_tj("«{0}». Напомнить о себе?", [nameOf(q.j, m.a?.cats)[0], placeOf(q.j)].filter(Boolean).join(', '))}</small></span><div className="jb-qr"><button type="button" onClick={() => { done(q); go({ v: 'letter', ad: adFrom(q.j), remind: true }); }}>{_t("Написать")}</button><button type="button" onClick={() => done(q)}>{_t("Не нужно")}</button></div></div>}
       {un.map((j) => <Sure key={j.id} j={j} m={m} up={up} name={[nameOf(j, m.a?.cats)[0], placeOf(j)].filter(Boolean).join(' · ')} />)}
       {G.map(([k, t]) => { const l = m.apps.filter((x) => x.st === k).sort((x, y) => (k === 'talk' ? (x.when ?? 0) - (y.when ?? 0) : y.at - x.at)); return l.length > 0 && <div key={k}><div className="tb-lbl">{t}</div>{l.map((x) => <AppCard key={x.j.id} x={x} m={m} up={up} go={go} similar={similar} />)}{k === 'talk' && note}</div>; })}
-      {!m.apps.length && !un.length && <p className="jb-note">{_t("Здесь будут твои отклики. Открой вакансию, нажми «Откликнуться на сайте», а потом отметь, что отклик отправлен.")}</p>}
+      {!m.apps.length && !un.length && <p className="jb-note">{_t("Здесь будут твои отклики. Открой вакансию, нажми «Откликнуться письмом» или «Откликнуться на сайте», а потом отметь, что отклик отправлен.")}</p>}
     </>
   );
 }

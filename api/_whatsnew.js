@@ -10,9 +10,10 @@
 //  who?: 'sisters' (only for sisters) | 'closed' (only invited people see it: never offered)}
 
 export const WHATS_NEW_DAYS = 21;
-const MAX = 68; // 29.12.2026–01.01.2027: at 30, 40, 45, 50, 55 and 60 the news for sisters of 27.12 fell out after two or three days
+const MAX = 69; // 29.12.2026–01.01.2027: at 30, 40, 45, 50, 55 and 60 the news for sisters of 27.12 fell out after two or three days
 
 export const NEWS = [
+  { at: '2027-01-01', t: 'In «Работа» one can apply by letter without leaving the app: open a vacancy where it says «Работодатель принимает отклики по почте» (most Czech ones, some Swedish) → «Откликнуться письмом» → «Написать письмо» → read it, «Исправить» if needed, «Добавить резюме под письмом» → «Отправить через Gmail» or «Открыть в другой почте». Their own mail opens with everything filled in, they press send there. Back in the app «Да, отправлен», and it is in «Моё» → «Отклики». Where there is no mail, «Откликнуться на сайте ↗» stays.' },
   { at: '2027-01-01', t: 'Fresh vacancies come as a message into «Круг» → «Чаты», from «Работа»: Сервисы → «Работа» → «Подборка» → the switch «Присылать новые утром» (a nick is needed, it can be taken there). The first message comes at once, then at 8:30 when there is something new, also when the phone does not allow notifications. A tap on a vacancy opens it; «Не присылать» stops it, ⋯ → «Удалить чат» removes the chat.' },
   { at: '2027-01-01', t: 'Meetings in circles on a computer: the camera and the screen are always there now. When the page had been open since before an update, the meeting opened with voice only, without pictures; that is repaired. The button for the screen is called «Показать экран» on a computer and «Экран» on a phone.' },
   { at: '2027-01-01', t: '«Работа» now says whether a job fits: open a vacancy and see «Подходишь ли ты» with «Да», «Спроси» and «Нужно», and «Виза: что делать по шагам» for another country. «Моё» → «Отклики» keeps where one applied: after «Откликнуться на сайте ↗» tap «Да, отправлен», later «Зовут на разговор» or «Отказ»; after 7 days of silence it offers a polite reminder letter. New jobs come by themselves: the switch «Присылать новые утром» in «Подборка», one notification at 8:30, at most once a day. Way: Сервисы → «Работа» → «Открыть».' },

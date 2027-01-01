@@ -2,6 +2,7 @@
 // tests/jobs-samples.json are real answers of 30.12.2026, shortened. Run: node tests/unit-jobs.mjs
 import { readFileSync } from 'node:fs';
 import { PARSE, eachRecord, merge, noContacts, parseNo, jobsHealth } from '../api/_jobs.js';
+import { mailIn, seal, unseal } from '../api/_jobsmail.js';
 import { W } from '../api/_jobwords.js';
 import { CATS, GROUPS, LANDS, LANGS, SOON, catsOf, catsOfIsco, findCats, fitOf, fits, judge, landName, needsLang, needsOf, saysOf, shapeOf } from '../src/jobsRules.js';
 
@@ -19,6 +20,10 @@ ok(L.be.every((x) => x.cat[0] === 'plumber' && x.l === 'fr' && x.u.includes('lef
 { const [a, b, c] = L.cz; ok(a.cat.includes('welder') && a.f.abroad && a.l === 'cs' && a.g === 'Ústí nad Labem' && !b.f.abroad && b.cat[0] === 'plumber' && c.f.house, 'Чехия: сварщик, берут не из ЕС, город; у второго отметки нет; у третьего жильё');
   ok(a.sal.a === 24900 && !a.sal.b && a.sal.cur === 'CZK' && a.sal.e[0] === 1000 && a.u.endsWith('/67216856'), 'Чехия: «от 24 900 Kč», примерно 1000 €, ссылка на само объявление');
   ok(a.x.includes('Svařování') && !/Novotn|600 000|@|Kontakt/.test(JSON.stringify(L.cz)), 'Чехия: имя, телефон и почта человека не показаны'); }
+ok(L.cz.every((x) => x.ml && unseal(x.ml) === 'x@example.cz') && !L.be.some((x) => x.ml) && !L.lv.some((x) => x.ml) && L.cz[0].ml !== L.cz[1].ml, 'почта для отклика: только запечатанной, открывает её наш сервер');
+{ const d = structuredClone(S.se); d.hits[0].application_details = { email: 'jobb@example.se' }; d.hits[0].application_contacts = [{ email: 'anna@example.se' }]; const [a, b] = PARSE.se(d, 'plumber'); ok(unseal(a.ml) === 'jobb@example.se' && !b?.ml, 'Швеция: почта для откликов, а не почта «вопросы к Анне»'); }
+{ const now = Date.now(), D = 864e5, t = seal('a@b.cz', now / 1000 + 86400, now); ok(unseal(t, now + 30 * D) === 'a@b.cz' && !unseal(t, now + 32 * D) && !unseal(`${t.slice(0, -2)}AA`) && !unseal('') && !unseal(null) && !seal('нет', 0), 'через 30 дней после закрытия вакансии адрес не открывается, чужая печать тоже'); }
+ok(mailIn('Jan Novák <jan@firma.cz>; b@c.cz') === 'jan@firma.cz' && !mailIn('a@b.cz?bcc=x@y.zz') && !mailIn('a@b') && !mailIn('noreply@b.cz'), 'в письмо попадает только чистый адрес');
 ok(noContacts('Nabízíme byt. Volejte 605 123 456! Ptejte se: Eva Malá. Praxe 2 roky.', ['Mal']).trim() === 'Nabízíme byt. Praxe 2 roky.', 'контакты уходят предложением, остальное на месте');
 { const got = [], text = Buffer.from('{"polozky":[{"a":"}{\\"","b":{"c":1}},{"a":"Ž"}]}'); await eachRecord([...text].map((x) => Buffer.from([x])), (x) => got.push(x)); ok(got.length === 2 && got[0].a === '}{"' && got[0].b.c === 1 && got[1].a === 'Ž', 'большой файл читается по кусочкам, даже по одному байту'); }
 
