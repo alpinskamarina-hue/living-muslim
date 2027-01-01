@@ -3629,7 +3629,7 @@ button.ud-wait em { font-style: normal; }
 body:has(.fab) .ai-fab { bottom: calc(var(--nav-h) + 80px + env(safe-area-inset-bottom, 0px)); }
 body:has(.wa-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
 body:has(.bw-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
-body:has(.cc-compose) .ai-fab, body:has(.cc-compose) .ai-tip, body:has(.page.jc, .page.ja, .ja-me) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none; }
+body:has(.cc-compose) .ai-fab, body:has(.cc-compose) .ai-tip, body:has(.page.jc, .page.ja, .ja-me, .jcx-chat) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none; }
 /* «Наставник» is a talk of its own: a second face over its «Отправить» only confuses */
 body:has(.mn-hd) .ai-fab, body:has(.mn-hd) .ai-tip, body:has(.mn-hd) .ai-nudge { display: none; }
 /* In the umrah section the round button sits above its own bottom keys. */
@@ -15721,6 +15721,28 @@ body:has(.hp-ask) .lmg-fab, body:has(.hp-ask) .lmg-nudge { display: none !import
 .jcx-box { margin: 0 0 10px; padding: 0 14px 13px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); } .jcx-box .jcx-sw { margin: 0; padding: 11px 0; border: 0; background: none; } .jcx-box .tb-wh { margin: 0; }
 .hjc h4 { margin: 18px 0 9px; font-size: 16px; } .hjc-n { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 0 0 12px; } .hjc-n div { padding: 11px 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); } .hjc-n b { display: block; font-size: 23px; color: var(--green-2); } .hjc-n small { font-size: 13.5px; color: var(--ink-2); }
 .hjc .jcx-two { align-items: center; margin: 11px 0 0; } .hjc .jcx-two > button { flex: 1 1 110px; }
+/* the open group (components/JobsTalk.tsx, «О круге») */
+.jcx-join { width: 100%; margin: 4px 0 14px; }
+.jcx-in .jcx-bar { gap: 4px; } .wa-ibar .jcx-name { flex: 1; min-width: 0; width: auto; height: auto; min-height: 48px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; } .jcx-name .svi { border-radius: 50%; flex: none; } .jcx-name span { min-width: 0; } .jcx-name b { display: block; font-size: 16px; line-height: 1.2; } .jcx-name small { display: block; font-size: 13px; line-height: 1.3; color: var(--ink-2); font-weight: 500; }
+.jcx-in .jcx-seg { margin: 10px 0 12px; } .jcx-seg button { min-height: 44px; }
+.jcx-abt { display: grid; justify-items: center; gap: 2px; margin: 18px 0; text-align: center; } .jcx-abt .svi { border-radius: 50%; } .jcx-abt h1 { margin: 8px 0 0; font-size: 23px; line-height: 1.2; } .jcx-abt small { font-size: 14px; color: var(--ink-2); }
+button.jcx-go { width: 100%; box-sizing: border-box; color: inherit; font: inherit; text-align: left; } .jcx-go > i { font-style: normal; font-size: 20px; color: var(--ink-2); }
+.jcx-out { width: 100%; min-height: 48px; margin: 6px 0 16px; border: 1.5px solid color-mix(in srgb, #b0412c 70%, var(--ink)); border-radius: 999px; background: none; color: color-mix(in srgb, #b0412c 70%, var(--ink)); font: inherit; font-size: 15px; font-weight: 700; }
+.jcx-hd { position: sticky; top: 0; z-index: 5; padding-bottom: 1px; background: var(--surface); } .jcx-hd .jcx-bar { position: static; } .jcx-in .jcx-hd { margin-bottom: 12px; } .jcx-in .jcx-hd .jcx-seg { margin: 9px 0; }
+.app { --jt-b: calc(max(0px, var(--nav-h) - 8px) + env(safe-area-inset-bottom, 0px)); } .app.wide { --jt-b: 0px; } .screen:has(.jcx-chat) { padding-bottom: var(--jt-b); }
+@media (max-width: 360px) { .jt > .jt-in { margin-left: -12px; margin-right: -12px; } }
+.page.jcx-chat { display: flex; flex-direction: column; min-height: calc(100dvh - var(--jt-b)); box-sizing: border-box; padding-bottom: 0; }
+@media (max-width: 699px) { .jcx-hd, .lm-newsov.jcx > .page > .wa-ibar { box-shadow: 0 0 0 50px var(--surface); clip-path: inset(-20px -50px 0); } .lm-newsov.jcx > .page { padding-top: 0; } }
+.jt { flex: 1; display: flex; flex-direction: column; } .jt > .jt-in { margin-top: auto; }
+.jt-warn { margin: 0 0 12px; padding: 11px 14px; border: 1px solid #b7d1e3; border-radius: 15px; background: #dcebf5; color: #17384f; font-size: 14px; line-height: 1.4; } .jt-warn b { display: block; font-size: 15px; } :root[data-theme="dark"] .jt-warn { background: #1c2e3b; border-color: #3c5a70; color: #cfe2f0; }
+.jt-more { margin: 0 0 10px; } .jt .jc-day { margin: 4px auto 10px; }
+.jt-m { display: flex; gap: 9px; margin: 0 0 10px; } .jt-m > div { min-width: 0; max-width: min(86%, 520px); } .jt-m.me { justify-content: flex-end; }
+.jt-f { flex: none; align-self: flex-start; width: 34px; height: 34px; padding: 0; border: 0; background: none; } .jt-by { display: block; padding: 2px 4px 3px; border: 0; background: none; color: var(--green-2); font: inherit; font-size: 13.5px; font-weight: 700; text-align: left; }
+.jt-b { display: block; box-sizing: border-box; min-height: 44px; padding: 9px 13px 7px; border: 1px solid var(--line); border-radius: 5px 16px 16px 16px; background: var(--surface); color: inherit; font: inherit; text-align: left; } .jt-m.me .jt-b { margin-left: auto; border-radius: 16px 5px 16px 16px; background: var(--green-soft); }
+.jt-t { display: block; font-size: 15px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; } .jt-b time { display: block; margin-top: 2px; text-align: right; font-size: 12px; color: var(--ink-2); }
+.jt-re { display: block; margin: 0 0 6px; padding-left: 9px; border-left: 3px solid var(--green-2); font-size: 13px; line-height: 1.35; color: var(--ink-2); overflow-wrap: anywhere; } .jt-re b { display: block; color: var(--green-2); }
+.jt-m .soc-wait { display: block; margin: 4px 4px 0; } .jt-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; } .jt-acts button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--green-2); font: inherit; font-size: 14px; font-weight: 700; }
+.jt-in { position: sticky; bottom: var(--jt-b); z-index: 4; margin: 0 -16px; padding: 9px 12px; border-top: 1px solid var(--line); background: var(--surface); }
 /* Tablet and laptop (01.01.2027): what opens over the circle stands next to the menu, one column of the same width as «Лента». */
 @media (min-width: 700px) {
   body:has(.app.wide) .lm-newsov { left: 92px; } body:has(.app.wide.desk:not([data-tab="circle"])) .lm-newsov { left: 240px; }
@@ -15728,4 +15750,4 @@ body:has(.hp-ask) .lmg-fab, body:has(.hp-ask) .lmg-nudge { display: none !import
   .lm-newsov > .page { padding-top: 0; } .lm-newsov > .page > .wa-ibar { margin: 0 -16px; } .app.wide .page.jcx { max-width: 760px; margin: 0 auto; }
 }
 .lm-newsov.jcx > .page > .wa-ibar { margin-bottom: 12px; }
-body:has(> .lm-newsov.jcx) .screen :is(.wa-ibar, .me-bar) { visibility: hidden; } /* the bar of the circle and the profile circle do not show through the digest */
+body:has(> .lm-newsov.jcx) .screen :is(.wa-ibar, .me-bar, .jcx-hd) { visibility: hidden; } /* the bar of the circle and the profile circle do not show through the digest */

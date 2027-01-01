@@ -673,7 +673,7 @@ export function App() {
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
       if (g === 'jobchat') { openJobChat(); return true; }
-      if (g === 'jobscircle') { openJobsCircle(); return true; }
+      if (g === 'jobscircle') { openJobsCircle(u.searchParams.get('talk') ? -1 : 0); return true; }
       if (g === 'jobs') { go({ practice: 'jobs' }); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
       if (g === 'privacy') { go({ profile: 'privacy' }); return true; }

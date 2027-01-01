@@ -22,6 +22,7 @@ Up to five vacancies a day in the chat «Работа» (Круг → Личны
 Two digests a day from the same lists (Круг → Лента → «Работа»), approved by the owner in Штаб → Катиба → «Работа по миру». No model and no paid service.
 
 - `api/_jobsCircle.js` chooses (the rules are at its top), `api/push-tick.js` runs it: made from 07:30, out at 09:00 and 18:30 when «Выходить без меня» is on, closed vacancies marked seven times a day. Base: `supabase/jobs-circle.sql`; a digest is an ordinary post with `by_k = 'jobs'`.
+- An open group (`supabase/jobs-group.sql`): `jobs_members` (only the number is shown), «Общение» = `soc_comments` of kind `j`, so Мухтасиб, complaints and «Решить» are those of the comments; links and phones are refused in `lm_jobs_say`. Without that SQL there is no number and no chat, and joining is only a mark on the phone. Test: `jobs-group.sql.cjs`.
 - «Присылать в Личные» is the same chat «Работа» (`api/_jobsPush.js`, wish `dg`), never a second message.
 - The address of an employer is not stored: the digest keeps only the mark `m`, the sealed address is asked for when somebody applies (`set=one`).
 - A preview writes to the real base: «Опубликовать» there asks first. Tests: `unit-jobs-circle.mjs`, `jobs-circle.sql.cjs`, `e2e-jobs-circle.cjs`.
