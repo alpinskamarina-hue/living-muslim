@@ -39,12 +39,13 @@ import { sadaqaOf, sadaqaStreak } from './Sadaqa';
 import { track } from '../usage';
 import { azkarNow } from '../azkar';
 import { catalog as videoCatalog } from '../videos';
-import { isCloud } from '../cloud';
+import { cloudMe, isCloud } from '../cloud';
+import { wideNow } from '../wide';
 import { gamesPay } from '../kidsGames';
 import { META, CATS, catOf, pickOfWeek, ALL_IN, FAMILY, FAMILY_N, MENTOR_ALL, storeSync, access, payMode, priceLabel, startTrial, trialLeft, owned, eur, TRIAL_DAYS, FREE_NOW, PAID_LATER, LATER_PAID } from '../svcStore';
 
 
-export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'tibb' | 'jobs' | 'business' | 'games';
+export type SvcMode = 'mentor' | 'sadaqa' | 'basket' | 'food' | 'workout' | 'health' | 'umrah' | 'langs' | 'azkar' | 'tasbih' | 'quran' | 'tests' | 'books' | 'focus' | 'videos' | 'dua' | 'tibb' | 'jobs' | 'business' | 'games' | 'nikah';
 
 export type Tile = { id: string; ic: string; title: string; sub: string; open: () => void; spec: () => ShareSpec; badge?: number; live?: string };
 
@@ -126,7 +127,7 @@ export function buildTiles(c: TileCtx): Record<string, Tile> {
   add({ id: 'sadaqa', ic: 'heart', title: _t("Садака"), sub: sqN ? _tj("Серия {0}", days(sqN)) : _t("Каждый день понемногу"), open: () => onMode('sadaqa') });
   add({ id: 'zakat', ic: 'scale', title: _t("Закят"), sub: _t("Посчитать за минуту"), open: () => onMode('sadaqa', 'zakat'), spec: zakatSpec });
   add({ id: 'ramadan', ic: 'moon', title: _t("Рамадан"), sub: rDay ? _tj("День {0}", rDay) : rm.state === 'next' ? _tj("Через {0}", days(rm.daysTo)) : _t("Пост, хатм, ночи"), open: c.onRamadan, spec: rSpec });
-  add({ id: 'nikah', ic: 'rings', title: _t("Никах"), sub: _t("Через вали и своих людей"), open: () => { location.href = `${LANG === 'en' ? '/en' : ''}/nikah`; }, spec: nikahSpec });
+  add({ id: 'nikah', ic: 'rings', title: _t("Никах"), sub: _t("Через вали и своих людей"), open: () => { if (wideNow() !== 'phone' && cloudMe()) onMode('nikah'); else location.href = `${LANG === 'en' ? '/en' : ''}/nikah`; }, spec: nikahSpec });
   if (c.onQuit) add({ id: 'quit', ic: 'shield', title: _t("Хочу оставить"), sub: _t("Вредная привычка, тайно"), open: c.onQuit });
   add({ id: 'focus', ic: 'timer', title: _t("Фокус-таймер"), sub: _t("Засечь время на любое дело"), open: () => onMode('focus') });
   return all;

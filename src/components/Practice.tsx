@@ -45,6 +45,7 @@ const KidsGames = lazyNamed(() => import('./KidsGames').then((m) => m.KidsGames)
 const DuaApp = lazyNamed(() => import('./DuaPage').then((m) => m.DuaApp));
 const JobsApp = lazyNamed(() => import('./JobsPage').then((m) => m.JobsApp));
 const TibbApp = lazyNamed(() => import('./TibbPage').then((m) => m.TibbApp));
+const NikahApp = lazyNamed(() => import('./NikahApp').then((m) => m.NikahApp));
 const BusinessApp = lazyNamed(() => import('./BusinessPage').then((m) => m.BusinessApp));
 import { lastRun, repeatIn } from '../selftest';
 import { UMRAH_TEST, uTotal } from '../umrahTest';
@@ -92,7 +93,7 @@ interface Props {
   onTab?: (t: 'practice' | 'services') => void;
 }
 
-type Mode = 'home' | 'games' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor' | 'dua' | 'tibb' | 'jobs' | 'business';
+type Mode = 'home' | 'games' | 'focus' | 'tasbih' | 'azkar' | 'quran' | 'books' | 'langs' | 'course' | 'course-ar' | 'health' | 'workout' | 'umrah' | 'food' | 'sadaqa' | 'videos' | 'body' | 'tests' | 'test-umrah' | 'test-salah' | 'nap' | 'sunnah' | 'basket' | 'meaning' | 'prayer' | 'svc' | 'mentor' | 'dua' | 'tibb' | 'jobs' | 'business' | 'nikah';
 
 /** Memorising (hifz) habits: «Учить/выучить/заучивать суру», «повторять заученное», «хифз», memorise. */
 const MEMO = /уч[иу]|выуч|заучи|наизусть|повтор|хифз|hifz|memori[sz]|learn|revis/;
@@ -196,6 +197,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'jobs') return <JobsApp back={backT} onExit={() => setMode('home')} state={state} update={update} />;
   if (mode === 'tibb') return <TibbApp back={backT} onExit={() => setMode('home')} state={state} update={update} onAsk={onAsk} />;
   if (mode === 'business') return <BusinessApp back={backT} onExit={() => setMode('home')} state={state} update={update} onAsk={onAsk} onMentor={() => setMode('mentor')} k={start?.mode === 'business' ? start.ref : undefined} />;
+  if (mode === 'nikah') return <NikahApp onExit={() => setMode('home')} state={state} />; // on a computer: the menu and the prayers stay beside it
   if (mode === 'games') return <KidsGames auto={sref === 'play'} back={backT} onExit={() => setMode('home')} />;
   if (mode === 'nap') return <MamaNap state={state} update={update} today={today} onExit={() => setMode('home')} onOpen={(m) => setMode(m)} />;
   if (mode === 'sunnah') return <SunnahPage state={state} update={update} today={today} onExit={() => setMode('home')} />;
