@@ -31,6 +31,7 @@ import { AI_COLORS, AI_FINISHES, AI_PEOPLE, AI_STYLES, Ai3D, AiFace, aiDefaultSt
 import { useSec } from '../usage';
 import { AiWork, she as fem, toolStep } from './Prog';
 import { type Nudge, adviceFor, adviceGiven, currentSec, firstName as firstNameOf, greeting, onSection, quietToday, sectionLine, sectionShown } from '../aiNudge';
+import { usePasteFiles } from '../paste';
 
 interface Props {
   state: AppState;
@@ -279,6 +280,7 @@ export function Assistant({ state, onClose, onSignIn, context, apply, onGo, topi
         : _t("Не получилось открыть файл. Возможно, он защищён паролем или повреждён."));
     }
   };
+  usePasteFiles(field, !busy && !reading && !rec, (l) => void attach(l));
   const toShelf = async (i: number, f: File) => {
     if (!apply) return;
     if ((live.current.books ?? []).length >= limitOf('books')) { setErr(_t("Полка в Книгах заполнена. Убери одну книгу или открой Pro.")); return; }

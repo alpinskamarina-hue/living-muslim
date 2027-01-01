@@ -46,6 +46,7 @@ import { canFwd, fwdErr, FWD_MANY, FWD_MSGS, useFwdReady } from '../forward';
 import { ForwardSheet, FwdHideSheet, FwdHint } from './Forward';
 import { ProgBar, ProgRing, mb, useEta } from './Prog';
 import { firstLink, linkParts, takeGoto } from '../chatMedia';
+import { usePasteFiles } from '../paste';
 import { LinkCard, useLinkOut } from './LinkPrev';
 import { isOut } from '../outbox';
 import { snapGet, snapPut } from '../snap';
@@ -638,6 +639,13 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
     if (isVideo(f)) void warmVideo(f, FILE_MAX); // gets smaller and goes up while the words are being written
     setTimeout(() => ta.current?.focus(), 50);
   };
+  const [pickPic, setPickPic] = useState(''); // what was chosen or pasted is seen before it goes
+  useEffect(() => {
+    if (!file || !/^image\//.test(file.type)) { setPickPic(''); return; }
+    const u = URL.createObjectURL(file);
+    setPickPic(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
   const sendFile = async () => {
     if (!file) return;
     const f = file, cap = text, r = withMen(ref, text);
@@ -818,6 +826,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
   const fwdOn = useFwdReady();
   const sister = isSister(state);
   const [sel, setSel] = useState<number[] | null>(null);
+  usePasteFiles(ta, chat.filesOn && !edit && !sending && !sel, (l) => { pickFile(l[0]); if (l.length > 1) flash(_t("Вставлен первый файл: они отправляются по одному")); });
   const [fwd, setFwd] = useState<Msg[] | null>(null);
   const [ticks, setTicks] = useState(false);
   useLayer(Boolean(sel), () => setSel(null));
@@ -1240,6 +1249,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
             {quick.length > 0 && !edit && <div className="cc-quick">{quick.map(([t, f]) => <button key={t} type="button" onClick={f}><IcT t={t} rx /></button>)}</div>}
             {file && (
               <div className="cc-reply cc-pick">
+                {pickPic && <img src={pickPic} alt="" onError={() => setPickPic('')} />}
                 <span><b><IcT t={/^image\//.test(file.type) ? _t("📷 Фото") : isVideo(file) ? _t("🎬 Видео") : `${iconOf(file.name)} ${_t("Файл")}`} /></b>{file.name} · {sizeOf(file.size)}</span>
                 <button type="button" aria-label={_t("Убрать файл")} onClick={dropFile}><Ic e="✕" /></button>
               </div>
