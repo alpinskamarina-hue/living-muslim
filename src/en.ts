@@ -13090,7 +13090,7 @@ export const EN: Record<string, string> = {
   "Нажми, чтобы показать": "Tap to show it",
   "Открепить это сообщение для всех?": "Unpin this message for everyone?",
   // Голосовые звонки в личных чатах (24.12.2026)
-  "Идёт звонок. Если открыть другой чат, он прервётся. Открыть?": "You are in a call. Opening another chat will end it. Open?",
+  "Идёт звонок. Здесь страница откроется заново, и он прервётся. Продолжить?": "You are in a call. The page will open anew here, and the call will end. Continue?",
   "Закрой приложение и открой снова, айфон спросит ещё раз. Если не спросил: Настройки → Safari → Микрофон → Разрешить.": "Close the app and open it again, the iPhone will ask once more. If it doesn't: Settings → Safari → Microphone → Allow.",
   "Настройки → Safari → Микрофон → Разрешить. Потом обнови страницу.": "Settings → Safari → Microphone → Allow. Then reload the page.",
   "Подержи значок Living Muslim → «О приложении» → Разрешения → Микрофон.": "Hold the Living Muslim icon → App info → Permissions → Microphone.",
@@ -13160,7 +13160,7 @@ export const EN: Record<string, string> = {
   "без ответа": "no answer",
   "Позвонить снова": "Call again",
   "Ты сейчас в разговоре круга. Выйти из него и позвонить?": "You are in a circle talk now. Leave it and call?",
-  "Ты в разговоре круга. Если открыть другой чат, ты выйдешь из него. Открыть?": "You are in a circle talk. Opening another chat will take you out of it. Open?",
+  "Ты в разговоре круга. Здесь страница откроется заново, и ты выйдешь из него. Продолжить?": "You are in a circle talk. The page will open anew here, and you will leave the talk. Continue?",
   "Идёт звонок. Завершить его и войти в разговор?": "You are in a call. End it and join the talk?",
   "идёт разговор · {0}": "talking now · {0}",
   "Идёт разговор": "Talking now",

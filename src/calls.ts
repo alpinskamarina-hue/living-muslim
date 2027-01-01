@@ -676,12 +676,12 @@ export function initCalls() {
   window.addEventListener('beforeunload', (e) => { if ((live() || roomTalk.live()) && !leaving) { e.preventDefault(); e.returnValue = ''; } });
 }
 let leaving = false;
-/** Another chat or circle opens with a reload, which would cut the talk: ask first. */
+/** Another page (a service, the umrah) or a reload would cut the talk: ask first. Chats and circles open without it. */
 (window as any).__lmCallLive = () => live() || roomTalk.live(); // read by stale.ts: a new release waits for the end of the talk
 callGuard.live = () => live() || roomTalk.live();
 callGuard.ask = () => {
   if (!live() && !roomTalk.live()) return true;
-  if (!confirm(live() ? _t("Идёт звонок. Если открыть другой чат, он прервётся. Открыть?") : _t("Ты в разговоре круга. Если открыть другой чат, ты выйдешь из него. Открыть?"))) return false;
+  if (!confirm(live() ? _t("Идёт звонок. Здесь страница откроется заново, и он прервётся. Продолжить?") : _t("Ты в разговоре круга. Здесь страница откроется заново, и ты выйдешь из него. Продолжить?"))) return false;
   leaving = true;
   return true;
 };
