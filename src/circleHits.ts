@@ -4,7 +4,7 @@
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-/** open: a chat was opened · lost: its connection was lost · unsent: a message did not go at once · later: it went after all ·
+/** open: a chat was opened · lost: its connection was lost, twice in a row and with internet on the phone · unsent: a message did not go at once · later: it went after all ·
  *  call: a call began (or a talk of a circle was entered) · broke: it broke or did not connect */
 export type CircleHit = 'open' | 'lost' | 'unsent' | 'later' | 'call' | 'broke';
 

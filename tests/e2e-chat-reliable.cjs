@@ -1,5 +1,5 @@
 // Chats on a bad connection (29.12.2026): nothing hangs, nothing is doubled, nothing is lost, chats I am not in go away.
-// LM_DIST=dist LM_DB=<a database with all of supabase/*.sql> LM_PORT=5311 node tests/e2e-chat-reliable.cjs stall|twice|lost|file|ghost|count
+// LM_DIST=dist LM_DB=<a database with all of supabase/*.sql> LM_PORT=5311 node tests/e2e-chat-reliable.cjs stall|twice|lost|file|ghost|count|blink
 const L = require('./e2e-lib.cjs'); const { Client } = require('pg');
 const su = new Client({ host: '/tmp', port: 5455, user: 'postgres', database: process.env.LM_DB });
 const Q = async (s, a) => (await su.query(s, a)).rows; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -89,6 +89,18 @@ const PARTS = {
     const d = Object.fromEntries((await Q('select k, n from lm_cw_days')).map((x) => [x.k, x.n])); ok(d.open === 1 && d.lost === 1 && d.unsent === 1 && d.later === 1 && Object.keys(d).length === 4, `one of each: ${JSON.stringify(d)}`);
     ok(net.hits.length && net.hits.every((b) => Object.keys(b).join() === 'p' && !/[0-9a-f]{8}-|ra"/.test(JSON.stringify(b))), `only numbers leave the phone: ${JSON.stringify(net.hits)}`);
   },
+  // one request that did not come through is not «Нет связи»; the phone asleep is not either; a real loss still is
+  async blink({ pg, say, sees, net }) {
+    await pg.open('ra'); await wait(3500); const seen = () => pg.evaluate(() => window.__noNet || 0);
+    await pg.evaluate(() => { new MutationObserver(() => { if (/Нет связи, сообщения/.test(document.body.innerText)) window.__noNet = (window.__noNet || 0) + 1; }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    for (let i = 0; i < 2; i++) { net.once = true; for (let k = 0; k < 40 && net.once; k++) await wait(100); await wait(2500); }
+    ok(!net.once && !await seen(), 'one broken request, twice: no «Нет связи»'); await say('после сбоя'); ok(await sees('после сбоя', 6000) > 0, 'messages go on coming');
+    const see = (v) => pg.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    net.hang = true; await wait(3500); await see('hidden'); await wait(11000); net.hang = false; await see('visible'); await wait(2500);
+    ok(!await seen(), 'the phone slept with a request on the way: no «Нет связи»'); await say('проснулся'); ok(await sees('проснулся', 6000) > 0, 'and the chat goes on');
+    net.dead = true; await wait(5500); ok(await seen() > 0, 'no connection for real: it is said'); net.dead = false; await wait(3000);
+    ok(!/Нет связи, сообщения/.test(await pg.locator('body').innerText()), 'and goes away when the connection is back');
+  },
   // a chat I am not in goes away (three answers, 30 s each); a chat of mine stays
   async ghost({ pg }) {
     await Q(`delete from members where code='rb' and uid=$1`, [uid(1)]); const row = (t) => pg.locator('.wa-row', { hasText: t }).count();
@@ -110,6 +122,7 @@ const PARTS = {
     if (net.hits && /lm_cw_hit/.test(rt.request().url())) net.hits.push(rt.request().postDataJSON());
     const u = rt.request().url(), send = /lm_chat_send/.test(u), file = /lm_chat_file_send/.test(u);
     if (net.hang) return; // never answered
+    if (net.once && /lm_chat_list/.test(u)) { net.once = false; return rt.abort(); }
     if (send && net.lose) { const b = rt.request().postDataJSON(); await Q('select lm_chat_send($1,$2,$3,$4,$5,$6)', [b.p_uid, b.p_token, b.p_code, b.p_body, b.p_ref, b.p_kind]); return rt.abort(); }
     if (file && net.lose) { const b = rt.request().postDataJSON(); await Q('select lm_chat_file_send(p_uid => $1, p_token => $2, p_code => $3, p_kind => $4, p_meta => $5, p_body => $6, p_ref => $7, p_b64 => $8)', [b.p_uid, b.p_token, b.p_code, b.p_kind, b.p_meta, b.p_body, b.p_ref, b.p_b64]); return rt.abort(); }
     if (net.dead || (send && net.block)) return rt.abort();

@@ -32,7 +32,8 @@ ok(W.usual(view({ runs: wk }), 'feed') === 1900 && W.usual(view({ runs: wk.slice
 ok(W.isSlow(6100, 1900) && !W.isSlow(5000, 1900) && !W.isSlow(900, 200) && !W.isSlow(6000, 0), 'slow = three times and more than 1.5 s');
 j = J({ runs: wk, last: y }, parts({ feed: P(6100, { slow: true, kb: 110, pic: 4000 }) })); ok(j.lvl === 'warn' && j.title === 'Лента открывается медленно' && /фото/.test(j.found.t) && /4000 КБ, обычно около 200/.test(j.found.p), 'slow, and why: heavy photos', j);
 ok(/тяжелее/.test(J({ runs: wk }, parts({ feed: P(6100, { slow: true, kb: 900, pic: 200 }) })).found.t) && /вся база/.test(J({ runs: wk }, parts({ msg: P(9000, { slow: true }), circ: P(9000, { slow: true }), feed: P(9000, { slow: true }) })).found.t) && /сам запрос/.test(J({ runs: wk }, parts({ circ: P(6000, { slow: true }) })).found.t), 'other reasons');
-const H = (lost, was = 5) => ({ '2026-12-28': { open: 200, lost }, '2026-12-25': { open: 200, lost: was }, '2026-12-22': { open: 200, lost: was } });
+const H = (lost, was = 5) => ({ '2026-12-28': { open: 200, lost }, ...Object.fromEntries(['22', '23', '24', '25', '26'].map((d) => [`2026-12-${d}`, { open: 200, lost: was }])) });
+const few = H(30); delete few['2026-12-22']; ok(J({ hits: few }, parts()).lvl === 'ok', 'four days of numbers are not «usual» yet');
 ok(J({ hits: H(30) }, parts()).title === 'Чат чаще теряет связь у людей' && J({ hits: H(8) }, parts()).lvl === 'ok' && J({ hits: H(30, 20) }, parts()).lvl === 'ok' && J({ hits: { '2026-12-28': { open: 200, lost: 50 } } }, parts()).lvl === 'ok', 'people: only when clearly more often than the week before');
 
 console.log('the digest');

@@ -287,12 +287,23 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
   useEffect(() => { if (ready) serverHas('lm_chat_file', { p_uid: null, p_token: null, p_id: 0 }).then(setFilesOn); }, [ready]);
 
   const cutOff = useRef(false);
+  /** One request that did not come through is nothing yet: the phone woke up, or went from Wi-Fi to mobile. It is asked again
+   *  in a second, and only the second failure in a row is «no connection» (01.01.2027: 8 of 150 chats, the server had refused none). */
+  const misses = useRef(0);
+  const hiddenAt = useRef(0);
+  useEffect(() => {
+    const f = () => { if (document.visibilityState !== 'visible') hiddenAt.current = Date.now(); };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, []);
+  useEffect(() => { misses.current = 0; }, [code]);
   useEffect(() => { if (open && code && ready) circleHit('open'); }, [open, code, ready]);
   const pull = useCallback(async (full = false) => {
     if (!code) return;
+    const from = Date.now();
     try {
       const r = await listNow(code, full ? 0 : last.current);
-      cutOff.current = false;
+      cutOff.current = false; misses.current = 0;
       if (!r) return;
       if (open && readsOn.current) meRpc<Record<string, [number, number]> | null>('lm_chat_reads', { p_code: code }).then((x) => { if (x) setReads(x); }).catch(() => {});
       setVoiceOn(r.voice !== false); setOwner(r.owner || ''); setSeen((s) => Math.max(s, r.seen || 0)); setError((e) => (DM_ERRS().includes(e) ? e : ''));
@@ -314,8 +325,12 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
         outSettle(code, r.msgs);
       }
     } catch {
+      if (document.visibilityState !== 'visible' || hiddenAt.current >= from) { misses.current ||= 1; return; } // the phone slept meanwhile
+      const off = navigator.onLine === false;
+      misses.current += off || Date.now() - from >= STUCK ? 2 : 1; // ten seconds without an answer is long enough
+      if (misses.current < 2) return;
       setError(_t("Нет связи, сообщения обновятся сами"));
-      if (open && !cutOff.current) { cutOff.current = true; circleHit('lost'); } // once for each time it was lost
+      if (open && !off && !cutOff.current) { cutOff.current = true; circleHit('lost'); } // once for each time; a phone without internet is not our loss
     }
   }, [code, open, me, loadAi, loadPins]);
 
@@ -325,9 +340,9 @@ export function useChat(code: string | undefined, open: boolean): ChatApi {
     let n = 0, t: number | undefined, alive = true;
     const tick = async () => {
       if (!alive) return;
-      if (document.visibilityState === 'visible') await pull(n % 3 === 0);
+      if (document.visibilityState === 'visible') await pull(n % 3 === 0 || misses.current > 0);
       n++;
-      t = window.setTimeout(tick, open ? 3000 : 20000);
+      t = window.setTimeout(tick, misses.current === 1 ? 1000 : open ? 3000 : 20000);
     };
     tick();
     const vis = () => { if (document.visibilityState === 'visible') pull(true); };
