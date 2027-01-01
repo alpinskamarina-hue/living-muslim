@@ -3,7 +3,7 @@
 // a platform is asked rarely however many people look. Nothing is stored in our base and an ad opens at its source.
 // THE RULES of the platforms (read 30.12.2026): a followed link and the platform's name on every ad; no logos (Remote OK);
 // Remotive at most 4 times a day; closed ads disappear at once (NAV); Le Forem (CC BY-SA 4.0), Úřad práce and NVA are open data, read 01.01.2027: the
-// source is named on every ad. The Czech file also holds names, mails and phones of people: they never leave this server. We never pass these ads on to Google Jobs or others.
+// source is named on every ad. The Czech file also holds names and phones of people: they never leave this server; the mail for applications goes out only sealed (api/_jobsmail.js). We never pass these ads on to Google Jobs or others.
 // Not used, their terms forbid it: LinkedIn, Indeed, Upwork, arbeitsagentur.de. A new platform is one more function here.
 // op 'jobs' of /api/ask (signed in): check a pasted ad, translate, letter, CV, rehearsal. Limit jobs_ai (api/_rl.js).
 import { Readable } from 'node:stream';
@@ -14,6 +14,7 @@ import { teamTaskAdd } from './_rashid_tasks.js';
 import { CAT, CATS, SRC, catsOfAd, catsOfIsco, jobText, judge, needsOf, saysOf, shapeOf, withUp } from '../src/jobsRules.js';
 import { W } from './_jobwords.js';
 import { parseEcb } from './_metal.js';
+import { seal, unseal } from './_jobsmail.js';
 
 const UA = { 'user-agent': 'LivingMuslim-Jobs/1.0', accept: 'application/json, application/rss+xml, */*' };
 const H = 3600e3, DAY = 24 * H;
@@ -52,10 +53,11 @@ export function row(s, j) {
   const v = judge(`${t} · ${c} · ${j.k || ''}`, body), f = { ...saysOf(`${t} ${body}`), ...j.f };
   const id = `${s}:${j.id}`, need = needsOf(`${t}. ${body}`);
   keepFull(id, body);
+  const ml = v.hide ? '' : seal(j.m, secs(j.ex));
   return {
     id, s, t, c, g: [...new Set(jobText(j.g).split(/,\s*/))].join(', ').slice(0, 400), r: j.r ?? 1, ty: j.ty || (f.part ? 'part' : ''), sal: j.sal || null, ...(j.salt ? { salt: jobText(j.salt).slice(0, 60) } : {}),
     cat: j.cat || catsOfAd(t, j.k), u, at: secs(j.at), ex: secs(j.ex), x: body.length > 420 ? `${body.slice(0, 420).replace(/\s\S*$/, '')}…` : body,
-    ...(need.length ? { n: need } : {}), ...(j.lg?.length ? { lg: [...new Set(j.lg)] } : {}), f: Object.fromEntries(Object.entries(f).filter(([, y]) => y)), d: v.doubt, ...(v.hide ? { h: v.hide } : {}), l: j.l || 'en',
+    ...(need.length ? { n: need } : {}), ...(j.lg?.length ? { lg: [...new Set(j.lg)] } : {}), f: Object.fromEntries(Object.entries(f).filter(([, y]) => y)), d: v.doubt, ...(v.hide ? { h: v.hide } : {}), ...(ml ? { ml } : {}), l: j.l || 'en',
   };
 }
 
@@ -93,7 +95,7 @@ export const PARSE = {
   se: (d, cat) => (d?.hits || []).filter((j) => !j.removed && (!cat || seFit(cat, j))).map((j) => row('se', {
     id: j.id, t: j.headline, c: j.employer?.name || j.employer?.workplace, u: j.webpage_url, k: `${j.occupation?.label || ''} ${j.occupation_group?.label || ''}`,
     g: j.workplace_address?.municipality || j.workplace_address?.region || j.workplace_address?.city || '', r: /distans/i.test(j.workplace_model?.label || '') ? 1 : 0, ty: /deltid/i.test(j.working_hours_type?.label || '') ? 'part' : 'full',
-    salt: j.salary_description, at: j.publication_date, ex: j.application_deadline, x: j.description?.text, l: 'sv', cat: cat ? [cat] : undefined,
+    salt: j.salary_description, m: j.application_details?.email, at: j.publication_date, ex: j.application_deadline, x: j.description?.text, l: 'sv', cat: cat ? [cat] : undefined,
   })),
 };
 /** The search of Platsbanken also finds ads that only mention the word. */
@@ -140,7 +142,7 @@ PARSE.cz = (j, names = {}, rate = 0) => {
   return row('cz', {
     id: j.portalId, t: sent(bare(j.pozadovanaProfese?.cs)).replace(/\S*@\S+|(?:\d[\s.\-/]?){9,}/g, '').trim() || L1(cat), c: j.zamestnavatel?.nazev, u: `https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/${j.portalId}`, r: 0, cat, l: 'cs',
     g: names[obec]?.[0] || names[okres]?.[0] || '', ty: rel.includes('plny') || !rel.length ? 'full' : 'part', sal: pay,
-    at: j.datumZmeny, ex: j.expirace, x: noContacts(txt, who), f: { abroad: Boolean(j.zamestnaneckaKarta || j.modraKarta), house: ben.includes('ubyt') },
+    at: j.datumZmeny, ex: j.expirace, m: k?.email || j.prvniKontaktSeZamestnavatelem?.kdeSeHlasit?.email, x: noContacts(txt, who), f: { abroad: Boolean(j.zamestnaneckaKarta || j.modraKarta), house: ben.includes('ubyt') },
     lg: (j.pozadovanaJazykovaZnalost || []).filter((x) => idOf(x.urovenZnalosti) === 'akt' && !/výhod/i.test(x.popis || '')).map((x) => CZ_L[idOf(x.jazyk)]).filter(Boolean),
   });
 };
@@ -348,10 +350,12 @@ const TOOLS = {
     good: { type: 'string', description: 'What was good, one sentence.' }, fix: { type: 'string', description: 'What to change, one or two sentences.' }, better: { type: 'string', description: 'A better answer in the language of the question, built only from what the person said.' },
   }, required: ['good', 'fix', 'better'] } },
 };
+/** The letter says where the address of the employer comes from. */
+const SEEN = { cz: 'on the site of the Czech employment office (Úřad práce)', se: 'on Platsbanken' };
 const ASKS = {
   check: () => 'Check this ad for the person: is there anything questionable about the work itself, and are there signs of a cheat.',
   tr: () => 'Explain this ad to the person in their language. Only what it says.',
-  letter: (b) => `Write a short letter of application for this ad.${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', remind: ' It is not an application but a reminder: the person applied a week or more ago and has had no answer. Politely, in 40 to 70 words: remind of the application for this job, say the interest is still there, ask whether there is news. No reproach.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
+  letter: (b) => `Write a short letter of application for this ad. Sign it with [name] unless the person gave their name.${SEEN[str(b.ad?.id, 3).split(':')[0]] ? ` Say in the first sentence that the ad was seen ${SEEN[str(b.ad?.id, 3).split(':')[0]]}.` : ''}${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', remind: ' It is not an application but a reminder: the person applied a week or more ago and has had no answer. Politely, in 40 to 70 words: remind of the application for this job, say the interest is still there, ask whether there is news. No reproach. Leave [name] at the end.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
   cv: (b) => `Make a CV from the person's own words, in ${b.to === 'ru' ? 'Russian' : ({ sv: 'Swedish', no: 'Norwegian', fr: 'French', cs: 'Czech', lt: 'Lithuanian', lv: 'Latvian' })[b.to] || 'English'}.`,
   prep: () => 'Prepare the person for the interview for this job.',
   say: (b) => `The employer asked: <question>${str(b.q, 400)}</question>\nThe person answered: <answer>${str(b.a, 1500)}</answer>\nHelp them answer better.`,
@@ -360,6 +364,8 @@ const ASKS = {
 /** POST /api/ask op 'jobs': {kind, ad: {id, t, c, x} | {x}, me, langs, mood, …}. */
 export async function jobsAi(res, b, client) {
   const kind = str(b.kind, 10);
+  // the address for the letter of one ad: no AI here
+  if (kind === 'mail') { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ mail: unseal(b.ml) }); }
   if (!TOOLS[kind]) return res.status(400).json({ error: 'kind' });
   try {
     const ad = b.ad && typeof b.ad === 'object' ? b.ad : {};

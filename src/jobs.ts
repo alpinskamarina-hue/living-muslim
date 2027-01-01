@@ -8,11 +8,11 @@ export { landsOf };
 export type How = 'remote' | 'free' | 'near';
 export interface Answers { how: How[]; cats: string[]; words: string; cc: string; move: boolean; langs: string[]; pray: boolean; juma: boolean; part: boolean; hijab: boolean;
   /** countries where to look for work on site */ lands: string[]; /** languages known a little or so-so; the others are fluent */ lv: Record<string, 1 | 2>; visa: boolean; house: boolean; /** countries to be told about when their ads come */ want: string[] }
-export interface Letter { t: string; c: string; text: string; at: number }
+export interface Letter { t: string; c: string; text: string; at: number; /** what it says, in the person's language */ gl?: string }
 /** One application: wait = no answer yet, talk = an interview (`when`), yes = taken, no = refused. `r`: the reminder letter was offered and dealt with. */
-export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1 }
+export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1; /** by letter from the person's own mail */ m?: 1 }
 /** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
-export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number }
+export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[] }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
 export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }
 
@@ -112,6 +112,31 @@ export async function help<K extends keyof Outs>(kind: K, body: Record<string, u
     if (j?.error === 'short') return 'short';
     return (r.ok && (shapeOf(kind, j?.out) as Outs[K] | null)) || 'net';
   } catch { return 'net'; }
+}
+/** The employer's address of one ad; '' when it is not given any more. */
+export async function mailOf(ml: string): Promise<{ mail: string } | Fail> {
+  const t = await accessToken();
+  if (!t) return 'signin';
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'jobs', kind: 'mail', ml }) });
+    if (r.status === 401) return 'signin';
+    if (r.status === 429) return 'limit';
+    const j = (await r.json().catch(() => null)) as { mail?: unknown } | null;
+    return r.ok && typeof j?.mail === 'string' ? { mail: j.mail } : 'net';
+  } catch { return 'net'; }
+}
+/** The subject in the language of the ad. */
+const SUBJ: Record<string, [string, string]> = { cs: ['Reakce na nabídku práce', 'Připomenutí'], sv: ['Ansökan', 'Påminnelse om min ansökan'], en: ['Application', 'Following up on my application'] };
+export const subjectOf = (l: string | undefined, t: string, g: string | undefined, remind?: boolean) => `${(SUBJ[l ?? ''] ?? SUBJ.en)[remind ? 1 : 0]}: ${[t, g].filter(Boolean).join(', ')}`.replace(/\s+/g, ' ').slice(0, 140);
+/** The links that open a ready letter: Gmail (its app on a phone, its site on a computer) and the mail the phone uses by itself.
+ *  `long`: the text does not fit into a link, the person pastes it (it is copied at the tap). */
+export function mailLinks(to: string, su: string, body: string, ua = navigator.userAgent, ios = false): { gmail: string; other: string; long: boolean } {
+  const e = encodeURIComponent, nl = (s: string) => s.replace(/\r?\n/g, '\r\n'), full = e(nl(body));
+  const long = full.length > (/windows/i.test(ua) ? 1800 : 7000), b = long ? '' : full, q = `subject=${e(su)}${b && `&body=${b}`}`;
+  const web = `https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}${b && `&body=${b}`}`;
+  const gmail = ios ? `googlegmail://co?to=${e(to)}&${q}`
+    : /android/i.test(ua) ? `intent:${to}?${q}#Intent;action=android.intent.action.SENDTO;scheme=mailto;package=com.google.android.gm;end` : web;
+  return { gmail, other: `mailto:${to}?${q}`, long };
 }
 export const failText = (f: Fail) => (f === 'signin' ? _t("Чтобы помощник написал письмо или проверил вакансию, войди по почте.")
   : f === 'limit' ? _t("На сегодня помощи ИИ хватит. Завтра можно снова, а вакансии открыты всегда.")

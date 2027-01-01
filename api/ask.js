@@ -563,7 +563,7 @@ export default async function handler(req, res) {
   }
   // «Работа» (api/_jobs.js): check a pasted ad, translate, letter, CV, rehearsal.
   if (b.op === 'jobs') {
-    if (!(await rlTake('jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
+    if (!(await rlTake(b.kind === 'mail' ? 'jobs_mail' : 'jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
     return jobsAi(res, b, AI.mentor);
   }
   // Никах → «Подтвердить фото селфи» (api/_nkselfie.js): 5 tries a day, the selfie is not stored.

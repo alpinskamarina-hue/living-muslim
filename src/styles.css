@@ -15517,6 +15517,9 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .jb-ask { display: flex; gap: 11px; align-items: center; background: #e4ebf0; border: 1.5px solid #a9bccb; color: #1f3d54; border-radius: 16px; padding: 11px 13px; margin: 0 0 10px; }
 .jb-ask span { flex: 1; min-width: 0; } .jb-ask b { display: block; font-size: 14px; } .jb-ask small { display: block; font-size: 13px; line-height: 1.38; margin-top: 2px; }
 .jb-mini { flex: none; min-height: 44px; border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 6px 11px; font-weight: 700; font-size: 12.5px; }
+.jb-name { display: block; font-weight: 700; font-size: 14px; margin: 0 0 10px; } .jb-name input { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; font: 500 16px/1.4 var(--f-body); color: var(--ink); }
+.jb-to p { display: flex; gap: 12px; margin: 0; padding: 7px 0; font-size: 14px; line-height: 1.35; } .jb-to p + p { border-top: 1px solid var(--line); } .jb-to span { flex: none; min-width: 44px; color: var(--ink-2); } .jb-to b { min-width: 0; overflow-wrap: anywhere; }
+.jb-addcv { margin: 0 0 8px; }
 .jb-x { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; } .jb-letter { white-space: pre-wrap; font-size: 15px; line-height: 1.5; }
 .jb-note { background: var(--gold-soft); border-radius: 15px; padding: 11px 14px; font-size: 14px; line-height: 1.45; margin: 0 0 10px; } .jb-note p { margin: 0 0 9px; } .jb-note ul { margin: 6px 0 0; padding-left: 18px; }
 .jb-green { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; box-sizing: border-box; border: 0; border-radius: 999px; background: var(--green); color: #fbf4e6; font-weight: 800; font-size: 14.5px; padding: 8px 14px; margin: 0 0 8px; }

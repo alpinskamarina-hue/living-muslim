@@ -7,7 +7,7 @@ export interface Job {
   id: string; s: string; t: string; c: string; g: string; r: 0 | 1; ty: '' | 'full' | 'part' | 'contract';
   sal: { a: number; b: number; cur: string; per: '' | 'hour' | 'day' | 'month' | 'year'; /** the same in euros, about */ e?: [number, number] } | null; salt?: string;
   cat: string[]; u: string; at: number; ex: number; x: string; f: Partial<Says>; d: string[]; h?: string; l: string;
-  /** languages the employer asks for (ISO 639-1) */ lg?: string[]; /** papers and experience the ad names: ids of NEEDS */ n?: string[];
+  /** languages the employer asks for (ISO 639-1) */ lg?: string[]; /** papers and experience the ad names: ids of NEEDS */ n?: string[]; /** the employer's mail for applications, sealed: opened by our server for a ready letter (api/_jobsmail.js) */ ml?: string;
 }
 export const JOBS_PATH: string;
 export const CATS: Cat[];
