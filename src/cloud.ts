@@ -191,7 +191,8 @@ export function currentCircle(): CircleRef | null { const me = load(); return me
 /** Makes another of my circles the current one; `to` opens that page instead of the Circle tab (e.g. the umrah). */
 export function switchCircle(code: string, to?: string) {
   const me = load();
-  if (!me || !me.circles?.some((c) => c.code === code) || !callGuard.ask()) return;
+  if (!me || !me.circles?.some((c) => c.code === code)) return;
+  if ((to || !soft.go) && !callGuard.ask()) return; // only a new page cuts a talk, another chat does not
   save({ ...me, circle: code });
   if (to) { location.assign(to); return; }
   try { sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }
@@ -200,14 +201,15 @@ export function switchCircle(code: string, to?: string) {
 
 /** Builds the app anew without reloading the page; set by boot.tsx. `opened`: the circle was opened this way (Circle.tsx reads it once). */
 export const soft: { go: (() => void) | null; opened: boolean; /** it is being built anew right now: the live talk goes on (components/LiveTalk.tsx) */ moving: boolean } = { go: null, opened: false, moving: false };
-/** Connects to the circle that is current now and opens the app again from the start, as a reload would, only at once. */
-function reopen() {
-  if (!soft.go || callGuard.live()) { location.reload(); return; }
+/** Connects to the circle that is current now and opens the app again from the start, as a reload would, only at once.
+ *  A call or a talk in a circle goes on meanwhile (01.01.2027): it lives in calls.ts and room.ts, outside the screens. */
+export function reopen() {
+  if (!soft.go) { location.reload(); return; }
   // a moment later, so what was changed in the same tap is saved first
   setTimeout(() => { soft.opened = true; connect(); if (soft.go) { soft.moving = true; soft.go(); } else location.reload(); }, 0);
 }
 
-/** A voice call is a live connection of this page: a reload cuts it. Filled in by calls.ts. */
+/** A voice call is a live connection of this page: a reload or another page cuts it, another chat (reopen) does not. Filled in by calls.ts. */
 export const callGuard: { ask: () => boolean; live: () => boolean } = { ask: () => true, live: () => false };
 
 const DM = 'lm.dm';
@@ -324,7 +326,7 @@ export async function ensureMe(name: string): Promise<CloudId> { return ensureId
 /** A circle the server already let me into (an open circle): add it, open its chat. */
 export function enterCircle(ref: CircleRef) {
   const me = load();
-  if (!me || !callGuard.ask()) return;
+  if (!me || (!soft.go && !callGuard.ask())) return;
   save(addCircle(me, ref));
   pushMeta(me, ref);
   try { sessionStorage.setItem('lm.chat', ref.code); sessionStorage.setItem('lm.autojoin', '1'); sessionStorage.setItem('lm.tab', 'circle'); } catch { /* */ }

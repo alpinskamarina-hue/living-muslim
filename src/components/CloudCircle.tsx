@@ -5,7 +5,7 @@ import { BizPick } from './BizCircle';
 import { BIZ_DEFAULT, rememberBizPick } from '../biz';
 import { ProGate } from './Plan';
 import { limitOf } from '../plan';
-import { nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUFFIX_MAX, inviteLink, joinCircle, leaveCircle, pendingInvite, pendingInviteMeta, setName, myCircles, kindOf, CIRCLE_KINDS, KIND_INFO, type CircleKind } from '../cloud';
+import { callGuard, reopen, nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUFFIX_MAX, inviteLink, joinCircle, leaveCircle, pendingInvite, pendingInviteMeta, setName, myCircles, kindOf, CIRCLE_KINDS, KIND_INFO, type CircleKind } from '../cloud';
 import { _t, _tj } from '../i18n';
 import { authMe, signInUrl } from '../auth';
 import { ShareRow } from './ShareRow';
@@ -83,7 +83,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
       if (r && !joining) { try { if (kind !== 'umrah') sessionStorage.setItem('lm.made', String(r)); } catch { /* */ } }
       if (r && invited && noNick) { try { sessionStorage.setItem('lm.nickAfter', '1'); } catch { /* */ } }
       if (r && invited) { takePendingTogether(code, dayKey(new Date())); refJoinedCircle(); }
-      if (r) { try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ } location.reload(); return; }
+      if (r) { try { sessionStorage.setItem('lm.tab', 'circle'); sessionStorage.setItem('lm.autojoin', '1'); } catch { /* */ } if (callGuard.live()) reopen(); else location.reload(); return; }
       setErr(_t("Круг с таким кодом не найден. Проверь ссылку."));
     } catch {
       setErr(_t("Нет связи с сервером. Проверь интернет и попробуй ещё раз."));
