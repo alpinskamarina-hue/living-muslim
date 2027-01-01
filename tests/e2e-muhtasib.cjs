@@ -58,11 +58,12 @@ const agreed = (pg) => pg.context().addInitScript(() => { try { if (!localStorag
     check(scan.chat.length === 1 && scan.chat[0].around.length === 3 && scan.chat[0].around.some((x) => x.w === 'reporter' && x.g === 'f'), 'scan: the complaint with the conversation around, roles without names');
 
     // What a round of api/_muhtasib.js saves (the model is faked here)
+    const gEpoch = (await L.q('select floor(extract(epoch from updated))::bigint::text e from umrah_guides where uid = $1', [s.uid]))[0]?.e;
     const ROUND = [
       { src: 'chat', ref: String(rep.id), who: a.uid, by: s.uid, label: 'rude', sev: 'wait', status: 'wait', note: 'Грубость в адрес сестры, не спор по делу. Первый раз.', propose: 'mute7',
         ctx: { msg: m2.id, t: 'Сиди дома и не лезь в мужские дела, глупая', reason: 'оскорбление', n: 1, past: 0, around: scan.chat[0].around }, act: 'hide' },
       { src: 'post', ref: 'c:999001', who: a.uid, label: 'scam', sev: 'urgent', status: 'wait', note: 'Сбор «на мечеть» на личную карту, аккаунт новый. Opus: похоже на мошенничество.', propose: 'ban_del', ctx: { t: 'Срочно! Сбор на мечеть, переводите на карту 5536…', flags: ['money'] } },
-      { src: 'guide', ref: `${s.uid}:1`, who: s.uid, label: 'docs', sev: 'wait', status: 'wait', note: 'Лицензия читается, имя совпадает. Срок до 03.2027.', propose: 'verify',
+      { src: 'guide', ref: `${s.uid}:${gEpoch}`, who: s.uid, label: 'docs', sev: 'wait', status: 'wait', note: 'Лицензия читается, имя совпадает. Срок до 03.2027.', propose: 'verify',
         ctx: { name: 'Юсуф Ахмедов', kind: 'guide', checks: [{ ok: 'yes', t: 'Лицензия Мин. хаджа и умры читается' }, { ok: 'yes', t: 'Имя совпадает с анкетой' }, { ok: 'unsure', t: 'Срок до 03.2027' }] } },
       { src: 'halal', ref: '87123456', label: 'sign_doubt', sev: 'wait', status: 'wait', note: 'Знака сертификата не видно. В составе: E120, желатин.', propose: 'sign_no', ctx: { name: 'Мармелад Fruity', signs: 2, bad: ['E120 (кармин, из насекомых)', 'желатин (источник не указан)'] } },
       { src: 'nikah', ref: `${a.uid}:2`, who: a.uid, label: 'ok', sev: 'auto', status: 'auto', did: 'passed', note: 'Чистая анкета', ctx: { t: 'Ищу жену' } },

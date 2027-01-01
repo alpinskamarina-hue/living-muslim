@@ -15,12 +15,13 @@ import { useCirclePic } from '../circlePic';
 /** Right after «Создать круг»: it exists, and the next step is to call people. */
 export function CircleMade({ circle, nicks, onFind, onOpen }: { circle: CircleRef; nicks: boolean; onFind: () => void; onOpen: () => void }) {
   const pic = useCirclePic(circle.code);
+  const opened = (() => { try { return sessionStorage.getItem('lm.madeOpen') === circle.code; } catch { return false; } })();
   return (
     <div className="page cinv cinv-made">
       <div className="cinv-ok" aria-hidden="true">{pic ? <CircleFace pic={pic} cls="cinv-pic" /> : <Ic e={kindOf(circle.kind)?.ic ?? '👥'} />}<i><Ic e="check" /></i></div>
       <h1 role="status">{_t("Круг создан")}</h1>
       <b className="cinv-name">{circle.title}</b>
-      <p>{_t("Пока в нём только ты. Осталось позвать людей.")}</p>
+      <p>{opened ? _t("Круг открыт: его видно в «Найти круг» со значком «проверенная учительница». Просьбы войти придут тебе.") : _t("Пока в нём только ты. Осталось позвать людей.")}</p>
       {pic && <small className="cinv-note">{_t("Приглашённый увидит эту же картинку, когда откроет ссылку.")}</small>}
       <div className="cinv-lbl">{_t("Отправить ссылку")}</div>
       <ShareRow {...inviteText(circle.code)} />

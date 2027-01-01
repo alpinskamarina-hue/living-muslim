@@ -84,6 +84,7 @@ import { Ramadan } from './components/Ramadan';
 import { ramadanHidden } from './rplan';
 import { weekTotals } from './gamify';
 import { prayersSeen } from './sisters';
+import { askTeachCircle } from './sisCircles';
 import { useSisSync } from './components/Sisters';
 import { famOf, kidSummaries, myLitDays, togWeek } from './family';
 import type { Page as ProfilePage } from './components/Profile';
@@ -672,6 +673,8 @@ export function App() {
       if (g === 'to') { const k = u.searchParams.get('s') || '', t = TIP_GO[k]; if (k === 'ramadan_nights') askTab(['ramadan', 'nights']); if (t) go(t); return true; }
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
+      // «Ты проверенная учительница» → «Создать круг для учениц» (MhNotice.tsx, Teacher.tsx)
+      if (g === 'teach') { go({ tab: 'circle' }); askTeachCircle(); return true; }
       if (g === 'jobchat') { openJobChat(); return true; }
       if (g === 'jobscircle') { openJobsCircle(u.searchParams.get('talk') ? -1 : 0); return true; }
       if (g === 'jobs') { go({ practice: 'jobs' }); return true; }

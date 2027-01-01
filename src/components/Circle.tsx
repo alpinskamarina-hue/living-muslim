@@ -18,6 +18,7 @@ import { KhatmSection } from './Khatm';
 import type { IftarApi } from '../iftar';
 import { IftarSection } from './Iftar';
 import { CloudSetup, CloudInvite } from './CloudCircle';
+import { TEACH_EVENT, teachCircleAsked, teachCircleDone } from '../sisCircles';
 import { LeaveCircle } from './CircleLeave';
 import { useGone, useLeft } from '../circleLeave';
 import { AsksBox } from './Person';
@@ -115,7 +116,9 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const [nameEdit, setNameEdit] = useState<string | null>(null);
   const [jobs, setJobs] = useState(false);
   const [umra, setUmra] = useState<false | HubTab>(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAddingRaw] = useState(teachCircleAsked);
+  const setAdding = (v: boolean) => { if (!v) teachCircleDone(); setAddingRaw(v); };
+  useEffect(() => { const f = () => { setAddingRaw(true); window.scrollTo(0, 0); }; window.addEventListener(TEACH_EVENT, f); return () => window.removeEventListener(TEACH_EVENT, f); }, []);
   // The circle as a chat (main screen): side panel of the circle, sheets for a dua request and a poll.
   const [panel, setPanelRaw] = useState(false);
   const panelRef = useRef(false);

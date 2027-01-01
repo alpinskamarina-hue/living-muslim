@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TeamFace } from './TeamFace';
-import { MH_ACT, MH_LABEL, MH_WHERE, mhActs, mhAppealAnswer, mhDecide, mhWaiting, type MhItem, type MhState } from '../muhtasib';
+import { docPhotos, teacherDecide, TEACH_RU, type MhFresh, MH_ACT, MH_LABEL, MH_WHERE, mhActs, mhAppealAnswer, mhDecide, mhWaiting, type MhItem, type MhState } from '../muhtasib';
 
 export const TZ = 'Europe/Amsterdam';
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -16,6 +16,38 @@ const W: Record<string, string> = { author: 'автор', reporter: 'пожал�
 export const DID: Record<string, string> = { approved: 'одобрил анкету', hidden: 'скрыл до твоего решения', passed: 'пропустил', held: 'не показываю, вернул на правку', released: 'снова показывает', closed: 'закрыл как ложную', confirmed: 'подтвердил' };
 const NEEDS_NOTE = new Set(['fix', 'ask']);
 const HARD = new Set(['ban', 'ban_del', 'fake', 'reject']);
+
+/** «Показать документ»: the ijazah, diploma or licence. */
+export function DocPhotos({ src, uid }: { src: string; uid: string }) {
+  const [p, setP] = useState<string[] | null>(null);
+  const [st, setSt] = useState('');
+  if (p) return p.length ? <div className="mh-doc">{p.map((x, i) => <img key={i} src={x} alt={`Документ ${i + 1}`} />)}</div> : <p className="tiny">Фото документа нет.</p>;
+  return <button type="button" className="link-btn" disabled={st === '…'} onClick={() => { setSt('…'); docPhotos(src, uid).then(setP).catch(() => setSt('Нет связи. Ещё раз')); }}>{st || 'Показать документ'}</button>;
+}
+
+/** An application of the last minutes: Мухтасиб has not read the document yet, but it is already in «Решить». */
+export function FreshCard({ x, reload }: { x: MhFresh; reload: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const set = async (ok: boolean) => {
+    if (!ok && !confirm('Отказать? Человек увидит, что проверка не пройдена, и сможет отправить заново.')) return;
+    setBusy(true);
+    try { await teacherDecide(x.uid, ok); } catch { alert('Нет связи. Попробуй ещё раз.'); }
+    setBusy(false); reload();
+  };
+  return (
+    <div className="mh-card">
+      <div className="mh-hd"><span className="hq-tag look">новая</span><b>{MH_WHERE[x.src]}</b><span className="mh-tm">{when(x.created)}</span></div>
+      <p className="mh-who">Кто: <b>{x.name || (x.nick ? `@${x.nick}` : 'без имени')}</b>{G(x.g ?? '') ? ` · ${G(x.g ?? '')}` : ''}</p>
+      <p className="tiny">{[x.subjects.length ? `Предметы: ${x.subjects.map((s) => TEACH_RU[s] ?? s).join(', ')}` : '', x.has_ref ? 'рекомендация указана' : 'рекомендации нет'].filter(Boolean).join(' · ')}</p>
+      <DocPhotos src={x.src} uid={x.uid} />
+      <div className="mh-think"><TeamFace id="muhtasib" size={20} /><span><b>Мухтасиб:</b> читаю документ, через 5 минут напишу, что в нём. Можно подождать{x.src === 'teach' ? ' или решить самому' : ''}.</span></div>
+      {x.src === 'teach' && <div className="mh-acts">
+        <button type="button" className="p" disabled={busy} onClick={() => set(true)}>{MH_ACT.verify}</button>
+        <button type="button" className="r" disabled={busy} onClick={() => set(false)}>{MH_ACT.reject}</button>
+      </div>}
+    </div>
+  );
+}
 
 /** One case as the owner decides it: in the room and in «Решить». */
 export function MhCard({ x, reload, short = false }: { x: MhItem; reload: () => void; short?: boolean }) {
@@ -71,8 +103,9 @@ export function MhCard({ x, reload, short = false }: { x: MhItem; reload: () => 
       )}
       {x.src === 'halal' && <p className="mh-who"><b>{c.name || x.ref}</b> · штрихкод {x.ref}{c.signs ? ` · отметили ${c.signs}` : ''}{c.body ? ` · знак ${c.body}` : ''}</p>}
       {(x.src === 'guide' || x.src === 'teach') && (c.until || c.subjects?.length || c.ref_person) && (
-        <p className="tiny">{[c.subjects?.length ? `Предметы: ${c.subjects.join(', ')}` : '', c.until ? `Документ до ${c.until}` : '', c.ref_person ? `Рекомендует: ${c.ref_person}` : ''].filter(Boolean).join(' · ')}</p>
+        <p className="tiny">{[c.subjects?.length ? `Предметы: ${c.subjects.map((s) => TEACH_RU[s] ?? s).join(', ')}` : '', c.until ? `Документ до ${c.until}` : '', c.ref_person ? `Рекомендует: ${c.ref_person}` : ''].filter(Boolean).join(' · ')}</p>
       )}
+      {(x.src === 'guide' || x.src === 'teach') && x.who && <DocPhotos src={x.src} uid={x.who} />}
       {c.checks && c.checks.length > 0 && (
         <ul className="mh-chk">
           {c.checks.map((k, i) => <li key={i} className={k.ok}><i>{k.ok === 'yes' ? '✓' : k.ok === 'no' ? '!' : '?'}</i>{k.t}</li>)}
@@ -104,10 +137,11 @@ export interface MhCardItem { key: string; tag: [string, string]; rank: number; 
 /** Everything of Мухтасиб that waits for the owner, for «Решить». */
 export function muhtasibCards(s: MhState | null, reload: () => void): MhCardItem[] {
   const out: MhCardItem[] = mhWaiting(s).map((x) => ({
-    key: `mh${x.id}`, tag: x.sev === 'urgent' ? ['срочно', 'bug'] : (MH_LABEL[x.label] ?? ['проверка', 'look']) as [string, string],
-    rank: x.sev === 'urgent' ? 0 : x.src === 'nikah' || x.src === 'guide' || x.src === 'teach' ? 4 : 3,
+    key: x.src === 'guide' || x.src === 'teach' ? `mhdoc${x.id}` : `mh${x.id}`, tag: x.sev === 'urgent' ? ['срочно', 'bug'] : (MH_LABEL[x.label] ?? ['проверка', 'look']) as [string, string],
+    rank: x.sev === 'urgent' ? 0 : x.src === 'guide' || x.src === 'teach' ? 1 : x.src === 'nikah' ? 4 : 3,
     node: <MhCard x={x} reload={reload} short />,
   }));
+  for (const x of s?.fresh ?? []) out.push({ key: `mhdoc-${x.src}-${x.uid}`, tag: ['новая анкета', 'look'], rank: 1, node: <FreshCard x={x} reload={reload} /> });
   for (const a of s?.cfg?.hired ? s.appeals || [] : []) {
     out.push({ key: `mha${a.id}`, tag: ['не согласен', 'q'], rank: 3, node: <AppealCard a={a} reload={reload} /> });
   }

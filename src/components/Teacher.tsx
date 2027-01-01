@@ -62,6 +62,7 @@ export function TeacherPage() {
           <b><IcT t={me.status === 'ok' ? _t("✓ Ты проверенная учительница") : me.status === 'pending' ? _t("Заявка на проверке") : _t("Проверка не пройдена")} /></b>
           <small>{me.status === 'ok' ? _t("Значок стоит на твоих открытых кругах в «Найти круг».") : me.status === 'pending' ? _t("Обычно проверка занимает 2–3 дня. Пока можно вести круг, но без значка.") : _t("Команда не смогла подтвердить документы. Можно отправить заново.")}</small>
           <small>{SUBJECTS.filter((x) => me.subjects.includes(x.k)).map((x) => x.l()).join(', ')}</small>
+          {me.status === 'ok' && <a className="pri-btn big-btn mhn-go" href="/app/?go=teach">{_t("Создать круг для учениц")}</a>}
           <div className="sc-row">
             <button type="button" className="ghost-btn" onClick={() => setEdit(true)}>{_t("Изменить")}</button>
             <button type="button" className="link-btn" disabled={busy} onClick={drop}>{_t("Убрать заявку")}</button>

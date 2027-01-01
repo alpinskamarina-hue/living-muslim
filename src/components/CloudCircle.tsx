@@ -5,8 +5,8 @@ import { BizPick } from './BizCircle';
 import { BIZ_DEFAULT, rememberBizPick } from '../biz';
 import { ProGate } from './Plan';
 import { limitOf } from '../plan';
-import { callGuard, reopen, nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUFFIX_MAX, inviteLink, joinCircle, leaveCircle, pendingInvite, pendingInviteMeta, setName, myCircles, kindOf, CIRCLE_KINDS, KIND_INFO, type CircleKind } from '../cloud';
-import { _t, _tj } from '../i18n';
+import { callGuard, getProfile, reopen, saveProfile, nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUFFIX_MAX, inviteLink, joinCircle, leaveCircle, pendingInvite, pendingInviteMeta, setName, myCircles, kindOf, CIRCLE_KINDS, KIND_INFO, type CircleKind } from '../cloud';
+import { _t, _tj, LANG } from '../i18n';
 import { authMe, signInUrl } from '../auth';
 import { ShareRow } from './ShareRow';
 import { Ava, cachedProfile, InviteInbox } from './Nick';
@@ -16,7 +16,8 @@ import { CircleFace, PicBlock } from './CirclePic';
 import { dayKey, plural } from '../dates';
 import { useNickMissing } from '../nickPick';
 import type { AppState } from '../types';
-import { useOpenReady } from '../openCircles';
+import { openSet, useOpenReady } from '../openCircles';
+import { openTopicSet, SUBJECTS, teachCircleAsked, teachCircleDone, teacherMe, topicOfSubject, type Subject } from '../sisCircles';
 import { FindCircle, CommonCircle } from './OpenCircles';
 import { pendingTogether, takePendingTogether } from '../together';
 import { refJoinedCircle } from '../refLink';
@@ -48,7 +49,13 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const [code, setCode] = useState(inv && !mineCodes.includes(inv) ? inv : '');
   const [title, setTitle] = useState('');
   const [month, setMonth] = useState('');
-  const [kind, setKind] = useState<CircleKind>(sex === 'f' ? 'sisters' : 'brothers');
+  // A checked teacher came from «Создать круг для учениц»: the kind «Учёба», open to sisters with her theme at once.
+  const [teach] = useState(teachCircleAsked);
+  const [subs, setSubs] = useState<Subject[]>([]);
+  const [sub, setSub] = useState<Subject | ''>('');
+  const [show, setShow] = useState(true); // «Показать в «Найти круг»»
+  useEffect(() => { if (teach) void teacherMe().then((r) => { const l = SUBJECTS.filter((x) => r?.subjects.includes(x.k)).map((x) => x.k); setSubs(l); setSub(l[0] ?? ''); }); }, [teach]);
+  const [kind, setKind] = useState<CircleKind>(teach ? 'study' : sex === 'f' ? 'sisters' : 'brothers');
   const [pick, setPick] = useState<number[]>(BIZ_DEFAULT);
   const picsOn = usePicsReady();
   const [pic, setPic] = useState<Pic>('');
@@ -167,13 +174,17 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
     <div className="page cinv">
       {onCancel && <button type="button" className="link-btn pro-back" onClick={onCancel}><IcT t={mineCodes.length ? _t("← Мои круги") : _t("← Круг")} /></button>}
       {openOn && <button type="button" className="link-btn pro-back" onClick={() => setMode('find')}><IcT t={_t("← Найти готовый круг")} /></button>}
-      <h1 className="page-h">{_t("Новый круг")}</h1>
+      <h1 className="page-h">{teach ? _t("Круг для учениц") : _t("Новый круг")}</h1>
       {!onCancel && <InboxIfReady />}
       {full ? <ProGate k="circles" have={mineCodes.length} /> : (
         <div className="join cl-setup">
-          <div className="cinv-lbl">{_t("Для кого круг?")}</div>
-          <div className="cl-kinds">{top.map(kindBtn)}{more && rest.map((x) => kindBtn(x.id))}</div>
-          {!more && <button type="button" className="link-btn cinv-more" aria-expanded={false} onClick={() => setMore(true)}>{_t("Ещё: умра, бизнес, стартап, мечеть, своё ›")}</button>}
+          {teach && subs.length > 0 && <>
+            <div className="cinv-lbl cl-teach">{_t("Чему учишь в этом круге?")}</div>
+            <div className="sc-chips">{SUBJECTS.filter((x) => subs.includes(x.k)).map((x) => <button key={x.k} type="button" aria-pressed={sub === x.k} onClick={() => setSub(x.k)}>{x.l()}</button>)}</div>
+          </>}
+          {!teach && <div className="cinv-lbl">{_t("Для кого круг?")}</div>}
+          {!teach && <div className="cl-kinds">{top.map(kindBtn)}{more && rest.map((x) => kindBtn(x.id))}</div>}
+          {!teach && !more && <button type="button" className="link-btn cinv-more" aria-expanded={false} onClick={() => setMore(true)}>{_t("Ещё: умра, бизнес, стартап, мечеть, своё ›")}</button>}
           <label className="cl-f">
             <span>{_t("Как назвать")}</span>
             <span className={`cl-name${rootOf(kind) ? ' has-root' : ''}`}>
@@ -188,6 +199,10 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
               <span>{_t("Когда примерно")}</span>
               <input value={month} maxLength={40} placeholder={_t("Например: март 2027")} onChange={(e) => setMonth(e.target.value)} />
             </label>
+          )}
+          {teach && (
+            <div className="dm-grp vroom-ask"><label className="dm-tg"><span>{_t("Показать в «Найти круг»")}<small>{_t("сёстры увидят круг со значком, каждую принимаешь ты сама")}</small></span>
+              <input type="checkbox" role="switch" checked={show} onChange={(e) => setShow(e.target.checked)} /></label></div>
           )}
           {naming ? (
             <label className="cl-f">
@@ -217,6 +232,18 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
           const c = await createCircle(name, circleTitle(kind, title), kind);
           if (c && picsOn && pic) await setNewPic(c, pic);
           if (c && vid) await videoSet(c, true, 'all');
+          if (c && teach) {
+            teachCircleDone();
+            if (show) {
+              if (sex === 'f' && !(await getProfile().catch(() => null))?.gender) await saveProfile({ gender: 'f' }, name).catch(() => '');
+              const r = await openSet(c, { about: '', rules: [], who: 'sisters', join: 'ask', lang: LANG, city: '', max: 30, helpers: [] });
+              if (r === 'ok') {
+                const t = sub ? topicOfSubject(sub) : '';
+                if (t) await openTopicSet(c, t);
+                try { sessionStorage.setItem('lm.madeOpen', c); } catch { /* */ }
+              } else alert(_t("Круг создан, но в «Найти круг» пока не показан. Включи «Открытый круг» в «Данных круга»."));
+            }
+          }
           // An umrah circle: after the reload the trip is made and the umrah screen opens on «Позвать».
           if (c && kind === 'umrah') { try { sessionStorage.setItem('lm.umNew', JSON.stringify({ title: circleTitle(kind, title), month: month.trim() })); sessionStorage.setItem('lm.umrahGo', '1'); } catch { /* */ } }
           return c;

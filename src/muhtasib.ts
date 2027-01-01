@@ -59,6 +59,11 @@ export interface MhItem {
   };
   who_nick?: string; who_g?: string; by_g?: string; reports?: number; muted?: string | null; pic?: string | null;
 }
+/** An application he has not looked at yet, and what is kept inside a queue (supabase/teachers-desk.sql). */
+export interface MhFresh { src: 'teach' | 'guide'; uid: string; name: string; nick: string | null; g: string | null; created: string; subjects: string[]; has_ref: boolean }
+export interface MhKeptRow extends Omit<MhLog, 'sev'> { name: string; nick: string | null }
+export interface MhGuideRow { uid: string; name: string; nick: string | null; kind: string; place: string; status: 'pending' | 'ok' | 'no'; paused: boolean; lic_until: string; decided: string | null; created: string }
+export interface MhKept { log: MhKeptRow[]; guides: MhGuideRow[] }
 export interface MhLog { id: number; src: MhSrc; label: string; sev: string; status: string; did: string; note: string; decision: string | null; decided: string | null; created: string; t: string }
 export interface MhRule { id: string; t: string; on?: boolean; at: string; from?: string }
 export interface MhProp { id: string; at: string; src: MhSrc; label: string; act: string }
@@ -109,6 +114,7 @@ export interface MhNk { ok: number; fix: number; owner: number; queue: number; r
 export interface MhAppeal { id: number; kind: string; ru: string; appeal: string; at: string; item: number; nick: string | null; src: MhSrc | null }
 export interface MhState {
   cfg: MhCfg;
+  fresh?: MhFresh[];
   st: { last?: string; err?: string; spent?: { m: string; usd: number } };
   wait: MhItem[]; log: MhLog[]; appeals: MhAppeal[];
   mutes: { uid: string; until: string; why: string; nick: string | null }[];
@@ -127,7 +133,22 @@ export async function mhOp<T = Record<string, unknown>>(body: Record<string, unk
   return r.json().catch(() => ({ error: 'net' }));
 }
 
-export const mhLoad = (days = 7) => rpc<MhState | null>('lm_mh_state', { p_days: days });
+export const mhLoad = async (days = 7): Promise<MhState | null> => {
+  const [s, fresh] = await Promise.all([rpc<MhState | null>('lm_mh_state', { p_days: days }), rpc<MhFresh[] | null>('lm_mh_fresh').catch(() => null)]);
+  return s && { ...s, fresh: fresh ?? [] };
+};
+/** Decided cases of one queue, for its tile; null before the SQL. */
+export const mhKept = (q: MhQueue) => rpc<MhKept | null>('lm_mh_kept', { p_srcs: (Object.keys(MH_QUEUE) as MhSrc[]).filter((k) => MH_QUEUE[k] === q) }).catch(() => null);
+/** Decide an application before Мухтасиб has read it. */
+export const teacherDecide = (uid: string, ok: boolean) => rpc<boolean>('lm_admin_teacher_set', { p_uid: uid, p_ok: ok });
+/** The photo of the document: only teachers and guides, only on a tap. */
+export async function docPhotos(src: string, uid: string): Promise<string[]> {
+  if (src === 'teach') return [(await rpc<{ uid: string; proof: string }[] | null>('lm_admin_teachers'))?.find((x) => x.uid === uid)?.proof ?? ''].filter(Boolean);
+  const g = (await rpc<{ uid: string; diploma_photo?: string; license_photo?: string }[] | null>('lm_guide_queue'))?.find((x) => x.uid === uid);
+  return [g?.diploma_photo, g?.license_photo].filter(Boolean).map((b) => `data:image/jpeg;base64,${b}`);
+}
+/** What a teacher teaches, in Russian for the Штаб. */
+export const TEACH_RU: Record<string, string> = { tajwid: 'таджвид', hifz: 'хифз', arabic: 'арабский', new: 'основы для новых', fiqh: 'фикх для сестёр', kids: 'для детей' };
 export const mhCfgSet = (c: MhCfg) => rpc<MhCfg>('lm_mh_cfg_set', { p_cfg: c });
 export const mhDecide = (id: number, act: string, note = '') => rpc<{ ok?: boolean; error?: string }>('lm_mh_decide', { p_id: id, p_act: act, p_note: note });
 export const mhNikah = (days = 7) => rpc<MhNk | null>('lm_mh_nikah', { p_days: days });

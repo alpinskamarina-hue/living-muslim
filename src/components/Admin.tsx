@@ -14,7 +14,7 @@ const AdminSections = lazyNamed<ComponentProps<typeof import('./AdminSections').
 const AdminCourses = lazyNamed<ComponentProps<typeof import('./AdminCourses').AdminCourses> & object>(() => import('./AdminCourses').then((m) => m.AdminCourses));
 export { useIsAdmin };
 import { OwnerHQ } from './OwnerHQ';
-import type { ManualKey } from '../hq';
+import type { HqScreens } from '../hq';
 
 // Owner analytics: who comes, from where, on what, and what they do. Shown only to emails listed in lm_admins.
 // The numbers come from lm_admin_stats, which checks the signed-in email on the server.
@@ -58,10 +58,10 @@ export function AdminPage() {
 }
 
 // The old tabs, now tiles in «Штаб» → «Вручную» (src/hq.ts MANUAL). Nothing removed.
-const SCREENS: Record<ManualKey, () => React.ReactNode> = {
+const SCREENS: HqScreens = {
   stats: () => <AdminStats />, sections: () => <AdminSections />, services: () => <AdminServices />, courses: () => <AdminCourses />,
   reports: () => <AdminReports />, halal: () => <AdminHalal />, guides: () => <AdminGuides />, open: () => <AdminOpen />,
-  teach: () => <AdminTeachers />, founders: () => <AdminFounders />, sadaqa: () => <AdminSadaqa />, nikah: () => <AdminNikah />,
+  teach: (hide) => <AdminTeachers hide={hide} />, founders: () => <AdminFounders />, sadaqa: () => <AdminSadaqa />, nikah: () => <AdminNikah />,
   blog: () => <AdminBlogComments />, pay: () => <AdminCrypto />, reviews: () => <AdminSvcReviews />,
 };
 
@@ -691,7 +691,8 @@ function AdminSadaqa() {
   );
 }
 
-function AdminTeachers() {
+/** hide: those whose card stands above this list (the tile «Гиды и учителя» of Мухтасиб). */
+function AdminTeachers({ hide }: { hide?: string[] }) {
   const [d, setD] = useState<ATeach[] | null>(null);
   const [err, setErr] = useState('');
   const [big, setBig] = useState('');
@@ -700,12 +701,13 @@ function AdminTeachers() {
   if (err) return <p className="tiny">{err}</p>;
   if (!d) return <p className="tiny">Загружаю…</p>;
   const set = async (t: ATeach, ok: boolean) => { await call('lm_admin_teacher_set', { p_uid: t.uid, p_ok: ok }).catch(() => null); load(); };
+  const list = d.filter((t) => !hide?.includes(t.uid));
   const ST = { pending: 'ждёт проверки', ok: '✓ проверена', no: 'отказано' };
   return (
     <div className="adm-rep">
       <p className="tiny">Посмотри фото иджазы или диплома и свяжись с тем, кто рекомендовал. После «Проверена» на открытых кругах учительницы появится значок. Фото видят только владельцы.</p>
-      {!d.length && <p className="tiny">Заявок пока нет.</p>}
-      {d.map((t) => (
+      {!list.length && <p className="tiny">{hide ? 'Проверенных учителей пока нет.' : 'Заявок пока нет.'}</p>}
+      {list.map((t) => (
         <div key={t.uid} className="adm-card adm-halal">
           <b>{t.name || 'Без имени'}{t.nick ? ` @${t.nick}` : ''}</b>
           <small>{t.gender === 'f' ? 'сестра' : t.gender === 'm' ? 'брат' : 'пол не указан'} · {t.subjects.map((x) => SUBJ[x] ?? x).join(', ')} · открытых кругов: {t.circles} · {new Date(t.created).toLocaleDateString('ru-RU')}</small>

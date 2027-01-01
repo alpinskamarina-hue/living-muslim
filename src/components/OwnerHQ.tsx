@@ -8,7 +8,7 @@ import { fbAdmin, fbSet, type FbAdmin } from '../feedback';
 import { fbShipped } from '../fbTaskRules.js';
 import { askedTab } from '../askedTab';
 import { mtLoad, type MtData } from '../mentorHq';
-import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } from '../hq';
+import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type HqScreens, type ManualKey } from '../hq';
 import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
 import { FbCard } from './AdminFeedback';
@@ -82,7 +82,7 @@ const AdminRashid = lazyNamed<OnCh>(() => import('./AdminRashidRoom').then((m) =
 const AdminMentor = lazyNamed<{}>(() => import('./AdminMentor').then((m) => m.AdminMentor));
 const AdminMuallim = lazyNamed<OnCh>(() => import('./AdminMuallimRoom').then((m) => m.AdminMuallim));
 const AdminKhabar = lazyNamed<OnCh>(() => import('./AdminKhabarRoom').then((m) => m.AdminKhabar));
-const AdminMuhtasib = lazyNamed<OnCh>(() => import('./AdminMuhtasibRoom').then((m) => m.AdminMuhtasib));
+const AdminMuhtasib = lazyNamed<OnCh & { screens: HqScreens }>(() => import('./AdminMuhtasibRoom').then((m) => m.AdminMuhtasib));
 const AdminBashir = lazyNamed<OnCh>(() => import('./AdminBashirRoom').then((m) => m.AdminBashir));
 const AdminKutubi = lazyNamed<OnCh>(() => import('./AdminKutubiRoom').then((m) => m.AdminKutubi));
 const AdminKhazin = lazyNamed<OnCh>(() => import('./AdminKhazinRoom').then((m) => m.AdminKhazin));
@@ -225,7 +225,7 @@ function allCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string
 
 /** «Хадиджа решила сама» (26.12.2026, макет hq-clear): the cards of an assistant on a pause wait with it (never the urgent
  *  ones, nor what Claude made or asked), and «не хватает бюджета на сегодня» goes on tomorrow by itself. */
-const pauseHides = (d: Data, c: Card) => c.rank > 1 && !/^(claude-|rs-[qo]-|ship)/.test(c.key) && !!pausedOf(d.pz, c.agent);
+const pauseHides = (d: Data, c: Card) => c.rank > 1 && !/^(claude-|mhdoc|rs-[qo]-|ship)/.test(c.key) && !!pausedOf(d.pz, c.agent);
 const budToday = (d: Data, c: Card) => c.key.startsWith('kza') && !!(d.khazin?.alerts ?? []).find((a) => `kza${a.id}` === c.key && budDay(a));
 function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void): Card[] {
   return allCards(d, reload, openRoom).filter((c) => !pauseHides(d, c) && !budToday(d, c));
@@ -674,12 +674,12 @@ function Rules({ id, d, reload }: { id: AgentId; d: Data; reload: () => void }) 
 
 // ===== a room =====
 
-function Room({ id, d, reload, back, openManual, tab }: { id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void; tab?: string }) {
+function Room({ id, d, reload, back, openManual, tab, screens }: { screens: HqScreens; id: AgentId; d: Data; reload: () => void; back: () => void; openManual: (k: ManualKey) => void; tab?: string }) {
   const a = agentOf(id);
   const [view, setView] = useState<'work' | 'tasks' | 'runs' | 'rules' | 'learn' | 'model' | 'manual'>(tab === 'learn' && id !== 'fb' ? 'learn' : tab === 'tasks' ? 'tasks' : tab === 'runs' && id === 'hakim' ? 'runs' : tab === 'model' && id !== 'fb' && id !== 'mentor' ? 'model' : 'work');
   const tn = id === 'khadija' ? tkCounts(tkAll(d.rashid)).stuck : agentTaskCount(d.rashid, id);
   const [sheet, setSheet] = useState(false);
-  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin /> : id === 'khabar' ? <AdminKhabar /> : id === 'bashir' ? <AdminBashir /> : id === 'safir' ? <AdminSafir /> : id === 'kutubi' ? <AdminKutubi /> : id === 'muallim' ? <AdminMuallim /> : id === 'mentor' ? <AdminMentor /> : id === 'rashid' ? <AdminRashid /> : id === 'muhtasib' ? <AdminMuhtasib /> : null;
+  const work = id === 'khadija' ? <AdminKhadija onChange={reload} /> : id === 'hakim' ? <AdminHakim /> : id === 'katiba' ? <AdminKatiba /> : id === 'fb' ? <AdminFeedback /> : id === 'amin' ? <AdminAmin onChange={reload} /> : id === 'khazin' ? <AdminKhazin /> : id === 'khabar' ? <AdminKhabar /> : id === 'bashir' ? <AdminBashir /> : id === 'safir' ? <AdminSafir /> : id === 'kutubi' ? <AdminKutubi /> : id === 'muallim' ? <AdminMuallim /> : id === 'mentor' ? <AdminMentor /> : id === 'rashid' ? <AdminRashid /> : id === 'muhtasib' ? <AdminMuhtasib screens={screens} /> : null;
   return (
     <div className={`hq-room r-${id}`}>
       <div className="hq-room-h">
@@ -824,7 +824,7 @@ function Manual({ d, open }: { d: Data; open: (k: ManualKey) => void }) {
 
 // ===== the page =====
 
-export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNode> }) {
+export function OwnerHQ({ screens }: { screens: HqScreens }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>(() => { try { const q = new URLSearchParams(location.search); return q.get('mine') ? 'mine' : q.get('board') || q.get('runs') || q.get('scheme') || q.get('chan') || q.get('hands') || q.get('trust') ? 'team' : 'inbox'; } catch { return 'inbox'; } });
@@ -911,7 +911,7 @@ export function OwnerHQ({ screens }: { screens: Record<ManualKey, () => ReactNod
       </nav>
       <HqRuns server={runs} openRoom={(id, v) => openRoom(id as AgentId, v)} />
       {view === 'inbox' && <Inbox d={d} loading={loading} reload={reload} openRoom={openRoom} openManual={openManual} />}
-      {view === 'team' && (room ? seeded && <Room key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={() => reloadRoom(room.id)} back={() => { const id = room.id; setRoom(null); void loadParts(PARTS[id], false); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
+      {view === 'team' && (room ? seeded && <Room screens={screens} key={`${room.id}-${room.v ?? ''}`} id={room.id} tab={room.v} d={d} reload={() => reloadRoom(room.id)} back={() => { const id = room.id; setRoom(null); void loadParts(PARTS[id], false); }} openManual={openManual} /> : <Team key={navN} d={d} openRoom={(id, v) => openRoom(id, v)} reload={reload} sub={sub} setSub={setSub} decide={n} openInbox={() => go('inbox')} />)}
       {view === 'ask' && <TeamChat />}
       {view === 'mine' && <MyTasks team={tkAll(d.rashid)} reload={reload} openRoom={(id) => openRoom(id as AgentId)} onList={setMine} />}
       {view === 'manual' && (man ? (

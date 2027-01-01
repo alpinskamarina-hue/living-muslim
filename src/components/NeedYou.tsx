@@ -60,6 +60,7 @@ function groupOf(k: string, agent: AgentId): string {
   if (/^fb\d/.test(k)) return 'fb';
   if (/^am\d/.test(k)) return 'am';
   if (/^age/.test(k)) return 'age';
+  if (/^mhdoc/.test(k)) return 'mhdoc';
   if (/^hd/.test(k)) return `hd-${agent}`;
   if (/^(ship|claude-|idle|inc|bl|bcm|kzd|kza|rs-)/.test(k)) return k;
   if (/^svr/.test(k)) return 'svr';
@@ -169,6 +170,7 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
   if (g.startsWith('rs-a-')) return { who: role('правило'), q: 'Сделать твою задачу правилом навсегда?', no: 'правила не будет', min: 1 };
   if (g === 'kutubi') return { who: role('книги'), q: `Куда поставить ${pl(n, 'книгу', 'книги', 'книг')}?`, no: 'книга не появится на полке', min: n };
   if (g === 'muallim') return { who: role('курсы'), q: n > 1 ? `Открыть людям ${pl(n, 'курс', 'курса', 'курсов')}?` : 'Открыть людям новый курс?', no: 'курс останется черновиком', min: 5 };
+  if (g === 'mhdoc') return { who: 'Мухтасиб · гиды и учителя', q: n > 1 ? `Проверить ${pl(n, 'анкету', 'анкеты', 'анкет')} гидов и учителей?` : 'Проверить новую анкету: гид или учитель?', p: 'Посмотри документ и поставь «проверен» или откажи.', no: 'человек ждёт, значка у него нет', min: n * 2 };
   if (g === 'muhtasib') return { who: role('порядок'), q: `Что решить по ${n > 1 ? `${n} случаям` : 'одному случаю'}?`, p: 'Жалобы, анкеты, гиды и знаки халяль, где он не уверен сам.', no: 'люди ждут ответа', min: n };
   if (g === 'age') return { who: 'Никах · возраст 18+', q: `Решить по возрасту: ${pl(n, 'анкета', 'анкеты', 'анкет')}?`, no: 'анкета останется закрытой', min: n * 2 };
   if (g.startsWith('hd-')) return { who: role('правка поста'), q: n > 1 ? `Применить ${pl(n, 'правку', 'правки', 'правок')}?` : 'Применить правку к вышедшему посту?', no: 'пост останется как есть', min: n };

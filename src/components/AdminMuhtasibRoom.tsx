@@ -10,8 +10,9 @@ import { NkProfiles, NkQuests } from './NkProfiles';
 import { NkAge } from './NkAge';
 import { NkReport, NkWhoRules } from './NkReport';
 import { RashidInbox } from './RashidInbox';
-import { MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhCfgSet, mhDecide, mhLoad, mhNikah, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting, nkRulesOf, NK_RULES, type MhCfg, type MhNk, type MhNkRow, type MhQueue, type MhRule, type MhState, type NkRules } from '../muhtasib';
-import { TZ, dm, DID, when, AppealCard, MhCard } from './AdminMuhtasib';
+import type { HqScreens } from '../hq';
+import { mhKept, type MhGuideRow, type MhKept, MH_LABEL, MH_QUEUE, MH_QUEUES, MH_WHERE, mhCfgSet, mhDecide, mhLoad, mhNikah, mhOp, mhPropText, mhPropsNew, mhUnmute, mhWaiting, nkRulesOf, NK_RULES, type MhCfg, type MhFresh, type MhItem, type MhNk, type MhNkRow, type MhQueue, type MhRule, type MhState, type NkRules } from '../muhtasib';
+import { TZ, dm, DID, when, AppealCard, FreshCard, MhCard } from './AdminMuhtasib';
 
 // ===== the room =====
 
@@ -285,7 +286,56 @@ function NikahDesk({ s, reload }: { s: MhState; reload: () => void }) {
   );
 }
 
-export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
+// ===== inside a tile (02.01.2027, Ильгиз: «когда я нажимаю одно из, там внутри всё должно храниться») =====
+const KEPT_GONE: Record<string, string> = { gone: 'заявку убрали', again: 'прислали новую' };
+const GUIDE_ST: Record<MhGuideRow['status'], [string, string]> = { ok: ['✓ проверен', 'post'], pending: ['на проверке', 'look'], no: ['отказано', 'bug'] };
+function QueuePage({ q, wait, fresh, reload, back, screens, nikah }: { q: MhQueue; wait: MhItem[]; fresh: MhFresh[]; reload: () => void; back: () => void; screens: HqScreens; nikah: React.ReactNode }) {
+  const x = MH_QUEUES.find((y) => y.k === q)!;
+  const [kept, setKept] = useState<MhKept | null | undefined>(undefined);
+  const [all, setAll] = useState(false);
+  const n = wait.length + fresh.length;
+  useEffect(() => { let on = true; void mhKept(q).then((r) => { if (on) setKept(r); }); return () => { on = false; }; }, [q, n]);
+  const log = kept?.log ?? [];
+  const above = [...wait.map((w) => w.who ?? ''), ...fresh.map((f) => f.uid)];
+  const guides = (kept?.guides ?? []).filter((g) => !above.includes(g.uid));
+  return (
+    <div className="mh-in">
+      <div className="hq-room-h"><button type="button" className="hq-back" onClick={back} aria-label="Назад к очередям">‹</button><span className="hq-t"><b>{x.t}</b><small>{x.s}</small></span></div>
+      <div className="hq-sec"><span>Ждут тебя · {n}</span></div>
+      {!n && <p className="hq-empty">Ничего не ждёт твоего решения.</p>}
+      {fresh.map((f) => <FreshCard key={f.src + f.uid} x={f} reload={reload} />)}
+      {wait.map((w) => <MhCard key={w.id} x={w} reload={reload} />)}
+      {q === 'guides' && <>
+        <div className="hq-sec"><span>Учителя</span></div>
+        <div key={n}>{screens.teach(above)}</div>
+        <div className="hq-sec"><span>Гиды · {guides.length}</span></div>
+        {!guides.length && <p className="hq-empty">Гидов пока нет.</p>}
+        {guides.map((g) => (
+          <div key={g.uid} className="mh-log"><span><b>{g.name || 'Без имени'}{g.nick ? ` @${g.nick}` : ''}</b> <span className={`hq-tag ${GUIDE_ST[g.status][1]}`}>{GUIDE_ST[g.status][0]}</span>
+            <small>{[g.kind === 'mentor' ? 'наставник онлайн' : 'гид на месте', g.place === 'makkah' ? 'Мекка' : g.place === 'madinah' ? 'Медина' : '', g.lic_until ? `лицензия до ${g.lic_until}` : '', g.paused ? 'на паузе' : ''].filter(Boolean).join(' · ')}</small></span><em>{when(g.decided || g.created)}</em></div>
+        ))}
+      </>}
+      {q === 'posts' && <><div className="hq-sec"><span>Открытые круги и посты</span></div>{screens.open()}</>}
+      {q === 'nikah' && nikah}
+      <div className="hq-sec"><span>Уже решено · {log.length}</span><i>хранится полгода</i></div>
+      {kept === undefined && <p className="tiny">Загружаю…</p>}
+      {kept === null && <p className="tiny hk-warn">Чтобы видеть решённое, запусти supabase/teachers-desk.sql в Supabase.</p>}
+      {kept && !log.length && <p className="hq-empty">Пока пусто.</p>}
+      {log.slice(0, all ? 200 : 15).map((r) => {
+        const d = r.decision?.replace(/→.*/, '') ?? '';
+        return (
+          <div key={r.id} className="mh-log"><span>
+            <b>{r.name || (r.nick ? `@${r.nick}` : MH_WHERE[r.src])}</b>{r.name || r.nick ? ` · ${MH_WHERE[r.src]}` : ''} · {d ? KEPT_GONE[d] ?? `ты: ${SRC_DONE[d] ?? d}` : `сам: ${DID[r.did] ?? (r.label === 'ok' ? 'чисто' : MH_LABEL[r.label]?.[0] ?? r.label)}`}
+            {r.t ? <small>«{r.t}»</small> : r.note ? <small>{r.note}</small> : null}
+          </span><em>{when(r.decided || r.created)}</em></div>
+        );
+      })}
+      {log.length > 15 && !all && <button type="button" className="link-btn" onClick={() => setAll(true)}>Показать всё</button>}
+    </div>
+  );
+}
+
+export function AdminMuhtasib({ onChange, screens }: { onChange?: () => void; screens: HqScreens }) {
   const [s, setS] = useState<MhState | null>(() => hqPeek<MhState>('mh'));
   const [err, setErr] = useState('');
   const [view, setView] = useState<'q' | 'nk' | 'ask' | 'skill' | 'log' | 'cfg'>(() => { try { if (sessionStorage.getItem('lm.mhTab') === 'nk') { sessionStorage.removeItem('lm.mhTab'); return 'nk'; } } catch { /* */ } return 'q'; });
@@ -299,9 +349,10 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
   if (!s) return <p className="tiny">Загружаю…</p>;
   if (!s.cfg?.hired) return <Hire onDone={reload} />;
   const wait = mhWaiting(s);
+  const fresh = s.fresh ?? [];
+  const open = (k: MhQueue | null) => { setQ(k); window.scrollTo(0, 0); };
   const by = (k: MhQueue) => wait.filter((x) => MH_QUEUE[x.src] === k);
   const dayBy = (k: MhQueue) => Object.entries(s.day?.by || {}).filter(([src]) => MH_QUEUE[src as keyof typeof MH_QUEUE] === k).reduce((t, [, n]) => t + Number(n || 0), 0);
-  const shown = q ? by(q) : wait;
   const auto = s.log.filter((x) => x.status === 'auto' && Date.now() - Date.parse(x.created) < 86400000);
   const run = async () => {
     setBusy(true); setMsg('');
@@ -316,7 +367,7 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
     <div className="kh-room mh-room">
       <RashidInbox to="muhtasib" accept note="После «Принять» задача становится правилом Мухтасиба во вкладке «Навыки»." onAccept={reload} />
       <div className="hk-tabs">
-        <button type="button" aria-pressed={view === 'q'} onClick={() => setView('q')}>Очереди{wait.length ? ` · ${wait.length}` : ''}</button>
+        <button type="button" aria-pressed={view === 'q'} onClick={() => { setView('q'); setQ(null); }}>Очереди{wait.length + fresh.length ? ` · ${wait.length + fresh.length}` : ''}</button>
         <button type="button" aria-pressed={view === 'nk'} onClick={() => setView('nk')}>Анкеты</button>
         <button type="button" aria-pressed={view === 'skill'} onClick={() => setView('skill')}>Навыки · {(s.cfg.rules ?? []).length}{mhPropsNew(s).length ? ' ✦' : ''}</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
@@ -328,20 +379,21 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
       {view === 'skill' && <Skills s={s} reload={reload} />}
       {view === 'log' && <Journal s={s} reload={reload} />}
       {view === 'cfg' && <Settings s={s} reload={reload} />}
-      {view === 'q' && <>
+      {view === 'q' && q && <QueuePage key={q} q={q} wait={by(q)} fresh={q === 'guides' ? fresh : []} reload={reload} back={() => { open(null); reload(); }} screens={screens} nikah={<NikahDesk s={s} reload={reload} />} />}
+      {view === 'q' && !q && <>
         <div className="mh-health">
           <TeamFace id="muhtasib" size={30} />
-          <span>За сутки проверил <b>{s.day?.seen ?? 0}</b>, сам решил {s.day?.auto ?? 0}, скрыл {s.day?.hidden ?? 0}. <b>Ждут тебя {wait.length}</b>{urgent ? `, срочных ${urgent}` : ', срочного нет'}.</span>
+          <span>За сутки проверил <b>{s.day?.seen ?? 0}</b>, сам решил {s.day?.auto ?? 0}, скрыл {s.day?.hidden ?? 0}. <b>Ждут тебя {wait.length + fresh.length}</b>{urgent ? `, срочных ${urgent}` : ', срочного нет'}.</span>
         </div>
         <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.last ? `Смотрел ${when(s.st.last)}.` : 'Ещё не смотрел.'}{s.st?.err ? ` ${s.st.err}` : ''}</p>
         <div className="mh-qs">
           {MH_QUEUES.map((x) => {
-            const n = by(x.k).length;
+            const n = by(x.k).length + (x.k === 'guides' ? fresh.length : 0);
             return (
-              <button key={x.k} type="button" className="mh-q" aria-pressed={q === x.k} onClick={() => setQ(q === x.k ? null : x.k)}>
+              <button key={x.k} type="button" className="mh-q" onClick={() => open(x.k)}>
                 <span className="mh-qi">{x.ic}</span>
                 <span className="mh-qt"><b>{x.t}</b><small>{dayBy(x.k) ? `за сутки ${dayBy(x.k)} · ` : ''}{x.s}</small></span>
-                <em className={n ? '' : 'z'}>{n}</em>
+                <em className={n ? '' : 'z'}>{n}</em><i className="mh-go" aria-hidden="true">›</i>
               </button>
             );
           })}
@@ -352,9 +404,10 @@ export function AdminMuhtasib({ onChange }: { onChange?: () => void }) {
           <div className="hq-sec"><span>«Не согласен» · {s.appeals.length}</span><i>читает человек</i></div>
           {s.appeals.map((a) => <AppealCard key={a.id} a={a} reload={reload} />)}
         </>}
-        <div className="hq-sec"><span>{q ? MH_QUEUES.find((x) => x.k === q)?.t : 'Ждут тебя'} · {shown.length}</span>{q && <button type="button" className="link-btn" onClick={() => setQ(null)}>все</button>}</div>
-        {!shown.length && <p className="hq-empty">Здесь пусто: ничего не ждёт твоего решения.</p>}
-        {shown.map((x) => <MhCard key={x.id} x={x} reload={reload} />)}
+        <div className="hq-sec"><span>Ждут тебя · {wait.length + fresh.length}</span></div>
+        {!(wait.length + fresh.length) && <p className="hq-empty">Здесь пусто: ничего не ждёт твоего решения.</p>}
+        {fresh.map((f) => <FreshCard key={f.src + f.uid} x={f} reload={reload} />)}
+        {wait.map((x) => <MhCard key={x.id} x={x} reload={reload} />)}
         {auto.length > 0 && <>
           <div className="hq-sec"><span>Сделал сам за сутки · {auto.length}</span></div>
           <div className="mh-done">{auto.slice(0, 8).map((x) => <p key={x.id}>✓ {MH_WHERE[x.src]}: {DID[x.did] ?? (x.label === 'ok' ? 'чисто' : MH_LABEL[x.label]?.[0])}{x.t ? ` · «${x.t.slice(0, 60)}${x.t.length > 60 ? '…' : ''}»` : ''}</p>)}</div>

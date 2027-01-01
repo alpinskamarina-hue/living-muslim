@@ -14,6 +14,8 @@ const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
 /** The old tabs of «Для владельца»; each one is now a tile in «Вручную». */
 export type ManualKey = 'stats' | 'sections' | 'services' | 'courses' | 'reports' | 'halal' | 'guides' | 'open' | 'teach' | 'founders' | 'sadaqa' | 'nikah' | 'blog' | 'pay' | 'reviews';
+/** The screens themselves; hide = people already shown above (only «Учителя» uses it). */
+export type HqScreens = Record<ManualKey, (hide?: string[]) => import('react').ReactNode>;
 export const MANUAL: Record<ManualKey, [string, string]> = {
   stats: ['Аналитика', 'посещения, откуда, почты'],
   sections: ['Разделы', 'что открывают и делают'],
