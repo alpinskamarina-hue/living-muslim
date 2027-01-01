@@ -10,6 +10,7 @@ import { callApi, callSweep } from './_call.js';
 import { dropSub, hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
 import { aminCallback, aminCron } from './_amin.js';
+import { blogCommentsCron } from './_blogc.js';
 import { blogCron } from './_blog.js';
 import { khazinCron } from './_khazin.js';
 import { khabarCron } from './_khabar.js';
@@ -811,6 +812,8 @@ export default async function handler(req, res) {
   // ----- волна 3: то, что читает сделанное помощниками, по очереди -----
   // Хадиджа (07.12): the owner's two digests of everything the team brought, «ещё раз» for unopened urgent pushes (api/_khadija.js).
   const khadija = await part('khadija', 'khadija', () => khadijaCron(secret));
+  // New comments under the articles: one push an hour at most, the card is in «Нужно от тебя» (api/_blogc.js).
+  const blogc = await run('blogc', async () => blogCommentsCron(secret, await rpcTargets(secret), now));
   // Хадиджа следит за Юсуфом и Марьям (28.12): do they answer, the questions given to Claude, asked again after the release (api/_asst.js).
   // Хаким watches «Наставник» (30.12.2026, api/_mentor_check.js): a real plan, a real answer and a reminder, three times a day.
   const mentor = await part('mentor', 'hakim', () => mentorCron(secret, { probe: () => mentorProbe(ai('app')), push: () => mentorPushOk(now) }, now));
@@ -838,5 +841,5 @@ export default async function handler(req, res) {
 
   const ms = Date.now() - t0;
   const runs = await runsSave(secret, ms, parts).catch((e) => errOf(e));
-  res.status(200).json({ ok: true, ms, mentor, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, circle, appw, nkgrow, links, prs, fblive, ship, runs });
+  res.status(200).json({ ok: true, ms, mentor, subs: subs.length, sent, dropped, chat, ai: aiN, um, asks, inv, seek, nikah, posts, ga, media, pause: pz.log, hakim, katiba, blog, blogc, amin, khazin, khabar, bashir, safir, kutubi, rashid, muhtasib, uposts, khadija, asst, circle, appw, nkgrow, links, prs, fblive, ship, runs });
 }

@@ -126,11 +126,11 @@ export async function khRoute(secret, t, title, body, opts = {}) {
 // ===== the digest =====
 
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
-const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', blog: 'статьи', claude: 'вопросы Claude', own: 'твои дела', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
+const WAIT_LABEL = { katiba: 'посты Катибы', khabar: 'новости Хабара', bashir: 'ответы Башира', amin: 'письма', fb: 'обращения', safir: 'ролики Сафира', blog: 'статьи', bcm: 'комментарии блога', claude: 'вопросы Claude', own: 'твои дела', kutubi: 'книги Кутуби', muallim: 'курсы Муаллима', muhtasib: 'решения Мухтасиба', rashid: 'задачи Рашида', khazin: 'недоплаты Хазина', hakim: 'сбои Хакима' };
 
-/** How many questions that is on the screen «Нужно от тебя»: an article, a question of Claude and his own task each apart,
- *  the posts, letters and messages of one assistant together (as groupOf in src/components/NeedYou.tsx). */
-export const askCount = (wait) => Object.entries(wait || {}).reduce((s, [k, n]) => s + (Number(n) > 0 ? (['blog', 'claude', 'own'].includes(k) ? Number(n) : 1) : 0), 0);
+/** How many questions that is on the screen «Нужно от тебя»: an article, a comment of the blog, a question of Claude
+ *  and his own task each apart, the posts, letters and messages of one assistant together (as groupOf in src/components/NeedYou.tsx). */
+export const askCount = (wait) => Object.entries(wait || {}).reduce((s, [k, n]) => s + (Number(n) > 0 ? (['blog', 'bcm', 'claude', 'own'].includes(k) ? Number(n) : 1) : 0), 0);
 /** The text of a digest from what came since the last one and what waits now (no model: facts as they are). */
 export function digestText(slot, d) {
   const items = d.items || [];
@@ -175,7 +175,7 @@ async function telegram(text) {
 
 // ===== «Одно решение в день» (20.12.2026, шаг 4, макет /mnt/project-files/team-one утверждён Ильгизом) =====
 // The same weights as src/dayOne.ts ONE_W: the morning push names one group, the screen «Решить» opens on it.
-export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, kutubi: 6, blog: 14, claude: 13, own: 7 };
+export const ONE_W = { khazin: 30, fb: 25, amin: 22, muhtasib: 20, safir: 18, hakim: 15, bashir: 15, khabar: 12, katiba: 12, muallim: 10, rashid: 8, kutubi: 6, blog: 14, bcm: 17, claude: 13, own: 7 };
 // 26.12.2026 (макет /mnt/project-files/hq-clear утверждён): the push carries the question itself, in plain words.
 const many = (n, one, few, lots) => `${n} ${plural(n, one, few, lots)}`;
 const ONE_Q = {
@@ -188,6 +188,7 @@ const ONE_Q = {
   khabar: (n) => `опубликовать ${many(n, 'новость', 'новости', 'новостей')} Хабара`, katiba: (n) => `опубликовать ${many(n, 'пост', 'поста', 'постов')} Катибы в главном круге`,
   muallim: () => 'открыть новый курс Муаллима', rashid: (n) => `отправить команде ${many(n, 'задачу', 'задачи', 'задач')} от Рашида`, kutubi: (n) => `куда поставить ${many(n, 'книгу', 'книги', 'книг')}`,
   blog: (n, w) => (n > 1 ? `выпустить ${many(n, 'статью', 'статьи', 'статей')}` : `выпустить статью${w?.blogT ? ` «${w.blogT}»` : ''}`),
+  bcm: (n) => (n > 1 ? `показать ${many(n, 'комментарий', 'комментария', 'комментариев')} под статьями` : 'показать комментарий под статьёй'),
   claude: (n) => (n > 1 ? `ответить Claude на ${many(n, 'вопрос', 'вопроса', 'вопросов')}` : 'ответить Claude на один вопрос'),
   own: (n) => (n > 1 ? `сделать ${many(n, 'дело', 'дела', 'дел')}, которые можешь только ты` : 'сделать дело, которое можешь только ты'),
 };
@@ -196,7 +197,7 @@ const open = (x) => x.st === 'ok' || x.st === 'took';
  *  tasks (the counts of lm_kh_take do not know these). blog = lm_blog_cron, safir = lm_safir_data, fb = lm_fb_admin,
  *  kt = lm_katiba_list. The count of «Обращения» in the base takes the one-tap mood answers and praise too (27.12.2026 the
  *  push asked to answer 7 people who had not written), and a post Катиба puts out herself is not a question. */
-export function realWait(wait, tasks, S, { blog = null, safir = null, fb = null, kt = null, now = Date.now() } = {}) {
+export function realWait(wait, tasks, S, { blog = null, bcm = 0, safir = null, fb = null, kt = null, now = Date.now() } = {}) {
   const w = {};
   for (const [k, n] of Object.entries(wait || {})) if (Number(n) > 0 && (k === 'hakim' || k === 'khazin' || !isPaused(S, k, now))) w[k] = Number(n);
   const set = (k, n) => { if (n) w[k] = n; else delete w[k]; };
@@ -212,6 +213,7 @@ export function realWait(wait, tasks, S, { blog = null, safir = null, fb = null,
   if (q) w.claude = q;
   if (own) w.own = own;
   if (!isPaused(S, 'katiba', now)) {
+    if (bcm > 0) w.bcm = bcm;
     const seen = new Set();
     const arts = [...(blog?.list || [])].sort((a, b) => Number(b.lang === 'ru') - Number(a.lang === 'ru')).filter((a) => { if (!(a.status === 'pending' || a.changed_after)) return false; const k = a.pair || `${a.lang}/${a.slug}`; if (seen.has(k) || seen.has(a.slug)) return false; seen.add(k); seen.add(a.slug); return true; });
     if (arts.length) { w.blog = arts.length; Object.defineProperty(w, 'blogT', { value: String(arts[0].title || '').slice(0, 70), enumerable: false }); }
@@ -278,10 +280,11 @@ export async function khadijaDigest(secret, slot, { force = false } = {}) {
   if (d.error) return `error ${d.error.slice(0, 120)}`;
   const tasks = await teamTasksAll(secret).catch(() => []);
   svcUse(secret);
-  const [blog, safir, fb, kt] = await Promise.all([
+  const [blog, safir, fb, kt, cm] = await Promise.all([
     rpc('lm_blog_cron', { p_secret: secret }), rpc('lm_safir_data', { p_secret: secret }), svcRpc('lm_fb_admin', { p_days: 180 }), svcRpc('lm_katiba_list', { p_days: 3 }),
+    rpc('lm_blog_comment_news', { p_secret: secret, p_take: false }),
   ].map((p) => p.catch(() => null)));
-  d.wait = realWait(d.wait, tasks, t.settings, { blog, safir, fb, kt });
+  d.wait = realWait(d.wait, tasks, t.settings, { blog, bcm: Number(cm?.wait) || 0, safir, fb, kt });
   const self = selfDone(tasks, Date.now() - 86400000);
   d.stuck = stuckLine(tasks.filter((x) => x.st === 'ok' || x.st === 'took'));
   // «Польза за неделю» (08.12): on Monday morning, what each assistant did last week (api/_team_use.js).

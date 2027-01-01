@@ -15,6 +15,9 @@
     var q = new URLSearchParams(location.search), utm = q.get('utm_source') || q.get('ref') || q.get('src') || (q.get('r') === 's' ? 'share' : '');
     // An article without a mark: its own address is the mark (blog:slug, blog:en/slug), so «Источники и сервисы» shows which article works.
     if (!utm && page === 'blog') { var a = /^\/(en\/)?blog\/([\w-]+)\/?$/.exec(location.pathname); if (a) utm = ('blog:' + (a[1] || '') + a[2]).slice(0, 60); }
+    // Every article counts for itself (supabase/blog-views.sql): opened, read to the end, went on to the app.
+    var am = page === 'blog' && /^\/(en\/)?blog\/([a-z0-9-]{1,80})\/?$/.exec(location.pathname), art = am ? (am[1] || '') + am[2] : '', own = false;
+    try { own = !!document.referrer && (new URL(document.referrer).hostname === location.hostname || window.top !== window); } catch (e) { own = true; }
     // «Откуда пришли анкеты» (supabase/nikah-grow.sql): the link of a partner (/nikah?p=amina), a meeting (/nikah/m/<code>), a post
     // (?src=s12 on any page) or a shared profile; else the site a person came from. src/nikahGrow.ts sends it once the profile exists.
     var nk = /^\/(?:en\/)?nikah(?:\/(m|a)\/([a-z0-9]{6,12}))?/.exec(location.pathname), np = (q.get('p') || '').toLowerCase();
@@ -36,7 +39,7 @@
     var post = function (up) {
       var body = JSON.stringify({ vid: vid, page: page, ref: ref, utm: utm, device: device, lang: (navigator.language || '').slice(0, 2), tz: tz.slice(0, 40),
         act: touched ? 1 : 0, up: up ? 1 : 0, wd: navigator.webdriver === true ? 1 : 0, me: ls.getItem('lm.notrack') === '1' ? 1 : 0,
-        on: here() ? 1 : 0, app: app ? 1 : 0, sec: sec() });
+        on: here() ? 1 : 0, app: app ? 1 : 0, sec: sec(), art: art, own: own ? 1 : 0 });
       if (here()) pinged = Date.now();
       if (navigator.sendBeacon) navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' }));
       else fetch('/api/hit', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
@@ -67,6 +70,26 @@
     window.addEventListener('scroll', scrolled, { capture: true, passive: true });
     document.addEventListener('visibilitychange', vis);
     arm();
+    if (art) {
+      var opened = Date.now(), did = {}, tell = function (k) {
+        if (did[k] || !touched) return;
+        did[k] = 1;
+        var m = { vid: vid, art: art, ref: ref, utm: utm, own: own ? 1 : 0, wd: navigator.webdriver === true ? 1 : 0, me: ls.getItem('lm.notrack') === '1' ? 1 : 0 };
+        m[k] = 1;
+        fetch('/api/hit', { method: 'POST', body: JSON.stringify(m), headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(function () {});
+      };
+      // Read: the end of the text was on screen, and not sooner than 20 seconds after the page opened (a quick scroll is not reading).
+      var ended = function () {
+        var el = document.querySelector('.art .body');
+        if (!el || did.read || document.visibilityState !== 'visible') return;
+        if (Date.now() - opened >= 20000 && el.getBoundingClientRect().bottom <= window.innerHeight + 40) tell('read');
+      };
+      setInterval(ended, 2000);
+      document.addEventListener('click', function (e) {
+        var l = e.target.closest && e.target.closest('a[href]');
+        if (l && window.top === window && (/^\/app(\/|\?|$)/.test(l.getAttribute('href')) || l.closest('.try'))) { touched = true; tell('toapp'); }
+      }, true);
+    }
     TOUCH.forEach(function (n) { window.addEventListener(n, function () { seen = Date.now(); }, { capture: true, passive: true }); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { seen = Date.now(); if (Date.now() - pinged > 30000) ping(); } });
     setInterval(ping, 60000);

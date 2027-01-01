@@ -5,13 +5,15 @@ import { accessToken } from './auth';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> {
+export async function hqRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> {
   const t = await accessToken();
   if (!t) return null;
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(String(r.status));
   return (r.status === 204 ? null : await r.json()) as T;
 }
+
+const rpc = hqRpc;
 
 export type KN = { k: string; n: number };
 /** -1 = fewer than 5 (hidden from everybody but the super-admin). */

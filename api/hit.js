@@ -8,6 +8,7 @@ import { newsPage } from './_news.js';
 import { tzCountry } from './_tz.js';
 import { mcp } from './_mcp.js';
 import { isServerNet } from './_dcnet.js';
+import { blogComment } from './_blogc.js';
 import { blogReviewLive, rashidBlogTasks } from './_rashid_tasks.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -91,6 +92,8 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && req.query?.rashid === 'blog') return rashidBlogTasks(req, res);
   // The live list of articles with Ильгиз's and Рашид's notes for the authors (blog/README.md), not hours late like the branch file.
   if (req.method === 'GET' && req.query?.blog === 'review') return blogReviewLive(req, res);
+  // A comment under an article, without signing in (api/_blogc.js).
+  if (req.method === 'POST' && req.query?.blog === 'comment') return blogComment(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   if (BOTS.test(req.headers['user-agent'] || '')) return res.status(204).end();
@@ -113,13 +116,16 @@ export default async function handler(req, res) {
   // from a server network the database lets in only a browser it already knows as a person.
   const online = () => (b.on && (!why || why === 'net') ? rpc('lm_online_ping', { p: { vid: args.p_vid, app: !!b.app, sec: str(b.sec, 48), country: args.p_country } }) : null);
   const rpc = (fn, body) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  // Every article a person opens, read to the end, went on to the app (supabase/blog-views.sql). visits keeps one article a day.
+  const article = () => (b.art && !/^(test|robot|me)$/.test(why) ? rpc('lm_blog_view', { p: { vid: args.p_vid, art: str(b.art, 90), ref: args.p_ref, utm: args.p_utm, own: !!b.own, read: !!b.read, app: !!b.toapp } }) : null);
   try {
+    if (b.read || b.toapp) { await article(); return res.status(204).end(); }
     if (b.now) { await online(); return res.status(204).end(); }
     const r = await rpc('lm_hit3', { p: { vid: args.p_vid, page: args.p_page, ref: args.p_ref, utm: args.p_utm, country: args.p_country, city: args.p_city,
       device: args.p_device, lang: args.p_lang, host, why, act: !!b.act, up: !!b.up, tzc: tzCountry(b.tz) } });
     // Before visits-live.sql is run the new function is missing: count the old way (it knows no «touched after all»).
     if (r.status === 404 && !b.up) await rpc('lm_hit2', { ...args, p_host: host, p_why: why });
-    await online();
+    await Promise.all([online(), article()]);
   } catch { /* counting must never break the page */ }
   res.status(204).end();
 }

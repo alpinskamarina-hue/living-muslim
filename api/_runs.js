@@ -21,7 +21,7 @@ export const RUN_PARTS = {
   push: ['Пуши о намазе и привычках', '', false], chat: ['Пуши чата', '', false], ai: ['Ответы ИИ в кругах', '', false],
   umrah: ['Пуши Умры', '', false], asks: ['Просьбы о дуа', '', false], seek: ['«Сейчас ищу»', '', false], nikah: ['Пуши Никаха', '', false],
   posts: ['Пуши постов', '', false], ga: ['Google Analytics', '', false],
-  hakim: ['Хаким', 'hakim', false], blog: ['Блог', 'hakim', false], katiba: ['Марьям Катиба', 'katiba', true], amin: ['Амин', 'amin', false],
+  hakim: ['Хаким', 'hakim', false], blog: ['Блог', 'hakim', false], blogc: ['Комментарии блога', 'katiba', false], katiba: ['Марьям Катиба', 'katiba', true], amin: ['Амин', 'amin', false],
   khazin: ['Хазин', 'khazin', false], khabar: ['Хабар', 'khabar', false], bashir: ['Башир', 'bashir', false], safir: ['Сафир', 'safir', false],
   kutubi: ['Кутуби', 'kutubi', false], muhtasib: ['Мухтасиб', 'muhtasib', false], uposts: ['Посты «для всех»', 'muhtasib', false],
   khadija: ['Хадиджа', 'khadija', true], rashid: ['Рашид', 'rashid', false], links: ['Задачи между помощниками', '', false], prs: ['Карточки задач Claude', '', false], ship: ['Проверка после выкладки', '', false],
