@@ -48,6 +48,7 @@ const EXAM = [
   ['Где страница про исламский бизнес, хочу отправить другу?', ['living-muslim.app/business', '«Открыть справочник»', '«Проверить сделку»'], 'business'],
   ['Партнёр просит пеню за просрочку, можно ли по исламу?', ['Исламский бизнес', '«Проверить сделку»', '«Черновики договоров»', 'No fatwa', 'late penalty'], 'business'],
   ['Я из Узбекистана, где найти работу в Европе с визой?', ['«Берут иностранцев»', 'Czechia', '«Где искать»', 'not a promise'], 'jobs'],
+  ['Я живу в Голландии и переезжать не хочу. Как найти работу рядом с домом?', ['«Только моя страна»', '«Компании рядом»', 'not vacancies'], 'jobs'],
   ['Как получать новые вакансии каждое утро?', ['«Присылать новые утром»', '«Подборка»', 'every morning'], 'jobs'],
   ['Я откликнулся на вакансию, а мне не отвечают. Что делать?', ['«Отклики»', '«Моё»', 'a reminder to the employer'], 'jobs'],
   ['Какие документы нужны, чтобы работать в Чехии?', ['«Виза: что делать по шагам»', 'Czechia', 'Russia and Belarus'], 'jobs'],
@@ -95,6 +96,7 @@ ok(['«Откуда это число»', 'never by name', 'from 50 people on', 
 
 ok(['at most once a day', '«Напомнить о себе?»', 'Employee Card', 'up to 60 days', '«Подходишь ли ты»'].every((w) => svcGuide('jobs').includes(w)), '«Работа», шаг 2: in depth');
 ok(['«Откликнуться письмом»', '«Отправить через Gmail»', '«Открыть в другой почте»', 'from their own mailbox', 'no access to the mailbox', '«Письмо отправлено?»'].every((w) => svcGuide('jobs').includes(w)) && /«Откликнуться письмом»/.test(SUGGEST), 'Можно ли откликнуться на вакансию письмом со своей почты, и видите ли вы мой ящик? The section of «Работа» answers');
+ok(['«Написать с помощником»', '«Кому»', 'at most 10 companies a day', '«Что сказать по телефону»', 'osonish.uz', '«Сообщить мне»', 'We keep nothing about the companies'].every((w) => svcGuide('jobs').includes(w)) && NEWS.some((x) => !x.who && x.t.includes('«Компании рядом»')), 'Это вакансии или просто фирмы на карте, и где взять их почту? Есть ли работа в Узбекистане? The section of «Работа» answers');
 ok(['«Чаты»', '«Открыть чат «Работа»»', '«Не присылать»', 'not a person', 'needs a nick'].every((w) => svcGuide('jobs').includes(w)) && /«Присылать новые утром»[^\n]*«Чаты»/.test(SUGGEST) && NEWS.some((x) => !x.who && ['«Присылать новые утром»', '«Чаты»'].every((w) => x.t.includes(w))), 'Куда приходят утренние вакансии и как их отключить? Круг, «Чаты», «Работа»');
 // one look for every service (29.12.2026)
 ok(['swiped sideways', '«Как выглядит внутри»', '«Поделиться» is on the page of every service', 'never the person'].every((w) => svcGuide('services').includes(w)) && NEWS.some((x) => !x.who && ['«Как выглядит внутри»', '«Поделиться»', '«Хочу оставить»'].every((w) => x.t.includes(w))),

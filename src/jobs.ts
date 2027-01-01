@@ -7,12 +7,20 @@ export { landsOf };
 
 export type How = 'remote' | 'free' | 'near';
 export interface Answers { how: How[]; cats: string[]; words: string; cc: string; move: boolean; langs: string[]; pray: boolean; juma: boolean; part: boolean; hijab: boolean;
-  /** countries where to look for work on site */ lands: string[]; /** languages known a little or so-so; the others are fluent */ lv: Record<string, 1 | 2>; visa: boolean; house: boolean; /** countries to be told about when their ads come */ want: string[] }
+  /** countries where to look for work on site */ lands: string[]; /** languages known a little or so-so; the others are fluent */ lv: Record<string, 1 | 2>; visa: boolean; house: boolean; /** countries to be told about when their ads come */ want: string[];
+  /** «Где искать» as the person chose it; without it, scopeOf reads it from the other answers */ scope?: Scope; /** the town to count kilometres from; never leaves the phone with the wishes */ city?: Town; /** how far, km; 0 = the whole country */ km?: number }
+export type Scope = 'home' | 'move' | 'remote';
+export interface Town { name: string; lat: number; lng: number }
+/** «Только моя страна», «Моя страна и переезд» or «Только удалённо». */
+export const scopeOf = (a: Answers): Scope => a.scope ?? (!a.how.length ? 'home' : !a.how.includes('near') ? 'remote' : a.lands.some((c) => c !== a.cc) ? 'move' : 'home');
+/** The answers changed from outside the form: «Где искать» is read anew. */
+export const reach = (a: Answers, p: Partial<Answers>): Answers => ({ ...a, ...p, scope: undefined });
 export interface Letter { t: string; c: string; text: string; at: number; /** what it says, in the person's language */ gl?: string }
 /** One application: wait = no answer yet, talk = an interview (`when`), yes = taken, no = refused. `r`: the reminder letter was offered and dealt with. */
 export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1; /** by letter from the person's own mail */ m?: 1 }
 /** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
-export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[] }
+export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[];
+  /** «Компании рядом»: ids of the places on Google Maps one wrote to, and when. Nothing else about a company may be kept. */ firms?: Record<string, number>; /** the letter to them, one for all: it names no company */ ask?: { k: string; su: string; text: string; gl: string } }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
 export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }
 
@@ -97,10 +105,11 @@ export type Fail = 'signin' | 'limit' | 'net' | 'short';
 export interface Check { title: string; halal: 'ok' | 'ask' | 'no'; halal_why: string; scam: 'ok' | 'ask' | 'no'; scam_why: string; says: string[]; ask: string[]; skill: string }
 export interface Tr { title: string; what: string; need: string[]; give: string[]; how: string }
 export interface Lett { note: string; letter: string; gloss: string }
+export interface Ask { note: string; subject: string; letter: string; gloss: string }
 export interface Cv { cv: string; miss: string[] }
 export interface Prep { q: { q: string; tr: string; tip: string }[] }
 export interface Say { good: string; fix: string; better: string }
-interface Outs { check: Check; tr: Tr; letter: Lett; cv: Cv; prep: Prep; say: Say }
+interface Outs { check: Check; tr: Tr; letter: Lett; ask: Ask; cv: Cv; prep: Prep; say: Say }
 export async function help<K extends keyof Outs>(kind: K, body: Record<string, unknown>): Promise<Outs[K] | Fail> {
   const t = await accessToken();
   if (!t) return 'signin';

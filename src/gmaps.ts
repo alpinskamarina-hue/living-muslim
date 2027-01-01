@@ -67,6 +67,30 @@ export async function googleMosques(at: { lat: number; lng: number }, radiusM: n
   }));
 }
 
+/** A company for «Работа → Компании рядом». Live only: by Google's terms nothing of it is kept, only `gid` may be. */
+export interface Firm { gid: string; name: string; kind: string; lat: number; lng: number }
+/** Companies by a few words in a square around a point. One request, up to 20. Only the cheaper fields: phone, site and hours come with the card. */
+export async function googleFirms(q: string, at: { lat: number; lng: number }, km: number): Promise<Firm[]> {
+  const maps = await loadGmaps();
+  const { Place } = await maps.importLibrary('places');
+  const dy = km / 111, dx = km / (111 * Math.max(0.2, Math.cos((at.lat * Math.PI) / 180)));
+  const { places } = await Place.searchByText({
+    textQuery: q, fields: ['id', 'displayName', 'location', 'primaryTypeDisplayName', 'businessStatus'],
+    locationRestriction: { north: at.lat + dy, south: at.lat - dy, east: at.lng + dx, west: at.lng - dx },
+    maxResultCount: 20, language: LANG,
+  });
+  return (places ?? []).filter((p: any) => p.location && (!p.businessStatus || p.businessStatus === 'OPERATIONAL'))
+    .map((p: any): Firm => ({ gid: p.id, name: p.displayName ?? '', kind: p.primaryTypeDisplayName ?? '', lat: p.location.lat(), lng: p.location.lng() }));
+}
+export interface FirmCard { phone: string; site: string; hours?: Period[] }
+export async function googleFirm(gid: string): Promise<FirmCard> {
+  const maps = await loadGmaps();
+  const { Place } = await maps.importLibrary('places');
+  const p = new Place({ id: gid });
+  await p.fetchFields({ fields: ['internationalPhoneNumber', 'websiteURI', 'regularOpeningHours'] });
+  return { phone: p.internationalPhoneNumber ?? '', site: /^https?:\/\//.test(p.websiteURI ?? '') ? p.websiteURI : '', hours: p.regularOpeningHours?.periods?.map((x: any) => ({ o: pt(x.open), c: x.close ? pt(x.close) : undefined })) };
+}
+
 /** The street address at a point, from Google's geocoder; '' when there is none or the key may not geocode. */
 export async function googleAddress(at: { lat: number; lng: number }): Promise<string> {
   const maps = await loadGmaps();

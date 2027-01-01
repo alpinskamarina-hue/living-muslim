@@ -7,16 +7,20 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState } from '../types';
 import { LANG, _t, _tj } from '../i18n';
 import { ASK_PRAY, CAT, CATS, DOUBT_N, GROUPS, HIDE_N, NEED_N, fitOf, HOMES, LANDS, LANGS, SHOWN, SOON, SRC, catsOf, findCats, judge, landName, type FitLine, type Job } from '../jobsRules';
-import { askList, blank, failText, help, landsOf, loadAll, mailLinks, mailOf, pick, quiet, readJobs, saveJobs, saveJobsPush, subjectOf, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Tr } from '../jobs';
-import { listen, sttAvailable, type Listening } from '../speech';
-import { signInUrl } from '../auth';
-import { openSignIn } from '../emailAsk';
+import { askList, blank, help, landsOf, loadAll, mailLinks, mailOf, pick, quiet, reach, readJobs, saveJobs, saveJobsPush, scopeOf, subjectOf, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Scope, type Town, type Tr } from '../jobs';
+import { kmOf } from '../jobsNear';
+import { STATE_SITE } from '../jobsFirms';
+import { ALL_PLACES, countryOf } from '../places';
+import { searchWorld, type Found } from './CityPicker';
+import type { Firm } from '../gmaps';
 import { isSister } from '../sisters';
 import { savedGender } from '../openCircles';
 import { cloudMe } from '../cloud';
 import { jobChatReady, loadJobChat, openJobChat, takeJobsGo } from '../jobsChat';
 import { sentWishes, setJobChat, wishesSent } from '../jobsChatSet';
 import { localNick, nickGate } from '../nickPick';
+import { Chips, Copy, LaterPaid, Li, Me, Oops, Say2, ago } from './JobBits';
+import { AskView, FirmView, FirmsTab, whereText } from './JobFirms';
 import { JobTags, L, fmt, isLocal, langName, nameOf, pay, placeOf } from './JobCard';
 import { SeekAdd, SeekBoard } from './SeekBoard';
 import { useLayer } from '../layer';
@@ -27,58 +31,13 @@ import { enablePush, onlySet, pushState, pushSupported, syncPush, isIOS, isStand
 const pre = () => (LANG === 'en' ? '/en' : '');
 export const jobsLead = () => _t("Вакансии и фриланс без харама и обмана: от сантехника до дизайнера. Поиск бесплатный.");
 
-/** Line icons, 24×24. */
-const P: Record<string, string> = {
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', two: 'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM2 20c0-4 2-6 6-6s6 2 6 6M16 15c4 0 6 2 6 5',
-  doc: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', save: 'M6 3h12v18l-6-5-6 5z', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4', ask: 'M4 5h16v11H10l-5 4v-4H4zM9.500 9a2.500 2.500 0 1 1 3 2.400V13', pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', dn: 'M6 9l6 6 6-6', back: 'M15 5l-7 7 7 7', paste: 'M8 4h8v4H8zM6 6H5v15h14V6h-1M9 12h6M9 16h6',
-};
-const Li = ({ k, s = 20 }: { k: string; s?: number }) => <svg className="jb-li" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[k]} /></svg>;
-
-function ago(at: number): string {
-  const d = Math.floor((Date.now() - at * 1000) / 864e5);
-  return d < 1 ? _t("сегодня") : d === 1 ? _t("вчера") : _tj("{0} дн. назад", d);
-}
 /** About how much in euros, for a pay in another money. */
 const euros = (j: Job) => { const e = j.sal?.e, l = e?.filter(Boolean) ?? []; return l.length ? _tj("примерно {0} €", l.length > 1 && l[0] !== l[1] ? `${fmt(l[0])}–${fmt(l[1])}` : fmt(l[0])) : ''; };
 /** The Czech office moved its ads to another address (January 2027): ads kept on the phone still have the old one. */
 const urlOf = (j: Job) => j.u.replace(/^https:\/\/mpsv\.gov\.cz\/(?:ru\/|en\/)?/, 'https://up.gov.cz/');
-function Chips({ l, on, tap, label }: { l: [string, string][]; on: (k: string) => boolean; tap: (k: string) => void; label: string }) {
-  return <div className="jb-qr" role="group" aria-label={label}>{l.map(([k, n]) => <button key={k} type="button" aria-pressed={on(k)} onClick={() => tap(k)}>{n}</button>)}</div>;
-}
-
-/** A field that can be spoken into. */
-function Say2({ v, set, rows = 3, ph, label, lang }: { v: string; set: (s: string) => void; rows?: number; ph: string; label: string; lang?: string }) {
-  const [rec, setRec] = useState<Listening | null>(null);
-  const [no, setNo] = useState(false);
-  const live = useRef<Listening | null>(null), put = useRef(set);
-  put.current = set;
-  useEffect(() => () => live.current?.abort(), []);
-  const talk = () => {
-    if (rec) { rec.stop(); return; }
-    const base = v ? `${v.trimEnd()} ` : '';
-    const x = listen(lang ?? (LANG === 'en' ? 'en-US' : 'ru-RU'), (s) => put.current(base + s), (s, e) => { live.current = null; setRec(null); if (e) setNo(true); else if (s) put.current((base + s).trim()); });
-    live.current = x; setRec(x); setNo(false);
-  };
-  return (
-    <div className="jb-say">
-      {rows > 1 ? <textarea rows={rows} maxLength={6000} value={v} placeholder={rec ? _t("Слушаю… говори") : ph} aria-label={label} onChange={(e) => set(e.target.value)} />
-        : <input type="text" maxLength={200} value={v} placeholder={rec ? _t("Слушаю… говори") : ph} aria-label={label} onChange={(e) => set(e.target.value)} />}
-      {sttAvailable() && <button type="button" className={rec ? 'on' : ''} aria-label={rec ? _t("Остановить запись") : _t("Сказать голосом")} onClick={talk}><Li k="mic" /></button>}
-      {no && <small>{_t("Нет доступа к микрофону.")}</small>}
-    </div>
-  );
-}
-
-const Oops = ({ f }: { f: Fail }) => <p className="jb-note" role="alert">{failText(f)}{f === 'signin' && <> <a href={signInUrl} onClick={openSignIn}>{_t("Войти")}</a></>}</p>;
-const LaterPaid = () => <p className="tb-tiny">{_t("Помощник с письмами станет платным. Пока бесплатно, потому что идёт развитие. Поиск работы бесплатен всегда.")}</p>;
-function Copy({ text, cls = 'jb-green' }: { text: string; cls?: string }) {
-  const [ok, setOk] = useState(false);
-  return <button type="button" className={cls} onClick={() => { void copyText(text).then((y) => { setOk(Boolean(y)); setTimeout(() => setOk(false), 2500); }); }}>{ok ? _t("Скопировано ✓") : _t("Скопировать")}</button>;
-}
-
 // ───── the form ─────
 
-type Pick = 'cats' | 'langs' | 'lands' | 'home';
+type Pick = 'cats' | 'langs' | 'lands' | 'home' | 'city';
 const byName = <T extends [string, string]>(l: T[]) => [...l].sort((x, y) => x[1].localeCompare(y[1], LANG === 'en' ? 'en' : 'ru'));
 
 /** A field of the form that opens a list. */
@@ -93,6 +52,13 @@ function Tick({ on, tap, t, r }: { on: boolean; tap: () => void; t: string; r?: 
 function Lists({ k, a, up, tapCat, close }: { k: Pick; a: Answers; up: (p: Partial<Answers>) => void; tapCat: (c: string) => void; close: () => void }) {
   const [q, setQ] = useState('');
   const [grp, setGrp] = useState<string[]>(() => { const g = GROUPS.filter(([x]) => a.cats.some((c) => CAT[c]?.g === x)).map((x) => x[0]); return g.length ? g.slice(0, 1) : ['build']; });
+  const [towns, setTowns] = useState<Found[] | null | undefined>(undefined); // undefined: looking; null: no answer
+  useEffect(() => {
+    if (k !== 'city' || q.trim().length < 2) return undefined;
+    setTowns(undefined);
+    const ctl = new AbortController(), w = setTimeout(() => { searchWorld(q.trim(), a.cc === 'xx' ? '' : a.cc, ctl.signal).then(setTowns, () => { if (!ctl.signal.aborted) setTowns(null); }); }, 350);
+    return () => { clearTimeout(w); ctl.abort(); };
+  }, [k, q, a.cc]);
   const box = useRef<HTMLDivElement>(null), end = useRef(close);
   end.current = close;
   useLayer(true, close); // «Back» of the phone closes the list, not the form
@@ -139,7 +105,7 @@ function Lists({ k, a, up, tapCat, close }: { k: Pick; a: Answers; up: (p: Parti
       </>
     );
   } else if (k === 'lands') {
-    title = _t("Где искать"); ph = _t("Найти страну"); n = a.lands.length;
+    title = _t("Куда готов переехать"); ph = _t("Найти страну"); n = a.lands.length;
     const now = byName(Object.entries(LANDS).filter(([, x]) => hit(...x)).map(([c, x]) => [c, L(x)])), soon = byName(Object.entries(SOON).filter(([, x]) => hit(...x)).map(([c, x]) => [c, L(x)]));
     list = (
       <>
@@ -148,10 +114,15 @@ function Lists({ k, a, up, tapCat, close }: { k: Pick; a: Answers; up: (p: Parti
         {!now.length && !soon.length && <p className="jb-note">{_t("В этой стране открытых площадок у нас пока нет. Удалённая работа и фриланс доступны отовсюду.")}</p>}
       </>
     );
+  } else if (k === 'city') {
+    title = _t("Город"); ph = _t("Найти город или село");
+    const l = t.length > 1 ? towns : ALL_PLACES.filter((x) => x.country === a.cc).slice(0, 30).map((x): Found => ({ name: x.name, lat: x.lat, lng: x.lng, cc: a.cc, sub: '' }));
+    list = l && l.length ? <div className="jb-box">{l.map((x) => <label key={`${x.name}${x.lat}`} className="jb-tick"><input type="radio" name="jb-city" checked={a.city?.name === x.name && a.city.lat === x.lat} onChange={() => { up({ city: { name: x.name, lat: x.lat, lng: x.lng } }); close(); }} /><span>{x.name}</span>{x.sub && <small>{x.sub.split(', ').slice(-1)[0]}</small>}</label>)}</div>
+      : l === undefined ? <p className="tb-tiny" role="status">{_t("Ищу город…")}</p> : l === null ? <p className="jb-note" role="alert">{_t("Поиск города сейчас не отвечает. Попробуй через минуту.")}</p> : t ? <p className="jb-note">{_t("Такого города не нашли. Проверь название.")}</p> : <p className="tb-tiny">{_t("Напиши название города.")}</p>;
   } else {
     title = _t("Где живёшь"); ph = _t("Найти страну");
     const l = HOMES.filter(([, ru, en]) => hit(ru, en));
-    list = l.length ? <div className="jb-box">{l.map(([c, ru, en]) => <label key={c} className="jb-tick"><input type="radio" name="jb-home" checked={a.cc === c} onChange={() => { up({ cc: c, ...(LANDS[c] && !a.lands.includes(c) ? { lands: [...a.lands, c] } : {}) }); close(); }} /><span>{LANG === 'en' ? en : ru}</span></label>)}</div> : none;
+    list = l.length ? <div className="jb-box">{l.map(([c, ru, en]) => <label key={c} className="jb-tick"><input type="radio" name="jb-home" checked={a.cc === c} onChange={() => { up({ cc: c }); close(); }} /><span>{LANG === 'en' ? en : ru}</span></label>)}</div> : none;
   }
   return createPortal(
     <div className="tb jb jb-full" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
@@ -161,29 +132,42 @@ function Lists({ k, a, up, tapCat, close }: { k: Pick; a: Answers; up: (p: Parti
     </div>, document.body);
 }
 
-function Form({ a0, sister, done }: { a0: Answers | null; sister: boolean; done: (a: Answers) => void }) {
-  const [a, setA] = useState<Answers>(a0 ?? blank());
+/** The answers for «Где искать»: work on site in one's own country, there and elsewhere, or only from home. */
+function aim(a: Answers, scope: Scope, cc = a.cc): Answers {
+  const own = LANDS[cc] ? [cc] : [], far: How[] = a.how.filter((h) => h !== 'near');
+  if (scope === 'remote') return { ...a, cc, scope, how: ['remote', 'free'] };
+  const how: How[] = ['near', ...(a.scope === 'remote' ? [] : far)];
+  return { ...a, cc, scope, how, lands: scope === 'home' ? own : [...new Set([...own, ...a.lands.filter((c) => c !== a.cc || c === cc)])] };
+}
+function Form({ a0, sister, place, done }: { a0: Answers | null; sister: boolean; place?: Town; done: (a: Answers) => void }) {
+  const [a, setA] = useState<Answers>(() => { const x = a0 ?? blank(); return x.how.length ? { ...x, scope: scopeOf(x) } : aim(x, 'home'); });
   const [list, setList] = useState<Pick | null>(null);
-  const up = (p: Partial<Answers>) => setA((x) => ({ ...x, ...p }));
   const flip = <T,>(l: T[], k: T) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]);
+  // another country: its own ads, and the town starts anew (the town of the app, when it is there)
+  const live = (x: Answers, cc: string): Answers => ({ ...aim(x, x.scope ?? 'home', cc), city: x.cc === cc && x.city ? x.city : place && countryOf(place) === cc ? place : undefined });
+  const up = (p: Partial<Answers>) => setA((x) => (p.cc ? live(x, p.cc) : { ...x, ...p }));
   // the country by the internet address, once and only if nothing is chosen
-  useEffect(() => { if (a.cc) return; fetch('/api/hit?ip=1').then((r) => (r.ok ? r.json() : null)).then((j) => { const c = String(j?.country || '').toLowerCase(); if (HOMES.some((h) => h[0] === c)) setA((x) => (x.cc ? x : { ...x, cc: c, lands: LANDS[c] && !x.lands.length ? [c] : x.lands })); }).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const tapCat = (k: string) => setA((x) => { const cats = flip(x.cats, k); return { ...x, words: '', cats, how: CAT[k].hand && cats.includes(k) && !x.how.includes('near') ? [...x.how, 'near'] : x.how }; });
-  const near = a.how.includes('near'), ready = a.how.length > 0 && (a.cats.length > 0 || a.words.trim().length > 2);
+  useEffect(() => { if (a.cc) return; fetch('/api/hit?ip=1').then((r) => (r.ok ? r.json() : null)).then((j) => { const c = String(j?.country || '').toLowerCase(); if (HOMES.some((h) => h[0] === c)) setA((x) => (x.cc ? x : live(x, c))); }).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const tapCat = (k: string) => setA((x) => ({ ...x, words: '', cats: flip(x.cats, k) }));
+  const sc = a.scope ?? 'home', near = sc !== 'remote', far = a.how.includes('remote') || a.how.includes('free');
+  const ready = (a.cats.length > 0 || a.words.trim().length > 2) && (sc === 'remote' || (sc === 'home' ? Boolean(a.cc) : a.lands.length > 0));
   const home = HOMES.find((h) => h[0] === a.cc);
   return (
     <>
       <h1 className="tb-h1">{_t("Что ищешь?")}</h1>
-      <div className="tb-lbl">{_t("Как хочешь работать")}</div>
-      <Chips label={_t("Как хочешь работать")} l={[['near', _t("На месте")], ['remote', _t("Удалённо")], ['free', _t("Фриланс")]]} on={(k) => a.how.includes(k as How)} tap={(k) => up({ how: flip(a.how, k as How) })} />
-      <Field label={_t("Что умеешь")} v={a.cats.map((c) => L(CAT[c].n)).join(', ') || a.words} ph={_t("Выбери профессии")} open={() => setList('cats')} />
-      {near && <Field label={_t("Где искать")} v={a.lands.map((c) => L(landName(c))).join(', ')} ph={_t("Выбери страны")} open={() => setList('lands')} />}
-      <Field label={_t("Языки")} v={a.langs.map((c) => (a.lv[c] === 1 ? _tj("{0} (немного)", langName(c)) : langName(c))).join(', ')} ph={_t("Выбери языки")} open={() => setList('langs')} />
+      <div className="tb-lbl">{_t("Где искать")}</div>
+      <div className="jb-scope" role="radiogroup" aria-label={_t("Где искать")}>{([['home', _t("Только моя страна")], ['move', _t("Моя страна и переезд")], ['remote', _t("Только удалённо")]] as [Scope, string][]).map(([k, t]) => <label key={k} className={sc === k ? 'on' : ''}><input type="radio" name="jb-scope" checked={sc === k} onChange={() => setA((x) => aim(x, k))} /><span>{t}</span></label>)}</div>
+      {sc === 'move' && <Field label={_t("Куда готов переехать")} v={a.lands.map((c) => L(landName(c))).join(', ')} ph={_t("Выбери страны")} open={() => setList('lands')} />}
       <Field label={_t("Где живёшь")} v={home ? (LANG === 'en' ? home[2] : home[1]) : ''} ph={_t("Выбери страну")} open={() => setList('home')} />
+      {near && a.cc && <Field label={_t("Город")} v={a.city?.name ?? ''} ph={_t("Выбери город")} open={() => setList('city')} />}
+      {near && a.city && <><div className="tb-lbl">{_t("Как далеко готов ездить")}</div><Chips label={_t("Как далеко готов ездить")} l={[['10', _tj("{0} км", 10)], ['25', _tj("{0} км", 25)], ['50', _tj("{0} км", 50)], ['0', _t("Вся страна")]]} on={(k) => String(a.km ?? 25) === k} tap={(k) => up({ km: Number(k) })} /></>}
+      <Field label={_t("Что умеешь")} v={a.cats.map((c) => L(CAT[c].n)).join(', ') || a.words} ph={_t("Выбери профессии")} open={() => setList('cats')} />
+      <Field label={_t("Языки")} v={a.langs.map((c) => (a.lv[c] === 1 ? _tj("{0} (немного)", langName(c)) : langName(c))).join(', ')} ph={_t("Выбери языки")} open={() => setList('langs')} />
       <div className="tb-lbl">{_t("Что важно")}</div>
-      <Chips label={_t("Что важно")} l={[['pray', _t("Успевать намаз")], ['juma', _t("Свободна джума")], ['part', _t("Неполный день")], ...(near ? [['visa', _t("Нужна виза")], ['house', _t("Нужно жильё")]] as [string, string][] : []), ...(sister ? [['hijab', _t("Можно в хиджабе")] as [string, string]] : [])]} on={(k) => Boolean(a[k as 'pray'])} tap={(k) => up({ [k]: !a[k as 'pray'] })} />
-      <button type="button" className="tb-gold" disabled={!ready} onClick={() => done(a)}>{_t("Показать работу")}</button>
-      <p className="tb-tiny">{ready ? _t("Ответы остаются на этом телефоне. Входить не нужно.") : _t("Выбери, как хочешь работать, и хотя бы одну профессию.")}</p>
+      <Chips label={_t("Что важно")} l={[['pray', _t("Успевать намаз")], ['juma', _t("Свободна джума")], ['part', _t("Неполный день")], ...(sc === 'move' ? [['visa', _t("Нужна виза")], ['house', _t("Нужно жильё")]] as [string, string][] : []), ...(sister ? [['hijab', _t("Можно в хиджабе")] as [string, string]] : [])]} on={(k) => Boolean(a[k as 'pray'])} tap={(k) => up({ [k]: !a[k as 'pray'] })} />
+      {near && <label className="jb-tick jb-also"><input type="checkbox" checked={far} onChange={() => up({ how: far ? ['near'] : ['near', 'remote', 'free'] })} /><span>{_t("Показывать ещё удалённую работу и фриланс")}</span></label>}
+      <button type="button" className="tb-gold" disabled={!ready} onClick={() => done(a)}>{near ? _t("Показать работу рядом") : _t("Показать работу")}</button>
+      <p className="tb-tiny">{ready ? _t("Ответы остаются на этом телефоне. Входить не нужно.") : sc === 'move' && !a.lands.length ? _t("Выбери страны и хотя бы одну профессию.") : _t("Выбери страну и хотя бы одну профессию.")}</p>
       {list && <Lists k={list} a={a} up={up} tapCat={tapCat} close={() => setList(null)} />}
     </>
   );
@@ -192,15 +176,6 @@ function Form({ a0, sister, done }: { a0: Answers | null; sister: boolean; done:
 // ───── letters, the CV, the rehearsal, the check ─────
 type Ad = { id?: string; t: string; c: string; x: string; l?: string; /** the vacancy itself, when it takes letters */ j?: Job };
 const adFrom = (j: Job): Ad => ({ id: j.id, t: j.t, c: j.c, x: j.x, l: j.l, ...(j.ml ? { j } : {}) });
-function Me({ m, up }: { m: JobsMine; up: (p: Partial<JobsMine>) => void }) {
-  return (
-    <>
-      <div className="tb-lbl">{_t("Расскажи о себе")}</div>
-      <Say2 rows={5} v={m.me} set={(me) => up({ me })} ph={_t("Например: 6 лет сантехник, делал отопление в домах, есть права B, говорю по-русски и немного по-английски")} label={_t("Расскажи о себе")} />
-      <p className="tb-tiny">{_t("Помощник берёт только то, что здесь написано, и ничего не придумывает. Текст хранится на этом телефоне.")}</p>
-    </>
-  );
-}
 const adOf = (ad: Ad) => ({ id: ad.id, t: ad.t, c: ad.c, x: ad.x });
 
 function LetterView({ ad, m, up, go, remind }: { ad: Ad; remind?: boolean; m: JobsMine; up: (p: Partial<JobsMine>) => void; go: (v: View) => void }) {
@@ -338,7 +313,7 @@ function CheckView({ m, up, go, sister }: { sister: boolean;  m: JobsMine; up: (
   const run = async () => { setBusy(true); track('jobs', 'check'); setOut(await help('check', { ad: { t: '', c: '', x } })); setBusy(false); };
   const ok = out && typeof out === 'object' ? out : null;
   const ad: Ad = { t: ok?.title ?? '', c: '', x };
-  const near = () => { const f = ok ? catsOf(`${ok.skill} ${ok.title}`) : []; if (!f.length) { go({ v: 'form' }); return; } up({ a: { ...(m.a ?? blank()), cats: f, words: '', how: f.some((c) => CAT[c].hand) ? ['near', 'remote', 'free'] : ['remote', 'free'] } }); go({ v: 'main', tab: 'pick' }); };
+  const near = () => { const f = ok ? catsOf(`${ok.skill} ${ok.title}`) : []; if (!f.length) { go({ v: 'form' }); return; } up({ a: reach(m.a ?? blank(), { cats: f, words: '', how: f.some((c) => CAT[c].hand) ? ['near', 'remote', 'free'] : ['remote', 'free'] }) }); go({ v: 'main', tab: 'pick' }); };
   const verdict = (k: 'ok' | 'ask' | 'no', t: [string, string, string], why: string) => <div className={`jb-ver ${k}`}><b>{k === 'ok' ? t[0] : k === 'ask' ? t[1] : t[2]}</b><p>{why}</p></div>;
   return (
     <>
@@ -582,7 +557,23 @@ function TalkNote({ m, state, update }: { m: JobsMine; state?: AppState; update?
 }
 
 type Tab = 'pick' | 'free' | 'own' | 'mine';
-type View = { v: 'form' | 'check' | 'cv' | 'back' } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad; remind?: boolean } | { v: 'hid'; l: Hidden[] };
+type View = { v: 'form' | 'check' | 'cv' | 'back' } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad; remind?: boolean } | { v: 'hid'; l: Hidden[] } | { v: 'firm' | 'ask'; f: Firm & { km: number } };
+
+/** A country whose ads we do not have yet: be told later, and three ways for today. */
+function Bare({ a, up, own, firms }: { a: Answers; up: Up; own: () => void; firms: () => void }) {
+  const h = HOMES.find((x) => x[0] === a.cc), name = h ? (LANG === 'en' ? h[2] : h[1]) : '', on = a.want.includes(a.cc), site = STATE_SITE[a.cc], far = a.how.includes('remote');
+  return (
+    <>
+      <div className="jb-ask jb-plain jb-bare"><span><b>{_tj("{0}: вакансий пока нет", name)}</b><small>{a.cc === 'uz' ? _t("Хотим подключить государственную базу Oson Ish. Скажем здесь, когда вакансии появятся.") : _t("Ищем площадку, которая разрешит их показывать. Скажем здесь, когда вакансии появятся.")}</small></span>
+        {a.cc !== 'xx' && <button type="button" className="jb-mini" aria-pressed={on} onClick={() => { if (!on) track('jobs', `want-${a.cc}`); up({ a: { ...a, want: on ? a.want.filter((c) => c !== a.cc) : [...a.want, a.cc] } }); }}>{on ? _t("Сообщим ✓") : _t("Сообщить мне")}</button>}</div>
+      <div className="tb-lbl">{_t("Что можно сделать сегодня")}</div>
+      <div className="jb-ver"><b>{_t("Компании рядом")}</b><p>{_t("Мастерские и фирмы твоего города на карте. Поможем написать и позвонить.")}</p><button type="button" className="jb-green" onClick={firms}>{_t("Открыть карту")}</button></div>
+      <div className="tb-card jb-list"><b>{_t("Свои")}</b><p>{_t("Братья и сёстры ищут работников и мастеров. Можно написать о себе.")}</p><button type="button" className="tb-wh" onClick={own}>{_t("Посмотреть «Свои»")}</button></div>
+      {!far && <div className="tb-card jb-list"><b>{_t("Удалённая работа")}</b><p>{_t("Вакансии, куда берут из твоей страны. Почти все на английском.")}</p><button type="button" className="tb-wh" onClick={() => up({ a: { ...a, how: [...new Set<How>([...a.how, 'remote', 'free'])] } })}>{_t("Показать")}</button></div>}
+      {site && <p className="tb-tiny">{_t("Поискать самому на государственном сайте:")} <a href={site[1]} target="_blank" rel="noopener">{site[0]} ↗</a></p>}
+    </>
+  );
+}
 
 /** From the landing: /jobs/app?v=check opens the check of a pasted ad, ?cat=plumber (&move=1) the form with this profession. */
 function asked(a: Answers | null): { check?: true; a0?: Answers } {
@@ -591,7 +582,7 @@ function asked(a: Answers | null): { check?: true; a0?: Answers } {
   if (q.get('v') === 'check') return { check: true };
   if (!CATS.some((x) => x.id === c)) return {};
   const x = a ?? blank(), way: How = CAT[c].hand ? 'near' : 'remote';
-  return { a0: { ...x, cats: [c], words: '', how: x.how.includes(way) ? x.how : [...x.how, way], lands: x.lands.length || !CAT[c].hand ? x.lands : Object.keys(LANDS) } };
+  return { a0: reach(x, { cats: [c], words: '', how: x.how.includes(way) ? x.how : [...x.how, way], lands: x.lands.length || !CAT[c].hand ? x.lands : Object.keys(LANDS) }) };
 }
 
 export function JobsApp({ back, onExit, state, update }: { back?: string; onExit?: () => void; state?: AppState; update?: (fn: (s: AppState) => AppState) => void }) {
@@ -604,6 +595,8 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const [again, setAgain] = useState(0);
   const [fl, setFl] = useState<string[]>([]);
   const [svc, setSvc] = useState(false);
+  const [side, setSide] = useState<'ads' | 'firms'>('ads'); // «Вакансии» or «Компании рядом»
+  const [firmKind, setFirmKind] = useState('');
   const cur = st[st.length - 1];
   const ys = useRef<number[]>([]);
   const top = useRef<HTMLDivElement>(null);
@@ -646,6 +639,17 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const free = useMemo(() => (a && f ? pick(f.rows, { ...a, how: [...new Set<How>([...a.how, 'free'])] }, m, true) : []), [f, a, m.gone]); // eslint-disable-line react-hooks/exhaustive-deps
   const hid = useMemo(() => (a && f ? f.hid.filter((h) => suits(h, a)) : []), [f, a]);
   const FL: [string, string, (j: Job) => boolean][] = [['abroad', _t("Берут иностранцев"), (j) => Boolean(j.f.abroad)], ['house', _t("Жильё"), (j) => Boolean(j.f.house)], ['pay', _t("С зарплатой"), (j) => Boolean(pay(j))]];
+  // kilometres from the person's town: only for the own country, the nearest first and the rest of the country after
+  const round = a && scopeOf(a) === 'home' && a.city && (a.km ?? 25) ? a.km ?? 25 : 0;
+  const [kms, setKms] = useState<Record<string, number> | null>(null);
+  const local = useMemo(() => picks.filter(isLocal), [picks]);
+  useEffect(() => {
+    if (!round || !a?.city || !local.length) { setKms({}); return undefined; }
+    let off = false; setKms(null);
+    void kmOf(local, a.city).then((x) => { if (!off) setKms(x); });
+    return () => { off = true; };
+  }, [local, round, a?.city?.lat, a?.city?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  const close = (j: Job) => kms?.[j.id] !== undefined && kms[j.id] <= round;
   const filters = FL.filter(([k, , ok]) => fl.includes(k) || picks.some(ok)), shown = picks.filter((j) => FL.every(([k, , ok]) => !fl.includes(k) || ok(j)));
   const came = a?.want.filter((c) => LANDS[c]) ?? [];
   const has = (j: Job) => m.saved.some((x) => x.id === j.id);
@@ -658,7 +662,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
         <button type="button" className="jb-open" onClick={() => go({ v: 'ad', j })}>
           <b>{name}</b>
           {orig && <small lang={j.l}>{orig}</small>}
-          <small>{[j.c, placeOf(j)].filter(Boolean).join(' · ')}</small>
+          <small>{[j.c, placeOf(j), round > 0 && kms?.[j.id] !== undefined && _tj("примерно {0} км", kms[j.id])].filter(Boolean).join(' · ')}</small>
           <strong className={p ? undefined : 'none'}>{p || _t("Оплата не указана")}</strong>
           <JobTags j={j} a={a} have={m.have} sister={sister} />
           <small className="jb-from">{SRC[j.s].n} · {ago(j.at)}{seen.current > 0 && j.at > seen.current && <em>{_t("новое")}</em>}{m.apps.some((x) => x.j.id === j.id) ? <em>{_t("отклик отправлен")}</em> : m.sent[j.id] && <em>{_t("уже смотрели")}</em>}</small>
@@ -668,18 +672,37 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
     );
   };
   const list = (l: Job[], k: 'pick' | 'free') => <>{l.slice(0, n[k]).map(card)}{l.length > n[k] && <button type="button" className="tb-wh" onClick={() => setN({ ...n, [k]: n[k] + 12 })}>{_tj("Показать ещё · {0}", l.length - n[k])}</button>}</>;
+  const ring = () => {
+    if (!round) return list(shown, 'pick');
+    if (!kms) return <p className="jb-wait" role="status">{_t("Считаю, что ближе…")}</p>;
+    const by = shown.filter(close).sort((x, y) => kms[x.id] - kms[y.id]), rest = shown.filter((j) => !close(j)), all = [...by, ...rest], top = all.slice(0, n.pick);
+    return (
+      <>
+        {!by.length && shown.some(isLocal) && <p className="jb-note">{_tj("Ближе {0} км сегодня ничего нет. Вот что есть дальше.", round)}</p>}
+        {top.slice(0, by.length).map(card)}
+        {by.length > 0 && top.length > by.length && <div className="tb-lbl">{_t("Остальные вакансии")}</div>}
+        {top.slice(by.length).map(card)}
+        {all.length > n.pick && <button type="button" className="tb-wh" onClick={() => setN({ ...n, pick: n.pick + 12 })}>{_tj("Показать ещё · {0}", all.length - n.pick)}</button>}
+      </>
+    );
+  };
   const wait = f === undefined ? <p className="jb-wait" role="status">{_t("Собираю свежие вакансии…")}</p> : f === null ? <div className="jb-note" role="alert">{_t("Площадки сейчас не отвечают. Проверь интернет или попробуй через минуту.")} <button type="button" className="link-btn" onClick={() => setAgain(again + 1)}>{_t("Попробовать ещё раз")}</button></div> : null;
   // work near home exists only where a platform lets us: say it, and offer what there is
-  const nearNo = a && a.how.includes('near') && !landsOf(a).length;
+  const scope = a ? scopeOf(a) : 'home', onSite = scope !== 'remote';
+  const nearNo = a && scope === 'move' && !landsOf(a).length;
+  // the person's own country has no ads with us yet: what one can do today instead of an empty screen
+  const bare = Boolean(a && scope === 'home' && a.cc && !LANDS[a.cc]);
   const handOnly = a && a.cats.length > 0 && a.cats.every((c) => CAT[c]?.hand);
 
   let body: ReactNode;
-  if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} done={(x) => { up({ a: x }); setN({ pick: 8, free: 8 }); go({ v: 'main', tab: 'pick' }); }} />;
+  if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} place={state?.settings.place ? { name: state.settings.place, lat: state.settings.lat, lng: state.settings.lng } : undefined} done={(x) => { up({ a: x }); setN({ pick: 8, free: 8 }); setSide('ads'); go({ v: 'main', tab: 'pick' }); }} />;
   else if (cur.v === 'check') body = <CheckView m={m} up={up} go={go} sister={sister} />;
   else if (cur.v === 'cv') body = <CvView m={m} up={up} />;
   else if (cur.v === 'letter') body = <LetterView ad={cur.ad} remind={cur.remind} m={m} up={up} go={go} />;
   else if (cur.v === 'prep') body = <PrepView ad={cur.ad} m={m} up={up} />;
   else if (cur.v === 'ad') body = <AdView j={cur.j} m={m} up={up} go={go} sister={sister} />;
+  else if (cur.v === 'firm') body = <FirmView f={cur.f} m={m} write={() => go({ v: 'ask', f: cur.f })} />;
+  else if (cur.v === 'ask') body = <AskView f={cur.f} m={m} up={up} toCv={() => go({ v: 'cv' })} />;
   else if (cur.v === 'hid') {
     body = (
       <>
@@ -697,28 +720,34 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
         <div className="jb-nav" role="tablist" aria-label={_t("Работа")}>{T.map(([k, ic, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go({ v: 'main', tab: k })}><Li k={ic} s={21} />{t}</button>)}</div>
         {tab === 'pick' && a && (
           <>
-            <h1 className="tb-h1">{f ? (picks.length ? _tj("Для тебя · {0}", shown.length) : _t("Пока ничего нет")) : _t("Для тебя")}<button type="button" className="link-btn jb-edit" onClick={() => go({ v: 'form' })}>{_t("Анкета")}</button></h1>
-            {came.length > 0 && a && <div className="jb-note"><p>{_tj("Появились вакансии: {0}.", came.map((c) => L(LANDS[c])).join(', '))}</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, lands: [...new Set([...a.lands, ...came])], want: a.want.filter((c) => !LANDS[c]) } })}>{_t("Показать")}</button></div>}
-            {nearNo && <div className="jb-note"><p>{_t("Чтобы увидеть работу на месте, выбери страны. Сейчас вакансии есть здесь:")} {Object.values(LANDS).map(L).join(', ')}.</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, lands: Object.keys(LANDS) } })}>{_t("Показать все эти страны")}</button></div>}
+            <h1 className="tb-h1">{onSite && (side === 'firms' || scope === 'home') ? whereText(a) : f ? (picks.length ? _tj("Для тебя · {0}", shown.length) : _t("Пока ничего нет")) : _t("Для тебя")}<button type="button" className="link-btn jb-edit" onClick={() => go({ v: 'form' })}>{_t("Анкета")}</button></h1>
+            {onSite && <div className="jb-seg" role="tablist" aria-label={_t("Что показать")}>{([['ads', _t("Вакансии")], ['firms', _t("Компании рядом")]] as ['ads' | 'firms', string][]).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => { if (k === 'firms') track('jobs', 'firms'); setSide(k); }}>{t}</button>)}</div>}
+            {onSite && side === 'firms' ? <FirmsTab a={a} m={m} kind={firmKind} setKind={setFirmKind} open={(x) => go({ v: 'firm', f: x })} form={() => go({ v: 'form' })} /> : <>
+            {came.length > 0 && a && <div className="jb-note"><p>{_tj("Появились вакансии: {0}.", came.map((c) => L(LANDS[c])).join(', '))}</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, lands: [...new Set([...a.lands, ...came])], want: a.want.filter((c) => !LANDS[c]), ...(came.every((c) => c === a.cc) ? {} : { scope: undefined }) } })}>{_t("Показать")}</button></div>}
+            {bare && <Bare a={a} up={up} own={() => go({ v: 'main', tab: 'own' })} firms={() => { track('jobs', 'firms'); setSide('firms'); setTimeout(show, 0); }} />}
+            {nearNo && <div className="jb-note"><p>{_t("Чтобы увидеть работу на месте, выбери страны. Сейчас вакансии есть здесь:")} {Object.values(LANDS).map(L).join(', ')}.</p><button type="button" className="jb-green" onClick={() => up({ a: reach(a, { lands: Object.keys(LANDS) }) })}>{_t("Показать все эти страны")}</button></div>}
             {f && filters.length > 0 && <div className="jb-qr jb-fl" role="group" aria-label={_t("Показать только")}>{filters.map(([k, w]) => <button key={k} type="button" aria-pressed={fl.includes(k)} onClick={() => { track('jobs', `only-${k}`); setFl(fl.includes(k) ? fl.filter((x) => x !== k) : [...fl, k]); }}>{w}</button>)}</div>}
             {f && picks.length > 0 && !shown.length && <p className="jb-note">{_t("С такими условиями вместе сегодня ничего нет. Убери одно из них.")}</p>}
-            {wait}
+            {(!bare || a.how.length > 1) && wait}
+            {f && scope === 'home' && picks.length > 0 && <p className="jb-count">{_tj("Для тебя · {0}", shown.length)}</p>}
             {f && picks.length > 0 && !m.morning && <Morning m={m} up={up} state={state} update={update} picks={picks} />}
-            {f && list(shown, 'pick')}
-            {f && !picks.length && !nearNo && <p className="jb-note">{handOnly && !a.how.includes('near') ? _t("Работа руками бывает на месте. Открой анкету и выбери «На месте».") : _t("По этим ответам сегодня пусто. Добавь ещё одну профессию или язык в анкете, а завтра появятся новые вакансии.")}</p>}
+            {f && ring()}
+            {f && !picks.length && !nearNo && !bare && <p className="jb-note">{handOnly && !onSite ? _t("Работа руками бывает на месте. Открой анкету и выбери «Только моя страна».") : _t("По этим ответам сегодня пусто. Добавь ещё одну профессию или язык в анкете, а завтра появятся новые вакансии.")}</p>}
             {f && !a.langs.includes('en') && picks.some((j) => j.l === 'en') && <p className="tb-tiny">{_t("Удалённая работа почти вся на английском. Кнопка «Перевести и объяснить» есть в каждой вакансии.")}</p>}
             {m.morning && <Morning m={m} up={up} state={state} update={update} picks={picks} />}
+            {f && onSite && !bare && <div className="jb-ver"><b>{_t("Рядом есть и компании по твоей профессии")}</b><p>{_t("Вакансии там не объявлены, но можно спросить.")}</p><button type="button" className="tb-wh" onClick={() => { track('jobs', 'firms'); setSide('firms'); setTimeout(show, 0); }}>{_t("Посмотреть компании рядом")}</button></div>}
             <div className="tb-list">
               {hid.length > 0 && <button type="button" className="tb-row" onClick={() => go({ v: 'hid', l: hid })}><span>{_tj("Скрыли вакансий: {0}", hid.length)}</span><em>{_t("почему ›")}</em></button>}
               <button type="button" className="tb-row" onClick={() => go({ v: 'check' })}><i className="tb-ri"><Li k="paste" /></i><span>{sister ? _t("Нашла сама?") : _t("Нашёл сам?")}<small>{_t("Вставь текст, проверим на харам и обман")}</small></span><em>›</em></button>
             </div>
+            </>}
           </>
         )}
         {tab === 'free' && a && (
           <>
             <h1 className="tb-h1">{_t("Фриланс")}<button type="button" className="link-btn jb-edit" onClick={() => go({ v: 'form' })}>{_t("Анкета")}</button></h1>
             <p className="jb-under">{_t("Заказы и контракты, где бы ты ни жил.")}</p>
-            {wait ?? (askList(a).includes('set=remote') ? null : <div className="jb-note"><p>{_t("В анкете не выбрано «Удалённо» или «Фриланс».")}</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, how: [...a.how, 'free'] } })}>{_t("Искать заказы")}</button></div>)}
+            {wait ?? (askList(a).includes('set=remote') ? null : <div className="jb-note"><p>{_t("В анкете не выбраны удалённая работа и фриланс.")}</p><button type="button" className="jb-green" onClick={() => up({ a: { ...a, how: [...a.how, 'free'] } })}>{_t("Искать заказы")}</button></div>)}
             {f && list(free, 'free')}
             {f && askList(a).includes('set=remote') && !free.length && <p className="jb-note">{handOnly ? _t("Для работы руками удалённых заказов почти не бывает. Предложи свои услуги своим: брат или сестра рядом могут искать мастера.") : _t("Под твои навыки заказов сегодня нет. Завтра появятся новые.")}</p>}
             <p className="jb-note"><b>{_t("Не плати, чтобы получить заказ.")}</b> {_t("Просят перевод, код из СМС или фото паспорта до договора? Это обман.")}</p>

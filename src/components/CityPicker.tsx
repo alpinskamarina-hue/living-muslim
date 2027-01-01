@@ -3,7 +3,7 @@ import { ALL_PLACES, COUNTRIES, countryOf, type Place } from '../places';
 import { _t, LANG } from '../i18n';
 
 type Pick = { name: string; lat: number; lng: number };
-interface Found { name: string; lat: number; lng: number; sub: string; cc: string }
+export interface Found { name: string; lat: number; lng: number; sub: string; cc: string }
 
 // Recently chosen places, on this phone only.
 const MINE_KEY = 'lm_mycities';
@@ -19,7 +19,7 @@ const cname = (id: string) => COUNTRIES.find((x) => x.id === id)?.name ?? '';
 const norm = (x: string) => x.toLowerCase().replace(/ё/g, 'е').replace(/[-‐\s']/g, '');
 
 /** Any town or village in the world, from the open GeoNames data (Open-Meteo geocoding: free, no key). */
-async function searchWorld(q: string, cc: string, signal: AbortSignal): Promise<Found[]> {
+export async function searchWorld(q: string, cc: string, signal: AbortSignal): Promise<Found[]> {
   const u = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=${LANG}&format=json${cc ? `&countryCode=${cc.toUpperCase()}` : ''}`;
   const r = await fetch(u, { signal });
   if (!r.ok) throw new Error(String(r.status));

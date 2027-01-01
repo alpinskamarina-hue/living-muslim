@@ -100,4 +100,14 @@ ok((await P.jobsMorning({ ...prefs, jobs: { a: me, c: 1 } }, day, at, at, [], sr
 const w = Date.parse('2027-01-03T09:00:00Z'), ta = Date.parse('2027-01-02T17:00:00Z'), ev = (now) => events({ ...prefs, prayers: [], jobs: { t: [{ at: ta, w, g: 'Сварщик, Brno' }] } }, now).list.filter((e) => e.tag === 'jobs-talk');
 ok(ev(ta).length === 1 && ev(ta)[0].at === ta && ev(ta)[0].title === 'Завтра в 10:00 разговор о работе' && ev(ta)[0].body === 'Сварщик, Brno. Повторим вопросы?' && !ev(w).length, 'Накануне собеседования одно напоминание');
 ok(!/работ|Сварщ/i.test(JSON.stringify(quietText({ quiet: true }, ev(ta)[0]))), 'Тихий режим: на экране телефона ни слова о работе');
+// «Компании рядом» (01.01.2027)
+const FM = await import('../src/jobsFirms.js'), { HOMES } = await import('../src/jobsRules.js');
+ok(CATS.every((c) => FM.KINDS_OF[c.id] && FM.kindsOf([c.id]).every((k) => FM.KINDS[k]) && FM.kindsOf([c.id]).at(-1) === 'office') && Object.values(FM.KINDS).every((k) => k.n.length === 2 && k.q.length === 4 && k.q.every(Boolean)), 'У каждой профессии есть, что искать на карте');
+ok(HOMES.every(([c]) => FM.talkOf(c).includes('en') && FM.sayOf(c).t && FM.sayOf(c).w.length === 2 && FM.talkOf(c).every((l) => LANGS.some((x) => x[0] === l))), 'Для каждой страны анкеты: язык письма, фраза для звонка, слова на сайте');
+ok(FM.queryOf('weld', 'nl') === 'lasbedrijf' && FM.queryOf('weld', 'uz') === 'сварочные работы' && FM.queryOf('weld', 'be') === 'welding company' && FM.sayOf('uz').l === 'uz' && FM.sayOf('kg').l === 'ru', 'Ищем словами страны');
+ok(!Object.values(FM.KINDS).some((k) => judge(k.n.join(' '), '').hide || judge(k.q.join(' '), '').hide), 'Среди видов компаний нет запретного');
+{ let asked; const client = { messages: { create: async (x) => { asked = x; return { content: [{ type: 'tool_use', name: 'save_ask', input: { note: '', subject: 'Lasser zoekt werk', letter: 'Goedendag', gloss: 'Добрый день' } }], usage: {} }; } } }, { jobsAi } = await import('../api/_jobs.js');
+  const call = async (b) => { const r = { status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} }; await jobsAi(r, { kind: 'ask', lang: 'ru', ...b }, client); return r; };
+  const a = await call({ me: '6 лет сварщик, есть права B', to: 'nl', job: 'Welder', city: 'Роттердам' }), m = JSON.stringify(asked.messages);
+  ok(a.code === 200 && a.body.out.subject === 'Lasser zoekt werk' && /Language of the letter: Dutch/.test(m) && /never name a company/.test(m) && !/<ad>/.test(m) && (await call({ me: 'мало' })).code === 400, 'Письмо компании: на языке страны, без названия компании'); }
 console.log(`\n${n} проверок`);
