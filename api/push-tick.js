@@ -573,7 +573,7 @@ async function socPush(secret) {
       : { title: p.kind === 're' ? (en ? `💬 ${who} answered you` : `💬 ${who}: ответ тебе`) : (en ? `💬 ${who} commented on your post` : `💬 ${who}: комментарий к твоему посту`), body };
     if (prefs.quiet) { msg.title = 'Living Muslim'; msg.body = en ? 'Open the app to see it.' : 'Открой приложение, чтобы посмотреть.'; }
     try {
-      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `soc-${p.kind}-${p.k}${p.id}`, url: `/app/?post=${p.k}${p.id}` }), { TTL: 6 * 3600 });
+      await webpush.sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ ...msg, tag: `soc-${p.kind}-${p.k}${p.id}`, url: p.k === 'j' ? '/app/?go=jobscircle&talk=1' : `/app/?post=${p.k}${p.id}` }), { TTL: 6 * 3600 });
       sent++;
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, p.endpoint, err.statusCode, 'soc');

@@ -1,12 +1,14 @@
 // The circle «Работа по миру» (mockup approved by Ильгиз 01.01.2027, /mnt/project-files/jobs-circle/mockup.png): a digest in the feed, the
 // whole digest, the circle, «Присылать в Личные». The digests are made by api/_jobsCircle.js; a vacancy opens inside «Работа».
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LANG, _t, _tj } from '../i18n';
 import { CAT, LANDS, SRC, type Job } from '../jobsRules';
 import { feed, readJobs, saveJobs, saveJobsPush, type JobsMine, type JcWish } from '../jobs';
 import { postHit, type Post, type PostCardPic } from '../posts';
-import { inJobs, joinJobs, noteAd, takeJobsCircle, useInJobs, useJobsPosts } from '../jobsCircle';
+import { joinJobs, muteJobs, noteAd, takeJobsCircle, useInJobs, useJobsGroup, useJobsPosts } from '../jobsCircle';
+import { openShare } from '../social';
+import { plural } from '../dates';
 import { jobChatReady, loadJobChat, openJobChat, openJobs } from '../jobsChat';
 import { setJobChat } from '../jobsChatSet';
 import { nickGate } from '../nickPick';
@@ -17,6 +19,8 @@ import { JobShare } from './JobShare';
 import { PostFeed } from './Posts';
 import { SvcIcon } from './SvcIcon';
 import { Ic } from './LIcon';
+
+const JobsTalk = lazy(() => import('./JobsTalk').then((m) => ({ default: m.JobsTalk })));
 
 type Pic = PostCardPic;
 const en = LANG === 'en';
@@ -105,7 +109,7 @@ const Sw = ({ on, set, t, s }: { on: boolean; set: (v: boolean) => void; t: stri
 );
 const first = (m: JobsMine): JcWish => m.jc ?? { r: m.a ? m.a.how.some((h) => h !== 'near') : true, e: m.a ? m.a.how.includes('near') : true, prof: Boolean(m.a?.cats.length), oa: Boolean(m.a?.visa), oh: false };
 /** The same morning chat «Работа» (src/jobsChatSet.ts), not a second one: here one only chooses what comes. */
-function Sub({ posts, back }: { posts: Post[]; back: () => void }) {
+function Sub({ posts, back, steps }: { posts: Post[]; back: () => void; /** screens under this one */ steps: number }) {
   useLayer(true, back);
   const [m] = useState(readJobs), [w, setW] = useState<JcWish>(() => first(m)), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const cats = m.a?.cats ?? [], up = (p: Partial<JcWish>) => setW((x) => ({ ...x, ...p })), none = !w.r && !w.e;
@@ -119,7 +123,8 @@ function Sub({ posts, back }: { posts: Post[]; back: () => void }) {
     if (!ok) { setErr(_t("Не получилось связаться. Попробуй ещё раз чуть позже.")); return; }
     saveJobs(y); saveJobsPush(y); track('jobs', 'circle-sub'); await loadJobChat();
     // this screen and the circle take their own steps back first, then the chat opens: together they would take its step too
-    history.back(); setTimeout(() => { history.back(); setTimeout(openJobChat, 120); }, 120);
+    const up1 = (n: number) => { history.back(); setTimeout(() => (n ? up1(n - 1) : openJobChat()), 120); };
+    up1(steps);
   };
   return createPortal(
     <div className="lm-newsov jcx">
@@ -142,26 +147,77 @@ function Sub({ posts, back }: { posts: Post[]; back: () => void }) {
     </div>, document.body);
 }
 
-// ───── the circle ─────
-export function JobsCircle({ onBack }: { onBack: () => void }) {
-  const api = useJobsPosts(true), joined = useInJobs(), [sub, setSub] = useState(false), [chat, setChat] = useState(false), [want] = useState(takeJobsCircle), [open, setOpen] = useState(want);
-  useEffect(() => { track('jobs', 'circle'); void jobChatReady().then(setChat); }, []);
-  const posts = (api.d?.posts ?? []).filter((p) => p.card?.jobs), dig = open ? posts.find((p) => p.id === open) : undefined;
-  let top: ReactNode = null;
-  if (sub) top = <Sub posts={posts} back={() => setSub(false)} />;
-  else if (dig) top = <Digest c={dig.card!} at={dig.at} post={dig.id} back={() => setOpen(0)} />;
-  return (
-    <div className="page oc-page jcx">
-      <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button><b>{_t("Круг")}</b></div>
-      <div className="jcx-top"><SvcIcon k="jobs" size={60} /><span><h1>{_t("Работа по миру")}</h1><small>{_t("Открытый круг · 2 подборки в день")}</small></span></div>
-      <p className="oc-sub">{_t("Удалённая работа и хорошо оплачиваемые места в Европе. Без алкоголя, азартных игр и кредитов под процент. Подборки делает Катиба, обсуждать можно под каждой.")}</p>
-      <div className="jcx-two">
-        <button type="button" className={joined ? 'tb-wh' : 'jb-green'} aria-pressed={joined} onClick={() => joinJobs(!inJobs())}>{joined ? _t("Ты в круге ✓") : _t("Вступить")}</button>
-        {chat && <button type="button" className="tb-wh" onClick={() => setSub(true)}>{_t("Присылать в Личные")}</button>}
+// ───── the circle: an open group (mockup approved 01.01.2027, /mnt/project-files/jobs-circle/member/mockup.png) ─────
+const people = (n: number) => `${n.toLocaleString(en ? 'en-GB' : 'ru-RU')} ${plural(n, _t("участник"), _t("участника"), _t("участников"))}`;
+const invite = () => {
+  const url = 'https://living-muslim.app/app/?go=jobscircle', h = _t("Открытый круг «Работа по миру»"), text = `${h}. ${_t("Удалённая работа и хорошо оплачиваемые места в Европе. Две подборки в день.")}`;
+  track('jobs', 'circle-invite');
+  openShare({ k: 't', text: `${text}\n${url}`, from: 'Living Muslim', h, url, ext: `${text}\n${url}` });
+};
+
+/** «О круге»: a tap on the name. What used to be buttons of the circle. */
+function About({ n, mute, chat, onSub, back }: { n: number; mute: boolean | null; chat: boolean; onSub: () => void; back: () => void }) {
+  useLayer(true, back);
+  const [err, setErr] = useState(false), [busy, setBusy] = useState(false);
+  const leave = async () => {
+    if (busy || !confirm(_t("Выйти из круга «Работа по миру»?"))) return;
+    setBusy(true); const ok = await joinJobs(false); setBusy(false); setErr(!ok);
+    if (ok) history.back();
+  };
+  return createPortal(
+    <div className="lm-newsov jcx">
+      <div className="page oc-page">
+        <div className="wa-ibar"><button type="button" aria-label={_t("Назад")} onClick={() => history.back()}><Ic e="←" /></button><b>{_t("О круге")}</b></div>
+        <div className="jcx-abt"><SvcIcon k="jobs" size={72} /><h1>{_t("Работа по миру")}</h1><small>{n ? _t("Открытый круг · {0}", people(n)) : _t("Открытый круг · 2 подборки в день")}</small></div>
+        {chat && <button type="button" className="jcx-sw jcx-go" onClick={onSub}><span><b>{_t("Присылать в Личные")}</b><small>{_t("До 5 вакансий каждое утро, 08:30")}</small></span><i aria-hidden="true">›</i></button>}
+        {mute !== null && <Sw on={mute} set={(v) => void muteJobs(v).then((ok) => setErr(!ok))} t={_t("Без звука")} s={_t("Ответы тебе в общении без уведомлений")} />}
+        <button type="button" className="jcx-sw jcx-go" onClick={invite}><span><b>{_t("Пригласить друга")}</b><small>{_t("Круг, WhatsApp, Telegram или ссылка")}</small></span><i aria-hidden="true">›</i></button>
+        <button type="button" className="jcx-sw jcx-go" onClick={() => openJobs({ v: 'main' })}><span><b>{_t("Найти своё")}</b><small>{_t("Поиск по профессии и стране в «Работе»")}</small></span><i aria-hidden="true">›</i></button>
+        <div className="jcx-sw"><span><b>{_t("Что здесь")}</b><small>{_t("Удалённая работа и хорошо оплачиваемые места в Европе. Без алкоголя, азартных игр и кредитов под процент. Подборки делает Катиба.")}</small></span></div>
+        {n > 0 && <div className="jcx-sw"><span><b>{_t("Кто в круге")}</b><small>{_t("Видно только число. Имя видно у тех, кто сам написал: искать работу это личное дело.")}</small></span></div>}
+        {err && <p className="jb-note" role="alert">{_t("Не получилось связаться. Попробуй ещё раз чуть позже.")}</p>}
+        <button type="button" className="jcx-out" disabled={busy} onClick={() => void leave()}>{_t("Выйти из круга")}</button>
       </div>
-      <PostFeed code={null} api={api} place="jobs" seenKey="jobs" empty={_t("Скоро здесь появится первая подборка.")} />
+    </div>, document.body);
+}
+
+export function JobsCircle({ onBack }: { onBack: () => void }) {
+  const api = useJobsPosts(true), joined = useInJobs(), g = useJobsGroup(true), [sub, setSub] = useState(false), [about, setAbout] = useState(false), [chat, setChat] = useState(false);
+  const [want] = useState(takeJobsCircle), [open, setOpen] = useState(Math.max(0, want)), [talk, setTalk] = useState(want < 0), [busy, setBusy] = useState(false), [err, setErr] = useState(false);
+  useEffect(() => { track('jobs', 'circle'); void jobChatReady().then(setChat); }, []);
+  const posts = (api.d?.posts ?? []).filter((p) => p.card?.jobs), dig = open ? posts.find((p) => p.id === open) : undefined, n = g?.n ?? 0;
+  const join = async () => { setBusy(true); setErr(!(await joinJobs(true))); setBusy(false); };
+  const back = <button type="button" aria-label={_t("Назад")} onClick={onBack}><Ic e="←" /></button>;
+  let top: ReactNode = null;
+  if (dig) top = <Digest c={dig.card!} at={dig.at} post={dig.id} back={() => setOpen(0)} />;
+  const feedOf = <PostFeed code={null} api={api} place="jobs" seenKey="jobs" empty={_t("Скоро здесь появится первая подборка.")} />;
+  if (!joined) return (
+    <div className="page oc-page jcx">
+      <div className="wa-ibar">{back}<b>{_t("Круг")}</b></div>
+      <div className="jcx-top"><SvcIcon k="jobs" size={60} /><span><h1>{_t("Работа по миру")}</h1><small>{n ? _t("Открытый круг · {0}", people(n)) : _t("Открытый круг · 2 подборки в день")}</small></span></div>
+      <p className="oc-sub">{_t("Удалённая работа и хорошо оплачиваемые места в Европе. Две подборки в день.")}</p>
+      <button type="button" className="jb-green jcx-join" disabled={busy} onClick={() => void join()}>{_t("Вступить")}</button>
+      {err && <p className="jb-note" role="alert">{_t("Не получилось связаться. Попробуй ещё раз чуть позже.")}</p>}
+      {feedOf}
       <div className="jcx-own"><b>{_t("Ищешь что-то своё?")}</b><p>{_t("В сервисе «Работа» поиск по профессии и стране.")}</p><button type="button" className="jb-green" onClick={() => openJobs({ v: 'main' })}>{_t("Открыть «Работу»")}</button></div>
       {top}
+    </div>
+  );
+  return (
+    <div className={`page oc-page jcx jcx-in${talk && g ? ' jcx-chat' : ''}`}>
+      <div className="jcx-hd">
+      <div className="wa-ibar jcx-bar">{back}<button type="button" className="jcx-name" onClick={() => setAbout(true)}><SvcIcon k="jobs" size={38} /><span><b>{_t("Работа по миру")}</b><small>{n ? people(n) : _t("2 подборки в день")}</small></span></button><button type="button" aria-label={_t("О круге")} onClick={() => setAbout(true)}><Ic e="⋯" /></button></div>
+      {g && (
+        <div className="oc-seg jcx-seg" role="tablist">
+          <button type="button" role="tab" aria-selected={!talk} onClick={() => { setTalk(false); window.scrollTo(0, 0); }}>{_t("Вакансии")}</button>
+          <button type="button" role="tab" aria-selected={talk} onClick={() => setTalk(true)}>{en ? 'Chat' : _t("Общение")}{!talk && g.new > 0 && <em className="dm-segn">{g.new > 99 ? '99+' : g.new}</em>}</button>
+        </div>
+      )}
+      </div>
+      {talk && g ? <Suspense fallback={null}><JobsTalk /></Suspense> : feedOf}
+      {top}
+      {about && <About n={n} mute={g ? g.mute : null} chat={chat} onSub={() => setSub(true)} back={() => setAbout(false)} />}
+      {sub && <Sub posts={posts} back={() => setSub(false)} steps={2} />}
     </div>
   );
 }
