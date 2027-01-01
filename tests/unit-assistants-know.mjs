@@ -139,6 +139,7 @@ for (const [q, ...need] of [
 
 // a meeting where somebody is not seen (30.12.2026)
 ok(['«камера выключена»', 'not that the internet is bad', '«Тебя не видно»', '«Попробовать снова»'].every((w) => svcGuide('circle').includes(w)), 'Почему я не вижу родных в созвоне круга?');
+ok(['NO CAMERA AND NO SCREEN BUTTON', '«Показать экран»', 'load the page again'].every((w) => svcGuide('circle').includes(w)), 'Почему на созвоне с ноутбука нет видео и кнопки «Показать экран»?');
 
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;

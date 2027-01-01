@@ -185,7 +185,7 @@ export function Meet({ r, onChat }: { r: Room; onChat: (code: string) => void })
       <div className="vcall-bs vmeet-bs">
         <Btn cls={r.muted ? 'wht' : ''} on={r.muted} label={r.muted ? _t("Без звука") : _t("Микрофон")} onClick={() => void muteRoom()}><Ic e={r.muted ? 'mic-off' : '🎙'} /></Btn>
         <Btn cls={r.cam ? 'wht' : ''} on={r.cam} label={_t("Камера")} onClick={() => void camRoom()}><Ic e={r.cam ? 'cam' : 'cam-off'} /></Btn>
-        <Btn cls={r.scr ? 'wht' : ''} on={r.scr} label={_t("Экран")} onClick={screen}><Ic e="screen" /></Btn>
+        <Btn cls={r.scr ? 'wht' : ''} on={r.scr} label={r.scr ? _t("Остановить") : desk ? _t("Показать экран") : _t("Экран")} onClick={screen}><Ic e="screen" /></Btn>
         <Btn cls={desk && side ? 'wht' : ''} on={desk ? side : undefined} label={desk || here ? _t("Чат") : _t("Свернуть")} onClick={toChat}><Ic e="💬" />{desk && !side && chat.unread > 0 && <em className="vmeet-new">{chat.unread}</em>}</Btn>
         <Btn cls="red" label={_t("Выйти")} onClick={leaveRoom}><Down /></Btn>
       </div>

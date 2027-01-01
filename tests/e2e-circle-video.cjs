@@ -92,9 +92,12 @@ const set = (n, on, who = 'all') => rpc('lm_room_video_set', n, C, on, who);
     await wait(1500); ok((await look(1)).room === null, 'and it ends');
     // a meeting from the beginning
     await A.goto(BASE + `/app/?chat=${C}`); await A.locator('.vcall-hb[aria-label="Начать созвон"]').click({ timeout: 25000 });
+    // a release came out while the page was open (01.01.2027): its old files are gone from the server, the meeting opens all the same
+    await A.context().route('**/app/assets/*', (r) => r.fulfill({ status: 404, body: '' }));
     await A.locator('.vmeet-pre').waitFor(); await wait(400); await shot(A, 'video-2-ask.png');
     ok(await A.locator('.vmeet-pre button').last().getAttribute('aria-pressed') === 'false', 'the camera is off before coming in');
     await A.getByRole('button', { name: 'Начать созвон' }).last().click(); await A.locator('.vmeet.desk.p-in').waitFor({ timeout: 15000 });
+    ok(await btn(A, 'Показать экран').isVisible() && await btn(A, 'Камера').isVisible(), 'a page older than the last release: the camera and «Показать экран» are there');
     await B.locator('.vroom-card button').click({ timeout: 15000 }); await B.locator('.vmeet-join .sheet').waitFor(); await wait(400); await shot(B, 'video-2b-join.png');
     ok(/Внутри: Ильгиз\./.test(await B.locator('.vmeet-join').innerText()), '«Войти» asks about the camera and says who is inside');
     await B.locator('.vmeet-join .dim').click({ position: { x: 20, y: 20 } }); ok(await B.locator('.vmeet').count() === 0, 'a tap beside it: nobody comes in');
@@ -120,7 +123,7 @@ const set = (n, on, who = 'all') => rpc('lm_room_video_set', n, C, on, who);
     ok(await tile(D, 'Ты').locator('video').count() === 0, 'two cameras are seen by all three, the third one shows the profile picture');
     await wait(1200); await shot(B, 'video-3-tiles.png'); await shot(A, 'video-4-desk-tiles.png');
     // the screen
-    await btn(A, 'Экран').click(); await A.locator('.vmeet-bar').waitFor({ timeout: 10000 });
+    await btn(A, 'Показать экран').click(); await A.locator('.vmeet-bar').waitFor({ timeout: 10000 });
     await Promise.all([B, D].map((p) => flows(p, '.vmeet-stage .vmeet-v')));
     await wait(1200); await shot(A, 'video-5-sharing.png'); await shot(B, 'video-6-phone-watch.png');
     const got = await B.evaluate(() => { const v = document.querySelector('.vmeet-stage video'); return [v.videoWidth, v.videoHeight]; });
