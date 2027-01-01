@@ -118,6 +118,18 @@ export function NickHost({ state, inCircle, ready, onCircle }: { state: AppState
   const close = () => setOpen(null);
   const later = () => { stepAnswer('nick', 'later'); close(); };
   // A tap on «Позвонить» or «Войти» (26.12.2026): the rule, a free nick, and then the call goes on by itself.
+  if (open.then && open.src === 'job') {
+    const { then } = open;
+    return (
+      <Sheet top label={_t("Чтобы получать сообщения, нужен ник")} onClose={close}>
+        <div className="nkt-who"><AiFace s={s} size={40} /><span><b>{aiName(s)}</b><small>{she ? _t("твоя помощница") : _t("твой помощник")}</small></span></div>
+        <h3>{_t("Чтобы получать сообщения, нужен ник")}</h3>
+        <p className="nkt-p2">{_t("Вакансии будут приходить в «Круг → Чаты», от «Работы». Ник открывает тебе этот раздел. Номер телефона не нужен, и никто не увидит, что ты ищешь работу.")}</p>
+        <LikeTg t={she ? _t("Как @имя в Telegram. Ник может быть любым, например umm_yusuf.") : _t("Как @имя в Telegram: по нему тебя находят, пишут тебе и звонят.")} />
+        <NickPicker state={state} src="job" later={_t("Не сейчас")} onLater={close} act={(x) => _t("Взять @{0} и получать вакансии", x)} onTaken={() => { close(); then(); }} />
+      </Sheet>
+    );
+  }
   if (open.then && (open.src === 'call' || open.src === 'room')) {
     const { then, prime, name = '' } = open, call = open.src === 'call';
     return (

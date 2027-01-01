@@ -3,7 +3,7 @@
 // required to call and to talk in a circle, and for nothing else; answering a call works without one.
 // Places: the first-day guide (onb), the first visit to «Круг» (circle), the bubble at the round button (nudge),
 // one line before the first post, circle or message (line), a tap on «Позвонить» (call) or «Войти» (room), joining by an
-// invitation (join), the assistant's button (ai), the text of a review of a service (review).
+// invitation (join), «Присылать новые утром» in «Работа» (job), the assistant's button (ai), the text of a review of a service (review).
 import { useEffect, useState } from 'react';
 import { cleanNick, cloudMe, getProfile, meRpc, NICK_RE, nickFree, nicksReady, saveProfile, signupName, type Profile } from './cloud';
 import { authMe } from './auth';
@@ -12,7 +12,7 @@ import { LANG, _t } from './i18n';
 import { track } from './usage';
 import type { AppState } from './types';
 
-export type NickSrc = 'onb' | 'circle' | 'nudge' | 'line' | 'call' | 'room' | 'join' | 'ai' | 'review';
+export type NickSrc = 'onb' | 'circle' | 'nudge' | 'line' | 'call' | 'room' | 'join' | 'ai' | 'review' | 'job';
 const CACHE = 'lm.profile'; // the same cache as components/Nick.tsx
 const EV = 'lm:nick';
 
@@ -108,7 +108,7 @@ export const openNick = (src: NickSrc, view: NickOpen['view'] = 'ask', more: Pic
 let asking = false, pass = false;
 /** Calls and circle talks go by nick (Ильгиз, 26.12.2026). True: go on now. False: `then` runs by itself, either at once when
  *  it turns out there is a nick (or the server cannot say), or after the person takes one in the sheet. */
-export function nickGate(src: 'call' | 'room', name: string, then: () => void, prime?: () => void): boolean {
+export function nickGate(src: 'call' | 'room' | 'job', name: string, then: () => void, prime?: () => void): boolean {
   if (pass || localNick()) return true;
   if (asking) return false;
   asking = true;

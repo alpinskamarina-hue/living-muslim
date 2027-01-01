@@ -128,6 +128,7 @@ import { daysPush, useDays } from './rewards';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
 import { KnowMeHost } from './components/SavePath';
 import { useMe } from './regStatus';
+import { openJobChat, useJobChat } from './jobsChat';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -193,7 +194,8 @@ export function App() {
   useCmPoll();
   const cmTotal = cmSum(useCmNew());
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
-  useEffect(() => setBadge('chat', chatTotal), [chatTotal]);
+  const jobN = useJobChat()?.unread ?? 0; // «Работа» wrote in the morning
+  useEffect(() => setBadge('chat', chatTotal + jobN), [chatTotal, jobN]);
   // A chat notification was tapped: open that circle's chat (another circle: the app is built anew, a call goes on).
   const openChatOf = useRef<(code: string) => void>(() => {});
   useEffect(() => {
@@ -622,6 +624,12 @@ export function App() {
   const voiceGo = (t: GoTo) => { setVoiceN((n) => n + 1); uncover(); if ('tab' in t) setPracticeStart((x) => ({ n: x.n + 1 })); go(t); };
   // «Наставник» (30.12.2026): «Открыть» in its plan goes to the place, the line inside a service opens the plan.
   const mGo = useRef(voiceGo); mGo.current = voiceGo;
+  // «Работа» and its chat in «Круг» open each other (src/jobsChat.ts)
+  useEffect(() => {
+    const jobs = () => mGo.current({ practice: 'jobs' }), chat = () => { mGo.current({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); };
+    window.addEventListener('lm-jobs-open', jobs); window.addEventListener('lm-jobchat-open', chat);
+    return () => { window.removeEventListener('lm-jobs-open', jobs); window.removeEventListener('lm-jobchat-open', chat); };
+  }, []);
   useEffect(() => {
     const go1 = (e: Event) => { const p = placeOf(String((e as CustomEvent<string>).detail)); if (p) mGo.current(p); };
     const open1 = (e: Event) => { e.preventDefault(); mGo.current({ practice: 'mentor' }); };
@@ -661,6 +669,7 @@ export function App() {
       if (g === 'to') { const k = u.searchParams.get('s') || '', t = TIP_GO[k]; if (k === 'ramadan_nights') askTab(['ramadan', 'nights']); if (t) go(t); return true; }
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
+      if (g === 'jobchat') { openJobChat(); return true; }
       if (g === 'jobs') { go({ practice: 'jobs' }); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
       if (g === 'privacy') { go({ profile: 'privacy' }); return true; }
@@ -829,7 +838,7 @@ export function App() {
         {wide !== 'phone' && <button type="button" className="nav-logo" onClick={toToday} aria-label="Living Muslim"><LogoMark size={26} /><b>Living Muslim</b></button>}
         {tabs.map((t) => (
           <button key={t} type="button" className={shownTab === t ? 'on' : ''} onPointerDown={() => { try { navigator.vibrate?.(8); } catch { /* */ } }} aria-current={shownTab === t ? 'page' : undefined} aria-label={t === 'circle' && invites.length ? _t("{0}, приглашений: {1}", LABELS[t], invites.length) : undefined} onClick={() => { if (t === 'practice' || t === 'services') { setPracticeStart((x) => ({ n: x.n + 1 })); window.scrollTo(0, 0); } setTab(t); }}>
-            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal + cmTotal > 0 && <i className="nav-badge">{invites.length + chatTotal + cmTotal > 9 ? '9+' : invites.length + chatTotal + cmTotal}</i>}</span>
+            <span className="k" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{t === 'practice' && planN > 0 && <i className="nav-badge gold">{planN}</i>}{t === 'progress' && goalsN > 0 && <i className="nav-badge gold">{goalsN}</i>}{t === 'services' && umAsks.to_me.length > 0 && <i className="nav-badge gold">{umAsks.to_me.length}</i>}{t === 'circle' && invites.length + chatTotal + cmTotal + jobN > 0 && <i className="nav-badge">{invites.length + chatTotal + cmTotal + jobN > 9 ? '9+' : invites.length + chatTotal + cmTotal + jobN}</i>}</span>
             <small>{LABELS[t]}</small>
           </button>
         ))}

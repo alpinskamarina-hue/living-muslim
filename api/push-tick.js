@@ -31,7 +31,7 @@ import { asstCron } from './_asst.js';
 import { mentorCron } from './_mentor_check.js';
 import { mentorProbe } from './_mentor.js';
 import { jobsScout } from './_jobs.js';
-import { MORNING, jobsMorning, talkEvents } from './_jobsPush.js';
+import { MORNING, jobsChatTick, jobsMorning, talkEvents } from './_jobsPush.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
 import { ideasCron } from './_desk.js';
@@ -769,6 +769,7 @@ export default async function handler(req, res) {
     run('posts', async () => (await postPush(secret)) + (await socPush(secret))),
     run('ga', () => gaCron(secret, oidc)),
     run('media', () => mediaClean(secret)),
+    run('jobchat', () => jobsChatTick(rpc, secret, now)),
     run('tg', () => remindTg(secret, tgs, new Set(subs.map((s) => epHash(s.endpoint))), now, courses, { events, quietText })),
     new Date(now).getUTCMinutes() % 5 === 3 ? run('letters', () => lettersCron(secret, now)) : null,
     new Date(now).getUTCMinutes() % 5 === 1 ? run('mail', () => mailPoll(secret, now)) : null, // did the letters with codes arrive
