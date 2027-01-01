@@ -13,6 +13,7 @@ import { nickGate } from '../nickPick';
 import { useLayer } from '../layer';
 import { track } from '../usage';
 import { JobTags, L, fmt, isLocal, nameOf, pay, placeOf } from './JobCard';
+import { JobShare } from './JobShare';
 import { PostFeed } from './Posts';
 import { SvcIcon } from './SvcIcon';
 import { Ic } from './LIcon';
@@ -58,7 +59,7 @@ function Card({ j, c, post, hard }: { j: Job; c: Pic; post: number; hard?: boole
         <strong>{pay(j)}</strong>{euros(j) && <small>{euros(j)}</small>}
         <JobTags j={j} a={null} have={[]} short mail />
       </button>
-      <small className="jcx-src">{_t("Источник:")} <a href={j.u} target="_blank" rel="noopener">{SRC[j.s].n}</a></small>
+      <div className="jcx-end"><small className="jcx-src">{_t("Источник:")} <a href={j.u} target="_blank" rel="noopener">{SRC[j.s].n}</a></small><JobShare j={j} cls="jcx-sh" /></div>
     </div>
   );
 }

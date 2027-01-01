@@ -15401,4 +15401,12 @@ export const EN: Record<string, string> = {
   "Ассаляму алейкум! Здесь будут вакансии из круга «Работа по миру», каждое утро и только новые.": "Assalamu alaikum! Here you will get jobs from the circle “Work worldwide”, every morning and only new ones.",
   "Новое придёт утром в 8:30 из круга «Работа по миру».": "New ones come at 8:30 in the morning from the circle “Work worldwide”.",
   "Открыть круг «Работа по миру»": "Open the circle “Work worldwide”",
+  "Открываю вакансию…": "Opening the vacancy…",
+  "Похожие вакансии": "Similar vacancies",
+  "Найти работу": "Find work",
+  "Вакансия: {0}. {1}.": "Vacancy: {0}. {1}.",
+  "Вакансия не открылась": "The vacancy did not open",
+  "Вакансии уже нет в списке": "The vacancy is no longer in the list",
+  "Её могли закрыть, или она вышла давно. Проверить можно на сайте, откуда она.": "It may be closed, or it came out long ago. You can check on the site it comes from.",
+  "Открыть на {0} ↗": "Open on {0} ↗",
 };

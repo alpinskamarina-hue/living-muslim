@@ -6,8 +6,8 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState } from '../types';
 import { LANG, _t, _tj } from '../i18n';
-import { ASK_PRAY, CAT, CATS, DOUBT_N, GROUPS, HIDE_N, NEED_N, fitOf, HOMES, LANDS, LANGS, SHOWN, SOON, SRC, catsOf, findCats, judge, landName, type FitLine, type Job } from '../jobsRules';
-import { askList, blank, help, landsOf, loadAll, mailLinks, mailOf, pick, quiet, reach, readJobs, saveJobs, saveJobsPush, scopeOf, subjectOf, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Scope, type Town, type Tr } from '../jobs';
+import { ASK_PRAY, CAT, CATS, DOUBT_N, GROUPS, HIDE_N, NEED_N, fitOf, HOMES, LANDS, LANGS, SHOWN, SOON, SRC, catsOf, findCats, judge, landName, sharedAd, type FitLine, type Job } from '../jobsRules';
+import { askList, blank, feed, help, landsOf, loadAll, mailLinks, mailOf, pick, quiet, reach, readJobs, saveJobs, saveJobsPush, scopeOf, subjectOf, suits, talkAt, unsure, type Answers, type App, type Check, type Cv, type Fail, type Feed, type Hidden, type How, type JobsMine, type Lett, type Prep, type Say, type Scope, type Town, type Tr } from '../jobs';
 import { kmOf } from '../jobsNear';
 import { STATE_SITE } from '../jobsFirms';
 import { ALL_PLACES, countryOf } from '../places';
@@ -25,6 +25,7 @@ import { AskView, FirmView, FirmsTab, whereText } from './JobFirms';
 import { AgentCard, AgentList, AgentView } from './JobAgent';
 import { useAgent } from '../jobAgent';
 import { JobTags, L, fmt, isLocal, langName, nameOf, pay, placeOf } from './JobCard';
+import { JobShare } from './JobShare';
 import { SeekAdd, SeekBoard } from './SeekBoard';
 import { useLayer } from '../layer';
 import { copyText } from '../sentMark';
@@ -436,6 +437,7 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
     <>
       <h1 className="tb-h1">{name}</h1>
       <p className="jb-under">{orig && <><i lang={j.l}>{orig}</i><br /></>}{[j.c, placeOf(j)].filter(Boolean).join(' · ')}{p && <b>{p}</b>}{euros(j)}</p>
+      <JobShare j={j} cls="jcx-sh jb-share" />
       <div className="tb-card jb-ck">
         <p><span className={`jb-gd ${far || j.d.length ? 'wk' : ''}`}>{far ? _t("На сайте") : j.d.length ? _t("Спроси") : _t("Проверено")}</span><span>{far ? _t("Площадка даёт только название. Прочитай на сайте, чем занимается компания") : j.d.length ? j.d.map((d) => L(DOUBT_N[d])).join('. ') : _t("Алкоголя, азартных игр, процентов и признаков обмана в тексте не нашли")}</span></p>
         {!m.a && j.f.abroad && line(true, _t("Берут граждан стран не из ЕС"))}
@@ -630,6 +632,18 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const ys = useRef<number[]>([]);
   const top = useRef<HTMLDivElement>(null);
   // a vacancy of a digest keeps only the mark that its employer takes letters: the sealed address comes now
+  // a friend's link to one vacancy: it is looked for in our lists and opens by itself
+  const [link] = useState(() => (onExit ? null : sharedAd((k) => new URLSearchParams(location.search).get(k))));
+  const [found, setFound] = useState<'wait' | 'gone' | 'net' | ''>(link ? 'wait' : '');
+  const seek = () => {
+    if (!link) return;
+    setFound('wait');
+    void Promise.all(link.q.map(feed)).then((l) => {
+      const j = l.flatMap((x) => x?.rows ?? []).find((x) => x.id === link.id);
+      if (j) { track('jobs', 'shared_ad'); setFound(''); setSt((v) => [...v, { v: 'ad', j }]); } else setFound(l[0] ? 'gone' : 'net');
+    });
+  };
+  useEffect(seek, []); // eslint-disable-line react-hooks/exhaustive-deps
   const late = cur.v === 'ad' ? cur.j : undefined, lateId = late?.m && !late.ml ? late.id : '';
   useEffect(() => {
     if (!lateId) return undefined;
@@ -737,7 +751,16 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const handOnly = a && a.cats.length > 0 && a.cats.every((c) => CAT[c]?.hand);
 
   let body: ReactNode;
-  if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} place={state?.settings.place ? { name: state.settings.place, lat: state.settings.lat, lng: state.settings.lng } : undefined} done={(x) => { up({ a: x, jc: undefined }); setN({ pick: 8, free: 8 }); setSide('ads'); go({ v: 'main', tab: 'pick' }); }} />;
+  if (link && found) body = found === 'wait' ? <p className="jb-wait" role="status">{_t("Открываю вакансию…")}</p> : (
+    <>
+      <h1 className="tb-h1">{found === 'net' ? _t("Вакансия не открылась") : _t("Вакансии уже нет в списке")}</h1>
+      <p className="jb-under">{found === 'net' ? _t("Площадки сейчас не отвечают. Проверь интернет или попробуй через минуту.") : _t("Её могли закрыть, или она вышла давно. Проверить можно на сайте, откуда она.")}</p>
+      {found === 'net' && <button type="button" className="tb-gold" onClick={seek}>{_t("Попробовать ещё раз")}</button>}
+      {link.url && <a className="tb-wh" href={link.url} target="_blank" rel="noopener">{_tj("Открыть на {0} ↗", SRC[link.s].n)}</a>}
+      <button type="button" className={found === 'net' ? 'tb-wh' : 'tb-gold'} onClick={() => { setFound(''); if (link.cat) similar({ cat: [link.cat], s: link.s } as Job); }}>{link.cat ? _t("Похожие вакансии") : _t("Найти работу")}</button>
+    </>
+  );
+  else if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} place={state?.settings.place ? { name: state.settings.place, lat: state.settings.lat, lng: state.settings.lng } : undefined} done={(x) => { up({ a: x, jc: undefined }); setN({ pick: 8, free: 8 }); setSide('ads'); go({ v: 'main', tab: 'pick' }); }} />;
   else if (cur.v === 'check') body = <CheckView m={m} up={up} go={go} sister={sister} />;
   else if (cur.v === 'cv') body = <CvView m={m} up={up} />;
   else if (cur.v === 'agent') body = <AgentView she={sister} m={m} up={up} picks={picks} toCv={() => go({ v: 'cv' })} />;

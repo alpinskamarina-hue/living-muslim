@@ -25,6 +25,7 @@ export const saysOf: (t: string) => Says;
 export const judge: (head: string, text: string) => { hide: string; doubt: string[] };
 export const HIDE_N: Record<string, P2>;
 export const DOUBT_N: Record<string, P2>;
+export function sharedAd(get: (k: string) => string | null | undefined): { id: string; s: string; cat: string; url: string; q: string[] } | null;
 export const SRC: Record<string, { n: string; home: string; where: string; off?: 1; thin?: 1; upd?: 1 }>;
 export const SHOWN: { n: string; home: string; where: string }[];
 export const SOON: Record<string, P2>;

@@ -100,6 +100,12 @@ ok((await P.jobsMorning({ ...prefs, jobs: { a: me, c: 1 } }, day, at, at, [], sr
 const w = Date.parse('2027-01-03T09:00:00Z'), ta = Date.parse('2027-01-02T17:00:00Z'), ev = (now) => events({ ...prefs, prayers: [], jobs: { t: [{ at: ta, w, g: 'Сварщик, Brno' }] } }, now).list.filter((e) => e.tag === 'jobs-talk');
 ok(ev(ta).length === 1 && ev(ta)[0].at === ta && ev(ta)[0].title === 'Завтра в 10:00 разговор о работе' && ev(ta)[0].body === 'Сварщик, Brno. Повторим вопросы?' && !ev(w).length, 'Накануне собеседования одно напоминание');
 ok(!/работ|Сварщ/i.test(JSON.stringify(quietText({ quiet: true }, ev(ta)[0]))), 'Тихий режим: на экране телефона ни слова о работе');
+// «Поделиться» one vacancy (01.01.2027)
+{ const { sharedAd } = await import('../src/jobsRules.js'), { jobWords } = await import('../api/_svc.js'), S = (o) => sharedAd((k) => o[k]);
+  const c = S({ v: 'cz:123', w: 'welder', u: 'https://up.gov.cz/volna-mista-v-cr#/volna-mista-detail/123' }), h = S({ v: 'himalayas:acme/jobs/dev-1', w: 'dev', u: 'https://himalayas.app/companies/acme/jobs/dev-1' });
+  ok(c.q.join() === 'set=cz&cat=welder,set=circle' && c.url.endsWith('/123') && h.q.join() === 'set=remote,set=circle' && h.url, 'Ссылка на вакансию: где искать');
+  ok(S({ v: 'cz:1', u: 'https://evil.example/' }).url === '' && S({ v: 'cz:1', u: 'javascript:alert(1)' }).url === '' && S({ v: 'cz:1', u: 'https://up.gov.cz.evil.example/' }).url === '' && !S({ v: 'xx:1' }) && !S({ v: 'constructor:1' }) && !S({ v: 'cz:<b>' }) && !S({}) && S({ v: 'cz:1', w: 'toString' }).cat === '', 'Чужой адрес и чужие слова не проходят');
+  ok(jobWords({ ...J1, s: 'cz', l: 'cs', cat: ['welder'], g: 'Praha', f: { abroad: true }, sal: { a: 75000, b: 85000, cur: 'CZK', per: 'month' } }, 'ru').join('|').replace(/\s/g, ' ') === 'Сварщик|Praha, Чехия · 75 000–85 000 Kč в месяц · берут не из ЕС', 'Слова под ссылкой'); }
 // «Компании рядом» (01.01.2027)
 const FM = await import('../src/jobsFirms.js'), { HOMES } = await import('../src/jobsRules.js');
 ok(CATS.every((c) => FM.KINDS_OF[c.id] && FM.kindsOf([c.id]).every((k) => FM.KINDS[k]) && FM.kindsOf([c.id]).at(-1) === 'office') && Object.values(FM.KINDS).every((k) => k.n.length === 2 && k.q.length === 4 && k.q.every(Boolean)), 'У каждой профессии есть, что искать на карте');
