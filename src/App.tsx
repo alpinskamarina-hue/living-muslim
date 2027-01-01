@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
-import { callGuard, isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
+import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
 import { authMe, linkEnd } from './auth';
 import { askMeet, meetWho } from './meet';
 import type { Called } from './ears';
@@ -194,7 +194,7 @@ export function App() {
   const cmTotal = cmSum(useCmNew());
   const chatTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
   useEffect(() => setBadge('chat', chatTotal), [chatTotal]);
-  // A chat notification was tapped: open that circle's chat (switching circle reloads the page).
+  // A chat notification was tapped: open that circle's chat (another circle: the app is built anew, a call goes on).
   const openChatOf = useRef<(code: string) => void>(() => {});
   useEffect(() => {
     const open = openChatOf.current = (code: string) => {
@@ -641,9 +641,8 @@ export function App() {
     setMtNote({ t: r.got.map((g) => (g.dir === 'quit' || g.dir === 'nikah' ? '' : g.t)).filter(Boolean).join('; '), s: x?.next ?? '' });
   }, [state, today, mtLook]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!mtNote) return; const t = setTimeout(() => setMtNote(null), 6000); return () => clearTimeout(t); }, [mtNote]);
-  // «Открой чат с Кариной», «напиши Карине»: that very chat. A call of the app would be cut by it, so not during one.
+  // «Открой чат с Кариной», «напиши Карине»: that very chat.
   const voiceChat = (code: string) => {
-    if (callGuard.live()) return false;
     if (tab === 'circle' && shown.code === code) { uncover(); return true; }
     try { sessionStorage.setItem('lm.chat', code); } catch { /* */ }
     if (currentCircle()?.code !== code) switchCircle(code); else voiceGo({ tab: 'circle' });

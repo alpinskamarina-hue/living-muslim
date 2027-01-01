@@ -84,7 +84,7 @@ function Screen({ r, onChat }: { r: Room; onChat: (code: string) => void }) {
   const free = inside ? Math.max(0, ROOM_MAX - seats.length) : 0;
   const [ask, setAsk] = useState(false);
   const enter = () => { if (r.video) setAsk(true); else void enterRoom(r.code, r.title); };
-  // «В чат» keeps the talk going in the tab. Another circle's chat would need a reload, so there it only folds.
+  // «В чат» keeps the talk going in the tab. In another chat it only folds: the person stays where they were.
   const toChat = () => { if (inside) foldRoom(true); else closeRoom(); if (here) onChat(r.code); };
   return (
     <div className={`vcall vroom p-${r.phase}`} role="dialog" aria-modal="true" aria-label={_t("Разговор в круге «{0}»", r.title)} tabIndex={-1} ref={box}>

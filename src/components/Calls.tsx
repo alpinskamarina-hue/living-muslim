@@ -153,7 +153,7 @@ function Screen({ c, onChat }: { c: Call; onChat: (code: string) => void }) {
     : c.phase === 'in' ? (c.video ? (from ? _t("Видеозвонок · {0}", from) : _t("Звонит тебе с видео")) : from ? _t("Звонит тебе · {0}", from) : _t("Звонит тебе"))
       : c.phase === 'out' ? (c.video ? _t("Видеозвонок · Звоним…") : _t("Звоним…")) : c.phase === 'join' ? _t("Соединяем…") : mmss(s);
   const net = c.phase === 'lost' ? _t("Восстанавливаем связь…") : c.phase !== 'talk' || !c.net ? '' : c.net === 3 ? _t("Связь хорошая") : c.net === 2 ? _t("Связь слабая") : _t("Связь плохая");
-  // «В чат» keeps the talk going in the tab. The chat itself opens only without a reload, that is if it is the current one.
+  // «В чат» keeps the talk going in the tab. Called from another chat, it only folds: the person stays in the chat where they were.
   const toChat = () => { foldCall(true); if (here) onChat(c.code); };
   const leave = (voice = false) => { closeCall(); onChat(c.code); if (voice) setTimeout(() => window.dispatchEvent(new Event('lm-chat-voice')), 500); };
   const who = { code: c.code, uid: c.uid, name: c.name, color: c.color, avatar: c.avatar ?? d?.avatar, photo: c.photo ?? '' } as Pick<Dm, 'code' | 'uid' | 'name' | 'color' | 'avatar' | 'photo'>;
