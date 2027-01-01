@@ -15,6 +15,7 @@ import { SafirStats } from './SafirStats';
 import { SafirGroups, useGroups } from './SafirGroups';
 import { SafirComments, useCmCount } from './SafirComments';
 import { SafirFind, useFdCount } from './SafirFind';
+import { ExtCard, ExtChip, ExtSwitch, useExt } from './SafirExt';
 import {
   SF_DEF_VIDEO, SF_FONTS, SF_PLAT, SF_SOUNDS, SF_SUB_STYLES, SF_VIDEO, sfShots, safirAct, safirCfgSet, safirEdit, safirLoad, safirOp, sfEst, sfFitDur, sfHasDraft, sfIsIg, sfNetsOf, sfWaiting,
   type SafirState, type SfCfg, type SfFont, type SfItem, type SfPlat, type SfSubStyle,
@@ -442,6 +443,8 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const [day, setDay] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [going, setGoing] = useState(false);
+  const ext = useExt(s); // videos scheduled in YouTube and TikTok themselves, only to look at
+  const [openX, setOpenX] = useState('');
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState('');
   // «+ Новый пост» of «Мой день» (components/Desk.tsx): the window of a new post for today, at once
@@ -466,6 +469,9 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   // «Ждут меня» shows every week (nothing waiting gets lost behind the arrows)
   const list = items.filter((x) => x.id === open || (pass(x) && (flt === 'me' || inWeek(x)) && (!day || dkey(x.at!) === day))).sort((a, b) => (flt === 'out' ? -1 : 1) * (Date.parse(a.at!) - Date.parse(b.at!)));
   const n = (f: Flt) => items.filter((x) => (f === 'all' ? inWeek(x) : (f === 'me' ? true : inWeek(x)) && (f === 'me' ? mine.has(x.id) : f === 'sched' ? ['sched', 'todo', 'script', 'shoot', 'ready'].includes(x.status) && !mine.has(x.id) : x.status === 'out'))).length;
+  // the videos of YouTube and TikTok are counted only where they are shown (the calendar)
+  const extOf = (f: Flt) => (mode !== 'cal' || !ext.on || f === 'me' ? [] : ext.list.filter((x) => { const k = dkey(x.at); return k >= dkey(mon) && k <= dkey(mon + 6 * DAY) && (f === 'all' || (Date.parse(x.at) < Date.now()) === (f === 'out')); }));
+  const nx = (f: Flt) => extOf(f).length;
   const clean = w.go.filter(sfClean);
   // what waits for him in another week («Ждут меня» in the calendar showed «nothing» while 2 reels waited next week)
   const firstMine = items.filter((x) => mine.has(x.id) && x.at).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!))[0];
@@ -477,7 +483,7 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
   const today = dkey(Date.now());
   const seg = <div className="sfp-seg" role="tablist">{([['list', 'Список'], ['cal', 'Неделя']] as const).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)}>{t}</button>)}</div>;
   const flts = <div className="sfp-flt">
-      {([['all', 'Все'], ['me', 'Ждут меня'], ['sched', 'Выйдут'], ['out', 'Вышло']] as [Flt, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)}>{t}<em className={k === 'me' && n('me') ? 'hot' : ''}>{n(k)}</em></button>)}
+      {([['all', 'Все'], ['me', 'Ждут меня'], ['sched', 'Выйдут'], ['out', 'Вышло']] as [Flt, string][]).map(([k, t]) => <button key={k} type="button" aria-pressed={flt === k} onClick={() => setFlt(k)}>{t}<em className={k === 'me' && n('me') ? 'hot' : ''}>{n(k) + nx(k)}</em></button>)}
     </div>;
   // sticky at the bottom, but not over an open post (it covered its text and buttons)
   const bulk = clean.length > 0 && <div className={`sfp-bulk${open !== null ? ' flat' : ''}`}><span>{clean.length} {clean.length === 1 ? 'пост готов' : 'поста готовы'} и {clean.length === 1 ? 'проверен' : 'проверены'} во всех сетях</span><button type="button" disabled={going} onClick={goAll}>{going ? '…' : 'Выпустить по расписанию'}</button></div>;
@@ -486,27 +492,31 @@ function Week({ s, reload, busy, run }: { s: SafirState; reload: () => void; bus
     const tag = (x: SfItem) => (x.status === 'out' ? 'вышло ✓' : x.status === 'fail' ? 'ошибка' : x.kind === 'reel' && x.status === 'script' ? `снимать · ${usd(x.est)}` : mine.has(x.id) ? 'ждёт тебя' : x.status === 'sched' ? 'выйдет' : 'готовится');
     const cal = items.filter((x) => pass(x) && inWeek(x));
     const sel = items.find((x) => x.id === open);
+    const weekX = extOf(flt);
+    const selX = weekX.find((x) => x.id === openX);
     const range = `${new Date(mon).toLocaleDateString('ru-RU', { day: 'numeric', timeZone: 'UTC' })} – ${new Date(mon + 6 * DAY).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`;
     return <>
       <MissStrip s={s} reload={reload} />
       <div className="sfp-calbar">{seg}<div className="sfp-wk"><button type="button" aria-label="Прошлая неделя" onClick={() => setMon(mon - 7 * DAY)}>‹</button><b>{range}</b><button type="button" aria-label="Следующая неделя" onClick={() => setMon(mon + 7 * DAY)}>›</button></div></div>
-      {flts}
+      <div className="sfx-bar">{flts}{ext.list.length > 0 && <ExtSwitch on={ext.on} set={ext.setOn} />}</div>
       <div className="sfp-cal">{days.map((t) => { const k = dkey(t); const its = cal.filter((x) => dkey(x.at!) === k).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)); return (
         <div key={k} className={`col${k === today ? ' today' : ''}${k < today ? ' past' : ''}${over === k ? ' drop' : ''}`}
           onDragOver={(e) => { if (drag !== null && k >= today) { e.preventDefault(); setOver(k); } }} onDragLeave={() => setOver('')}
           onDrop={(e) => { e.preventDefault(); setOver(''); if (drag !== null) void moveTo(drag, k); setDrag(null); }}>
           <div className="h">{new Date(t).toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}<b>{new Date(t).getUTCDate()}</b></div>
           {its.map((x) => <button key={x.id} type="button" className={`sfp-cc ${cls(x)}${open === x.id ? ' on' : ''}`} aria-pressed={open === x.id} data-t={hm(x.at)}
-            draggable={!['out', 'shoot'].includes(x.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(x.id)); e.dataTransfer.effectAllowed = 'move'; setDrag(x.id); }} onDragEnd={() => { setDrag(null); setOver(''); }} onClick={() => { setOpen(open === x.id ? null : x.id); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
+            draggable={!['out', 'shoot'].includes(x.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(x.id)); e.dataTransfer.effectAllowed = 'move'; setDrag(x.id); }} onDragEnd={() => { setDrag(null); setOver(''); }} onClick={() => { setOpen(open === x.id ? null : x.id); setOpenX(''); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>
             <span className="k">{tag(x)}</span><b>{x.topic}</b><small>{hm(x.at)} · {kindLabel(x).replace('▶ ', '').toLowerCase()}{x.kind === 'reel' ? ` ${x.dur} с` : ''}<br /><span className={`sf-by${x.script?.own ? ' me' : ''}`}>{byOf(x)}</span>{x.script?.story?.length && !x.script.only ? ' · + сторис' : ''}</small>
             <span className="d">{sfNetsOf(x).map((p) => <i key={p} className={`p-${p}${netState(x, p).cls === 'off' ? ' off' : ''}`} />)}</span>
           </button>)}
+          {weekX.filter((x) => dkey(x.at) === k).map((x) => <ExtChip key={x.id} x={x} open={openX === x.id} onOpen={() => { setOpenX(openX === x.id ? '' : x.id); setOpen(null); setTimeout(() => document.querySelector('.sfp-calsel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }} />)}
           {k >= today && <button type="button" className={`sfp-add${adding === k ? ' on' : ''}`} onClick={() => { setAdding(adding === k ? '' : k); setOpen(null); setTimeout(() => document.querySelector('.sf-addsheet')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }}>+ пост</button>}
         </div>); })}</div>
       {adding && <NewPost key={adding} ymd={adding} s={s} onClose={() => setAdding('')} onDone={(id) => { setAdding(''); reload(); if (id) setOpen(id); }} />}
-      {!cal.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}
+      {!cal.length && !weekX.length && <p className="hq-empty">{flt === 'me' ? 'На этой неделе ничего не ждёт тебя.' : 'На этой неделе здесь пусто.'}
         {flt === 'me' && firstMine && <> <button type="button" className="link-btn" onClick={() => { setMon(mondayOf(Date.parse(firstMine.at!))); setDay(''); }}>Ждут тебя: {mine.size} · {dayOf(firstMine.at)} →</button></>}</p>}
-      <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span><span className="hint">на компьютере карточку можно перетащить на другой день</span></div>
+      <div className="sfp-legend"><span><i className="out" />вышло</span><span><i className="me" />ждёт тебя</span><span><i className="sc" />выйдет само</span>{weekX.length > 0 && <span><i className="xx" />YouTube и TikTok, только просмотр</span>}<span className="hint">на компьютере карточку можно перетащить на другой день</span></div>
+      {selX && <ExtCard x={selX} />}
       {sel && <div className="sfp-list sfp-calsel"><PostRow x={sel} s={s} reload={reload} open onToggle={() => setOpen(null)} /></div>}
       {bulk}
     </>;

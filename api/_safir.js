@@ -2301,6 +2301,13 @@ export async function safirOwner(res, b, token, client, secret, oidc) {
         mondayOf: (t) => mondayOf(amsterdam(new Date(t)).day),
       }));
     }
+    // «YouTube и TikTok» in the week, only to look at (01.01.2027): api/_safir_ext.js
+    if (String(b.act || '').startsWith('ext_')) {
+      const r = await (await import('./_safir_ext.js')).extAct(b, {
+        who, read: async () => { const d = await rpc('lm_safir_data', { p_secret: secret }); if (!d) throw new Error('no data'); return d.st?.ext; }, save: (ext) => srv(secret, { st: { ext } }),
+      });
+      return res.status(r.error ? 403 : 200).json(r);
+    }
     // «Комментарии» (26.12.2026): api/_safir_comments.js
     if (String(b.act || '').startsWith('cm_')) return await (await import('./_safir_comments.js')).cmOwner(res, b, { secret, client, a: amsterdam(), author: who === 'owner' ? 'Ильгиз' : clip(b.by, 30) || 'Команда' });
     // «Ветки» (27.12.2026): api/_safir_find.js
