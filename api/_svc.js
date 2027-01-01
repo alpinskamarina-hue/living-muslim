@@ -17,7 +17,7 @@ import { bingOpen, amsDay, openCount, BING_ORDER, BING_START, PER_DAY } from '..
 import { yaOpen } from '../src/yandexOpen.js';
 import { RM_PATH, RM_YEAR, fastLen, rmDatesText, ramadanNow, ramadanTable } from '../src/ramadanCity.js';
 import { AZKAR_ROWS } from '../src/azkarData.js';
-import { CATS as JCATS, HIDE as JHIDE, JOBS_PATH, SHOWN as JSRC, LANDS as JLANDS } from '../src/jobsRules.js';
+import { CAT as JCAT, CATS as JCATS, SRC as JSRCS, HIDE as JHIDE, JOBS_PATH, SHOWN as JSRC, LANDS as JLANDS, sharedAd } from '../src/jobsRules.js';
 import * as TB from '../src/tibb.js';
 import * as BZ from '../src/business.js';
 import { DUA, DUAS, DUA_CATS, DUA_PATH, duaShort } from '../src/duas.js';
@@ -86,7 +86,7 @@ const T = {
     circle: { kick: 'КРУГ', h: 'Тебя зовут в круг', named: 'Тебя зовут в круг «{0}»', by: '{0} зовёт тебя в круг', byNamed: '{0} зовёт тебя в круг «{1}»', d: 'Намаз, Коран и привычки вместе с близкими. Присоединяйся в Living Muslim.', foot: 'Вместе легче не бросать' },
     adv: '{0} советует: {1}',
     namaz: { kick: 'КАК СОВЕРШАТЬ НАМАЗ', foot: 'По шагам, с картинками', h: 'Как совершать намаз: по шагам, с картинками', title: 'Как совершать намаз: пошагово с картинками для начинающих (брат и сестра) · Living Muslim', d: 'Как правильно совершать намаз по шагам: омовение, такбир, Фатиха, руку, суджуд, ташаххуд и салам. Слова на арабском с транскрипцией и переводом, 2, 3 и 4 ракаата, для братьев и сестёр, ханафи и шафии.', steps: 'Намаз по шагам', plan: 'Сколько ракаатов и что читать', read: 'Что читать в намазе', wudu: 'Омовение (вуду) по шагам', after: 'После омовения скажи:', madhab: 'Ханафи и шафии: в чём разница', hanafi: 'Ханафи', shafii: 'Шафии', mistakes: 'Частые ошибки новичков', faq: 'Частые вопросы', sister: 'Сестре', fard: 'фард', test: 'Тест «Намаз и Коран»', newp: 'Новый путь для новых мусульман', duas: 'Дуа на каждый случай', prayer: 'Время намаза', home: 'Как совершать намаз' },
-    jobs: { kick: 'РАБОТА', foot: 'Вакансии · фриланс · помощь с письмом', h: 'Работа для мусульман: вакансии и фриланс без харама и обмана', title: 'Работа для мусульман: вакансии и фриланс без харама и обмана · Living Muslim', d: 'Работа руками и удалённо: сантехник, электрик, строитель, водитель, повар, дизайнер, программист, переводчик. Скрываем алкоголь, азартные игры, проценты и обман. Поиск бесплатный, без входа.',
+    jobs: { kick: 'РАБОТА', ad: 'Открыть вакансию', foot: 'Вакансии · фриланс · помощь с письмом', h: 'Работа для мусульман: вакансии и фриланс без харама и обмана', title: 'Работа для мусульман: вакансии и фриланс без харама и обмана · Living Muslim', d: 'Работа руками и удалённо: сантехник, электрик, строитель, водитель, повар, дизайнер, программист, переводчик. Скрываем алкоголь, азартные игры, проценты и обман. Поиск бесплатный, без входа.',
       how: 'Как это работает', steps: ['Отметь, что умеешь, где живёшь и какие языки знаешь. Ответы остаются на твоём телефоне.', 'Посмотри подборку. У каждой вакансии видно, откуда она, сколько платят и что сказано о графике и молитве. Кнопка «Берут иностранцев» оставляет тех, кто готов взять человека не из ЕС.', 'Нашёл вакансию сам? Вставь её текст, и помощник проверит его на запретное и обман.', 'Откликнись на сайте источника. Помощник поможет написать письмо, собрать резюме и подготовиться к разговору.'],
       hands: 'Рабочие профессии', desk: 'Работа за компьютером и с людьми', hide: 'Что мы скрываем', hideD: 'Мы не показываем вакансии, где видны', mark: 'Спорное (страхование, банки, криптовалюта) мы помечаем, но не решаем за человека. О намазе и хиджабе пишем, только если это сказано в объявлении.', src: 'Откуда вакансии', remote: 'удалённая работа', qs: 'Частые вопросы',
       faq: [['В каких странах есть работа?', 'Удалённая работа и фриланс есть для многих стран. Работа на месте сейчас есть в Бельгии, Чехии, Латвии и Швеции. В Чехии видно, берёт ли работодатель людей не из ЕС. Другие страны подключаем.'], ['Как мусульманину найти халяльную работу?', 'Смотри, чем зарабатывает компания и что будешь делать именно ты. Алкоголь, свинина, азартные игры, выдача кредитов под процент и обман не подходят. Если сомневаешься, спроси знающего человека, а у работодателя уточни свои обязанности.'], ['Как спросить у работодателя о намазе?', 'Коротко и спокойно: «Мне нужно около 10 минут днём на молитву. Удобно ли это при вашем графике?» Лучше спросить до того, как подпишешь договор.'], ['Как понять, что вакансия обман?', 'Просят деньги вперёд, код из СМС или фото паспорта до договора, общаются только в мессенджере, обещают много денег за простое дело. За работу не платит тот, кто её ищет.'], ['Сколько это стоит?', 'Поиск бесплатный и останется бесплатным. Входить не нужно.']] },
@@ -170,7 +170,7 @@ const T = {
     circle: { kick: 'CIRCLE', h: 'You are invited to a circle', named: 'You are invited to the circle «{0}»', by: '{0} invites you to a circle', byNamed: '{0} invites you to the circle «{1}»', d: 'Prayer, Quran and habits together with the people close to you. Join on Living Muslim.', foot: 'Easier to keep going together' },
     adv: '{0} recommends: {1}',
     namaz: { kick: 'HOW TO PRAY', foot: 'Step by step, with pictures', h: 'How to pray in Islam: step by step, with pictures', title: 'How to pray Salah: a step-by-step guide with pictures for beginners (men and women) · Living Muslim', d: 'How to perform the Muslim prayer step by step: wudu, takbir, al-Fatiha, ruku, sujud, tashahhud and salam. The words in Arabic with transliteration and meaning, 2, 3 and 4 rak‘ahs, for brothers and sisters, Hanafi and Shafi‘i.', steps: 'The prayer step by step', plan: 'How many rak‘ahs and what to recite', read: 'What to recite in the prayer', wudu: 'Wudu step by step', after: 'After wudu say:', madhab: 'Hanafi and Shafi‘i: the differences', hanafi: 'Hanafi', shafii: 'Shafi‘i', mistakes: 'Common beginner mistakes', faq: 'Questions', sister: 'For sisters', fard: 'fard', test: 'Test: Prayer and Quran', newp: 'New path for new Muslims', duas: 'Duas for every occasion', prayer: 'Prayer times', home: 'How to pray' },
-    jobs: { kick: 'JOBS', foot: 'Vacancies · freelance · help with a letter', h: 'Jobs for Muslims: vacancies and freelance work without haram or scams', title: 'Halal jobs for Muslims: vacancies and freelance work without scams · Living Muslim', d: 'Work with your hands or remote: plumber, electrician, builder, driver, cook, designer, developer, translator. Alcohol, gambling, interest and scams are hidden. Free search, no sign-in.',
+    jobs: { kick: 'JOBS', ad: 'Open the vacancy', foot: 'Vacancies · freelance · help with a letter', h: 'Jobs for Muslims: vacancies and freelance work without haram or scams', title: 'Halal jobs for Muslims: vacancies and freelance work without scams · Living Muslim', d: 'Work with your hands or remote: plumber, electrician, builder, driver, cook, designer, developer, translator. Alcohol, gambling, interest and scams are hidden. Free search, no sign-in.',
       how: 'How it works', steps: ['Mark what you can do, where you live and which languages you speak. The answers stay on your phone.', 'Look through your list. Every job shows where it comes from, what it pays and what it says about hours and prayer. The button “Hire from abroad” keeps only employers ready to take people from outside the EU.', 'Found a job yourself? Paste its text and the assistant checks it for anything questionable and for scams.', 'Apply on the website of the source. The assistant helps with a letter, a CV and a rehearsal of the interview.'],
       hands: 'Trades and hands-on work', desk: 'Desk work and work with people', hide: 'What we hide', hideD: 'We do not show jobs that involve', mark: 'What people differ about (insurance, banks, crypto) is marked, not decided for you. We write about prayer and hijab only when the ad itself says it.', src: 'Where the jobs come from', remote: 'remote work', qs: 'Common questions',
       faq: [['Which countries have jobs?', 'Remote jobs and freelance work are open to many countries. Work on site is now in Belgium, Czechia, Latvia and Sweden. Czech ads say whether the employer hires people from outside the EU. We are adding other countries.'], ['How can a Muslim find a halal job?', 'Look at how the company earns and at what you yourself would do. Alcohol, pork, gambling, lending with interest and deceit are out. If in doubt, ask a knowledgeable person, and ask the employer about your exact duties.'], ['How do I ask an employer about prayer?', 'Briefly and calmly: “I need about 10 minutes in the afternoon for prayer. Would that fit your schedule?” It is best to ask before you sign.'], ['How do I recognise a job scam?', 'They ask for money up front, a code from an SMS or a passport photo before a contract, talk only in a messenger, or promise a lot for a simple task. The person looking for work never pays for it.'], ['What does it cost?', 'The search is free and stays free. No sign-in needed.']] },
@@ -640,6 +640,15 @@ async function look(req) {
     return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: lang === 'en' ? NZ.NAMAZ_PATH_EN : NZ.NAMAZ_PATH, namazQ: true };
   }
   // «Работа» (30.12.2026): one page for search, no page of its own for any ad (SEO: no thousands of alike pages)
+  const ad = s === 'jobs' ? sharedAd((k) => clean(req.query[k], 300)) : null; // «Поделиться» one vacancy
+  if (ad) {
+    const x = t.jobs, j = await sharedJob(ad);
+    if (j) {
+      const [h, d] = jobWords(j, lang);
+      return { lang, s, kick: x.kick, foot: x.ad, h, title: h, d, path: JOBS_PATH, own: `${JOBS_PATH}/app?${new URLSearchParams({ v: ad.id, ...(ad.cat ? { w: ad.cat } : {}) })}`, jobsQ: true, noindex: true, bq: { v: ad.id, ...(ad.cat ? { w: ad.cat } : {}) } };
+    }
+    return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: JOBS_PATH, jobsQ: true, noindex: true };
+  }
   if (s === 'jobs') { const x = t.jobs; return { lang, s, kick: x.kick, foot: x.foot, h: x.h, title: x.title, d: x.d, path: JOBS_PATH, jobsQ: true }; }
   if (s === 'business') {
     // «Исламский бизнес» (30.12.2026): /business is for search; /business/<slug> is only a friend's link (noindex)
@@ -795,7 +804,7 @@ export async function svcPage(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=3600');
     return res.status(200).send(html);
   }
-  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? noidxTag(L) : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
+  const meta = ogTags({ title: L.title, desc, url: `${origin}${pre}${L.own || L.path}`, canon: `https://living-muslim.app${pre}${L.path}`, img, app: shortOf(L.lang, L.s) }) + (L.noindex ? noidxTag(L) : '') + (L.cityQ ? cityHead(L) : '') + (L.duaQ ? duaHead(L) : '') + (L.namazQ ? namazHead(L) : '') + (L.s === 'quran' && L.su && !L.a ? quranHead(L) : '') + (L.zakatQ ? zakatHead(L) : '') + aboutHead(L) + (L.noindex || L.cityQ || L.duaQ || L.namazQ || L.zakatQ || (L.s === 'quran' && L.su && !L.a) ? '' : langAlt(L.path));
   const base = await appShell(host);
   let html;
   if (base) {
@@ -987,6 +996,19 @@ function duaText(L) {
   const d = L.dua, cat = DUA_CATS.find((c) => c[0] === d.cat);
   const more = DUAS.filter((o) => o.cat === d.cat && o.slug !== d.slug).map(link).join(' · ');
   return `<noscript><h1>${esc(d.t[i])}</h1><p lang="ar" dir="rtl">${esc(d.ar).replace(/\n/g, '<br>')}</p><p>${esc(d.tr[i])}</p><p>${esc(d.m[i])}</p><p>${esc(x.src)}: ${esc(d.src[i])}</p>${d.note ? `<h2>${esc(x.note)}</h2><p>${esc(d.note[i])}</p>` : ''}<h2>${esc(fill(x.more, cat ? (en ? cat[3] : cat[2]) : ''))}</h2><p>${more}</p><p><a href="${pre}${DUA_PATH}">${esc(x.all)}</a></p></noscript>\n`;
+}
+
+/** A shared vacancy out of our own lists (kept by the site's cache); a messenger does not wait long. */
+async function sharedJob(a) {
+  const got = a.q.map((q) => fetch(`https://living-muslim.app/api/hit?svc=jobs&${q}`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).then((d) => (d?.rows || []).find((j) => j.id === a.id) || Promise.reject(new Error('none'))));
+  return Promise.any(got).catch(() => null);
+}
+/** [«Сварщик», «Praha, Чехия · 75 000–85 000 Kč в месяц · берут не из ЕС»] */
+export function jobWords(j, lang) {
+  const i = lang === 'en' ? 1 : 0, c = JCAT[j.cat?.[0]], far = JSRCS[j.s].where === 'remote', x = j.sal, f = (n) => n.toLocaleString(i ? 'en-US' : 'ru-RU').replace(/\u00a0/g, ' ');
+  const pay = x ? `${x.a && x.b && x.a !== x.b ? `${f(x.a)}–${f(x.b)}` : f(x.a || x.b)} ${{ USD: '$', EUR: '€', GBP: '£', CZK: 'Kč', SEK: 'kr' }[x.cur] || x.cur}${x.per ? ` ${{ hour: ['в час', 'per hour'], day: ['в день', 'per day'], month: ['в месяц', 'per month'], year: ['в год', 'per year'] }[x.per][i]}` : ''}` : '';
+  const land = JLANDS[JSRCS[j.s].where];
+  return [j.l !== 'en' && c ? c.n[i] : cut(j.t, 80), [far ? ['Удалённо', 'Remote'][i] : [j.g, land?.[i]].filter(Boolean).join(', '), pay, j.f?.abroad ? ['берут не из ЕС', 'people from outside the EU are welcome'][i] : '', j.f?.house ? ['есть жильё', 'with housing'][i] : ''].filter(Boolean).join(' · ')];
 }
 
 /** /jobs: how it works, the professions, what is hidden and why, the platforms, common questions. No ads: they change every hour. */

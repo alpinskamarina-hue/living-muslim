@@ -177,6 +177,20 @@ export const LANDS = { be: ['Бельгия', 'Belgium'], cz: ['Чехия', 'Cz
 /** Being connected: a person can ask to be told here when the ads come. */
 export const SOON = { lt: ['Литва', 'Lithuania'], de: ['Германия', 'Germany'], nl: ['Нидерланды', 'Netherlands'], gb: ['Великобритания', 'United Kingdom'], no: ['Норвегия', 'Norway'], dk: ['Дания', 'Denmark'], fi: ['Финляндия', 'Finland'], fr: ['Франция', 'France'], pl: ['Польша', 'Poland'], at: ['Австрия', 'Austria'] };
 
+/**
+ * «Поделиться» one vacancy (01.01.2027): /jobs/app?v=<id>&w=<profession>&u=<its page at the platform>. The link carries only where to look; the
+ * words come from our own lists, so nobody can make our page say something else. null: not such a link. q: the lists to look in.
+ */
+export function sharedAd(get) {
+  const id = String(get('v') || ''), s = id.split(':')[0], w = String(get('w') || ''), u = String(get('u') || '');
+  if (!Object.hasOwn(SRC, s) || SRC[s].off || !/^[a-z]+:[\w.~%/-]{1,200}$/.test(id)) return null;
+  const cat = Object.hasOwn(CAT, w) ? w : '', where = SRC[s].where;
+  const list = s === 'remotive' ? 'set=slow' : where === 'remote' ? 'set=remote' : where === 'lv' ? 'set=lv' : cat ? `set=${where}&cat=${cat}` : '';
+  let url = '';
+  try { const x = new URL(u), h = new URL(SRC[s].home).hostname.replace(/^www\./, ''); if (x.protocol === 'https:' && !x.username && (x.hostname === h || x.hostname.endsWith(`.${h}`))) url = x.href; } catch { /* without it */ }
+  return { id, s, cat, url, q: [...(list ? [list] : []), ...(s === 'se' || s === 'be' ? [] : ['set=circle'])] };
+}
+
 export const landName = (c) => LANDS[c] || SOON[c] || [c, c];
 
 /** Can a person from country `cc` (ISO 2) take a remote job with this place text? null = the ad does not say clearly. */
