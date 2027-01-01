@@ -10,9 +10,10 @@
 //  who?: 'sisters' (only for sisters) | 'closed' (only invited people see it: never offered)}
 
 export const WHATS_NEW_DAYS = 21;
-const MAX = 69; // 29.12.2026–01.01.2027: at 30, 40, 45, 50, 55 and 60 the news for sisters of 27.12 fell out after two or three days
+const MAX = 70; // 29.12.2026–01.01.2027: at 30, 40, 45, 50, 55 and 60 the news for sisters of 27.12 fell out after two or three days
 
 export const NEWS = [
+  { at: '2027-01-01', t: 'Work in one\'s own country: Сервисы → «Работа» → «Открыть» → in the form «Где искать» choose «Только моя страна», the town and how far one can travel → «Показать работу рядом». Vacancies come nearest first (own ads: Belgium, Czechia, Latvia, Sweden). In every country, also the Netherlands and Uzbekistan, the switch «Компании рядом» shows companies of one\'s trade on the map: a tap opens the site, the phone, what to say in the language of the country, and «Написать с помощником» makes a letter that asks for work. These companies have not announced a vacancy: one asks.' },
   { at: '2027-01-01', t: 'In «Работа» one can apply by letter without leaving the app: open a vacancy where it says «Работодатель принимает отклики по почте» (most Czech ones, some Swedish) → «Откликнуться письмом» → «Написать письмо» → read it, «Исправить» if needed, «Добавить резюме под письмом» → «Отправить через Gmail» or «Открыть в другой почте». Their own mail opens with everything filled in, they press send there. Back in the app «Да, отправлен», and it is in «Моё» → «Отклики». Where there is no mail, «Откликнуться на сайте ↗» stays.' },
   { at: '2027-01-01', t: 'Fresh vacancies come as a message into «Круг» → «Чаты», from «Работа»: Сервисы → «Работа» → «Подборка» → the switch «Присылать новые утром» (a nick is needed, it can be taken there). The first message comes at once, then at 8:30 when there is something new, also when the phone does not allow notifications. A tap on a vacancy opens it; «Не присылать» stops it, ⋯ → «Удалить чат» removes the chat.' },
   { at: '2027-01-01', t: 'Meetings in circles on a computer: the camera and the screen are always there now. When the page had been open since before an update, the meeting opened with voice only, without pictures; that is repaired. The button for the screen is called «Показать экран» on a computer and «Экран» on a phone.' },

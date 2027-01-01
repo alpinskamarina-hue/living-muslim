@@ -11,7 +11,7 @@ import { createGunzip } from 'node:zlib';
 import { HAIKU, SONNET, logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 import { teamTaskAdd } from './_rashid_tasks.js';
-import { CAT, CATS, SRC, catsOfAd, catsOfIsco, jobText, judge, needsOf, saysOf, shapeOf, withUp } from '../src/jobsRules.js';
+import { CAT, CATS, LANGS, SRC, catsOfAd, catsOfIsco, jobText, judge, needsOf, saysOf, shapeOf, withUp } from '../src/jobsRules.js';
 import { W } from './_jobwords.js';
 import { parseEcb } from './_metal.js';
 import { seal, unseal } from './_jobsmail.js';
@@ -339,6 +339,12 @@ const TOOLS = {
     letter: { type: 'string', description: 'The letter itself, in the language of the ad, 70 to 140 words, with line breaks between paragraphs. No placeholders except [name] at the end if the name is unknown.' },
     gloss: { type: 'string', description: 'The same letter in the person\'s language, shorter. Empty if the letter is already in it.' },
   }, required: ['note', 'letter', 'gloss'] } },
+  ask: { name: 'save_ask', description: 'The letter to a company that has not announced a vacancy.', input_schema: { type: 'object', properties: {
+    note: { type: 'string', description: 'One or two sentences to the person: what is missing in their words and would make the letter stronger. Empty if nothing.' },
+    subject: { type: 'string', description: 'The subject of the mail in the language of the letter, up to 8 words: the trade and the town.' },
+    letter: { type: 'string', description: 'The letter, 50 to 100 words, with line breaks between paragraphs. No placeholders except [name] at the end if the name is unknown.' },
+    gloss: { type: 'string', description: 'The same letter in the person\'s language, shorter. Empty if the letter is already in it.' },
+  }, required: ['note', 'subject', 'letter', 'gloss'] } },
   cv: { name: 'save_cv', description: 'The CV.', input_schema: { type: 'object', properties: {
     cv: { type: 'string', description: 'A plain-text CV of one page: who, what they can do, experience, papers and licences, languages. Only from the person\'s words.' },
     miss: { type: 'array', items: { type: 'string' }, description: 'Up to 4 questions whose answers would make it stronger.' },
@@ -356,6 +362,9 @@ const ASKS = {
   check: () => 'Check this ad for the person: is there anything questionable about the work itself, and are there signs of a cheat.',
   tr: () => 'Explain this ad to the person in their language. Only what it says.',
   letter: (b) => `Write a short letter of application for this ad. Sign it with [name] unless the person gave their name.${SEEN[str(b.ad?.id, 3).split(':')[0]] ? ` Say in the first sentence that the ad was seen ${SEEN[str(b.ad?.id, 3).split(':')[0]]}.` : ''}${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', remind: ' It is not an application but a reminder: the person applied a week or more ago and has had no answer. Politely, in 40 to 70 words: remind of the application for this job, say the interest is still there, ask whether there is news. No reproach. Leave [name] at the end.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
+  ask: (b) => `Write a short polite letter to a company in the person's own town that has NOT announced a vacancy: who the person is, what they can do, and the question whether people are needed now or later. Language of the letter: ${(LANGS.find((l) => l[0] === b.to) || LANGS[1])[2]}.
+Trade: ${str(b.job, 120) || 'not said'}. Town: ${str(b.city, 60) || 'not said'}.
+The same letter goes to several companies, one at a time: never name a company, never pretend to know it or to have seen a vacancy. Offer to come and meet; offer a trial day only if the person's words say so. Do not ask about prayer here. Sign it with [name] unless the person gave their name.${b.mood === 'short' ? ' Make it clearly shorter, up to 40 words.' : b.mood === 'warm' ? ' Make it warmer, still businesslike.' : ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
   cv: (b) => `Make a CV from the person's own words, in ${b.to === 'ru' ? 'Russian' : ({ sv: 'Swedish', no: 'Norwegian', fr: 'French', cs: 'Czech', lt: 'Lithuanian', lv: 'Latvian' })[b.to] || 'English'}.`,
   prep: () => 'Prepare the person for the interview for this job.',
   say: (b) => `The employer asked: <question>${str(b.q, 400)}</question>\nThe person answered: <answer>${str(b.a, 1500)}</answer>\nHelp them answer better.`,
@@ -370,11 +379,11 @@ export async function jobsAi(res, b, client) {
   try {
     const ad = b.ad && typeof b.ad === 'object' ? b.ad : {};
     const text = (await fullText(str(ad.id, 400))) || str(ad.x, 9000);
-    if (kind !== 'cv' && kind !== 'say' && `${ad.t || ''}${text}`.trim().length < 15) return res.status(400).json({ error: 'short' });
+    if (kind !== 'cv' && kind !== 'say' && kind !== 'ask' && `${ad.t || ''}${text}`.trim().length < 15) return res.status(400).json({ error: 'short' });
     const me = str(b.me, 5000).trim();
-    if (kind === 'cv' && me.length < 20) return res.status(400).json({ error: 'short' });
+    if ((kind === 'cv' && me.length < 20) || (kind === 'ask' && me.length < 15)) return res.status(400).json({ error: 'short' });
     const parts = [
-      kind === 'cv' ? '' : `<ad>\n${str(ad.t, 200)}\n${str(ad.c, 120)}\n${text}\n</ad>`,
+      kind === 'cv' || kind === 'ask' ? '' : `<ad>\n${str(ad.t, 200)}\n${str(ad.c, 120)}\n${text}\n</ad>`,
       kind === 'check' || kind === 'tr' ? '' : `<person>\n${me || '(the person has not told anything about themselves yet: say in the note what to add, and write only what is certain)'}\nLanguages they speak: ${(Array.isArray(b.langs) ? b.langs : []).map((x) => str(x, 12)).slice(0, 8).join(', ') || 'not said'}\n</person>`,
       ASKS[kind](b),
     ].filter(Boolean).join('\n\n');

@@ -25,7 +25,7 @@ export const SERVICES = [
     env: ['AI_GATEWAY_API_KEY'], hosts: ['ai-gateway.vercel.sh'], re: /ai gateway/i },
   { k: 'treg', rev: 2, name: 'Treg', why: 'данные для SEO, кадры для роликов YouTube', kind: 'prepaid', cur: '$', mail: 'gmail', auto: true, note: 'расход помощников считается сам; кадры, которые заказывает Claude в чатах, нет: отмечай остаток',
     env: ['TREG_TOKEN'], hosts: ['treg.to'], re: /treg/i },
-  { k: 'maps', rev: 1, name: 'Google Карты', why: 'мечети рядом, карта намаза', kind: 'usage', cur: '€', mail: 'gmail', auto: true, note: 'бюджет €10 в месяц',
+  { k: 'maps', rev: 2, name: 'Google Карты', why: 'мечети рядом, карта намаза, «Работа»: компании рядом', kind: 'usage', cur: '€', mail: 'gmail', auto: true, note: 'бюджет €10 в месяц это только предупреждение, а не стоп; «Компании рядом» с одного телефона не больше 25 поисков и 25 карточек в день',
     env: ['VITE_GMAPS_KEY'], hosts: ['places.googleapis.com', 'maps.googleapis.com', 'pubsub.googleapis.com'], re: /google cloud|google maps/i },
   { k: 'turn', rev: 1, name: 'Cloudflare: сервер звонков', why: 'звонки и созвоны в кругах и личке', kind: 'usage', cur: '$', since: '2026-12-24', mail: 'gmail', note: '1000 ГБ в месяц бесплатно, дальше $0,05 за ГБ; карта привязана. Расход смотреть в Cloudflare → Realtime',
     env: ['CF_TURN_KEY_ID', 'CF_TURN_KEY_TOKEN'], hosts: ['rtc.live.cloudflare.com'], re: /cloudflare/i },

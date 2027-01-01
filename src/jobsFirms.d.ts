@@ -1,0 +1,12 @@
+import type { P2 } from './jobsRules';
+export const KINDS: Record<string, { n: P2; q: [string, string, string, string] }>;
+export const KINDS_OF: Record<string, string>;
+export const kindsOf: (cats: string[]) => string[];
+export const talkOf: (cc: string) => string[];
+export const queryOf: (k: string, cc: string) => string;
+export const SAY: Record<string, [string, string, string]>;
+export const sayOf: (cc: string) => { l: string; t: string; w: [string, string] };
+export const STATE_SITE: Record<string, P2>;
+export const FIRMS_DAY: number;
+export const SEARCH_DAY: number;
+export const CARD_DAY: number;
