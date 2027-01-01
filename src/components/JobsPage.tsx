@@ -174,8 +174,8 @@ function Form({ a0, sister, place, done }: { a0: Answers | null; sister: boolean
 }
 
 // ───── letters, the CV, the rehearsal, the check ─────
-type Ad = { id?: string; t: string; c: string; x: string; l?: string; /** the vacancy itself, when it takes letters */ j?: Job };
-const adFrom = (j: Job): Ad => ({ id: j.id, t: j.t, c: j.c, x: j.x, l: j.l, ...(j.ml ? { j } : {}) });
+type Ad = { id?: string; t: string; c: string; x: string; l?: string; /** the vacancy itself; none for a pasted ad */ j?: Job };
+const adFrom = (j: Job): Ad => ({ id: j.id, t: j.t, c: j.c, x: j.x, l: j.l, j });
 const adOf = (ad: Ad) => ({ id: ad.id, t: ad.t, c: ad.c, x: ad.x });
 
 function LetterView({ ad, m, up, go, remind }: { ad: Ad; remind?: boolean; m: JobsMine; up: (p: Partial<JobsMine>) => void; go: (v: View) => void }) {
@@ -207,11 +207,29 @@ function LetterView({ ad, m, up, go, remind }: { ad: Ad; remind?: boolean; m: Jo
           <div className="jb-qr"><button type="button" disabled={busy} onClick={() => make('short')}>{_t("Короче")}</button><button type="button" disabled={busy} onClick={() => make('warm')}>{_t("Теплее")}</button><button type="button" disabled={busy} onClick={() => make('pray')}>{_t("Спросить о намазе")}</button></div>
           {busy && <p className="tb-tiny" role="status">{_t("Пишу…")}</p>}
           <div className="tb-r2"><button type="button" className="tb-wh" aria-pressed={edit} onClick={() => setEdit(!edit)}>{edit ? _t("Готово") : _t("Исправить")}</button><Copy text={text} /></div>
-          {ad.j ? <MailSend j={ad.j} text={text} noName={/\[name\]/i.test(text)} remind={remind} m={m} up={up} go={go} /> : <button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Репетиция")}</button>}
+          {ad.j?.ml ? <MailSend j={ad.j} text={text} noName={/\[name\]/i.test(text)} remind={remind} m={m} up={up} go={go} /> : ad.j && <SiteSend j={ad.j} text={text} remind={remind} m={m} up={up} />}
+          {!ad.j?.ml && <button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Репетиция")}</button>}
           {!ad.j && <p className="tb-tiny">{remind ? _t("Прочитай и отправь туда же, куда ушёл отклик: на почту работодателя или на сайт вакансии.") : _t("Прочитай перед отправкой. Отправить нужно на сайте вакансии.")}</p>}
         </>
       )}
       <LaterPaid />
+    </>
+  );
+}
+
+/** No mail in the data of the platform: say so, and take the letter to the site of the ad in one tap. */
+function SiteSend({ j, text, remind, m, up }: { j: Job; text: string; remind?: boolean; m: JobsMine; up: (p: Partial<JobsMine>) => void }) {
+  const [done, setDone] = useState<boolean | null>(null);
+  const open = () => {
+    track('jobs', 'letter-site'); void copyText(text).then(setDone);
+    if (!remind && !m.apps.some((x) => x.j.id === j.id)) up({ sent: { ...m.sent, [j.id]: Date.now() }, mailed: (m.mailed ?? []).filter((x) => x !== j.id), saved: m.saved.some((x) => x.id === j.id) ? m.saved : [j, ...m.saved].slice(0, 60) });
+  };
+  return (
+    <>
+      {done !== null && m.sent[j.id] && !m.apps.some((x) => x.j.id === j.id) && <Sure j={j} m={m} up={up} />}
+      <div className="jb-ver ask"><b>{_t("Отсюда письмо не отправить")}</b><p>{_tj("{0} не даёт почту работодателя в этой вакансии. Скопируем письмо и откроем вакансию у них: там видно, как откликнуться.", SRC[j.s].n)}</p></div>
+      <a className="tb-gold" href={urlOf(j)} target="_blank" rel="noopener" onClick={open}>{_t("Скопировать письмо и открыть сайт ↗")}</a>
+      {done !== null && <p className="tb-tiny" role="status">{done ? _t("Письмо скопировано. Вставь его на сайте вакансии.") : _t("Скопировать не получилось. Нажми «Скопировать» над этой кнопкой.")}</p>}
     </>
   );
 }
@@ -442,6 +460,7 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
         <>
           <div className="tb-r2"><button type="button" className="tb-wh" onClick={() => go({ v: 'letter', ad })}>{_t("Написать письмо")}</button><button type="button" className="tb-wh" onClick={() => go({ v: 'prep', ad })}>{_t("Подготовиться")}</button></div>
           <a className="tb-gold" href={urlOf(j)} target="_blank" rel="noopener" onClick={bySite}>{_t("Откликнуться на сайте ↗")}</a>
+          <p className="tb-tiny">{_t("Почту работодателя здесь не дают. Письмо поможем написать, а отправить его нужно на сайте вакансии.")}</p>
         </>
       )}
       {app ? <p className="jb-note">{_tj("Отклик отправлен: {0}. Ответ отметь в «Моё».", ago(app.at / 1000))}</p> : sent && <Sure j={j} m={m} up={up} />}
@@ -638,7 +657,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   }, [f, m.a, m.morning, m.chat]); // eslint-disable-line react-hooks/exhaustive-deps
   const free = useMemo(() => (a && f ? pick(f.rows, { ...a, how: [...new Set<How>([...a.how, 'free'])] }, m, true) : []), [f, a, m.gone]); // eslint-disable-line react-hooks/exhaustive-deps
   const hid = useMemo(() => (a && f ? f.hid.filter((h) => suits(h, a)) : []), [f, a]);
-  const FL: [string, string, (j: Job) => boolean][] = [['abroad', _t("Берут иностранцев"), (j) => Boolean(j.f.abroad)], ['house', _t("Жильё"), (j) => Boolean(j.f.house)], ['pay', _t("С зарплатой"), (j) => Boolean(pay(j))]];
+  const FL: [string, string, (j: Job) => boolean][] = [['abroad', _t("Берут иностранцев"), (j) => Boolean(j.f.abroad)], ['mail', _t("Отклик письмом"), (j) => Boolean(j.ml)], ['house', _t("Жильё"), (j) => Boolean(j.f.house)], ['pay', _t("С зарплатой"), (j) => Boolean(pay(j))]];
   // kilometres from the person's town: only for the own country, the nearest first and the rest of the country after
   const round = a && scopeOf(a) === 'home' && a.city && (a.km ?? 25) ? a.km ?? 25 : 0;
   const [kms, setKms] = useState<Record<string, number> | null>(null);
