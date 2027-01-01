@@ -10,7 +10,7 @@ import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { plural } from '../dates';
 import { DAY_AYAHS } from '../ayahs';
-import { usePosts, usePostsReady, postSeen, type Post } from '../posts';
+import { placeOfPost, usePosts, usePostsReady, postSeen, type Post } from '../posts';
 import { countryOf } from '../places';
 import { PostFeed, PostCard, postText } from './Posts';
 import { commonMuted, setCommonMuted } from '../push';
@@ -23,6 +23,7 @@ import { TOPICS, topicOf, subjectsText, useSisCirclesReady, openTopicGet, openTo
 import { useSec } from '../usage';
 import { useBlog } from '../blogFeed';
 import { BlogRow } from './CircleBlog';
+import { JobsCircleRow } from './JobsCircleRow';
 
 const KIND_BG: Record<string, string> = { brothers: '#e8f3ec', sisters: '#fbe8f0', friends: '#eef0f3', masjid: '#efe7fb', study: '#e6f4f6', startup: '#ece7fb', other: '#f6f0dc' };
 const WHO: Record<OWho, string> = { brothers: _t("только братья"), sisters: _t("только сёстры"), all: _t("для всех, только текст") };
@@ -48,7 +49,7 @@ function useGender(fallback: '' | 'm' | 'f') {
 export function CommonRow({ onOpen }: { onOpen: () => void }) {
   const postsOn = usePostsReady();
   const { api, fresh } = useCommonNew(postsOn);
-  const last = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.byk !== 'khabar').sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+  const last = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && placeOfPost(p) === 'team').sort((a, b) => (a.at < b.at ? 1 : -1))[0];
   const who = last ? (last.byk === 'katiba' ? _t("Марьям Катиба") : _t("Команда")) : '';
   const line = last ? postText(last).split('\n')[0].replace(/\s+/g, ' ').slice(0, 80) : _t("Новости приложения, аят дня, хатм месяца и просьбы о дуа");
   const t = last ? new Date(last.at) : null;
@@ -68,7 +69,7 @@ export function CommonRow({ onOpen }: { onOpen: () => void }) {
 export function useCommonNew(on: boolean) {
   const api = usePosts(on, null, null, 60);
   const seen = postSeen('common');
-  const fresh = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && p.byk !== 'khabar' && p.at > seen);
+  const fresh = (api.d?.posts ?? []).filter((p) => !p.later && !p.hidden && placeOfPost(p) === 'team' && p.at > seen);
   return { api, fresh };
 }
 
@@ -477,6 +478,7 @@ export function FindCircle({ today, sex, onCommon }: { today: string; sex: '' | 
       <CommonCard today={today} onOpen={onCommon} sis={g === 'f'} />
       <div className="wa-rows lm-newsfind"><NewsRow card /></div>
       <div className="wa-rows lm-newsfind"><BlogRow api={blog} card /></div>
+      <div className="wa-rows lm-newsfind"><JobsCircleRow card /></div>
       <OpenCatalog today={today} g={g} pick={pick} onView={(id) => { setView(id); window.scrollTo(0, 0); }} />
     </>
   );

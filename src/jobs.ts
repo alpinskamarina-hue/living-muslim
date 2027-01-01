@@ -2,6 +2,7 @@
 // (localStorage); the server gets nothing about the person until they ask the helper for a letter or a CV.
 import { accessToken } from './auth';
 import { LANG, _t } from './i18n';
+import { noteApps } from './jobsCircle';
 import { LANDS, SRC, askLists, catsOf, landsOf, suitsJob, type Job, CAT, shapeOf } from './jobsRules';
 export { landsOf };
 
@@ -19,9 +20,11 @@ export interface Letter { t: string; c: string; text: string; at: number; /** wh
 /** One application: wait = no answer yet, talk = an interview (`when`), yes = taken, no = refused. `r`: the reminder letter was offered and dealt with. */
 export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1; /** by letter from the person's own mail */ m?: 1 }
 /** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
-export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[];
+export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; /** what the circle «Работа по миру» sends into it, instead of the whole form */ jc?: JcWish; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[];
   /** the phone under the helper's letters */ tel?: string;
   /** «Компании рядом»: ids of the places on Google Maps one wrote to, and when. Nothing else about a company may be kept. */ firms?: Record<string, number>; /** the letter to them, one for all: it names no company */ ask?: { k: string; su: string; text: string; gl: string } }
+/** r: remote, e: Europe, prof: only the professions of the form (else the digests of the circle), oa: only who takes people from outside the EU, oh: only with housing. */
+export interface JcWish { r: boolean; e: boolean; prof: boolean; oa: boolean; oh: boolean }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
 export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }
 
@@ -33,7 +36,7 @@ function fresh(a: Answers): Answers {
   return { ...blank(), ...a, lands: Object.keys(LANDS).filter((c) => a.move || a.cc === c), cats: a.cats.includes('cook') ? [...a.cats, 'baker'] : a.cats };
 }
 export const readJobs = (): JobsMine => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); const m: JobsMine = { ...NONE, ...(v && typeof v === 'object' ? v : {}) }; if (m.a) m.a = fresh(m.a); return m; } catch { return { ...NONE }; } };
-export const saveJobs = (m: JobsMine) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } };
+export const saveJobs = (m: JobsMine) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } noteApps(m.apps.map((x) => x.j.id)); };
 export const blank = (): Answers => ({ how: [], cats: [], words: '', cc: '', move: false, langs: LANG === 'en' ? ['en'] : ['ru'], pray: true, juma: false, part: false, hijab: false, lands: [], lv: {}, visa: false, house: false, want: [] });
 
 const MEM = new Map<string, Promise<Feed | null>>();
@@ -87,7 +90,13 @@ export function talkAt(when: number, now = Date.now()): number {
   return d.getTime() > now ? d.getTime() : when - 2 * 36e5 > now ? when - 2 * 36e5 : 0;
 }
 /** What the morning message needs to know of the form; null: no profession yet. */
-export const wishes = ({ a }: JobsMine) => (a?.cats.length ? { how: a.how, cats: a.cats, lands: a.lands, langs: a.langs, lv: a.lv, cc: a.cc, visa: a.visa } : null);
+export const wishes = ({ a, jc }: JobsMine) => {
+  const only = jc ? { five: true, oa: jc.e && jc.oa, oh: jc.e && jc.oh } : {};
+  if (jc && (!jc.prof || !a?.cats.length)) return { ...only, dg: { r: jc.r, e: jc.e }, cats: [] as string[], langs: a?.langs ?? [], visa: jc.oa };
+  if (!a?.cats.length) return null;
+  const w = { how: a.how, cats: a.cats, lands: a.lands, langs: a.langs, lv: a.lv, cc: a.cc, visa: a.visa };
+  return jc ? { ...w, ...only, how: [...(jc.r ? ['remote', 'free'] : []), ...(jc.e ? ['near'] : [])] as How[], lands: !jc.e ? [] : a.lands.length ? a.lands : Object.keys(LANDS) } : w;
+};
 const PUSH = 'lm.jobsPush';
 /** What the server may know, and only after the person asked: the wishes of the morning message, the time and the name of an interview. True: it changed. */
 export function saveJobsPush(m: JobsMine, now = Date.now()): boolean {

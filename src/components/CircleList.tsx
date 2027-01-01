@@ -36,10 +36,13 @@ import { useHistReady, useMissed } from '../callHist';
 import { StoryCamera, type StoryMedia } from './StoryCamera';
 import { usePicsFresh } from '../circlePic';
 import { CircleFace } from './CirclePic';
+import { askedJobsCircle } from '../jobsCircle';
+import { JobsCircleRow } from './JobsCircleRow';
 import { askedJobChat, doneJobChat, useJobChat } from '../jobsChat';
 import { typingLine, useTypers, useTypingHere } from '../typing';
 
 const JobRow = lazy(() => import('./JobChat').then((m) => ({ default: m.JobRow })));
+const JobsCircle = lazy(() => import('./CircleJobs').then((m) => ({ default: m.JobsCircle })));
 const JobChat = lazy(() => import('./JobChat').then((m) => ({ default: m.JobChat })));
 
 type Names = Record<string, { name: string; avatarUrl: string; color: string } | undefined>;
@@ -200,12 +203,16 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   const [jobOpen, setJobOpen] = useState(askedJobChat);
   useBack(jobOpen, () => setJobOpen(false), 'lmJobChat');
   useEffect(() => {
-    doneJobChat();
-    const go = () => { doneJobChat(); setTab('chats'); setJobOpen(true); };
+    const go = () => { setTab('chats'); setJobsCircle(false); setJobOpen(true); };
     window.addEventListener('lm-jobchat-open', go);
     return () => window.removeEventListener('lm-jobchat-open', go);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const wideNow = tab === 'feed' || seekers || common || finding || jobOpen;
+  useEffect(() => { doneJobChat(); }, [jobOpen]); // only now: the tab may be drawn anew on the way here, and then the mark opens the chat
+  // «Работа по миру» (src/jobsCircle.ts)
+  const [jobsCircle, setJobsCircle] = useState(askedJobsCircle);
+  useBack(jobsCircle, () => setJobsCircle(false), 'lmJobsCircle');
+  useEffect(() => { const go = () => setJobsCircle(true); window.addEventListener('lm-jobscircle-open', go); return () => window.removeEventListener('lm-jobscircle-open', go); }, []);
+  const wideNow = tab === 'feed' || seekers || common || finding || jobOpen || jobsCircle;
   useEffect(() => { onWide?.(wideNow); }, [wideNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useBack(finding, () => setFinding(false), 'lmFind');
   const [trash, setTrash] = useState(false);
@@ -245,6 +252,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   if (detail) return <CallDetail x={detail} chat={byCode.get(detail.code)} me={me} onOpen={onOpen} />;
   if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
+  if (jobsCircle) return <Suspense fallback={<div className="page" />}><JobsCircle onBack={() => history.back()} /></Suspense>;
   if (jobOpen) return <Suspense fallback={<div className="page" />}><JobChat state={state} onBack={() => history.back()} /></Suspense>;
   if (trash) return <GonePage onBack={() => history.back()} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
@@ -321,6 +329,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
             <BlogRow api={blog} />
           </div>
         )}
+        {!s && f === 'all' && <div className="wa-rows cf-pinned"><JobsCircleRow mine /></div>}
         <div className="wa-rows">
           {items.map((it, k) => {
             const r = rows[it.code];

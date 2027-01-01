@@ -59,7 +59,7 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
   const [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const last = c?.msgs[c.msgs.length - 1]?.id ?? 0;
-  const m = readJobs(), a = m.a;
+  const m = readJobs(), a = m.a, own = Boolean(m.jc && (!m.jc.prof || !a?.cats.length)); // the digests of «Работа по миру», without a form
   useEffect(() => { track('jobs', 'chat'); }, []);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); void seenJobChat(); }, [last]);
   const push = (changed: boolean) => { const r = state.settings.reminders; if (changed && r?.on) void syncPush(state.settings, r); };
@@ -85,7 +85,7 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
             <div key={x.id}>
               {sep && <p className="jc-day">{d}</p>}
               {x.b.k !== 'first' && x.b.k !== 'day' ? <Said x={x} ja={ja} inbox={Boolean(inbox)} done={done} answered={answered(x.b.app, x.id)} go={setOver} redraw={re} /> : <div className="jc-msg">
-                <p>{x.b.k === 'first' ? _t("Ассаляму алейкум! Здесь будет работа под твою анкету, каждое утро и только новое.") : _t("Ассаляму алейкум!")} {head(x.b)}</p>
+                <p>{x.b.k === 'first' ? own ? _t("Ассаляму алейкум! Здесь будут вакансии из круга «Работа по миру», каждое утро и только новые.") : _t("Ассаляму алейкум! Здесь будет работа под твою анкету, каждое утро и только новое.") : _t("Ассаляму алейкум!")} {head(x.b)}</p>
                 {x.b.rows.map((j) => {
                   const [name, orig] = nameOf(j, a?.cats), p = pay(j);
                   const had = ja?.apps.some((y) => y.jid === j.id), gone = m.gone.includes(j.id);
@@ -110,7 +110,7 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
             </div>
           );
         })}
-        {c && !c.msgs.length && <p className="jc-day">{c.on ? _tj("Новое придёт утром в 8:30: {0}.", a?.cats.map((k) => CAT[k]?.n[i].toLowerCase()).join(', ') ?? '') : _t("Сообщений пока нет")}</p>}
+        {c && !c.msgs.length && <p className="jc-day">{c.on ? own ? _t("Новое придёт утром в 8:30 из круга «Работа по миру».") : _tj("Новое придёт утром в 8:30: {0}.", a?.cats.map((k) => CAT[k]?.n[i].toLowerCase()).join(', ') ?? '') : _t("Сообщений пока нет")}</p>}
         {c && !ja && can && a?.cats.length ? <button type="button" className="ja-card" onClick={() => openJobs({ v: 'agent' })}><HelperFace she={she} size={46} /><span><b>{seeks(she)}</b><small>{_t("Выбирает вакансии, пишет письма, пересказывает ответы")}</small></span><em aria-hidden="true">›</em></button> : null}
         {err && <p className="jb-note" role="alert">{_t("Не получилось связаться. Попробуй ещё раз чуть позже.")}</p>}
         <div ref={end} />
@@ -118,7 +118,7 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
       <div className="jc-foot">
         {ja ? <button type="button" onClick={() => setOver({ v: 'apps' })}>{_t("Мои отклики")}</button> : <button type="button" onClick={() => openJobs({ v: 'form' })}>{_t("Изменить анкету")}</button>}
         {c?.on ? <button type="button" disabled={busy} onClick={() => void act(stopJobChat)}>{ja ? _t("Пауза") : _t("Не присылать")}</button>
-          : a?.cats.length ? <button type="button" disabled={busy} onClick={() => void act(again)}>{ja ? _t("Продолжить поиск") : _t("Присылать снова")}</button> : null}
+          : a?.cats.length || m.jc ? <button type="button" disabled={busy} onClick={() => void act(again)}>{ja ? _t("Продолжить поиск") : _t("Присылать снова")}</button> : null}
       </div>
     </div>
   );

@@ -55,7 +55,8 @@ export async function seenJobChat() {
 }
 // From the chat into the service and back (App.tsx listens).
 const GO = 'lm.jobsGo';
-export type JobsGo = { v: 'ad'; j: Job } | { v: 'form' } | { v: 'main' } | { v: 'agent' } | { v: 'prep'; ad: { id?: string; t: string; c: string; x: string; l?: string; j?: Job } };
+/** post: from a digest of «Работа по миру» («Назад» goes there); like: ads like this closed one. */
+export type JobsGo = { v: 'ad'; j: Job; post?: number } | { v: 'like'; j: Job; post?: number } | { v: 'form' } | { v: 'main' } | { v: 'agent' } | { v: 'prep'; ad: { id?: string; t: string; c: string; x: string; l?: string; j?: Job } };
 export function openJobs(x: JobsGo) { try { sessionStorage.setItem(GO, JSON.stringify(x)); } catch { /* */ } window.dispatchEvent(new Event('lm-jobs-open')); }
 export function takeJobsGo(): JobsGo | null { try { const v = sessionStorage.getItem(GO); sessionStorage.removeItem(GO); return v ? (JSON.parse(v) as JobsGo) : null; } catch { return null; } }
 const CH = 'lm.jobChatGo';

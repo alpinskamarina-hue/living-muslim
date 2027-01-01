@@ -5,6 +5,7 @@ import { KatibaFace } from '../aiLook';
 import { BlogReview } from './AdminBlogReview';
 import { AgentAsk } from './AgentAsk';
 import { RashidInbox } from './RashidInbox';
+import { HqJobsCircle } from './HqJobsCircle';
 import { type KatibaData, dayOf, useMic, op, hm, type Kind, type Cfg, call, nf, DraftCard } from './AdminKatiba';
 
 type Data = KatibaData;
@@ -84,7 +85,7 @@ function Setup({ cfg, onSave }: { cfg: Cfg; onSave: (c: Cfg) => void }) {
 export function AdminKatiba() {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState('');
-  const [view, setView] = useState<'drafts' | 'blog' | 'stats' | 'set' | 'ask'>(() => { try { const v = sessionStorage.getItem('lm.ktView'); sessionStorage.removeItem('lm.ktView'); if (v === 'blog') return 'blog'; } catch { /* */ } return 'drafts'; });
+  const [view, setView] = useState<'drafts' | 'blog' | 'stats' | 'set' | 'ask' | 'jobs'>(() => { try { const v = sessionStorage.getItem('lm.ktView'); sessionStorage.removeItem('lm.ktView'); if (v === 'blog' || v === 'jobs') return v; } catch { /* */ } return 'drafts'; });
   const [blogN, setBlogN] = useState(0);
   const [making, setMaking] = useState(false);
   const [msg, setMsg] = useState('');
@@ -117,13 +118,14 @@ export function AdminKatiba() {
       <div className="seg kt-tabs">
         <button type="button" aria-pressed={view === 'drafts'} onClick={() => setView('drafts')}>Черновики{waiting ? ` · ${waiting}` : ''}</button>
         <button type="button" aria-pressed={view === 'blog'} onClick={() => setView('blog')}>Статьи блога{blogN ? ` · ${blogN}` : ''}</button>
+        <button type="button" aria-pressed={view === 'jobs'} onClick={() => setView('jobs')}>Работа по миру</button>
         <button type="button" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Как зашли</button>
         <button type="button" aria-pressed={view === 'ask'} onClick={() => setView('ask')}>Спросить</button>
         <button type="button" aria-pressed={view === 'set'} onClick={() => setView('set')}>Настройки</button>
       </div>
       {view === 'ask' && <AgentAsk agent="katiba" />}
       <div hidden={view !== 'blog'}><BlogReview onCount={setBlogN} /></div>
-      {view === 'blog' ? null : view === 'set' ? <Setup cfg={d.cfg || {}} onSave={saveCfg} /> : view === 'stats' ? (
+      {view === 'blog' ? null : view === 'jobs' ? <HqJobsCircle /> : view === 'set' ? <Setup cfg={d.cfg || {}} onSave={saveCfg} /> : view === 'stats' ? (
         <div className="kt-stats">
           <p className="tiny">Посты главного круга за 30 дней. 👁 видели (пост был на экране), ↗ нажали кнопку, 🤲 реакции. Твой телефон и роботы не считаются.</p>
           {!d.posts.length && <p className="tiny">Постов пока нет.</p>}
