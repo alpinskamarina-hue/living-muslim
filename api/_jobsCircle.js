@@ -38,22 +38,28 @@ const AUDIENCE = ['nl', 'de', 'tr', 'kz', 'uz', 'ru', 'ae', 'eg'];
 const reach = (j) => AUDIENCE.filter((c) => fits(j.g, c) === true || !j.g).length / AUDIENCE.length;
 /** Firms whose own trade «Работа» leaves to the person, but Катиба does not recommend: banks, insurance, speculation. */
 const FIRM = /\b(ftmo|forex|trading|bank|banka|leasing|lending)\b|pojišťovn|spořiteln|úvěr|apdrošināšan/i;
+/** Titles that sell the pay itself or pay by results, and posts of directors: nothing for a digest (live lists of 01.01.2027: «$6K Monthly Customer Service Agent» with 200 000 $ a year beside it). */
+const LURE = /[$€£]\s?\d|\d\s?[$€£]|\bOTE\b|\b(?:EUR|USD|GBP)\s?\d|high[- ]ticket|commission|\bbonus|\bchief\b|\bC[ETOFM]O\b|founding|co-?founder/i;
+/** Remote pays above 7000 € a month are believable only in these trades; some platforms put a guess of their own instead of the pay. */
+const HIGH = new Set(['dev', 'data', 'design', 'engineer', 'tester']);
 const same = (j) => `${j.t}|${j.c}`.toLowerCase();
 const BAND = { remote: [700, 15000], europe: [1800, 7000] }; // outside it is a slip of the ad or too good to be true
 
 /** Up to five. used: what the last 14 days gave ({id, t, c, cat, day}). */
 export function choose(kind, rows, used = [], now = Date.now()) {
+  const firm = new Set(used.filter((x) => x.kind === kind && x.c && now - Date.parse(x.day) < 3 * DAY).map((x) => x.c.toLowerCase()));
   const ids = new Set(used.map((x) => x.id)), names = new Set(used.map(same)), late = {};
   for (const x of used) if (now - Date.parse(x.day) < 4 * DAY && x.kind === kind) late[CAT[x.cat]?.up || x.cat] = 1;
   const l = [];
   for (const j of rows) {
     const eur = monthly(j.sal), [lo, hi] = BAND[kind], abroad = SRC[j.s]?.where;
     if ((kind === 'remote') !== (abroad === 'remote') || j.h || j.d?.length || !family(j) || eur < lo || eur > hi || ids.has(j.id) || names.has(same(j)) || FIRM.test(`${j.t} ${j.c}`)) continue;
+    if (kind === 'remote' && (LURE.test(j.t) || (eur > 7000 && !HIGH.has(j.cat[0])))) continue;
     if (now - j.at * 1000 > (kind === 'remote' ? 21 : 40) * DAY || (j.ex && j.ex * 1000 < now + 3 * DAY)) continue;
     const r = kind === 'remote' ? reach(j) : 1;
     if (r < 0.4) continue;
     const w = kind === 'remote' ? 0.6 + 0.4 * r : (j.f?.abroad ? 1.25 : 1) * (j.f?.house ? 1.1 : 1) * (j.ml ? 1.05 : 1) * (CAT[j.cat[0]]?.hand ? 1.15 : 1);
-    l.push({ j, eur, n: eur * w * (late[family(j)] ? 0.5 : 1) });
+    l.push({ j, eur, n: eur * w * (late[family(j)] ? 0.5 : 1) * (firm.has(j.c.toLowerCase()) ? 0.3 : 1) });
   }
   l.sort((x, y) => y.n - x.n);
   // in Europe at most two of five are office work or medicine, where a diploma has to be recognised first
