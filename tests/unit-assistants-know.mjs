@@ -27,6 +27,7 @@ const EXAM = [
   ['Я ошибся в сообщении, как его исправить?', ['ong press', '«Изменить»', '24 hours', '«изменено»'], 'circle'],
   ['Как выглядят сервисы на компьютере и куда делось меню?', ['the menu is on the left', 'two or three columns', 'the prayer times and the assistant on the right'], null],
   ['Как вставить скриншот в сообщение на ноутбуке?', ['Cmd+V', 'Ctrl+V', 'Ctrl+Cmd+Shift+4'], 'circle'],
+  ['Я написал комментарий под статьёй, почему его не видно?', ['«Комментарии»', 'no sign-in needed', 'reads it first', '«ждёт проверки»'], 'circle'],
   ['Как переслать сообщение в другой круг?', ['long press', '«Переслать»'], 'circle'],
   ['Где найти фото, которое мне прислали месяц назад?', ['⋯', '«Медиа и файлы»', 'Only personal chats have it'], 'circle'],
   ['Как позвать подругу в круг?', ['«Позвать»', 'by nick'], 'circle'],

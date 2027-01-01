@@ -5,6 +5,8 @@
 import { useState, type ReactNode } from 'react';
 import { TeamFace } from './TeamFace';
 import { agentOf, type AgentId } from '../hq';
+import { CommentActs } from './HqBlogComment';
+import type { BWait } from '../hqBlog';
 import { blogApprove, blogMinutes, blogWaiting, blogWhen, type BlogData } from './AdminBlogReview';
 import { safirAct, sfIsIg, type SafirState } from '../safir';
 import { rsPropsNew, rsTasksPatch, RS_GEN, type RashidState, type RsTask } from '../rashid';
@@ -21,13 +23,13 @@ import { pausedOf, whenRu, type PauseData } from '../teamPause';
 import { stalePrepping } from './TeamShip';
 
 export interface NeedCard { key: string; agent: AgentId; tag: [string, string]; rank: number; node: ReactNode }
-export interface NeedData { blog: BlogData | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null; hakim?: HakimState | null }
+export interface NeedData { blog: BlogData | null; bcm?: BWait[] | null; safir: SafirState | null; rashid: RashidState | null; khazin: KhazinState | null; pz: PauseData | null; hakim?: HakimState | null }
 /** A button of the question. run → '' when it is done, or the words to show (then the full card opens). */
 interface Act { t: string; run: () => Promise<string> }
 export interface NeedLink { t: string; url: string; main?: boolean }
 export interface Need {
   key: string; agent: AgentId; who: string; q: string; p?: string; /** people by name: who, what happened */ rows?: [string, string][]; no: string; min: number; pts: number; urgent: boolean; n: number;
-  main?: Act; alt?: Act; /** a page to open, on a button */ link?: NeedLink; /** nothing to decide now: shown, not counted */ idle?: boolean; /** the button that opens the full card(s) */ open: string; body: ReactNode;
+  main?: Act; alt?: Act; /** a page to open, on a button */ link?: NeedLink; /** its own field and buttons instead of ours */ form?: (done: () => void) => ReactNode; /** nothing to decide now: shown, not counted */ idle?: boolean; /** the button that opens the full card(s) */ open: string; body: ReactNode;
 }
 
 const pl = (n: number, a: string, b: string, c: string) => { const m10 = n % 10, m100 = n % 100; return `${n} ${m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c}`; };
@@ -47,7 +49,7 @@ export function askTitle(q: string): { q: string; p: string } {
 
 const patch = async (id: string, p: Partial<RsTask>) => { try { await rsTasksPatch({ [id]: p }); return ''; } catch { return 'Не сохранилось. Проверь интернет.'; } };
 
-type Def = Pick<Need, 'who' | 'q' | 'p' | 'no' | 'min' | 'main' | 'alt' | 'link' | 'idle'> & { open?: string; w?: string };
+type Def = Pick<Need, 'who' | 'q' | 'p' | 'no' | 'min' | 'main' | 'alt' | 'link' | 'idle' | 'form'> & { open?: string; w?: string };
 /** Which cards make one question: the plan and the posts of Сафир together, all letters together; an article, a question
  *  of Claude and his own task each apart. */
 function groupOf(k: string, agent: AgentId): string {
@@ -59,7 +61,7 @@ function groupOf(k: string, agent: AgentId): string {
   if (/^am\d/.test(k)) return 'am';
   if (/^age/.test(k)) return 'age';
   if (/^hd/.test(k)) return `hd-${agent}`;
-  if (/^(ship|claude-|idle|inc|bl|kzd|kza|rs-)/.test(k)) return k;
+  if (/^(ship|claude-|idle|inc|bl|bcm|kzd|kza|rs-)/.test(k)) return k;
   if (/^svr/.test(k)) return 'svr';
   return `${agent}${k.startsWith('up') ? '-up' : ''}`;
 }
@@ -86,6 +88,13 @@ function describe(g: string, cs: NeedCard[], d: NeedData): Def {
     }
     const reel = cs.filter((x) => x.tag[0] === 'ролик').length, fail = cs.filter((x) => x.tag[1] === 'u').length;
     return { who: role('соцсети'), q: fail === n ? `Что делать: не вышло ${pl(fail, 'пост', 'поста', 'постов')}?` : reel === n ? `Снимать ${pl(reel, 'ролик', 'ролика', 'роликов')}?` : `Опубликовать ${pl(n, 'пост', 'поста', 'постов')}?`, p: fail && fail < n ? `Не вышло: ${fail}.` : '', no: reel === n ? 'ролик не снимаем, деньги не тратим' : 'они не выйдут', min: 2, open: 'Посмотреть' };
+  }
+  if (g.startsWith('bcm')) {
+    const x = d.bcm?.find((y) => `bcm${y.id}` === g);
+    if (x) return {
+      who: 'Марьям Катиба · блог', q: 'Показать комментарий под статьёй?', p: `«${x.title}»${x.lang === 'en' ? ' (на английском)' : ''}`, no: 'комментарий никто не увидит', min: 1, w: 'bcm',
+      form: (done) => <CommentActs c={x} done={done} />,
+    };
   }
   if (g.startsWith('bl')) {
     const art = d.blog && blogWaiting(d.blog).find((x) => `bl${x.lang}${x.slug}` === g);
@@ -184,7 +193,7 @@ export function needsOf(cards: NeedCard[], d: NeedData, render: (c: NeedCard) =>
   const out = [...by.entries()].map(([g, cs]): Need => {
     const { w, open, ...x } = describe(g, cs, d);
     const urgent = cs.some((c) => c.rank === 0);
-    return { key: g, agent: cs[0].agent, ...x, open: open ?? 'Решить', n: cs.length, urgent, pts: onePoints(w ?? cs[0].agent, cs.length, cs.some((c) => c.rank <= 1)) + (urgent ? 100 : 0), body: <>{cs.map(render)}</> };
+    return { key: g, agent: cs[0].agent, ...x, open: open ?? 'Решить', n: cs.length, urgent, pts: onePoints(w ?? cs[0].agent, cs.length, cs.some((c) => c.rank <= 1)) + (urgent ? 100 : 0), body: <>{cs.map(x.form ? (c) => c.node : render)}</> };
   });
   return [...extra, ...out].sort((a, b) => b.pts - a.pts);
 }
@@ -210,15 +219,16 @@ function NeedBox({ x, reload, later }: { x: Need; reload: () => void; later: () 
       <h4>{x.q}</h4>
       {x.rows?.map(([a, b]) => <p key={a} className="need-row"><b>{a}</b>{b}</p>)}
       {x.p && <p>{x.p}</p>}
+      {x.form && x.body}
       {x.no && <p className="need-no">Не ответишь: {x.no}</p>}
-      <div className="need-b">
+      {x.form ? <>{x.form(() => { setGone(true); reload(); })}<button type="button" className="need-more" onClick={later}>Отложить до завтра</button></> : <div className="need-b">
         {x.link && <a className={x.link.main ? 'p' : ''} href={x.link.url} target="_blank" rel="noreferrer">{x.link.t} ↗</a>}
         {x.main && <button type="button" className={x.link?.main ? '' : 'p'} disabled={busy} onClick={() => void run(x.main!)}>{busy ? '…' : x.main.t}</button>}
         {x.alt ? <button type="button" disabled={busy} onClick={() => void run(x.alt!)}>{x.alt.t}</button> : show}
-      </div>
+      </div>}
       {x.alt && <button type="button" className="need-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Свернуть' : x.open}</button>}
       {msg && <p className="need-msg" role="status">{msg}</p>}
-      {open && <div className="need-body">{x.body}{!x.urgent && !x.idle && <button type="button" className="need-more" onClick={later}>Отложить до завтра</button>}</div>}
+      {open && !x.form && <div className="need-body">{x.body}{!x.urgent && !x.idle && <button type="button" className="need-more" onClick={later}>Отложить до завтра</button>}</div>}
     </div>
   );
 }

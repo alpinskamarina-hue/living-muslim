@@ -14,7 +14,7 @@ export interface RunsData { hours: number; runs: { at: string; ms: number }[]; p
 export const RUN_NAME: Record<string, [string, string]> = {
   push: ['Пуши о намазе и привычках', ''], chat: ['Пуши чата', ''], ai: ['Ответы ИИ в кругах', ''], umrah: ['Пуши Умры', ''],
   asks: ['Просьбы о дуа', ''], seek: ['«Сейчас ищу»', ''], nikah: ['Пуши Никаха', ''], posts: ['Пуши постов', ''], ga: ['Google Analytics', ''],
-  hakim: ['Хаким', 'hakim'], blog: ['Блог', 'hakim'], katiba: ['Марьям Катиба', 'katiba'], amin: ['Амин', 'amin'], khazin: ['Хазин', 'khazin'],
+  hakim: ['Хаким', 'hakim'], blog: ['Блог', 'hakim'], blogc: ['Комментарии блога', 'katiba'], katiba: ['Марьям Катиба', 'katiba'], amin: ['Амин', 'amin'], khazin: ['Хазин', 'khazin'],
   khabar: ['Хабар', 'khabar'], bashir: ['Башир', 'bashir'], safir: ['Сафир', 'safir'], kutubi: ['Кутуби', 'kutubi'], muhtasib: ['Мухтасиб', 'muhtasib'],
   uposts: ['Посты «для всех»', 'muhtasib'], khadija: ['Хадиджа', 'khadija'], rashid: ['Рашид', 'rashid'], links: ['Задачи между помощниками', ''],
   prs: ['Карточки задач Claude', ''],

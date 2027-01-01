@@ -42,6 +42,8 @@ await ok('27.12: mood answers are not «обращения», posts Катиба
   const w = realWait({ fb: 7, safir: 14, katiba: 2 }, [], {}, { fb, kt, now });
   assert.deepEqual(w, { safir: 14 });
   assert.equal(askCount({ safir: 14, blog: 1, own: 2 }), 4);
+  const c = realWait({}, [], {}, { bcm: 2 });
+  assert.deepEqual(c, { bcm: 2 }); assert.equal(askCount(c), 2); assert.match(onePush('am', c, 0, { n: 0, line: '' }), /показать 2 комментария под статьями\?/);
   assert.deepEqual(realWait({ fb: 7, katiba: 2 }, [], {}, { now }), { fb: 7, katiba: 2 });
   assert.equal(realWait({ fb: 7 }, [], {}, { fb: { items: [{ status: 'new', kind: 'bug' }] }, now }).fb, 1);
   assert.equal(realWait({ katiba: 2 }, [], {}, { kt: { ...kt, cfg: { auto: true, stop_ids: [2] } }, now }).katiba, 1);

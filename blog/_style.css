@@ -195,6 +195,8 @@ figcaption{font-size:13px;color:var(--ink-2);margin-top:6px;line-height:1.45}
 .cm-row .btn{min-height:44px;border:0;cursor:pointer;font:inherit;font-weight:800}
 .cm-note,.cm-msg{font-size:13px;color:var(--ink-2);margin:8px 0 0}
 .cm-msg{color:var(--green-2);font-weight:700}
+.cm-note a,.cm-msg a{color:var(--green-2);text-decoration:underline}
+.cm-ts:not(:empty){margin-top:8px}
 .cm-to{font-size:13px;margin-top:6px;color:var(--ink-2)}
 .cm{display:grid;grid-template-columns:40px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
 .cm.reply{margin-left:50px}

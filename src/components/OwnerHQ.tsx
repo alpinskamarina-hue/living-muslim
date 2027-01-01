@@ -12,6 +12,8 @@ import { AGENTS, MANUAL, agentOf, manualCounts, type AgentId, type ManualKey } f
 import { HakimFace, IncCard, Rich, hakimLoad, hakimSet, type HakimSettings, type HakimState } from './AdminHakim';
 import { DraftCard, katibaCfgSet, katibaDay, katibaLoad, type Cfg, type KatibaData } from './AdminKatiba';
 import { FbCard } from './AdminFeedback';
+import { blogWaitLoad, type BWait } from '../hqBlog';
+import { CommentText } from './HqBlogComment';
 import { BlogDecision, blogWaiting, loadBlog, type BlogData } from './AdminBlogReview';
 import { AminCard, aminTag } from './AdminAmin';
 import { aminLoad, aminRules, aminWaiting, type AminRules, type AminState } from '../amin';
@@ -99,21 +101,21 @@ const wide = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 
 
 type View = 'inbox' | 'team' | 'ask' | 'manual' | 'mine';
 interface Data {
-  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; mentor: MtData | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; svr: AdminSvcReview[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
+  hakim: HakimState | null; desk: DeskInbox | null; katiba: KatibaData | null; blog: BlogData | null; bcm: BWait[] | null; fb: FbAdmin | null; amin: AminState | null; khazin: KhazinState | null; khabar: KhabarState | null; bashir: BashirState | null; safir: SafirState | null; kutubi: KutubiState | null; muallim: MuState | null; mentor: MtData | null; rashid: RashidState | null; mh: MhState | null; uposts: UPostAdmin[] | null; soc: SocAdmin[] | null; svr: AdminSvcReview[] | null; kh: KhState | null; pz: PauseData | null; hands: HandsState | null; age: NkAgeData | null;
   mail: Missed[] | null; manual: Partial<Record<ManualKey, number>>; at: number;
 }
-const EMPTY: Data = { hakim: null, katiba: null, blog: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, mentor: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, svr: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
+const EMPTY: Data = { hakim: null, katiba: null, blog: null, bcm: null, fb: null, amin: null, khazin: null, khabar: null, bashir: null, safir: null, kutubi: null, muallim: null, mentor: null, rashid: null, mh: null, desk: null, uposts: null, soc: null, svr: null, kh: null, pz: null, hands: null, age: null, mail: null, manual: {}, at: 0 };
 
 type Part = Partial<Omit<Data, 'at'>>;
 type Key = keyof Part;
 const LOADERS: { [K in Key]-?: () => Promise<Part[K] | null | undefined> } = {
-  hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
+  hakim: hakimLoad, rashid: () => rashidLoad(8), katiba: katibaLoad, blog: loadBlog, bcm: blogWaitLoad, kh: khLoad, safir: () => safirLoad(14), khabar: () => khabarLoad(7), pz: pauseLoad,
   fb: () => fbAdmin(30), amin: () => aminLoad(7), khazin: khazinLoad, bashir: () => bashirLoad(7), kutubi: () => kutubiLoad(60), muallim: muallimLoad, mentor: mtLoad, mh: () => mhLoad(7),
   desk: deskInbox, uposts: upostQueue, soc: socQueue, svr: svcReviewsAdmin, hands: () => handsLoad(7), age: nkAgeList, mail: mailMissed, manual: manualCounts,
 };
 /** What belongs to a room: only this is refreshed after a change in it (23.12.2026), not the whole team. */
 const PARTS: Record<AgentId, Key[]> = {
-  hakim: ['hakim', 'mail'], katiba: ['katiba', 'blog', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
+  hakim: ['hakim', 'mail'], katiba: ['katiba', 'blog', 'bcm', 'uposts'], fb: ['fb'], amin: ['amin'], khazin: ['khazin'], khabar: ['khabar'], bashir: ['bashir'], safir: ['safir'],
   kutubi: ['kutubi'], muallim: ['muallim'], mentor: ['mentor'], rashid: ['rashid'], muhtasib: ['mh', 'uposts', 'soc', 'svr', 'manual', 'age'], khadija: ['kh'],
 };
 
@@ -180,6 +182,8 @@ function allCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string
       out.push({ key: `bl${a.lang}${a.slug}`, agent: 'katiba', tag: ['статья', 'post'], rank: 3, node: <BlogDecision a={a} d={d.blog} onDone={reload} onOpen={() => openRoom('katiba', 'blog')} /> });
     }
   }
+  // Comments under the articles (01.01.2027): nobody sees them until he presses «Показать».
+  for (const c of d.bcm ?? []) out.push({ key: `bcm${c.id}`, agent: 'katiba', tag: ['комментарий', 'q'], rank: 3, node: <CommentText c={c} /> });
   // Амин: letters that wait for a reply or for the owner (a service letter that needs him).
   for (const m of aminWaiting(d.amin)) {
     const rank = m.cat === 'owner' ? (m.tag === 'инвестор' ? 1 : 2) : m.cat === 'service' ? 3 : 6;
@@ -229,7 +233,7 @@ function inboxCards(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
 
 // The screens Мухтасиб watches stop counting once he is hired: his cards carry the same cases.
 const mhHired = (d: Data) => Boolean(d.mh?.cfg?.hired && !d.mh.cfg.off);
-const manualWaiting = (d: Data) => (Object.entries(d.manual) as [ManualKey, number][]).filter(([k, v]) => v > 0 && !(mhHired(d) && agentOf('muhtasib').manual.includes(k)));
+const manualWaiting = (d: Data) => (Object.entries(d.manual) as [ManualKey, number][]).filter(([k, v]) => v > 0 && k !== 'blog' /* has its own card */ && !(mhHired(d) && agentOf('muhtasib').manual.includes(k)));
 /** The questions to him: the cards in plain words, a person of the team who asks, the screens with no assistant yet. */
 function inboxNeeds(d: Data, reload: () => void, openRoom: (a: AgentId, v?: string) => void, openManual: (k: ManualKey) => void): Need[] {
   const extra: Need[] = [];
@@ -256,7 +260,7 @@ function inboxNeeds(d: Data, reload: () => void, openRoom: (a: AgentId, v?: stri
 const waitCount = (d: Data) => needsNow(inboxNeeds(d, () => {}, () => {}, () => {})).length;
 const countFor = (d: Data, id: AgentId) => {
   const cards = inboxCards(d, () => {}, () => {}).filter((c) => c.agent === id).length;
-  const man = id === 'muhtasib' && mhHired(d) ? 0 : agentOf(id).manual.reduce((s, k) => s + (d.manual[k] ?? 0), 0);
+  const man = id === 'muhtasib' && mhHired(d) ? 0 : agentOf(id).manual.reduce((s, k) => s + (k === 'blog' ? 0 : d.manual[k] ?? 0), 0);
   return cards + man;
 };
 

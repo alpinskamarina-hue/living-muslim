@@ -13,6 +13,7 @@ import { hqStats, type KN, type Stats } from '../hqData';
 const AdminSections = lazy(() => import('./AdminSections').then((m) => ({ default: m.AdminSections })));
 const AdminServices = lazy(() => import('./AdminServices').then((m) => ({ default: m.AdminServices })));
 const HqFunnel = lazy(() => import('./HqFunnel').then((m) => ({ default: m.HqFunnel })));
+const HqBlog = lazy(() => import('./HqBlog').then((m) => ({ default: m.HqBlog })));
 const AdminGa = lazy(() => import('./AdminGa').then((m) => ({ default: m.AdminGa })));
 
 const SVC: Record<string, string> = {
@@ -97,16 +98,17 @@ function Countries({ d, back }: { d: Stats; back: () => void }) {
   </>;
 }
 
-/** The super-admin has two screens here: the overview and «Источники и сервисы» (23.12.2026). */
+/** The super-admin has three screens here: the overview, sources and services (23.12.2026), the blog (01.01.2027). */
 export function HqStats({ sup, mine }: { sup: boolean; mine?: string[] }) {
-  const [tab, setTab] = useState<'all' | 'way'>(() => (new URLSearchParams(location.search).get('t') === 'way' ? 'way' : 'all'));
+  const [tab, setTab] = useState<'all' | 'way' | 'blog'>(() => { const t = new URLSearchParams(location.search).get('t'); return t === 'way' || t === 'blog' ? t : 'all'; });
   if (!sup) return <Overview sup={false} mine={mine} />;
   return <>
     <div className="hqx-fn-tabs">
       <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Обзор</button>
-      <button type="button" aria-pressed={tab === 'way'} onClick={() => setTab('way')}>Источники и сервисы</button>
+      <button type="button" aria-pressed={tab === 'way'} onClick={() => setTab('way')}>Источники</button>
+      <button type="button" aria-pressed={tab === 'blog'} onClick={() => setTab('blog')}>Блог</button>
     </div>
-    {tab === 'all' ? <Overview sup /> : <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}><HqFunnel /></Suspense>}
+    {tab === 'all' ? <Overview sup /> : <Suspense fallback={<p className="tiny hqx-pad">Загружаю…</p>}>{tab === 'way' ? <HqFunnel /> : <HqBlog />}</Suspense>}
   </>;
 }
 
