@@ -7,7 +7,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if (!c) b
 const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
 (async () => {
   const J = await import('../api/_jobs.js'), P = J.PARSE;
-  const remote = J.merge([P.himalayas(S.himalayas), P.jobicy(S.jobicy), P.fourday(S.fourday)]), slow = J.merge([P.remotive(S.remotive)]), se = J.merge([P.se(S.se, 'plumber')]);
+  const remote = J.merge([P.himalayas(S.himalayas), P.jobicy(S.jobicy), P.fourday(S.fourday)]), slow = J.merge([P.remotive(S.remotive)]), se = J.merge([P.se(S.se, 'plumber')]), be = J.merge([P.be(S.be, 'plumber')]), lv = J.merge([P.lv(S.lv)]), cz = J.merge([S.cz.polozky.map((x) => P.cz(x, { 'Obec/567850': ['Ústí nad Labem'] }, 25)).map((x) => ({ ...x, cat: ['plumber', 'welder'] }))]);
   const AI = { letter: { note: 'Одна страница', letter: 'Hello, I am a plumber.', gloss: 'О себе' }, prep: { q: [{ q: 'Tell us about yourself', tr: 'Расскажи о себе', tip: 'Опыт' }] }, say: { good: 'Ясно', fix: 'Короче', better: 'I am a plumber.' }, cv: { cv: 'PLUMBER\n6 years', miss: ['Права'] }, tr: { title: 'Сантехник', what: 'Ремонт', need: '- Опыт\n- Права B' }, check: { title: 'Маркетолог', halal: 'no', halal_why: 'Кредиты', scam: 'ask', scam_why: 'Только Telegram', says: [], ask: ['Кто клиенты?'], skill: 'marketing' } };
   const br = await chromium.launch();
   const open = async (lang, theme, width, url, down) => {
@@ -17,12 +17,14 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
       s.setItem('lm.auth', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Date.now() + 36e5, user: { id: 'u1', email: 'one@test.dev' } }));
       s.setItem('qadam.v1', JSON.stringify({ version: 1, joinedAt: '2026-11-01', habits: [], log: {}, prayers: {}, settings: { place: 'Амстердам', lat: 52.37, lng: 4.9, method: 'MuslimWorldLeague', madhab: 'shafi', name: '', me: 'f', path: 'steady', onboarded: true, lang, theme } })); }, [lang, theme]);
     await p.route('**/*.supabase.co/**', (r) => r.fulfill({ json: [] }));
-    await p.route('**/api/hit**', (r) => { const u = r.request().url(); if (!u.includes('svc=jobs')) return r.fulfill({ json: { ok: true, country: 'NL' } }); p.asked.push(u); if (down) return r.fulfill({ status: 503, body: '' }); return r.fulfill({ json: u.includes('set=remote') ? remote : u.includes('set=slow') ? slow : u.includes('cat=plumber') ? se : { rows: [], hid: [] } }); });
+    await p.route('**/api/hit**', (r) => { const u = r.request().url(); if (!u.includes('svc=jobs')) return r.fulfill({ json: { ok: true, country: 'NL' } }); p.asked.push(u); if (down) return r.fulfill({ status: 503, body: '' }); return r.fulfill({ json: u.includes('set=remote') ? remote : u.includes('set=slow') ? slow : u.includes('set=se&cat=plumber') ? se : u.includes('set=be&cat=plumber') ? be : u.includes('set=cz&cat=plumber') ? cz : u.includes('set=lv') ? lv : { rows: [], hid: [] } }); });
     await p.route('**/api/ask', (r) => { let q = {}; try { q = r.request().postDataJSON(); } catch { /* */ } return r.fulfill({ json: q.op === 'jobs' ? { out: AI[q.kind] } : { ok: true } }); });
     await p.goto(B + url); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' });
     p.shot = async (n, full) => { await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}${lang}-${theme}-${width}-${n}.png`, fullPage: !!full }); };
     p.fits = async (n) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${lang} ${theme} ${width}: ${n} fits`);
     p.tap = (t) => p.locator('.jb button', { hasText: t }).first().click(); p.tab = (n) => p.locator('.jb-nav button').nth(n).click();
+    /** opens a field of the form, ticks the lines of its list and closes it */
+    p.pick = async (field, ...l) => { await p.locator('.jb-field').nth(field).click(); const d = p.locator('.jb-full'); await d.waitFor(); for (const t of l) { await d.locator('input[type="text"], textarea').first().fill(t); await d.locator('.jb-tick', { hasText: t }).first().click(); } await d.locator('.jb-foot button').click(); await d.waitFor({ state: 'detached' }); };
     return p;
   };
   const start = async (p) => { await p.locator('.gsh-cta .svs-b1, .gsh-cta button').first().click(); await p.locator('.jb').waitFor(); };
@@ -30,10 +32,17 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
     const p = await open('ru', theme, w, '/app/?go=svc&s=jobs'); await p.locator('.gsh-head h1').waitFor(); await p.shot('0-store'); await start(p); await p.shot('1-form', true); await p.fits('the form');
     ok(!p.asked.length, 'nothing is asked before the answers');
     ok(await p.locator('.jb .tb-gold').isDisabled(), 'an empty form does not go on');
-    await p.tap('На месте'); await p.tap('Удалённо'); await p.tap('Сантехник'); await p.tap('Дизайн'); await p.tap('Тексты и переводы'); await p.tap('Показать работу'); await p.locator('.jb-card').first().waitFor();
-    ok(await p.getByText('Рядом с домом').isVisible(), 'NL: says honestly there is no platform near home'); await p.shot('2-near', true);
-    await p.tap('Показать Швецию и Норвегию'); await p.getByText('Rörmokare inom service').waitFor(); ok(p.asked.some((u) => u.includes('set=se&cat=plumber')), 'Sweden is asked for plumbers'); await p.shot('3-pick', true); await p.fits('the ads');
-    await p.locator('.jb-card .tb-save').first().click(); await p.locator('.jb-card .jb-open').first().click(); await p.getByText('Как спросить о намазе').waitFor(); await p.shot('4-ad', true); await p.fits('an ad');
+    await p.tap('На месте'); await p.tap('Удалённо'); await p.pick(0, 'Сантехник', 'Дизайн', 'Тексты и переводы');
+    await p.locator('.jb-field').nth(0).click(); await p.locator('.jb-full .jb-grp').first().waitFor(); await p.shot('1b-professions'); await p.fits('the list of professions');
+    { const d = p.locator('.jb-full'); await d.locator('input[type="text"], textarea').first().fill('варю трубы'); ok(await d.locator('.jb-tick', { hasText: 'Сварщик' }).count() === 1, 'one’s own words find the welder'); await p.goBack(); await d.waitFor({ state: 'detached' }); ok(await p.locator('.jb-field').count() >= 4, '«Back» closes the list, the form stays'); }
+    const LF = (await p.locator('.jb-field').count()) - 2; // without the countries the field is hidden
+    await p.locator('.jb-field').nth(LF).click(); { const d = p.locator('.jb-full'); await d.locator('input[type="text"], textarea').first().fill('Турецкий'); await d.locator('.jb-tick').first().click(); await d.locator('.jb-lang', { hasText: 'Турецкий' }).getByText('Немного').click(); await p.shot('1c-languages'); await p.fits('the list of languages'); await d.locator('.jb-foot button').click(); } ok(await p.locator('.jb-field', { hasText: 'Турецкий (немного)' }).count() === 1, 'a language with its level');
+    await p.locator('.jb-field').nth(1).click(); await p.locator('.jb-full .jb-soon').first().waitFor(); await p.locator('.jb-full .jb-soon button').first().click(); await p.shot('1d-countries'); await p.locator('.jb-full .jb-foot button').click(); await p.shot('1e-filled', true);
+    await p.tap('Показать работу'); await p.locator('.jb-card').first().waitFor();
+    await p.shot('2-near', true);
+    await p.tap('Показать все эти страны'); await p.getByText('Rörmokare inom service').waitFor(); ok(p.asked.some((u) => u.includes('set=se&cat=plumber')), 'Sweden is asked for plumbers'); ok(p.asked.filter((u) => u.includes('set=lv')).length === 1, 'Latvia is asked once');
+    { const all = await p.locator('.jb-card').count(); await p.tap('Берут иностранцев'); const n = await p.locator('.jb-card').count(); ok(n > 0 && n < all && n === await p.locator('.jb-card', { hasText: 'Берут не из ЕС' }).count(), 'only those who take people from outside the EU'); await p.shot('3a-abroad', true); await p.locator('.jb-card .jb-open').first().click(); await p.getByText('Берут граждан стран не из ЕС').waitFor(); ok((await p.getByText('Откликнуться на сайте').getAttribute('href')).startsWith('https://mpsv.gov.cz/ru/'), 'the Czech site opens in Russian'); ok(await p.locator('.jb').getByText('примерно 1').count() > 0, 'about how much in euros'); await p.shot('3b-czech', true); await p.locator('.jb .tb-back').click(); await p.tap('Берут иностранцев'); } await p.shot('3-pick', true); await p.fits('the ads');
+    { const c = p.locator('.jb-card', { hasText: 'Rörmokare inom service' }).first(); await c.locator('.tb-save').click(); await c.locator('.jb-open').click(); } await p.getByText('Как спросить о намазе').waitFor(); await p.shot('4-ad', true); await p.fits('an ad');
     ok(/^https:/.test(await p.getByText('Откликнуться на сайте').getAttribute('href')), 'one applies on the site of the source');
     await p.tap('Перевести и объяснить'); await p.getByText('Ремонт').waitFor();
     await p.tap('Написать письмо'); await p.locator('.jb textarea').fill('6 лет сантехник, есть права B'); await p.locator('.jb .tb-gold').click(); await p.getByText('Hello, I am a plumber.').waitFor(); await p.shot('5-letter', true);
@@ -49,15 +58,15 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
   };
   const en = async () => {
     const p = await open('en', 'light', 390, '/app/?go=svc&s=jobs'); await start(p); const cyr = async (n) => { const t = await p.locator('.jb').innerText(), m = t.match(/[^\n]*[А-Яа-яЁё][^\n]*/); ok(!m, `en: ${n} has no Russian ${m || ''}`); };
-    await p.tap('Show all professions'); await cyr('the form'); await p.tap('On site'); await p.tap('Remote'); await p.tap('Plumber'); await p.tap('Writing'); await p.tap('Show jobs'); await p.locator('.jb-card').first().waitFor(); await cyr('the ads');
-    await p.tap('Show Sweden and Norway'); await p.locator('.jb-card .jb-open').first().click(); await cyr('an ad'); await p.locator('.jb .tb-back').click(); for (const i of [1, 2, 3]) { await p.tab(i); await cyr('tab ' + i); } ok(!p.errs.length, 'en: no errors ' + p.errs.join()); await p.context().close();
+    await cyr('the form'); await p.tap('On site'); await p.tap('Remote'); await p.pick(0, 'Plumber', 'Writing'); for (const i of [0, 1, 2, 3]) { await p.locator('.jb-field').nth(i).click(); const t = await p.locator('.jb-full').innerText(), m = t.match(/[^\n]*[А-Яа-яЁё][^\n]*/); ok(!m, `en: list ${i} has no Russian ${m || ''}`); await p.locator('.jb-full .jb-foot button').click(); } await p.tap('Show jobs'); await p.locator('.jb-card').first().waitFor(); await cyr('the ads');
+    await p.tap('Show all these countries'); await p.getByText('Rörmokare inom service').waitFor(); await cyr('the ads on site'); await p.locator('.jb-card .jb-open').first().click(); await cyr('an ad'); await p.locator('.jb .tb-back').click(); for (const i of [1, 2, 3]) { await p.tab(i); await cyr('tab ' + i); } ok(!p.errs.length, 'en: no errors ' + p.errs.join()); await p.context().close();
   };
-  const off = async () => { const p = await open('ru', 'light', 390, '/app/?go=svc&s=jobs', true); await start(p); await p.tap('Фриланс'); await p.tap('Дизайн'); await p.tap('Показать работу'); await p.getByText('Площадки сейчас не отвечают').waitFor(); ok(true, 'the platforms are silent: said plainly'); await p.context().close(); };
+  const off = async () => { const p = await open('ru', 'light', 390, '/app/?go=svc&s=jobs', true); await start(p); await p.tap('Фриланс'); await p.pick(0, 'Дизайн'); await p.tap('Показать работу'); await p.getByText('Площадки сейчас не отвечают').waitFor(); ok(true, 'the platforms are silent: said plainly'); await p.context().close(); };
   /** the landing /jobs: a tap on a trade shows real ads, the buttons lead into the service with the form filled */
   const land = async (l, w) => {
     const e = l === 'en', n = `landing ${l} ${w}`, p = await open(l, 'light', w, `${e ? '/en' : ''}/jobs`); await p.evaluate(() => localStorage.removeItem('lm.auth')); await p.goto(`${B}${e ? '/en' : ''}/jobs`); await p.locator('.jl-chips').first().waitFor();
     await p.locator('.jl-out').scrollIntoViewIfNeeded(); await p.locator('.jl-ads a').first().waitFor(); ok(p.asked.some((u) => u.includes('set=se&cat=plumber')), `${n}: the first trade opens by itself`);
-    ok((await p.locator('.jl-ads a').evaluateAll((x) => x.map((a) => a.href))).every((u) => /^https:\/\/(www\.)?arbetsformedlingen\.se\//.test(u)), `${n}: an ad opens at its source`);
+    ok((await p.locator('.jl-ads a').evaluateAll((x) => x.map((a) => a.href))).every((u) => /^https:\/\/((www\.)?arbetsformedlingen\.se|www\.leforem\.be|mpsv\.gov\.cz)\//.test(u)), `${n}: an ad opens at its source`);
     await p.locator('.jl-chips button[data-c="design"]').click(); await p.locator('.jl-ads a, .jl-out p').first().waitFor(); await p.fits(n); await p.locator('.jl-chips button[data-c="plumber"]').click(); await p.locator('.jl-ads a').first().waitFor();
     await p.evaluate(() => Promise.all([...document.querySelectorAll('.bz-shots img')].map((i) => { i.loading = 'eager'; return i.decode(); }))); ok(await p.locator('.bz-shots img').first().getAttribute('src') === `/svc-page/jobs-1-${l}.webp`, `${n}: pictures in the language`);
     await p.shot('landing', true); await p.evaluate(() => document.querySelectorAll('.al details').forEach((d) => { d.open = true; })); await p.fits(`${n}, all open`);

@@ -5,7 +5,8 @@ import { LANG, _t } from './i18n';
 import { LANDS, SRC, catsOf, fits, needsLang, type Job, CAT, shapeOf } from './jobsRules';
 
 export type How = 'remote' | 'free' | 'near';
-export interface Answers { how: How[]; cats: string[]; words: string; cc: string; move: boolean; langs: string[]; pray: boolean; juma: boolean; part: boolean; hijab: boolean }
+export interface Answers { how: How[]; cats: string[]; words: string; cc: string; move: boolean; langs: string[]; pray: boolean; juma: boolean; part: boolean; hijab: boolean;
+  /** countries where to look for work on site */ lands: string[]; /** languages known a little or so-so; the others are fluent */ lv: Record<string, 1 | 2>; visa: boolean; house: boolean; /** countries to be told about when their ads come */ want: string[] }
 export interface Letter { t: string; c: string; text: string; at: number }
 export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; me: string; cv: string; letters: Letter[]; last: number }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
@@ -13,9 +14,14 @@ export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }
 
 const KEY = 'lm.jobs';
 const NONE: JobsMine = { a: null, saved: [], gone: [], sent: {}, me: '', cv: '', letters: [], last: 0 };
-export const readJobs = (): JobsMine => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ...NONE, ...(v && typeof v === 'object' ? v : {}) }; } catch { return { ...NONE }; } };
+/** Answers of 30.12.2026 had no list of countries («Можно переехать» meant all there were) and «Повар, пекарь» was one profession. */
+function fresh(a: Answers): Answers {
+  if (a.lands) return { ...blank(), ...a, cats: a.cats.filter((c) => CAT[c]) };
+  return { ...blank(), ...a, lands: Object.keys(LANDS).filter((c) => a.move || a.cc === c), cats: a.cats.includes('cook') ? [...a.cats, 'baker'] : a.cats };
+}
+export const readJobs = (): JobsMine => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); const m: JobsMine = { ...NONE, ...(v && typeof v === 'object' ? v : {}) }; if (m.a) m.a = fresh(m.a); return m; } catch { return { ...NONE }; } };
 export const saveJobs = (m: JobsMine) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* full */ } };
-export const blank = (): Answers => ({ how: [], cats: [], words: '', cc: '', move: false, langs: LANG === 'en' ? ['en'] : ['ru'], pray: true, juma: false, part: false, hijab: false });
+export const blank = (): Answers => ({ how: [], cats: [], words: '', cc: '', move: false, langs: LANG === 'en' ? ['en'] : ['ru'], pray: true, juma: false, part: false, hijab: false, lands: [], lv: {}, visa: false, house: false, want: [] });
 
 const MEM = new Map<string, Promise<Feed | null>>();
 /** One list of ads. The answer is kept while the app is open; a failure is asked again. */
@@ -27,13 +33,13 @@ export function feed(q: string): Promise<Feed | null> {
   return p;
 }
 /** The countries whose own ads a person wants to see. */
-export const landsOf = (a: Answers) => Object.keys(LANDS).filter((c) => a.how.includes('near') && (a.move || a.cc === c));
+export const landsOf = (a: Answers) => Object.keys(LANDS).filter((c) => a.how.includes('near') && a.lands.includes(c));
+const little = (a: Answers) => a.langs.filter((l) => a.lv[l] === 1);
 export const askList = (a: Answers): string[] => {
-  const l: string[] = [], hand = a.cats.filter((c) => CAT[c]?.hand).slice(0, 5);
+  const l: string[] = [], local = a.cats.filter((c) => CAT[c]?.hand || CAT[c]?.isco).slice(0, 6);
   if (a.how.includes('remote') || a.how.includes('free')) l.push('set=remote', 'set=slow');
-  const lands = landsOf(a);
-  if (lands.includes('se')) for (const c of hand) l.push(`set=se&cat=${c}`);
-  if (lands.includes('no') && hand.length) l.push('set=no');
+  // Latvia is small: one list for all; the others are asked by profession
+  for (const k of landsOf(a)) if (k === 'lv') l.push('set=lv'); else for (const c of local) l.push(`set=${k}&cat=${c}`);
   return l;
 };
 /** Many lists → one, without repeats. null: nothing answered. */
@@ -41,7 +47,7 @@ export async function loadAll(a: Answers): Promise<Feed | null> {
   const got = await Promise.all(askList(a).map(feed));
   if (got.length && got.every((x) => !x)) return null;
   const seen = new Set<string>(), rows: Job[] = [], hid: Hidden[] = [];
-  for (const g of got) for (const j of g?.rows ?? []) { const k = `${j.t}|${j.c}`.toLowerCase(); if (!seen.has(k)) { seen.add(k); rows.push(j); } }
+  for (const g of got) for (const j of g?.rows ?? []) { const k = `${j.t}|${j.c}|${j.g}`.toLowerCase(); if (!seen.has(k)) { seen.add(k); rows.push(j); } }
   for (const g of got) for (const h of g?.hid ?? []) if (!seen.has(h.id)) { seen.add(h.id); hid.push(h); }
   return { rows, hid, miss: got.flatMap((x) => x?.miss ?? []), ...(got.some((x) => x?.off) ? { off: 1 as const } : {}) };
 }
@@ -53,14 +59,16 @@ export function suits(j: { t: string; s: string; cat: string[]; g: string; ty: s
   const cat = !a.cats.length && !words(a).length ? true : j.cat.some((c) => a.cats.includes(c)) || words(a).some((w) => j.t.toLowerCase().includes(w));
   if (!cat) return false;
   if (isLocal(j.s)) return landsOf(a).includes(SRC[j.s].where);
-  if (needsLang(j.t, a.langs)) return false;
+  if (needsLang(j.t, a.langs, little(a))) return false;
   if (j.ty === 'contract' ? !(a.how.includes('free') || a.how.includes('remote')) : !a.how.includes('remote')) return false;
   return fits(j.g, a.cc) !== false;
 }
+/** A language the employer asks for and the person does not speak well enough: its id, or ''. */
+export const asksLang = (j: Job, a: Answers | null) => (a ? j.lg?.find((l) => !a.langs.includes(l) || a.lv[l] === 1) : j.lg?.[0]) ?? '';
 const score = (j: Job, a: Answers, now: number) => {
   const days = Math.max(0, (now - j.at * 1000) / 864e5);
   return -Math.min(days, 40) + (j.sal || j.salt ? 3 : 0) + (j.f.flex && (a.pray || a.juma) ? 5 : 0) + (j.f.pray ? 12 : 0) + (a.hijab && j.f.hijab ? 8 : 0) + (a.part && (j.f.part || j.ty === 'part') ? 9 : 0) - j.d.length * 4
-    + (isLocal(j.s) ? 6 : 0) + (a.how.includes('free') && j.ty === 'contract' ? 2 : 0) + (CAT[j.cat[0]] && a.cats.includes(j.cat[0]) ? 3 : 0);
+    + (a.visa && j.f.abroad ? 14 : 0) + (a.house && j.f.house ? 10 : 0) - (asksLang(j, a) ? 8 : 0) + (isLocal(j.s) ? 6 : 0) + (a.how.includes('free') && j.ty === 'contract' ? 2 : 0) + (CAT[j.cat[0]] && a.cats.includes(j.cat[0]) ? 3 : 0);
 };
 /** The best first; at most two ads of one company among the first, the rest after. */
 export function pick(rows: Job[], a: Answers, m: JobsMine, free = false): Job[] {
