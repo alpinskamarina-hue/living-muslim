@@ -3,6 +3,7 @@
 // services forbid writing to people who did not ask (Resend, Mailgun, Postmark, Zoho: read 01.01.2027), so this server sends only an
 // ANSWER to a letter that came to the person's address here, and only after their «Да, отправить».
 // In: Resend calls /api/push-tick?ja=in&k=…; of that call only the id is believed, the letter itself is read from Resend with our key.
+// That call is arranged by the server itself (jaWire), once RESEND_API_KEY (full access) is in Vercel: nobody copies its address by hand.
 // The text of a letter is data: the model can only retell it, it has no tools that act.
 import { createHash } from 'node:crypto';
 import { SONNET, logUsage } from './_route.js';
@@ -26,6 +27,25 @@ async function resend(path, init = {}) {
   const r = await fetch(RS + path, { ...init, headers: { Authorization: `Bearer ${mailKey()}`, 'Content-Type': 'application/json', ...init.headers }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`resend ${path.split('/')[1]} ${r.status}`);
   return r.json();
+}
+
+/** Is there a working address here? A letter must not name one that loses answers. Asked at most every 10 minutes. */
+let was = { at: 0, on: false };
+async function inboxOn() {
+  if (!mailKey()) return false;
+  if (Date.now() - was.at < 600000) return was.on;
+  try { was = { at: Date.now(), on: (await resend('/domains')).data?.find((x) => x.name === JA_HOST)?.status === 'verified' }; } catch (e) { console.error('jobs agent domain', String(e?.message || e).slice(0, 120)); }
+  return was.on;
+}
+/** Resend must call us when a letter comes: made, or put right, by the server itself. What was done, '' if all was well. */
+export async function jaWire(secret) {
+  if (!mailKey() || !secret) return '';
+  const base = 'https://living-muslim.app/api/push-tick?ja=in&k=', endpoint = base + jaKey(secret), events = ['email.received'];
+  const l = ((await resend('/webhooks?limit=100')).data || []).filter((x) => String(x.endpoint).startsWith(base)), w = l.find((x) => x.endpoint === endpoint) || l[0];
+  if (!w) { await resend('/webhooks', { method: 'POST', body: JSON.stringify({ endpoint, events }) }); return 'wired'; }
+  if (w.endpoint === endpoint && w.status === 'enabled' && w.events?.includes(events[0])) return '';
+  await resend(`/webhooks/${w.id}`, { method: 'PATCH', body: JSON.stringify({ endpoint, events, status: 'enabled' }) });
+  return 'mended';
 }
 
 // ----- the time of an interview -----
@@ -137,7 +157,7 @@ export async function jaOp(res, b, client, secret, user) {
   res.setHeader('Cache-Control', 'no-store');
   const me = { p_uid: str(b.uid, 40), p_token: str(b.tok, 100) };
   try {
-    if (b.kind === 'ja_on') return res.status(200).json({ on: Boolean(mailKey()) });
+    if (b.kind === 'ja_on') return res.status(200).json({ on: await inboxOn() });
     if (b.kind === 'ja_paste') { // an answer that came to the person's own mail
       const body = str(b.text, 20000).trim(), g = await rpc('lm_ja', me);
       if (!g) return res.status(403).json({ error: 'off' });
