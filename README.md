@@ -14,7 +14,7 @@ When adding UI text: write it as `_t("Русский текст")` and add the E
 Up to five vacancies a day in the chat «Работа» (Круг → Личные), a letter in the employer's language with a translation, the answer retold, preparation for the talk, «Мои отклики». Server: `api/_jobsAgent.js` (`ja_*` kinds of op `jobs` in `api/ask.js`, `jaTick` and the webhook in `api/push-tick.js`), `supabase/jobs-agent.sql` (without it the app shows nothing of the helper). App: `src/jobAgent.ts`, `src/components/JobAgent.tsx`, `src/components/JobChat.tsx`.
 
 - **The first letter always leaves from the person's own mail** (their Gmail opens with it ready). Resend and the like forbid letters to people who did not ask, so never send one through them. Resend only receives at `name@jobs.living-muslim.app` and answers those who wrote first.
-- `RESEND_API_KEY` in Vercel is the switch of receiving: set it only when the domain is verified there, MX, SPF and DKIM are in DNS, and the webhook `email.received` points to `/api/push-tick?ja=in&k=…` (`jaKey` in `api/_jobsAgent.js`). Without the key letters do not name that address; the person pastes the answer into the chat.
+- `RESEND_API_KEY` in Vercel (a key with full access) is the switch of receiving. The domain and its DNS records are set; the webhook `email.received` the server makes and mends itself every 10 minutes (`jaWire`). Until the key is there and the domain is verified, letters do not name that address and the person pastes the answer into the chat.
 - At most 10 applications a day; letters are deleted after 180 days. Tests: `unit-jobs-agent.mjs`, `jobs-agent.sql.cjs`, `LM_AGENT=1 e2e-jobs.cjs`.
 
 ## Хаким (the owner's technical director)
