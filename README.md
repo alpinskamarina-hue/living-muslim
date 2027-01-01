@@ -9,6 +9,14 @@ When adding UI text: write it as `_t("Русский текст")` and add the E
 
 Сервисы → «Наставник», page `/mentor`, an agent of the team (Штаб → Наставник). The services and places of its tasks: `src/mentorDirs.js`; what it sees and how a task gets its tick: `src/mentorSvc.ts`; what it knows, one folder per service with sources: `src/mentorKnow.js`; the model: `api/_mentor.js`. Хадиджа checks its answers and Хаким its health three times a day: `api/_mentor_check.js`, `supabase/mentor.sql` (without it only the counting is off). **A new service** it may lead goes into the first three files in the same change. Tests: `unit-mentor.mjs`, `mentor.sql.cjs`, `e2e-mentor.cjs`.
 
+## «Работа»: the helper that looks for work (Юсуф / Марьям)
+
+Up to five vacancies a day in the chat «Работа» (Круг → Личные), a letter in the employer's language with a translation, the answer retold, preparation for the talk, «Мои отклики». Server: `api/_jobsAgent.js` (`ja_*` kinds of op `jobs` in `api/ask.js`, `jaTick` and the webhook in `api/push-tick.js`), `supabase/jobs-agent.sql` (without it the app shows nothing of the helper). App: `src/jobAgent.ts`, `src/components/JobAgent.tsx`, `src/components/JobChat.tsx`.
+
+- **The first letter always leaves from the person's own mail** (their Gmail opens with it ready). Resend and the like forbid letters to people who did not ask, so never send one through them. Resend only receives at `name@jobs.living-muslim.app` and answers those who wrote first.
+- `RESEND_API_KEY` in Vercel is the switch of receiving: set it only when the domain is verified there, MX, SPF and DKIM are in DNS, and the webhook `email.received` points to `/api/push-tick?ja=in&k=…` (`jaKey` in `api/_jobsAgent.js`). Without the key letters do not name that address; the person pastes the answer into the chat.
+- At most 10 applications a day; letters are deleted after 180 days. Tests: `unit-jobs-agent.mjs`, `jobs-agent.sql.cjs`, `LM_AGENT=1 e2e-jobs.cjs`.
+
 ## Хаким (the owner's technical director)
 
 «Для владельца» → Хаким checks every service each 15 minutes, writes a morning summary at 07:00 Amsterdam and answers the owner's questions (`api/_hakim.js`, `supabase/hakim.sql`, `src/components/AdminHakim.tsx`, browser errors from `src/errlog.ts`). He also reads every tab of «Для владельца» with the owner's sign-in (`OWNER_TABS` in `api/_hakim.js`: add a new owner tab's RPC there), and the owner's Марьям/Юсуф can ask him through the `ask_hakim` tool (owner only, run on the server in `api/ask.js`). He only learns a service from his list, so **every new service or SQL file goes into `SERVICES` / `SQL_FNS` in `api/_hakim.js` in the same change**: its page, the SQL files it needs, what it depends on (AI, Google, Brevo…) and a one-line technical note. Anything in `vercel.json` or `supabase/` that is missing there shows in his morning summary as «не знаю этот сервис».

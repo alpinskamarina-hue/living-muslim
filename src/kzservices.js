@@ -34,6 +34,8 @@ export const SERVICES = [
     env: ['NOWPAYMENTS_API_KEY', 'NOWPAYMENTS_IPN_SECRET'], hosts: ['api.nowpayments.io'], re: /nowpayments/i },
   { k: 'stripe', rev: 1, name: 'Stripe', why: 'садака и «Круг основателей»', kind: 'fee', cur: '€', mail: 'none', off: true, note: 'ещё не подключён',
     env: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'], hosts: ['api.stripe.com'], re: /stripe/i },
+  { k: 'resend', rev: 1, name: 'Resend', why: 'приём ответов работодателей в «Работе» и ответы им', kind: 'free', usd: 0, cur: '$', mail: 'hello', auto: true, note: 'Free: 3 000 писем в месяц и 100 в день, вместе с приёмом. Не хватит: Pro 20 $ в месяц, сам не включается',
+    env: ['RESEND_API_KEY'], hosts: ['api.resend.com'], re: /resend/i },
   { k: 'brevo', rev: 2, name: 'Brevo', why: 'письма с сайта и коды входа', kind: 'free', usd: 0, cur: '$', mail: 'hello', auto: true, note: 'Free: 300 писем в день, лимит общий с другими сайтами',
     env: ['BREVO_API_KEY', 'BREVO_SENDER'], hosts: ['api.brevo.com'], re: /brevo|sendinblue/i },
   { k: 'zoho', rev: 1, name: 'Zoho Mail', why: 'почта hello@ и admin@', kind: 'free', usd: 0, cur: '$', mail: 'hello', note: '', hosts: ['mail.zoho.eu', 'accounts.zoho.eu', 'api-console.zoho.eu'], re: /zoho/i },

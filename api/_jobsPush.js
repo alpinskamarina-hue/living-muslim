@@ -63,12 +63,12 @@ export async function jobsMorning(prefs, day, at, now, done, ask = feed) {
   return t ? { key, at, ...t, tag: 'jobs', url: prefs.jobs.c ? '/app/?go=jobchat' : '/app/?go=jobs' } : { key, at, skip: true };
 }
 
-/** The message of the chat «Работа» in «Личные» (supabase/jobs-chat.sql): how many, and the three that fit best. null: nothing fresh. */
-export function chatBody(rows, a, now) {
+/** The message of the chat «Работа» in «Личные» (supabase/jobs-chat.sql): how many, and the three that fit best (five for who has the helper, api/_jobsAgent.js). null: nothing fresh. */
+export function chatBody(rows, a, now, top = 3) {
   const w = wishOf({ jobs: { a } }), l = w ? freshFor(rows, w, now) : [];
   if (!l.length) return null;
   const pts = (j) => fitOf(j, w).reduce((n, x) => n + (x.k === 'yes' ? 2 : x.k === 'need' ? -2 : 0), 0) + (j.sal || j.salt ? 1 : 0) - (j.d?.length || 0);
-  return { k: 'day', n: l.length, rows: l.map((j) => [pts(j), j]).sort((x, y) => y[0] - x[0] || y[1].at - x[1].at).slice(0, 3).map((x) => x[1]) };
+  return { k: 'day', n: l.length, rows: l.map((j) => [pts(j), j]).sort((x, y) => y[0] - x[0] || y[1].at - x[1].at).slice(0, top).map((x) => x[1]) };
 }
 /** Once a minute: whose morning has come gets the message in the chat, with or without notifications on the phone. A platform that does not answer is asked again next minute. */
 export async function jobsChatTick(rpc, secret, now = Date.now(), ask = feed) {
@@ -78,7 +78,7 @@ export async function jobsChatTick(rpc, secret, now = Date.now(), ask = feed) {
     const w = wishOf({ jobs: { a: x.a } });
     const got = w ? await Promise.allSettled(askLists(w).map((q) => ask(q, now))) : [];
     if (got.length && got.every((g) => g.status === 'rejected')) return;
-    const b = chatBody(got.flatMap((g) => (g.status === 'fulfilled' ? g.value : [])), x.a, Number(x.at));
+    const b = chatBody(got.flatMap((g) => (g.status === 'fulfilled' ? g.value : [])), x.a, Number(x.at), x.ag ? 5 : 3);
     if ((await rpc('lm_job_chat_add', { p_secret: secret, p_uid: x.uid, p_day: x.day, p_body: b })) && b) sent += 1;
   }));
   return sent ? `${sent} sent` : '';

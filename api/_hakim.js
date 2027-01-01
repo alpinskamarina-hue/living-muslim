@@ -28,6 +28,7 @@ import { linkTask } from './_link_task.js';
 import { teamUse } from './_team_use.js';
 import { phWeek, phCheck, phOn } from './_posthog.js';
 import { jobsHealth } from './_jobs.js';
+import { jaHealth } from './_jobsAgent.js';
 import { aiVisits, secRound } from './_security.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -91,7 +92,7 @@ export const SERVICES = [
   { k: 'ramadan27', name: 'Рамадан 2027 по городам', path: '/ramadan-2027', expect: '<html', sql: [], deps: [], note: 'api/hit.js?svc=page&s=ramadan&city=… → api/_svc.js: календарь Рамадана 2027 по городам (/ramadan-2027/<город>).' },
   { k: 'namaz', name: 'Как совершать намаз', path: '/namaz', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=namaz; /how-to-pray ведёт туда же.' },
   { k: 'dua', name: 'Дуа', path: '/dua', expect: '<html', sql: [], deps: [], note: 'api/_svc.js s=dua, отдельные дуа /dua/<слаг>.' },
-  { k: 'jobs', name: 'Работа', path: '/jobs', expect: '<html', sql: ['seek', 'jobs', 'jobs-chat'], deps: [], note: 'api/_jobs.js: вакансии площадок (список SRC в src/jobsRules.js) без своей базы; Чехия читает файл дня целиком (17 МБ) раз в 6 часов; слова стран api/_jobwords.js, правила src/jobsRules.js, экран components/JobsPage.tsx; «Свои» = доска «Ищут». Площадка молчит → тревога jobs:<площадка>.' },
+  { k: 'jobs', name: 'Работа', path: '/jobs', expect: '<html', sql: ['seek', 'jobs', 'jobs-chat', 'jobs-agent'], deps: [], note: 'api/_jobs.js: вакансии площадок (список SRC в src/jobsRules.js) без своей базы; Чехия читает файл дня целиком (17 МБ) раз в 6 часов; слова стран api/_jobwords.js, правила src/jobsRules.js, экран components/JobsPage.tsx; «Свои» = доска «Ищут». Площадка молчит → тревога jobs:<площадка>.' },
   { k: 'tibb', name: 'Медицина Пророка ﷺ', path: '/tibb', expect: '<html', sql: ['tibb'], deps: [], note: 'api/_svc.js s=tibb, тексты src/tibb.js, экран components/TibbPage.tsx. Без tibb.sql работает всё, кроме счёта людей.' },
   { k: 'business', name: 'Исламский бизнес', path: '/business', expect: '<html', sql: ['business'], deps: [], note: 'api/_svc.js s=business, тексты src/business.js, экран components/BusinessPage.tsx. Без business.sql работает всё, кроме счёта людей.' },
   { k: 'legal', name: 'Документы (условия, конфиденциальность, правила, контакты)', path: '/terms', expect: '<html', sql: ['consent'], deps: [], note: 'Статичные /terms.html, /privacy.html, /rules.html, /contacts.html; согласие вошедших с версией документов — consent.sql (lm_consent_set, lm_consent_mine).' },
@@ -157,6 +158,7 @@ export const SQL_FNS = {
   'circle-photo': 'lm_circle_pics', 'circle-video': 'lm_room_video_set', 'comments-new': 'lm_cm_new', strategy: 'lm_strategy_get', 'assistants-report': 'lm_ar_note', mentor: 'lm_admin_mt',
   // 01.01: «Работа» пишет утром в «Круг → Чаты».
   'jobs-chat': 'lm_job_chat',
+  'jobs-agent': 'lm_ja',
   // 29.12: кто пишет посты в круге.
   'post-writers': 'lm_post_writers',
 };
@@ -695,6 +697,7 @@ export async function hakimRound(secret, oidc) {
   await secRound(secret, raise, settle).catch((e) => console.error('secRound', String(e?.message || e).slice(0, 120)));
   // «Работа» (30.12.2026): do the job platforms still answer (api/_jobs.js, four times a day).
   await jobsHealth(raise, settle).catch((e) => console.error('jobsHealth', String(e?.message || e).slice(0, 120)));
+  if (new Date().getUTCMinutes() < 10 && new Date().getUTCHours() % 6 === 2) await jaHealth(raise, settle).catch((e) => console.error('jaHealth', String(e?.message || e).slice(0, 120)));
   return out.join(', ') || 'ok';
 }
 

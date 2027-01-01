@@ -32,6 +32,7 @@ import { asstCron } from './_asst.js';
 import { mentorCron } from './_mentor_check.js';
 import { mentorProbe } from './_mentor.js';
 import { jobsScout } from './_jobs.js';
+import { jaHook, jaTick } from './_jobsAgent.js';
 import { MORNING, jobsChatTick, jobsMorning, talkEvents } from './_jobsPush.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
@@ -375,6 +376,16 @@ export function inPrayer(prefs, now) {
 export const menLine = (c, en) => `${c.men.from} ${en ? 'mentioned you' : 'обращается к тебе'}: ${c.men.body}`.slice(0, 140) + (c.n > 1 ? (en ? ` · ${c.n} new` : ` · новых: ${c.n}`) : '');
 
 /** New circle messages: one notification per circle, replaced by the next one (same tag). */
+/** To the phones of one person: the helper of «Работа» has something to say. `must`: an interview is not missed because of the prayer time. */
+const jaRing = (secret) => async (subs, words, must = false) => {
+  for (const s of subs) {
+    const prefs = s.prefs || {}, en = prefs.lang === 'en';
+    if (!must && inPrayer(prefs, Date.now())) continue; // the message waits in the chat
+    const w = prefs.quiet ? { title: en ? 'New message' : 'Новое сообщение', body: en ? 'Open the app to read it.' : 'Открой приложение, чтобы прочитать.' } : words(en);
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...w, tag: 'jobs-agent', url: '/app/?go=jobchat' }), { TTL: 3600 }); }
+    catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await dropSub(secret, s.endpoint, err.statusCode, 'jobs'); }
+  }
+};
 async function chatPush(secret, subs, now) {
   let list;
   try { list = (await rpc('lm_chat_push', { p_secret: secret })) || []; } catch { return 0; } // chat.sql not run yet
@@ -697,6 +708,11 @@ export default async function handler(req, res) {
     const r = await kutubiHook(req, secret, process.env.ANTHROPIC_API_KEY ? aiClient('kutubi') : null, { paused: Boolean(kp), stranger: (m) => remindStranger(secret, m) }).catch((e) => { console.error('kutubi hook', e?.message); return `error: ${String(e?.message || e).slice(0, 120)}`; });
     return res.status(r === 'auth' ? 401 : 200).json({ ok: r !== 'auth', r });
   }
+  // «Помощник ищет работу»: Resend brings a letter of an employer (api/_jobsAgent.js, checked by the key in the address).
+  if (req.query?.ja === 'in') {
+    webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+    return jaHook(req, res, secret, process.env.ANTHROPIC_API_KEY ? aiClient('mentor') : null, jaRing(secret));
+  }
   if (!secret || req.headers['x-push-secret'] !== secret) return res.status(401).json({ error: 'unauthorized' });
   webpush.setVapidDetails('mailto:admin@living-muslim.app', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
   // Муаллим (курсы): his own minute from pg_cron 'lm-muallim' (supabase/muallim.sql): writes a course, draws, voices and
@@ -771,6 +787,7 @@ export default async function handler(req, res) {
     run('ga', () => gaCron(secret, oidc)),
     run('media', () => mediaClean(secret)),
     run('jobchat', () => jobsChatTick(rpc, secret, now)),
+    run('jobagent', () => jaTick(secret, jaRing(secret))),
     run('tg', () => remindTg(secret, tgs, new Set(subs.map((s) => epHash(s.endpoint))), now, courses, { events, quietText })),
     new Date(now).getUTCMinutes() % 5 === 3 ? run('letters', () => lettersCron(secret, now)) : null,
     new Date(now).getUTCMinutes() % 5 === 1 ? run('mail', () => mailPoll(secret, now)) : null, // did the letters with codes arrive
