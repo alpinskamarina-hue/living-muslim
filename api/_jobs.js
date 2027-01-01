@@ -100,7 +100,7 @@ export const PARSE = {
 const seFit = (cat, j) => (W[cat] ? W[cat].se[1].test(`${j.headline} ${j.occupation?.label || ''}`) : true);
 
 /** «Soudeur (F/H/X)», «řidič (m/ž)»: the mark of the sexes says nothing. */
-const bare = (t) => String(t || '').replace(/\s*[(\[]?\s*\b(?:[FHMWVXD]\s*[/|+\-.]\s*){1,3}[FHMWVXDŽ]\b\s*[)\]]?|\s*[(\[]?\bm\s*[/+|]\s*ž[)\]]?/gi, ' ').replace(/\s*\/X\)/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–,·/]+|[\s\-–,·/]+$/g, '');
+const bare = (t) => String(t || '').replace(/\s*[(\[]?\s*\b(?:[FHMWVXD]\s*[/|+\-.]\s*){1,3}[FHMWVXDŽ]\b\s*[)\]]?|\s*[(\[]?\bm\s*[/+|]\s*ž[)\]]?/gi, ' ').replace(/\s*[/-]\s*X\)/gi, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–,·/]+|[\s\-–,·/]+$/g, '');
 const sent = (t) => { const x = String(t || '').trim(); return x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; };
 const town = (t) => String(t || '').toLowerCase().replace(/(^|[\s\-(])\S/g, (m) => m.toUpperCase());
 
