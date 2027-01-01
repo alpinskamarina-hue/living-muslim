@@ -28,6 +28,7 @@ import { useAppState } from './store';
 import { dayKey, addDays, fromKey, plural } from './dates';
 import { prayerTimes, windowState } from './prayer';
 import { useWide } from './wide';
+import { startDeskCols } from './deskCols';
 import { DeskRail } from './components/DeskRail';
 import { LogoMark } from './components/Logo';
 import { AiFace } from './aiLook';
@@ -783,11 +784,13 @@ export function App() {
   // «Ноутбук и планшет» (07.12.2026): the same app, only the layout changes. Menu on the left from 700px,
   // the useful column on the right from 1100px (not in Круг, where the chat needs the room, and not in Profile).
   const wide = useWide();
-  const railOn = wide === 'desk' && tab !== 'circle' && tab !== 'profile' && tab !== 'umrah';
+  const railOn = wide === 'desk' && tab !== 'circle' && tab !== 'profile';
+  const appBox = useRef<HTMLDivElement>(null);
+  useEffect(() => (wide !== 'phone' && appBox.current ? startDeskCols(appBox.current) : undefined), [wide]);
   const toToday = () => { setTab('today'); window.scrollTo(0, 0); };
 
   return (
-    <div className={`app${wide !== 'phone' ? ` wide ${wide}` : ''}${railOn ? ' rail-on' : ''}`} data-tab={tab}>
+    <div ref={appBox} className={`app${wide !== 'phone' ? ` wide ${wide}` : ''}${railOn ? ' rail-on' : ''}`} data-tab={tab}>
       <main className="screen" data-tab={tab}>
         {tab === 'today' && <UmrahMadeCard state={state} update={update} api={umrah} />}
         {tab === 'today' && (
