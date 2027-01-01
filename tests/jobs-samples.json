@@ -740,7 +740,7 @@
  "se": {
   "hits": [
    {
-    "relevance": 1.0,
+    "relevance": 1,
     "id": "31818248",
     "external_id": null,
     "original_id": null,
@@ -965,7 +965,7 @@
     "timestamp": 1796459275727
    },
    {
-    "relevance": 1.0,
+    "relevance": 1,
     "id": "31666976",
     "external_id": null,
     "original_id": null,
@@ -1215,5 +1215,669 @@
     "timestamp": 1797426050076
    }
   ]
+ },
+ "be": {
+  "total_count": 30,
+  "results": [
+   {
+    "numerooffreforem": "2199688",
+    "titreoffre": "Plombier (F/H/X)",
+    "lieuxtravaillocalite": [
+     "RUISBROEK (BRAB.)",
+     "SINT-PIETERS-LEEUW"
+    ],
+    "lieuxtravailregion": [
+     "Belgique",
+     "Province du Brabant Flamand",
+     "RÉGION FLAMANDE"
+    ],
+    "lieuxtravailcodepostal": [
+     "1601",
+     "1601"
+    ],
+    "lieuxtravailregionnuts": [
+     "BE",
+     "BE24",
+     "BE2"
+    ],
+    "lieuxtravailgeo": [
+     {
+      "lon": 4.337981,
+      "lat": 51.080205
+     }
+    ],
+    "typecontrat": "Intérimaire avec option sur durée indéterminée",
+    "nomemployeur": "Actief Construct Wallonie Centre",
+    "regimetravail": "Temps plein",
+    "nombrepostes": 1,
+    "niveauxetudes": null,
+    "niveauxetudesisced2011": null,
+    "langues": null,
+    "languescodeiso2": null,
+    "experiencerequise": null,
+    "permisdeconduire": null,
+    "secteurs": [
+     "Travaux de construction spécialisés"
+    ],
+    "secteurscodenace": [
+     "43"
+    ],
+    "source": "Actief Interim",
+    "referenceexterne": "993030398",
+    "url": "https://www.leforem.be/recherche-offres/offre-detail/2199688",
+    "datedebutdiffusion": "2026-12-31",
+    "datefindiffusion": "2027-01-07",
+    "metier": "Monteur / Monteuse en chauffage, sanitaire",
+    "metiercodedimeco": "F160301-2"
+   },
+   {
+    "numerooffreforem": "2199460",
+    "titreoffre": "Plombier chauffagiste expérimenté (F/H/X)",
+    "lieuxtravaillocalite": [
+     "MONT-SAINT-GUIBERT"
+    ],
+    "lieuxtravailregion": [
+     "Belgique",
+     "Province du Brabant Wallon",
+     "RÉGION WALLONNE"
+    ],
+    "lieuxtravailcodepostal": [
+     "1435"
+    ],
+    "lieuxtravailregionnuts": [
+     "BE",
+     "BE31",
+     "BE3"
+    ],
+    "lieuxtravailgeo": [
+     {
+      "lon": 4.610851,
+      "lat": 50.634106
+     }
+    ],
+    "typecontrat": "Durée indéterminée",
+    "nomemployeur": "ACTIEF",
+    "regimetravail": "Temps plein",
+    "nombrepostes": 1,
+    "niveauxetudes": null,
+    "niveauxetudesisced2011": null,
+    "langues": null,
+    "languescodeiso2": null,
+    "experiencerequise": null,
+    "permisdeconduire": null,
+    "secteurs": [
+     "Activités liées à l'emploi"
+    ],
+    "secteurscodenace": [
+     "78"
+    ],
+    "source": "Jobat",
+    "referenceexterne": "16058211_FR",
+    "url": "https://www.leforem.be/recherche-offres/offre-detail/2199460",
+    "datedebutdiffusion": "2026-12-31",
+    "datefindiffusion": "2027-01-28",
+    "metier": "Installation d'équipements sanitaires et thermiques",
+    "metiercodedimeco": "F1603"
+   },
+   {
+    "numerooffreforem": "2199231",
+    "titreoffre": "Plombier (F/H/X)",
+    "lieuxtravaillocalite": [
+     "VIROINVAL"
+    ],
+    "lieuxtravailregion": [
+     "Belgique",
+     "Province de Namur",
+     "RÉGION WALLONNE"
+    ],
+    "lieuxtravailcodepostal": [
+     "5670"
+    ],
+    "lieuxtravailregionnuts": [
+     "BE",
+     "BE35",
+     "BE3"
+    ],
+    "lieuxtravailgeo": [
+     {
+      "lon": 4.548301,
+      "lat": 50.074791
+     }
+    ],
+    "typecontrat": "Intérimaire avec option sur durée indéterminée",
+    "nomemployeur": "Accent",
+    "regimetravail": "Temps plein",
+    "nombrepostes": 1,
+    "niveauxetudes": null,
+    "niveauxetudesisced2011": null,
+    "langues": [
+     "Français"
+    ],
+    "languescodeiso2": [
+     "FR"
+    ],
+    "experiencerequise": null,
+    "permisdeconduire": null,
+    "secteurs": [
+     "Commerce de gros de camions, tracteurs routiers, camionnettes, véhicules automobiles tous terrains (p.ex. jeeps) etc., neufs ou usagés"
+    ],
+    "secteurscodenace": [
+     "4519101"
+    ],
+    "source": "Accent Job",
+    "referenceexterne": "992942158",
+    "url": "https://www.leforem.be/recherche-offres/offre-detail/2199231",
+    "datedebutdiffusion": "2026-12-31",
+    "datefindiffusion": "2027-02-11",
+    "metier": "Monteur / Monteuse en chauffage, sanitaire",
+    "metiercodedimeco": "F160301-2"
+   },
+   {
+    "numerooffreforem": "2199473",
+    "titreoffre": "Plombier (F/H/X)",
+    "lieuxtravaillocalite": [
+     "RUISBROEK (BRAB.)",
+     "SINT-PIETERS-LEEUW"
+    ],
+    "lieuxtravailregion": [
+     "Belgique",
+     "Province du Brabant Flamand",
+     "RÉGION FLAMANDE"
+    ],
+    "lieuxtravailcodepostal": [
+     "1601",
+     "1601"
+    ],
+    "lieuxtravailregionnuts": [
+     "BE",
+     "BE24",
+     "BE2"
+    ],
+    "lieuxtravailgeo": [
+     {
+      "lon": 4.337981,
+      "lat": 51.080205
+     }
+    ],
+    "typecontrat": "Intérimaire avec option sur durée indéterminée",
+    "nomemployeur": "ACTIEF",
+    "regimetravail": "Temps plein",
+    "nombrepostes": 1,
+    "niveauxetudes": null,
+    "niveauxetudesisced2011": null,
+    "langues": null,
+    "languescodeiso2": null,
+    "experiencerequise": null,
+    "permisdeconduire": [
+     "B"
+    ],
+    "secteurs": [
+     "Activités liées à l'emploi"
+    ],
+    "secteurscodenace": [
+     "78"
+    ],
+    "source": "Jobat",
+    "referenceexterne": "16058271_FR",
+    "url": "https://www.leforem.be/recherche-offres/offre-detail/2199473",
+    "datedebutdiffusion": "2026-12-31",
+    "datefindiffusion": "2027-01-28",
+    "metier": "Installation d'équipements sanitaires et thermiques",
+    "metiercodedimeco": "F1603"
+   }
+  ]
+ },
+ "cz": {
+  "polozky": [
+   {
+    "portalId": 67216856,
+    "id": "VolneMisto/67216856",
+    "referencniCislo": "32368120703",
+    "azylant": false,
+    "cizinecMimoEu": true,
+    "datumVlozeni": "2025-12-22T00:00:00.000Z",
+    "datumZmeny": "2026-12-31T22:04:05.317Z",
+    "mesicniMzdaDo": null,
+    "mesicniMzdaOd": 24900,
+    "modraKarta": false,
+    "pocetHodinTydne": null,
+    "pocetMist": 1,
+    "pozadovanaProfese": {
+     "cs": "Svářeči"
+    },
+    "statniSpravaSamosprava": false,
+    "terminUkonceniPracovnihoPomeru": null,
+    "terminZahajeniPracovnihoPomeru": "2026-01-01",
+    "souhlasAgenturyAgentura": false,
+    "souhlasAgenturyUzivatel": false,
+    "upresnujiciInformace": {
+     "cs": "Požadujeme:\r\nCertifikát svářeče podmínkou.\r\nSvařování dle výkresové dokumentace.\r\nVšechny typy svařování.\r\nKontakt: Jan Novotný, tel.: +420 600 000 000, e-mail: x@example.cz"
+    },
+    "urlAdresa": null,
+    "zamestnaneckaKarta": true,
+    "expirace": null,
+    "minPozadovaneVzdelani": {
+     "id": "VzdelaniDetailniKategorie/zaklPraktSkol"
+    },
+    "smennost": {
+     "id": "Smennost/jednoSm"
+    },
+    "typMzdy": {
+     "id": "TypMzdy/mesic"
+    },
+    "zverejnovat": {
+     "id": "ZverejnovatVpm/anoeu"
+    },
+    "mistoVykonuPrace": {
+     "typMistaVykonuPrace": {
+      "id": "TypMistaVykonuPrace/adrprov"
+     },
+     "obec": null,
+     "okresy": null,
+     "adresaText": null,
+     "pracoviste": [
+      {
+       "email": null,
+       "nazev": "WMB plus s.r.o., 001",
+       "telefon": null,
+       "adresa": {
+        "cisloDomovni": 133,
+        "cisloOrientacni": "",
+        "dodatekAdresy": null,
+        "kodAdresnihoMista": 18536964,
+        "psc": "41501",
+        "typCislaDomovniho": {
+         "id": "TypStavebnihoObjektu/1"
+        },
+        "kraj": {
+         "id": "Kraj/60"
+        },
+        "okres": {
+         "id": "Okres/3509"
+        },
+        "obec": {
+         "id": "Obec/567850"
+        },
+        "mestskyObvodMestskaCast": null,
+        "mestskyObvodVPraze": null,
+        "castObce": {
+         "id": "CastObce/174092"
+        },
+        "ulice": {
+         "nazev": "Řetenická"
+        }
+       }
+      }
+     ]
+    },
+    "zamestnavatel": {
+     "ico": "19116756",
+     "nazev": "WMB plus s.r.o."
+    },
+    "profeseCzIsco": {
+     "id": "CzIsco/72121"
+    },
+    "pracovnePravniVztahy": [
+     {
+      "id": "PracovnepravniVztah/plny"
+     }
+    ],
+    "vhodnostiPracovnihoMista": [
+     {
+      "id": "VhodnostProTypZamestnance/zdravi"
+     }
+    ],
+    "kontaktniPracoviste": {
+     "id": "KontaktniPracoviste/TPA"
+    },
+    "vyhodyVolnehoMista": null,
+    "pozadovanaDovednost": null,
+    "pozadovanaJazykovaZnalost": null,
+    "pozadovanePovolani": null,
+    "pozadovaneVzdelani": null,
+    "prvniKontaktSeZamestnavatelem": {
+     "komuSeHlasit": {
+      "email": "x@example.cz",
+      "telefon": "+420600000000",
+      "jmeno": "Jan",
+      "prijmeni": "Novotný"
+     }
+    }
+   },
+   {
+    "portalId": 67311156,
+    "id": "VolneMisto/67311156",
+    "referencniCislo": "35207650785",
+    "azylant": false,
+    "cizinecMimoEu": false,
+    "datumVlozeni": "2026-11-16T00:00:00.000Z",
+    "datumZmeny": "2026-12-28T09:46:10.047Z",
+    "mesicniMzdaDo": null,
+    "mesicniMzdaOd": 353,
+    "modraKarta": false,
+    "pocetHodinTydne": null,
+    "pocetMist": 1,
+    "pozadovanaProfese": {
+     "cs": "instalatér - potrubář (M/Ž)"
+    },
+    "statniSpravaSamosprava": false,
+    "terminUkonceniPracovnihoPomeru": null,
+    "terminZahajeniPracovnihoPomeru": "2026-12-29",
+    "souhlasAgenturyAgentura": false,
+    "souhlasAgenturyUzivatel": false,
+    "upresnujiciInformace": {
+     "cs": "Pracovní náplň – montáž, demontáž, zapojování a přepojování potrubních rozvodů v provozu mlékárny. Osazování a výměna spojek, ventilů a dalších armatur. Práce na DPP podle potřeby provozu v předem domluvených termínech, nepravidelně dle potřeby, max. 300 hod. za kalendářní rok."
+    },
+    "urlAdresa": null,
+    "zamestnaneckaKarta": false,
+    "expirace": null,
+    "minPozadovaneVzdelani": {
+     "id": "VzdelaniDetailniKategorie/zaklPraktSkol"
+    },
+    "smennost": {
+     "id": "Smennost/jednoSm"
+    },
+    "typMzdy": {
+     "id": "TypMzdy/hod"
+    },
+    "zverejnovat": {
+     "id": "ZverejnovatVpm/ano"
+    },
+    "mistoVykonuPrace": {
+     "typMistaVykonuPrace": {
+      "id": "TypMistaVykonuPrace/adrprov"
+     },
+     "obec": null,
+     "okresy": null,
+     "adresaText": null,
+     "pracoviste": [
+      {
+       "email": null,
+       "nazev": "MAFITA mlékárna s.r.o. - pracoviště",
+       "telefon": null,
+       "adresa": {
+        "cisloDomovni": 4346,
+        "cisloOrientacni": "",
+        "dodatekAdresy": null,
+        "kodAdresnihoMista": 80013633,
+        "psc": "58001",
+        "typCislaDomovniho": {
+         "id": "TypStavebnihoObjektu/1"
+        },
+        "kraj": {
+         "id": "Kraj/108"
+        },
+        "okres": {
+         "id": "Okres/3601"
+        },
+        "obec": {
+         "id": "Obec/568414"
+        },
+        "mestskyObvodMestskaCast": null,
+        "mestskyObvodVPraze": null,
+        "castObce": {
+         "id": "CastObce/409472"
+        },
+        "ulice": {
+         "nazev": "Bratříků"
+        }
+       }
+      }
+     ]
+    },
+    "zamestnavatel": {
+     "ico": "21876631",
+     "nazev": "MAFITA mlékárna s.r.o."
+    },
+    "profeseCzIsco": {
+     "id": "CzIsco/71265"
+    },
+    "pracovnePravniVztahy": [
+     {
+      "id": "PracovnepravniVztah/dpp"
+     }
+    ],
+    "vhodnostiPracovnihoMista": [
+     {
+      "id": "VhodnostProTypZamestnance/zdravi"
+     }
+    ],
+    "kontaktniPracoviste": {
+     "id": "KontaktniPracoviste/HBA"
+    },
+    "vyhodyVolnehoMista": null,
+    "pozadovanaDovednost": null,
+    "pozadovanaJazykovaZnalost": null,
+    "pozadovanePovolani": null,
+    "pozadovaneVzdelani": null,
+    "prvniKontaktSeZamestnavatelem": {
+     "komuSeHlasit": {
+      "email": "x@example.cz",
+      "telefon": "+420600000000",
+      "jmeno": "Jan",
+      "prijmeni": "Novotný"
+     }
+    }
+   },
+   {
+    "portalId": 67319168,
+    "id": "VolneMisto/67319168",
+    "referencniCislo": "35138757796",
+    "azylant": false,
+    "cizinecMimoEu": true,
+    "datumVlozeni": "2026-12-17T00:00:00.000Z",
+    "datumZmeny": "2026-12-17T10:14:10.823Z",
+    "mesicniMzdaDo": null,
+    "mesicniMzdaOd": 35000,
+    "modraKarta": false,
+    "pocetHodinTydne": 37.5,
+    "pocetMist": 10,
+    "pozadovanaProfese": {
+     "cs": "Svářeči"
+    },
+    "statniSpravaSamosprava": false,
+    "terminUkonceniPracovnihoPomeru": null,
+    "terminZahajeniPracovnihoPomeru": "2026-12-17",
+    "souhlasAgenturyAgentura": false,
+    "souhlasAgenturyUzivatel": false,
+    "upresnujiciInformace": {
+     "cs": "Co u nás budete dělat:\n- svařování metodou CO2, práce s výkresovou dokumentací\n\nCo musíte znát, mít, umět?\n- znalost a praxe ve svařování metodou MAG\n- orientace ve strojírenských a technických výkresech\n- dobrý zdravotní stav"
+    },
+    "urlAdresa": null,
+    "zamestnaneckaKarta": true,
+    "expirace": null,
+    "minPozadovaneVzdelani": {
+     "id": "VzdelaniDetailniKategorie/zaklPraktSkol"
+    },
+    "smennost": {
+     "id": "Smennost/triSm"
+    },
+    "typMzdy": {
+     "id": "TypMzdy/mesic"
+    },
+    "zverejnovat": {
+     "id": "ZverejnovatVpm/ano"
+    },
+    "mistoVykonuPrace": {
+     "typMistaVykonuPrace": {
+      "id": "TypMistaVykonuPrace/adrprov"
+     },
+     "obec": null,
+     "okresy": null,
+     "adresaText": null,
+     "pracoviste": [
+      {
+       "email": null,
+       "nazev": "Kögel, s.r.o. [1] - 1219, 56501 Choceň",
+       "telefon": null,
+       "adresa": {
+        "cisloDomovni": 1219,
+        "cisloOrientacni": "",
+        "dodatekAdresy": null,
+        "kodAdresnihoMista": 5676002,
+        "psc": "56501",
+        "typCislaDomovniho": {
+         "id": "TypStavebnihoObjektu/1"
+        },
+        "kraj": {
+         "id": "Kraj/94"
+        },
+        "okres": {
+         "id": "Okres/3611"
+        },
+        "obec": {
+         "id": "Obec/580350"
+        },
+        "mestskyObvodMestskaCast": null,
+        "mestskyObvodVPraze": null,
+        "castObce": {
+         "id": "CastObce/411400"
+        },
+        "ulice": {
+         "nazev": "U Dvořiska"
+        }
+       }
+      }
+     ]
+    },
+    "zamestnavatel": {
+     "ico": "24709026",
+     "nazev": "Kögel, s.r.o."
+    },
+    "profeseCzIsco": {
+     "id": "CzIsco/72121"
+    },
+    "pracovnePravniVztahy": [
+     {
+      "id": "PracovnepravniVztah/plny"
+     }
+    ],
+    "vhodnostiPracovnihoMista": [
+     {
+      "id": "VhodnostProTypZamestnance/zdravi"
+     }
+    ],
+    "kontaktniPracoviste": {
+     "id": "KontaktniPracoviste/UOA"
+    },
+    "vyhodyVolnehoMista": [
+     {
+      "vyhoda": {
+       "id": "VyhodyVolnehoMista/ubyt"
+      },
+      "popis": null
+     },
+     {
+      "vyhoda": {
+       "id": "VyhodyVolnehoMista/strav"
+      },
+      "popis": null
+     }
+    ],
+    "pozadovanaDovednost": null,
+    "pozadovanaJazykovaZnalost": null,
+    "pozadovanePovolani": null,
+    "pozadovaneVzdelani": null,
+    "prvniKontaktSeZamestnavatelem": {
+     "komuSeHlasit": {
+      "email": "x@example.cz",
+      "telefon": "+420600000000",
+      "jmeno": "Jan",
+      "prijmeni": "Novotný"
+     }
+    }
+   }
+  ]
+ },
+ "lv": {
+  "result": {
+   "records": [
+    {
+     "_id": 32,
+     "Vakances_Nr": "261222-67",
+     "Aktualizacijas_datums": "2026-12-23T00:00:00",
+     "Iestades_registracijas_numurs": 90000025446,
+     "Vakances_nosaukums": "PAVĀRS",
+     "Vakances_kategorija": "Ēdināšana / Pārtikas rūpniecība",
+     "Alga_no": 780.0,
+     "Alga_lidz": 780.0,
+     "Slodzes_tips": "Viena vesela slodze",
+     "Darba_laika_veids": "",
+     "Darba_stundas_nedela": null,
+     "Pieteiksanas_termins": "2027-01-04T00:00:00",
+     "Attels": "",
+     "Vieta": "Kosmonautu iela 6, Rēzekne",
+     "Vakances_paplasinats_apraksts": "https://cvvp.nva.gov.lv/#/pub/vakances/474404528"
+    },
+    {
+     "_id": 36,
+     "Vakances_Nr": "261228-9",
+     "Aktualizacijas_datums": "2026-12-28T00:00:00",
+     "Iestades_registracijas_numurs": 90000025446,
+     "Vakances_nosaukums": "APKOPĒJS",
+     "Vakances_kategorija": "Izglītība / Zinātne",
+     "Alga_no": 820.0,
+     "Alga_lidz": 820.0,
+     "Slodzes_tips": "Viena vesela slodze",
+     "Darba_laika_veids": "Normālais darba laiks",
+     "Darba_stundas_nedela": 40,
+     "Pieteiksanas_termins": "2027-01-05T00:00:00",
+     "Attels": "",
+     "Vieta": "Kaļķu iela 12, Rēzekne",
+     "Vakances_paplasinats_apraksts": "https://cvvp.nva.gov.lv/#/pub/vakances/474549405"
+    },
+    {
+     "_id": 51,
+     "Vakances_Nr": "261218-24",
+     "Aktualizacijas_datums": "2026-12-18T00:00:00",
+     "Iestades_registracijas_numurs": 40003220000,
+     "Vakances_nosaukums": "APKOPĒJS",
+     "Vakances_kategorija": "Veselības aprūpe / Sociālā aprūpe",
+     "Alga_no": 820.0,
+     "Alga_lidz": 820.0,
+     "Slodzes_tips": "Viena vesela slodze",
+     "Darba_laika_veids": "Summētais darba laiks",
+     "Darba_stundas_nedela": null,
+     "Pieteiksanas_termins": "2027-01-10T00:00:00",
+     "Attels": "",
+     "Vieta": "Vienības prospekts 19/21, Jūrmala",
+     "Vakances_paplasinats_apraksts": "https://cvvp.nva.gov.lv/#/pub/vakances/474105183"
+    },
+    {
+     "_id": 153,
+     "Vakances_Nr": "261229-46",
+     "Aktualizacijas_datums": "2026-12-29T00:00:00",
+     "Iestades_registracijas_numurs": 40900009897,
+     "Vakances_nosaukums": "APKOPĒJS",
+     "Vakances_kategorija": "Pakalpojumi",
+     "Alga_no": 820.0,
+     "Alga_lidz": 820.0,
+     "Slodzes_tips": "Viena vesela slodze",
+     "Darba_laika_veids": "Normālais darba laiks",
+     "Darba_stundas_nedela": 40,
+     "Pieteiksanas_termins": "2027-01-29T00:00:00",
+     "Attels": "",
+     "Vieta": "Kurzemes prospekts 158, Rīga",
+     "Vakances_paplasinats_apraksts": "https://cvvp.nva.gov.lv/#/pub/vakances/474715577"
+    },
+    {
+     "_id": 3,
+     "Vakances_Nr": "261217-57",
+     "Aktualizacijas_datums": "2026-12-17T00:00:00",
+     "Iestades_registracijas_numurs": 90000048472,
+     "Vakances_nosaukums": "VALDES LOCEKLIS",
+     "Vakances_kategorija": "Vadība / Administrēšana",
+     "Alga_no": 3403.0,
+     "Alga_lidz": 3403.0,
+     "Slodzes_tips": "Viena vesela slodze",
+     "Darba_laika_veids": "",
+     "Darba_stundas_nedela": null,
+     "Pieteiksanas_termins": "2027-01-20T00:00:00",
+     "Attels": "",
+     "Vieta": "Gaujas iela 16, Ādaži, Ādažu nov.",
+     "Vakances_paplasinats_apraksts": "https://cvvp.nva.gov.lv/#/pub/vakances/474013694"
+    }
+   ]
+  }
  }
 }

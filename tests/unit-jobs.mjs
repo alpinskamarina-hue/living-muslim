@@ -1,18 +1,26 @@
 // «Работа» (30.12.2026): the answers of the platforms become our rows, what is not allowed is hidden with its reason.
 // tests/jobs-samples.json are real answers of 30.12.2026, shortened. Run: node tests/unit-jobs.mjs
 import { readFileSync } from 'node:fs';
-import { PARSE, merge, parseNo, jobsHealth } from '../api/_jobs.js';
-import { CATS, catsOf, fits, judge, needsLang, saysOf, shapeOf } from '../src/jobsRules.js';
+import { PARSE, eachRecord, merge, noContacts, parseNo, jobsHealth } from '../api/_jobs.js';
+import { W } from '../api/_jobwords.js';
+import { CATS, GROUPS, LANDS, LANGS, SOON, catsOf, catsOfIsco, findCats, fits, judge, landName, needsLang, saysOf, shapeOf } from '../src/jobsRules.js';
 
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++; console.log('✓', m); };
 const S = JSON.parse(readFileSync(new URL('./jobs-samples.json', import.meta.url), 'utf8'));
 
-const L = { himalayas: PARSE.himalayas(S.himalayas), jobicy: PARSE.jobicy(S.jobicy), fourday: PARSE.fourday(S.fourday), remotive: PARSE.remotive(S.remotive), se: PARSE.se(S.se, 'plumber') };
+const L = { himalayas: PARSE.himalayas(S.himalayas), jobicy: PARSE.jobicy(S.jobicy), fourday: PARSE.fourday(S.fourday), remotive: PARSE.remotive(S.remotive), se: PARSE.se(S.se, 'plumber'), be: PARSE.be(S.be, 'plumber'), cz: S.cz.polozky.map((x) => PARSE.cz(x, { 'Obec/567850': ['Ústí nad Labem'] }, 25)), lv: PARSE.lv(S.lv).filter(Boolean) };
 for (const [k, v] of Object.entries(L)) ok(v.length && v.every((x) => x && x.t && x.u.startsWith('https://') && x.at > 1.7e9 && x.s === k), `${k}: ${v.length} объявл. со ссылкой и датой`);
 ok(L.himalayas[0].sal.per === 'hour' && L.himalayas[0].ty === 'contract', 'Himalayas: ставка в час, контракт');
 ok(L.jobicy.some((x) => x.h === 'adult') && L.jobicy.some((x) => x.d.includes('insurance')), 'Jobicy: «ИИ-подруги» скрыты, страхование помечено');
 ok(L.se[0].cat[0] === 'plumber' && L.se[0].l === 'sv', 'Швеция: сантехник, язык объявления шведский');
+
+ok(L.be.every((x) => x.cat[0] === 'plumber' && x.l === 'fr' && x.u.includes('leforem.be')) && L.lv.some((x) => x.cat[0] === 'cook'), 'Бельгия: сантехник, французский, ссылка на Le Forem; Латвия: повар');
+{ const [a, b, c] = L.cz; ok(a.cat.includes('welder') && a.f.abroad && a.l === 'cs' && a.g === 'Ústí nad Labem' && !b.f.abroad && b.cat[0] === 'plumber' && c.f.house, 'Чехия: сварщик, берут не из ЕС, город; у второго отметки нет; у третьего жильё');
+  ok(a.sal.a === 24900 && !a.sal.b && a.sal.cur === 'CZK' && a.sal.e[0] === 1000 && a.u.endsWith('/67216856'), 'Чехия: «от 24 900 Kč», примерно 1000 €, ссылка на само объявление');
+  ok(a.x.includes('Svařování') && !/Novotn|600 000|@|Kontakt/.test(JSON.stringify(L.cz)), 'Чехия: имя, телефон и почта человека не показаны'); }
+ok(noContacts('Nabízíme byt. Volejte 605 123 456! Ptejte se: Eva Malá. Praxe 2 roky.', ['Mal']).trim() === 'Nabízíme byt. Praxe 2 roky.', 'контакты уходят предложением, остальное на месте');
+{ const got = [], text = Buffer.from('{"polozky":[{"a":"}{\\"","b":{"c":1}},{"a":"Ž"}]}'); await eachRecord([...text].map((x) => Buffer.from([x])), (x) => got.push(x)); ok(got.length === 2 && got[0].a === '}{"' && got[0].b.c === 1 && got[1].a === 'Ž', 'большой файл читается по кусочкам, даже по одному байту'); }
 
 const wwr = PARSE.wwr(`<rss><channel><item><media:content url="x"/><title>Acme &amp;amp; Co: Product Designer</title><region>Anywhere in the World</region><category>Design</category><type>Contract</type><description>&lt;p&gt;Flexible hours, prayer room.&lt;/p&gt;</description><pubDate>Tue, 29 Dec 2026 10:00:00 +0000</pubDate><guid>https://weworkremotely.com/remote-jobs/acme-product-designer</guid><link>https://weworkremotely.com/remote-jobs/acme-product-designer?utm=1</link></item></channel></rss>`)[0];
 ok(wwr.t === 'Product Designer' && wwr.c.startsWith('Acme') && wwr.f.pray && wwr.f.flex && wwr.cat[0] === 'design' && !wwr.u.includes('?'), 'We Work Remotely: RSS, фирма и должность, молитвенная комната');
@@ -21,7 +29,7 @@ ok(rok[0].h === 'gambling' && rok[0].c === 'It’s' && rok[1] === null, 'Remote 
 
 const e = (uuid, status, title, at) => ({ id: uuid, date_modified: at, _feed_entry: { uuid, status, title, businessName: 'Rør AS', municipal: 'OSLO' } });
 const no = parseNo([{ items: [e('aaaaaaaa', 'ACTIVE', 'Rørlegger søkes', '2026-12-28T10:00:00Z'), e('bbbbbbbb', 'ACTIVE', 'Tømrer', '2026-12-28T11:00:00Z')] }, { items: [e('aaaaaaaa', 'INACTIVE', 'Rørlegger søkes', '2026-12-29T10:00:00Z'), e('cccccccc', 'ACTIVE', 'Førsteamanuensis', '2026-12-29T10:00:00Z')] }]);
-ok(no.length === 1 && no[0].cat[0] === 'builder' && no[0].g === 'Oslo', 'Норвегия: закрытое убрано, профессия узнана');
+ok(no.length === 1 && no[0].cat[0] === 'carpenter' && no[0].g === 'Oslo', 'Норвегия: закрытое убрано, профессия узнана');
 
 const now = Date.parse('2026-12-30T08:00:00Z');
 const m = merge([[...L.jobicy, ...L.jobicy], L.se, [wwr, { ...wwr, id: 'x:2', s: 'jobicy' }], [{ ...wwr, id: 'x:3', t: 'Old', ex: 1 }]], now);
@@ -29,7 +37,7 @@ ok(m.rows.filter((x) => x.t === 'Product Designer').length === 1 && !m.rows.some
 ok(m.hid.length && m.hid.every((x) => x.h && !x.x), 'Скрытые отдельно, с причиной');
 
 const hide = (t, x = '') => judge(t, x).hide;
-for (const [t, x, w] of [['Bartender', '', 'alcohol'], ['Marketing Manager · PayNow', 'We are a buy now, pay later company', 'interest'], ['Кредитный специалист', '', 'interest'], ['Оператор', 'Внести депозит 500 рублей, страховой взнос', 'scam'], ['Reviewer', 'Write positive reviews for hotels', 'fake'], ['Support · SlotsX', 'iGaming leader', 'gambling'], ['Djurskötare · Grisfarm AB', '', 'pork'], ['Pizzabagare', '', ''], ['Barista', 'coffee house', ''], ['Barnskötare', '', ''], ['Повар', 'Халяль-кафе', ''], ['Software Engineer', `${'We build maps. '.repeat(40)} Perks: beer on Fridays, casino night`, ''], ['Marketing Specialist', 'We sell children books. Health insurance is covered.', '']]) ok(hide(t, x) === w, `${t}: ${w || 'видно'}`);
+for (const [t, x, w] of [['Bartender', '', 'alcohol'], ['Marketing Manager · PayNow', 'We are a buy now, pay later company', 'interest'], ['Кредитный специалист', '', 'interest'], ['Оператор', 'Внести депозит 500 рублей, страховой взнос', 'scam'], ['Reviewer', 'Write positive reviews for hotels', 'fake'], ['Support · SlotsX', 'iGaming leader', 'gambling'], ['Djurskötare · Grisfarm AB', '', 'pork'], ['Pizzabagare', '', ''], ['Barman', '', 'alcohol'], ['Sládek · Pivovar Samson', '', 'alcohol'], ['Ošetřovatel prasat', '', 'pork'], ['Úklid', 'Místo výkonu: Pivovarská č.p. 3, Vinařice', ''], ['Řidič', 'Výhody: bezúročné půjčky, 13. plat', ''], ['Finanční poradce', 'Nabízíme hypotéky', 'interest'], ['Barista', 'coffee house', ''], ['Barnskötare', '', ''], ['Повар', 'Халяль-кафе', ''], ['Software Engineer', `${'We build maps. '.repeat(40)} Perks: beer on Fridays, casino night`, ''], ['Marketing Specialist', 'We sell children books. Health insurance is covered.', '']]) ok(hide(t, x) === w, `${t}: ${w || 'видно'}`);
 ok(!judge('Designer', 'Benefits: health insurance, dental').doubt.includes('insurance'), 'Медстраховка сотрудника не помечает вакансию');
 ok(judge('Kock · Restaurang Oslo', '').doubt.includes('bar') && !judge('VVS-montör', 'Du är en bra chef').doubt.length, 'Повару подсказка про алкоголь и свинину, сантехнику нет');
 
@@ -38,7 +46,10 @@ ok(judge('Kock · Restaurang Oslo', '').doubt.includes('bar') && !judge('VVS-mon
 ok(!catsOf('Chip Design & EDA Expert').includes('design') && !catsOf('English to Slovak UI & Marketing Linguist').includes('design') && catsOf('Senior Product Designer')[0] === 'design', 'чипы и CAD не попадают в «Дизайн»');
 ok(!/\(\?<[!=]/.test(readFileSync(new URL('../src/jobsRules.js', import.meta.url), 'utf8')), 'нет выражений, на которых не откроется старый iPhone');
 ok(catsOf('умею делать отопление, сантехнику, ещё сварка').join() === 'plumber,welder' && catsOf('вожу грузовик, водитель')[0] === 'driver' && catsOf('I translate texts')[0] === 'texts', 'Профессия узнаётся из своих слов');
-ok(CATS.filter((c) => c.hand).length >= 12 && CATS.filter((c) => c.hand).every((c) => c.se && c.no), 'Рабочих профессий не меньше 12, у каждой слова Швеции и Норвегии');
+ok(CATS.filter((c) => c.hand).length >= 50 && CATS.every((c) => GROUPS.some((g) => g[0] === c.g)) && CATS.filter((c) => c.hand).every((c) => W[c.id]?.se && W[c.id].be && W[c.id].lv && c.isco), 'Рабочих профессий не меньше 50, у каждой группа и слова всех стран');
+ok(new Set(CATS.map((c) => c.id)).size === CATS.length && new Set(LANGS.map((l) => l[0])).size === LANGS.length && LANGS.length >= 50, 'Без повторов; языков не меньше 50');
+ok(findCats('варю трубы').includes('welder') && findCats('водопроводчик')[0] === 'plumber' && findCats('xyzq').length === 0 && catsOfIsco('72121').includes('welder'), 'Поиск профессии своими словами и по чешскому коду');
+ok(Object.keys(LANDS).join() === 'be,cz,lv,se' && !Object.keys(SOON).some((c) => LANDS[c]) && landName('no')[0] === 'Норвегия', 'Страны: есть и подключаем, старая Норвегия в сохранённом не ломает экран');
 ok(fits('Europe', 'nl') && fits('', 'kz') && fits('Worldwide', 'xx') && !fits('USA', 'nl') && fits('Italy, Portugal, Netherlands', 'nl') && !fits('Australia', 'us') && fits('EMEA', 'eg'), 'Удалёнка подходит стране');
 ok(needsLang('Korean Quality Control', ['ru', 'en']) && !needsLang('English to Russian linguist', ['ru', 'en']) && needsLang('German Support', ['en']), 'Чужой язык в названии');
 ok(!saysOf('We respect every faith').pray, 'О намазе только то, что сказано');
