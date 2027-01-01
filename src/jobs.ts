@@ -15,11 +15,12 @@ export interface Town { name: string; lat: number; lng: number }
 export const scopeOf = (a: Answers): Scope => a.scope ?? (!a.how.length ? 'home' : !a.how.includes('near') ? 'remote' : a.lands.some((c) => c !== a.cc) ? 'move' : 'home');
 /** The answers changed from outside the form: «Где искать» is read anew. */
 export const reach = (a: Answers, p: Partial<Answers>): Answers => ({ ...a, ...p, scope: undefined });
-export interface Letter { t: string; c: string; text: string; at: number; /** what it says, in the person's language */ gl?: string }
+export interface Letter { t: string; c: string; text: string; at: number; /** what it says, in the person's language */ gl?: string; /** gl is the whole letter, word for word (the helper) */ full?: 1 }
 /** One application: wait = no answer yet, talk = an interview (`when`), yes = taken, no = refused. `r`: the reminder letter was offered and dealt with. */
 export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1; /** by letter from the person's own mail */ m?: 1 }
 /** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
 export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[];
+  /** the phone under the helper's letters */ tel?: string;
   /** «Компании рядом»: ids of the places on Google Maps one wrote to, and when. Nothing else about a company may be kept. */ firms?: Record<string, number>; /** the letter to them, one for all: it names no company */ ask?: { k: string; su: string; text: string; gl: string } }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
 export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }

@@ -17,6 +17,8 @@ export const LIMITS = {
   coach_plan: 6,  // «Тренировки»: week plans made by AI
   jobs_ai: 30,    // «Работа»: checks, letters, CV, rehearsal
   jobs_mail: 60,  // «Работа»: the employer's address for a ready letter
+  jobs_out: 20,   // «Работа», the helper: answers to employers who wrote first (api/_jobsAgent.js)
+  jobs_out_all: 60, // and of everybody together: the free plan of Resend is 100 letters a day, in and out
   coach_ai: 40,   // «Тренировки»: the Friday review
   guest: 40,      // assistant on the landing, per IP (the page itself allows only a few questions)
 };

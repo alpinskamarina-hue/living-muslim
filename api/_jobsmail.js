@@ -3,7 +3,8 @@
 // - the open list of ads holds it only sealed (`ml` of a Job): robots that collect addresses get nothing, and we store no list of them;
 // - it is opened for one ad at a time, for a signed-in person who has a letter ready (/api/ask op jobs, kind mail; limit jobs_mail);
 // - it stops opening 30 days after the ad closes; names and phones are never taken;
-// - an employer who asks is in STOP from then on (the privacy page says where to write). We send nothing ourselves.
+// - an employer who asks is in STOP from then on (the privacy page says where to write). We send nothing to it ourselves:
+//   the first letter always leaves from the person's own mail; the helper (api/_jobsAgent.js) only answers who wrote to the person's address here.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 const DAY = 864e5;

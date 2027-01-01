@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react';
 import { cloudMe, isCloud, meRpc, serverHas } from './cloud';
 import type { Job } from './jobsRules';
+import type { JaInfo } from './jobAgent';
 
-export interface JMsg { id: number; at: string; b: { k: 'first' | 'day'; n: number; rows: Job[] } }
+/** first, day: vacancies. The others are of the helper (src/jobAgent.ts) and carry the vacancy they are about, if it is known. */
+export interface JBody { k: 'first' | 'day' | 'sent' | 'reply' | 'answered' | 'quiet' | 'eve' | 'hour'; n: number; rows: Job[]; app?: number | null; mail?: number; via?: 'mail' | 'site'; talk?: string | null; info?: JaInfo; files?: number }
+export interface JMsg { id: number; at: string; b: JBody }
 export interface JChat { on: boolean; unread: number; msgs: JMsg[] }
 
 const KEY = 'lm.jobChat';
@@ -52,7 +55,7 @@ export async function seenJobChat() {
 }
 // From the chat into the service and back (App.tsx listens).
 const GO = 'lm.jobsGo';
-export type JobsGo = { v: 'ad'; j: Job } | { v: 'form' } | { v: 'main' };
+export type JobsGo = { v: 'ad'; j: Job } | { v: 'form' } | { v: 'main' } | { v: 'agent' } | { v: 'prep'; ad: { id?: string; t: string; c: string; x: string; l?: string; j?: Job } };
 export function openJobs(x: JobsGo) { try { sessionStorage.setItem(GO, JSON.stringify(x)); } catch { /* */ } window.dispatchEvent(new Event('lm-jobs-open')); }
 export function takeJobsGo(): JobsGo | null { try { const v = sessionStorage.getItem(GO); sessionStorage.removeItem(GO); return v ? (JSON.parse(v) as JobsGo) : null; } catch { return null; } }
 const CH = 'lm.jobChatGo';

@@ -4,6 +4,7 @@
 // The conversation is not stored on the server. After an answer only its topic and whether it was good are counted for
 // Хадиджа's report (api/_asst.js); a question about the app that was answered badly is kept retold in one line, without a name.
 import { jobsAi } from './_jobs.js';
+import { jaOp } from './_jobsAgent.js';
 import { tasksPatch, tasksWrite } from './_tasks_db.js';
 import { fbTaskNew, fbTaskOf } from '../src/fbTaskRules.js';
 import { sectionIds, sectionMap } from './_sections.js';
@@ -563,8 +564,8 @@ export default async function handler(req, res) {
   }
   // «Работа» (api/_jobs.js): check a pasted ad, translate, letter, CV, rehearsal.
   if (b.op === 'jobs') {
-    if (!(await rlTake(b.kind === 'mail' ? 'jobs_mail' : 'jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
-    return jobsAi(res, b, AI.mentor);
+    if (!(await rlTake(['mail', 'ja_on', 'ja_send'].includes(b.kind) ? 'jobs_mail' : 'jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
+    return String(b.kind).startsWith('ja_') ? jaOp(res, b, AI.mentor, process.env.PUSH_SECRET, user.id) : jobsAi(res, b, AI.mentor);
   }
   // Никах → «Подтвердить фото селфи» (api/_nkselfie.js): 5 tries a day, the selfie is not stored.
   if (b.op === 'nkselfie') {

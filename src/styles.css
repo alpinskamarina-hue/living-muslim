@@ -3629,7 +3629,7 @@ button.ud-wait em { font-style: normal; }
 body:has(.fab) .ai-fab { bottom: calc(var(--nav-h) + 80px + env(safe-area-inset-bottom, 0px)); }
 body:has(.wa-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
 body:has(.bw-fab) .ai-fab { bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
-body:has(.cc-compose) .ai-fab, body:has(.cc-compose) .ai-tip, body:has(.page.jc) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none; }
+body:has(.cc-compose) .ai-fab, body:has(.cc-compose) .ai-tip, body:has(.page.jc, .page.ja, .ja-me) :is(.ai-fab, .ai-tip, .ai-nudge) { display: none; }
 /* «Наставник» is a talk of its own: a second face over its «Отправить» only confuses */
 body:has(.mn-hd) .ai-fab, body:has(.mn-hd) .ai-tip, body:has(.mn-hd) .ai-nudge { display: none; }
 /* In the umrah section the round button sits above its own bottom keys. */
@@ -9368,7 +9368,7 @@ body:has(.cf-menu) .ai-fab { display: none; }
 .bp-ck input { width: 20px; height: 20px; accent-color: #1f6b4a; flex: none; } .bp-ck.on { background: color-mix(in srgb, #2f9a8f 12%, var(--surface)); }
 .bp-f { display: block; margin-top: 8px; font-size: 12.3px; font-weight: 700; color: var(--ink-2); } .bp-f .bs-in { display: block; min-height: 44px; font-weight: 400; margin-bottom: 0; } .bp-f + .pri-btn, .bp .bs-card > .bs-warn { margin-top: 10px; }
 /* 06.12 Ильгиз: inside an open circle chat (and its «Данные круга») no profile strip above the green header */
-.screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info, .page.jc) > .me-bar { display: none; }
+.screen[data-tab="circle"]:has(.page.cx.wa, .page.wa-info, .page.jc, .page.ja) > .me-bar { display: none; }
 
 /* ---- «Ты зарегистрирован» (06.12): ✓ / «!» on the photo, the peek, the welcome screen, the Profile line (RegStatus.tsx) ---- */
 .me-btn { position: relative; overflow: visible; }
@@ -15571,7 +15571,7 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .jb-morn .jb-green { margin: 6px 0 0; }
 .jc-av { background: none; overflow: hidden; } .jc-av .svi, .jc .dm-hav .svi { border-radius: 50%; }
 .page.jc { display: flex; flex-direction: column; min-height: calc(100dvh - var(--nav-h)); box-sizing: border-box; padding: 0; background: var(--wa-wall); } .jc-list { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 18px; }
-.hint:has(~ .jc), .hint:has(~ * .jc) { display: none; }
+.hint:has(~ :is(.jc, .ja)), .hint:has(~ * :is(.jc, .ja)) { display: none; }
 .jc-day { width: fit-content; margin: 4px auto 10px; padding: 4px 12px; border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; text-align: center; }
 .jc-msg { max-width: 420px; margin-right: 22px; padding: 11px 12px 7px; border-radius: 4px 16px 16px 16px; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.12); } .jc-msg > p { margin: 0 0 9px; font-size: 15px; line-height: 1.42; } .jc-msg > time { display: block; margin-top: 5px; text-align: right; font-size: 12px; color: var(--ink-2); }
 .jc-job { display: block; width: 100%; margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); color: inherit; font: inherit; text-align: left; } .jc-job b { display: flex; justify-content: space-between; gap: 8px; font-size: 15.5px; line-height: 1.3; } .jc-job b i { font-style: normal; color: var(--ink-2); } .jc-job small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--ink-2); } .jc-job strong { display: block; margin-top: 3px; font-size: 14px; color: var(--green-2); } .jc-job strong.none { color: var(--ink-2); font-weight: 500; }
@@ -15582,6 +15582,20 @@ body:has(.hs-sheet .shi-go) :is(.ai-fab, .ai-nudge, .lmg-fab, .lmg-nudge) { disp
 .jb-map { margin: 0 0 12px; } .jb-ver .tb-wh, .jb-ver .jb-green { margin: 10px 0 0; } .jb-list .tb-wh { margin: 0; } .jb-note .tb-wh { margin: 9px 0 0; } .jb-bare { margin-bottom: 6px; } .jb-map ~ .jb-qr, .jb-seg ~ .jb-qr { margin-bottom: 10px; }
 .jb-firms { margin: 8px 0 12px; } .jb-firms button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; } .jb-firms i { flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--green); color: #fbf4e6; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12.5px; } .jb-firms span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .jb-firms b { display: block; font-size: 15px; line-height: 1.25; } .jb-firms small { display: block; font-size: 12.8px; color: var(--ink-2); margin-top: 2px; } .jb-firms em { flex: none; font-style: normal; font-weight: 800; font-size: 13px; color: var(--green-2); }
 .jb-src { margin-top: 16px; } .jb .tb-r2 { margin: 8px 0; } .jb > .tb-wh { margin: 0 0 8px; }
+/* «Помощник ищет работу» (01.01.2027, JobAgent.tsx, JobChat.tsx) */
+.ja-face { border-radius: 50%; flex: none; display: block; object-fit: cover; }
+.ja-card { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 12px 14px; border: 1.5px solid #dcb96a; border-radius: 18px; background: var(--gold-soft); color: var(--ink); font: inherit; text-align: left; text-decoration: none; } .ja-card span { flex: 1; min-width: 0; } .ja-card b { display: block; font-size: 15.5px; line-height: 1.25; } .ja-card small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--ink-2); } .ja-card em { font-style: normal; font-size: 22px; }
+.ja-hi { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; } .ja-hi .tb-h1 { margin: 0; }
+.ja-can { list-style: none; } .ja-can li { position: relative; padding: 7px 0 7px 28px; font-size: 15px; line-height: 1.4; } .ja-can li::before { content: ''; position: absolute; left: 5px; top: 12px; width: 6px; height: 11px; border: solid var(--green-2); border-width: 0 2.2px 2.2px 0; transform: rotate(42deg); }
+.ja-me .tb-tiny, .ja-me .jb-name:last-of-type { margin-bottom: 4px; } .ja-addr { margin-top: 12px; align-items: flex-start; } .ja-addr small { overflow-wrap: anywhere; } .ja-yes { cursor: pointer; } .ja-ck { width: 26px; height: 26px; flex: none; accent-color: var(--green); }
+.ja-top { padding: 0 0 6px; margin-left: -12px; } .ja .jb-seg, .ja-fix { margin-top: 10px; } .ja > .tb-wh, .ja-fix > .tb-wh { margin: 0 0 9px; } .ja-red { color: #a3271f; border-color: currentColor; } :root[data-theme="dark"] .ja-red { color: #ffb4a4; }
+.ja-files p { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 14px; } .ja-files span { min-width: 0; overflow-wrap: anywhere; }
+.ja-mail.out { margin-left: 26px; background: var(--green-soft); } .ja-mail .tb-tiny { margin: 0 0 6px; overflow-wrap: anywhere; } .ja-mail .jb-letter { overflow-wrap: anywhere; margin-top: 6px; }
+.ja-apps > div + div { border-top: 1px solid var(--line); } .ja-apps > div > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; } .ja-apps button span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ja-apps button b { display: block; font-size: 15px; line-height: 1.28; } .ja-apps button small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); } .ja-app { padding: 2px 0 12px; } .ja-app .jb-qr { margin-top: 9px; }
+.jc-ag { margin: 0 0 12px; } .jc-ag .jc-job { margin: 0 0 7px; } .jc-ag > small { display: block; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.jc-two { display: flex; gap: 8px; margin: 0 0 8px; } .jc-two > * { flex: 1; min-width: 0; margin: 0; } .jc-msg > .tb-wh, .jc-msg > .jb-green { margin: 0 0 8px; } .jc-msg > .link-btn { min-height: 44px; padding: 0; } .jc .jc-msg .tb-wh { font-size: 14.5px; }
+.jc-box { margin: 0 0 9px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg); } .jc-box b { display: block; font-size: 15px; line-height: 1.35; } .jc-box strong { display: block; margin-top: 3px; font-size: 14px; color: var(--green-2); } .jc-box small { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); } .jc-box ol { margin: 5px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+.jc-tip { padding-left: 10px; border-left: 3px solid #dcb055; } .jc-warn { padding: 10px 12px; border-radius: 12px; background: #fbe6df; color: #7c1d16; } :root[data-theme="dark"] .jc-warn { background: #3a1d18; color: #f6cfc5; } .jc-q { font-weight: 700; } .jc-msg > .jc-last { margin: 4px 0; } .jc-msg + .jc-msg { margin-top: 10px; }
 :root[data-theme="dark"] .jb-gd { background: #23452f; color: #bfe6cb; } :root[data-theme="dark"] .jb-gd.wk { background: #4a3a12; color: #f3d58a; } :root[data-theme="dark"] .jb-gd.no { background: #4a231c; color: #ffc4b6; }
 :root[data-theme="dark"] .jb-ask { background: #1c2e3b; border-color: #3c5a70; color: #cfe2f0; }
 :root[data-theme="dark"] .jb-ver { background: #1d3a29; color: #cfeeda; border-color: #396b4d; } :root[data-theme="dark"] .jb-ver.ask { background: #3c2f10; color: #f3d58a; border-color: #6f5a22; } :root[data-theme="dark"] .jb-ver.no { background: #3a1d18; color: #f6cfc5; border-color: #7a3a2f; }

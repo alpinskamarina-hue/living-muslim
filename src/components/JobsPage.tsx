@@ -21,6 +21,8 @@ import { sentWishes, setJobChat, wishesSent } from '../jobsChatSet';
 import { localNick, nickGate } from '../nickPick';
 import { Chips, Copy, LaterPaid, Li, Me, Oops, Say2, ago } from './JobBits';
 import { AskView, FirmView, FirmsTab, whereText } from './JobFirms';
+import { AgentCard, AgentList, AgentView } from './JobAgent';
+import { useAgent } from '../jobAgent';
 import { JobTags, L, fmt, isLocal, langName, nameOf, pay, placeOf } from './JobCard';
 import { SeekAdd, SeekBoard } from './SeekBoard';
 import { useLayer } from '../layer';
@@ -576,7 +578,7 @@ function TalkNote({ m, state, update }: { m: JobsMine; state?: AppState; update?
 }
 
 type Tab = 'pick' | 'free' | 'own' | 'mine';
-type View = { v: 'form' | 'check' | 'cv' | 'back' } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad; remind?: boolean } | { v: 'hid'; l: Hidden[] } | { v: 'firm' | 'ask'; f: Firm & { km: number } };
+type View = { v: 'form' | 'check' | 'cv' | 'back' | 'agent' } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad; remind?: boolean } | { v: 'hid'; l: Hidden[] } | { v: 'firm' | 'ask'; f: Firm & { km: number } };
 
 /** A country whose ads we do not have yet: be told later, and three ways for today. */
 function Bare({ a, up, own, firms }: { a: Answers; up: Up; own: () => void; firms: () => void }) {
@@ -656,6 +658,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
     void setJobChat(true, m, m.chat ? [] : picks).then((ok) => { if (ok && !m.chat) up({ chat: true }); });
   }, [f, m.a, m.morning, m.chat]); // eslint-disable-line react-hooks/exhaustive-deps
   const free = useMemo(() => (a && f ? pick(f.rows, { ...a, how: [...new Set<How>([...a.how, 'free'])] }, m, true) : []), [f, a, m.gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ja = useAgent(), own = ja ? m.apps.filter((x) => !ja.apps.some((y) => y.jid === x.j.id)) : m.apps;
   const hid = useMemo(() => (a && f ? f.hid.filter((h) => suits(h, a)) : []), [f, a]);
   const FL: [string, string, (j: Job) => boolean][] = [['abroad', _t("Берут иностранцев"), (j) => Boolean(j.f.abroad)], ['mail', _t("Отклик письмом"), (j) => Boolean(j.ml)], ['house', _t("Жильё"), (j) => Boolean(j.f.house)], ['pay', _t("С зарплатой"), (j) => Boolean(pay(j))]];
   // kilometres from the person's town: only for the own country, the nearest first and the rest of the country after
@@ -717,6 +720,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} place={state?.settings.place ? { name: state.settings.place, lat: state.settings.lat, lng: state.settings.lng } : undefined} done={(x) => { up({ a: x }); setN({ pick: 8, free: 8 }); setSide('ads'); go({ v: 'main', tab: 'pick' }); }} />;
   else if (cur.v === 'check') body = <CheckView m={m} up={up} go={go} sister={sister} />;
   else if (cur.v === 'cv') body = <CvView m={m} up={up} />;
+  else if (cur.v === 'agent') body = <AgentView she={sister} m={m} up={up} picks={picks} toCv={() => go({ v: 'cv' })} />;
   else if (cur.v === 'letter') body = <LetterView ad={cur.ad} remind={cur.remind} m={m} up={up} go={go} />;
   else if (cur.v === 'prep') body = <PrepView ad={cur.ad} m={m} up={up} />;
   else if (cur.v === 'ad') body = <AdView j={cur.j} m={m} up={up} go={go} sister={sister} />;
@@ -749,6 +753,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
             {f && picks.length > 0 && !shown.length && <p className="jb-note">{_t("С такими условиями вместе сегодня ничего нет. Убери одно из них.")}</p>}
             {(!bare || a.how.length > 1) && wait}
             {f && scope === 'home' && picks.length > 0 && <p className="jb-count">{_tj("Для тебя · {0}", shown.length)}</p>}
+            <AgentCard she={sister} state={state} m={m} open={() => go({ v: 'agent' })} />
             {f && picks.length > 0 && !m.morning && <Morning m={m} up={up} state={state} update={update} picks={picks} />}
             {f && ring()}
             {f && !picks.length && !nearNo && !bare && <p className="jb-note">{handOnly && !onSite ? _t("Работа руками бывает на месте. Открой анкету и выбери «Только моя страна».") : _t("По этим ответам сегодня пусто. Добавь ещё одну профессию или язык в анкете, а завтра появятся новые вакансии.")}</p>}
@@ -782,7 +787,8 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
           <>
             <h1 className="tb-h1">{_t("Моё")}</h1>
             <div className="jb-seg" role="tablist" aria-label={_t("Моё")}>{([['apps', m.apps.length ? _tj("Отклики {0}", m.apps.length) : _t("Отклики")], ['saved', m.saved.length ? _tj("Закладки {0}", m.saved.length) : _t("Закладки")], ['cv', _t("Резюме")]] as ['apps' | 'saved' | 'cv', string][]).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={seg === k} onClick={() => setSeg(k)}>{t}</button>)}</div>
-            {seg === 'apps' && <Apps m={m} up={up} go={go} similar={similar} note={<TalkNote m={m} state={state} update={update} />} />}
+            {seg === 'apps' && ja && ja.apps.length > 0 && <><div className="tb-lbl">{_t("Через помощника")}</div><AgentList ja={ja} open={openJobChat} remind={(j) => go({ v: 'letter', ad: adFrom(j), remind: true })} /></>}
+            {seg === 'apps' && !(ja?.apps.length && !own.length) && <Apps m={{ ...m, apps: own }} up={(p) => up(p.apps ? { ...p, apps: [...p.apps, ...m.apps.filter((x) => !own.includes(x))] } : p)} go={go} similar={similar} note={<TalkNote m={m} state={state} update={update} />} />}
             {seg === 'saved' && (m.saved.length ? m.saved.map(card) : <p className="jb-note">{_t("Здесь пока пусто. Нажми на закладку у вакансии.")}</p>)}
             {seg === 'cv' && (
               <>
