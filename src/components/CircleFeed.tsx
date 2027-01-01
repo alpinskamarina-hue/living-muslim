@@ -4,8 +4,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IcT } from './LIcon';
 import { _t, _tj } from '../i18n';
-import { usePosts, postSeen, markPostSeen, type Post } from '../posts';
+import { usePosts, postSeen, markPostSeen, placeOfPost, staleJobs, type Post, type PostPlace } from '../posts';
 import { PostFeed } from './Posts';
+import { JobsCircleRow } from './JobsCircleRow';
+import { inJobs } from '../jobsCircle';
 import { Rows } from '../near';
 import { useSec } from '../usage';
 import { upostHandOver, useUPostsReady, useUPosts, type UPost } from '../userPosts';
@@ -20,19 +22,20 @@ import { useBlogSoc } from '../social';
 import { oneShare, savedSort, saveSort, spread, useWorld, useWorldReady, type WorldSort } from '../world';
 
 const live = (p: Post) => !p.later && !p.hidden;
-const isNews = (p: Post) => p.byk === 'khabar';
+const isNews = (p: Post) => p.byk === 'khabar', isJobs = (p: Post) => p.byk === 'jobs';
 
 /** Posts of the main circle and how many are new for me (news and Living Muslim each keep their own «seen»). */
 export function useFeedPosts(on: boolean) {
   const api = usePosts(on, null, null, 60);
   const posts = api.d?.posts ?? [];
   const sn = postSeen('news'), sc = postSeen('common');
-  const fresh = posts.filter((p) => live(p) && p.at > (isNews(p) ? sn : sc)).length;
+  const sj = postSeen('jobs'), mine = inJobs(); // digests of «Работа по миру» are counted only for who joined
+  const fresh = posts.filter((p) => live(p) && !staleJobs(p) && (!isJobs(p) || mine) && p.at > (isNews(p) ? sn : isJobs(p) ? sj : sc)).length;
   return { ...api, fresh };
 }
 export type FeedApi = ReturnType<typeof useFeedPosts>;
 
-type Only = 'all' | 'world' | 'circles' | 'news' | 'blog' | 'team' | 'seek';
+type Only = 'all' | 'world' | 'circles' | 'news' | 'blog' | 'team' | 'seek' | 'jobs';
 
 export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, openOn, onSeekers, onTogether, me, sister, onReply }: {
   api: FeedApi; blog: BlogApi; postsOn: boolean; newsOnly: boolean; strip: ReactNode; personOn: boolean; openOn: boolean;
@@ -83,13 +86,14 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
   const { see } = blog;
   useEffect(() => { if (only === 'blog' || (only === 'all' && postsOn && api.d)) see(); }, [only, postsOn, api.d, see]);
   const posts = api.d?.posts ?? [];
-  const hasNews = posts.some(isNews);
+  const hasNews = posts.some(isNews), hasJobs = posts.some((p) => isJobs(p) && live(p) && !staleJobs(p));
   // what is on the screen counts as seen, for both places
   useEffect(() => {
     const top = (f: (p: Post) => boolean) => posts.filter((p) => live(p) && f(p)).map((p) => p.at).sort().pop();
-    const n = top(isNews), c = top((p) => !isNews(p));
-    if (n && only !== 'team') markPostSeen('news', n);
-    if (c && only !== 'news') markPostSeen('common', c);
+    const n = top(isNews), j = top(isJobs), c = top((p) => placeOfPost(p) === 'team');
+    if (n && only !== 'team' && only !== 'jobs') markPostSeen('news', n);
+    if (j && only !== 'team' && only !== 'news') markPostSeen('jobs', j);
+    if (c && only !== 'news' && only !== 'jobs') markPostSeen('common', c);
   }, [posts, only]);
   const empty = useMemo(() => (only === 'news' ? _t("Скоро здесь появятся первые новости уммы.") : _t("Здесь будут новости уммы и посты Living Muslim.")), [only]);
   return (
@@ -104,6 +108,7 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
           {upOn && <button type="button" aria-pressed={only === 'circles'} onClick={() => setOnly('circles')}>{_t("Круги")}</button>}
           {(hasNews || only === 'news') && <button type="button" aria-pressed={only === 'news'} onClick={() => setOnly('news')}>{_t("Новости")}</button>}
           {blog.list.length > 0 && <button type="button" aria-pressed={only === 'blog'} onClick={() => setOnly('blog')}>{_t("Блог")}</button>}
+          {(hasJobs || only === 'jobs') && <button type="button" aria-pressed={only === 'jobs'} onClick={() => setOnly('jobs')}>{_t("Работа")}</button>}
           {personOn && <button type="button" className="cf-seekf" aria-pressed={only === 'seek'} onClick={() => { setOnly('seek'); setSeekTick((x) => x + 1); }}>{_t("Ищут")}{seekNew > 0 && <em>{seekNew}</em>}</button>}
           <button type="button" aria-pressed={only === 'team'} onClick={() => setOnly('team')}>Living Muslim</button>
         </div>
@@ -125,7 +130,7 @@ export function CircleFeed({ api, blog, postsOn, newsOnly, strip, personOn, open
           {ups.list && !inCircles.length && <p className="tiny oc-pad ps-empty">{_t("В твоих кругах пока нет постов.")}</p>}
           <Rows rows={inCircles} />
         </div>
-      ) : only === 'blog' ? <BlogFeed api={blog} onRead={reader.read} /> : postsOn ? <PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as 'news' | 'team')} seenKey={only === 'news' ? 'news' : 'common'} empty={empty} extra={only === 'all' ? [...people, ...articles] : undefined} />
+      ) : only === 'blog' ? <BlogFeed api={blog} onRead={reader.read} /> : postsOn ? <>{only === 'jobs' && <div className="wa-rows lm-newsfind"><JobsCircleRow card /></div>}<PostFeed code={null} api={api} place={only === 'all' ? undefined : (only as PostPlace)} seenKey={only === 'news' || only === 'jobs' ? only : 'common'} empty={empty} extra={only === 'all' ? [...people, ...articles] : undefined} /></>
         : <p className="tiny oc-pad">{_t("Лента появится, когда заработают посты.")}</p>}
       {reader.node}
       {compose && <UPostCompose photoFirst={compose.photo} sister={sister} onClose={() => setCompose(null)}

@@ -291,6 +291,8 @@ export async function katibaOwner(res, b, token, client, secret) {
       if (!secret) return res.status(400).json({ error: 'nosecret' });
       return res.status(200).json({ r: await katibaMorning(secret, client) });
     }
+    // «Работа по миру»: «Собрать сейчас» or «Заменить»
+    if (b.act === 'jobs') return res.status(200).json(await (await import('./_jobsCircle.js')).jobsCircleOwner(token, b.again));
   } catch (e) {
     console.error('katiba', e?.status, e?.message);
     return res.status(502).json({ error: 'model' });

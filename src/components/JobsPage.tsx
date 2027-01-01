@@ -17,6 +17,7 @@ import { isSister } from '../sisters';
 import { savedGender } from '../openCircles';
 import { cloudMe } from '../cloud';
 import { jobChatReady, loadJobChat, openJobChat, takeJobsGo } from '../jobsChat';
+import { openJobsCircle } from '../jobsCircle';
 import { sentWishes, setJobChat, wishesSent } from '../jobsChatSet';
 import { localNick, nickGate } from '../nickPick';
 import { Chips, Copy, LaterPaid, Li, Me, Oops, Say2, ago } from './JobBits';
@@ -452,7 +453,7 @@ function AdView({ j, m, up, go, sister }: { j: Job; m: JobsMine; up: (p: Partial
       {typeof tr === 'string' && <Oops f={tr} />}
       {(LANG !== 'en' || j.l !== 'en') && !(tr && typeof tr === 'object') && <button type="button" className="tb-wh" disabled={busy} onClick={tl}>{busy ? _t("Читаю…") : _t("Перевести и объяснить")}</button>}
       {local && !home && <VisaBox land={SRC[j.s].where} open={Boolean(m.a?.visa)} />}
-      {j.ml ? (
+      {j.ml || j.m ? (
         <>
           <div className="jb-ver"><b>{_t("Работодатель принимает отклики по почте")}</b><p>{_t("Напишем письмо вместе, а отправишь его со своего ящика. Адрес подставим сами.")}</p></div>
           <button type="button" className="tb-gold" onClick={() => go({ v: 'letter', ad })}>{_t("Откликнуться письмом")}</button>
@@ -606,11 +607,18 @@ function asked(a: Answers | null): { check?: true; a0?: Answers } {
   return { a0: reach(x, { cats: [c], words: '', how: x.how.includes(way) ? x.how : [...x.how, way], lands: x.lands.length || !CAT[c].hand ? x.lands : Object.keys(LANDS) }) };
 }
 
+/** «Похожие вакансии» of a closed ad: the form with its profession and place added. */
+function likeOf(j: Job, a0?: Answers): Answers {
+  const a = a0 ?? blank(), c = j.cat.find((x) => CAT[x]), way: How = isLocal(j) ? 'near' : 'remote', land = SRC[j.s].where;
+  return reach(a, { cats: [...new Set([...(c ? [c] : []), ...a.cats])], how: a.how.includes(way) ? a.how : [...a.how, way], lands: way === 'near' && !a.lands.includes(land) ? [...a.lands, land] : a.lands });
+}
+
 export function JobsApp({ back, onExit, state, update }: { back?: string; onExit?: () => void; state?: AppState; update?: (fn: (s: AppState) => AppState) => void }) {
-  const [m, setM] = useState<JobsMine>(readJobs);
+  const [chatGo] = useState(takeJobsGo); // opened from the chat «Работа» or from a digest of «Работа по миру»: «Назад» goes there
+  const [m, setM] = useState<JobsMine>(() => { const x = readJobs(); return chatGo?.v === 'like' ? { ...x, a: x.a ? { ...x.a, ...likeOf(chatGo.j, x.a) } : likeOf(chatGo.j) } : x; });
   const [from] = useState(() => asked(m.a));
-  const [chatGo] = useState(takeJobsGo); // opened from the chat «Работа»: «Назад» goes there
-  const [st, setSt] = useState<View[]>(() => chatGo && m.a ? [chatGo.v === 'main' ? { v: 'main', tab: 'pick' } : chatGo] : [m.a && !from.a0 ? { v: 'main', tab: 'pick' } : { v: 'form' }, ...(from.check ? [{ v: 'check' as const }] : [])]);
+  const home = () => { if (chatGo && 'post' in chatGo) openJobsCircle(chatGo.post); else if (chatGo) openJobChat(); else onExit?.(); };
+  const [st, setSt] = useState<View[]>(() => chatGo?.v === 'like' ? [{ v: 'main', tab: 'pick' }] : chatGo && (m.a || chatGo.v === 'ad') ? [chatGo.v === 'main' ? { v: 'main', tab: 'pick' } : chatGo] : [m.a && !from.a0 ? { v: 'main', tab: 'pick' } : { v: 'form' }, ...(from.check ? [{ v: 'check' as const }] : [])]);
   const [f, setF] = useState<Feed | null | undefined>(undefined);
   const [n, setN] = useState({ pick: 8, free: 8 });
   const [again, setAgain] = useState(0);
@@ -621,6 +629,18 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const cur = st[st.length - 1];
   const ys = useRef<number[]>([]);
   const top = useRef<HTMLDivElement>(null);
+  // a vacancy of a digest keeps only the mark that its employer takes letters: the sealed address comes now
+  const late = cur.v === 'ad' ? cur.j : undefined, lateId = late?.m && !late.ml ? late.id : '';
+  useEffect(() => {
+    if (!lateId) return undefined;
+    let on = true;
+    void fetch(`/api/hit?svc=jobs&set=one&ids=${encodeURIComponent(lateId)}`).then((r) => (r.ok ? (r.json() as Promise<{ ml?: string }>) : null)).catch(() => null).then((x) => {
+      if (!on || !x) return;
+      const put = (j: Job): Job => { const { m: _, ...y } = j; return x.ml ? { ...y, ml: x.ml } : y; };
+      setSt((l) => l.map((v) => (v.v === 'ad' && v.j.id === lateId ? { ...v, j: put(v.j) } : v.v === 'letter' && v.ad.j?.id === lateId ? { ...v, ad: { ...v.ad, j: put(v.ad.j) } } : v)));
+    });
+    return () => { on = false; };
+  }, [lateId]);
   const seen = useRef(m.last);
   const sister = state ? isSister(state) : savedGender() === 'f';
   const up = (p: Partial<JobsMine>) => setM((x) => { const y = { ...x, ...p }; saveJobs(y); return y; });
@@ -628,7 +648,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const [seg, setSeg] = useState<'apps' | 'saved' | 'cv'>('apps');
   // the wishes and the interviews for the messages: to the server only when something changed and the notifications are on
   useEffect(() => { const r = state?.settings.reminders; if (saveJobsPush(m) && state && r?.on) void syncPush(state.settings, r); }, [m.a, m.morning, m.chat, m.apps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const similar = (j: Job) => { const cats = j.cat.filter((c) => CAT[c]); if (m.a && cats.length && !cats.some((c) => m.a!.cats.includes(c))) up({ a: { ...m.a, cats: [...cats, ...m.a.cats] } }); go({ v: 'main', tab: 'pick' }); };
+  const similar = (j: Job) => { if (!m.a) { up({ a: likeOf(j) }); go({ v: 'main', tab: 'pick' }); return; } const cats = j.cat.filter((c) => CAT[c]); if (m.a && cats.length && !cats.some((c) => m.a!.cats.includes(c))) up({ a: { ...m.a, cats: [...cats, ...m.a.cats] } }); go({ v: 'main', tab: 'pick' }); };
   const key = m.a ? askList(m.a).join('|') : '';
   useEffect(() => {
     if (!m.a) return undefined;
@@ -638,7 +658,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
     return () => { off = true; };
   }, [key, again]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = () => { if (onExit) window.scrollTo(0, 0); else top.current?.scrollIntoView({ block: 'start' }); };
-  const pop = () => { if (st.length < 2) { if (chatGo) openJobChat(); else onExit?.(); return; } const y = ys.current.pop() ?? 0; setSt((l) => l.slice(0, -1)); setTimeout(() => window.scrollTo(0, y), 0); };
+  const pop = () => { if (st.length < 2) { home(); return; } const y = ys.current.pop() ?? 0; setSt((l) => l.slice(0, -1)); setTimeout(() => window.scrollTo(0, y), 0); };
   const go = (v: View) => {
     if (v.v === 'back') { pop(); return; }
     if (v.v === 'main') { ys.current = []; setSt([v]); } else { ys.current.push(window.scrollY); setSt((l) => [...l, v]); }
@@ -717,7 +737,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   const handOnly = a && a.cats.length > 0 && a.cats.every((c) => CAT[c]?.hand);
 
   let body: ReactNode;
-  if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} place={state?.settings.place ? { name: state.settings.place, lat: state.settings.lat, lng: state.settings.lng } : undefined} done={(x) => { up({ a: x }); setN({ pick: 8, free: 8 }); setSide('ads'); go({ v: 'main', tab: 'pick' }); }} />;
+  if (cur.v === 'form') body = <Form a0={(st.length === 1 && from.a0) || a} sister={sister} place={state?.settings.place ? { name: state.settings.place, lat: state.settings.lat, lng: state.settings.lng } : undefined} done={(x) => { up({ a: x, jc: undefined }); setN({ pick: 8, free: 8 }); setSide('ads'); go({ v: 'main', tab: 'pick' }); }} />;
   else if (cur.v === 'check') body = <CheckView m={m} up={up} go={go} sister={sister} />;
   else if (cur.v === 'cv') body = <CvView m={m} up={up} />;
   else if (cur.v === 'agent') body = <AgentView she={sister} m={m} up={up} picks={picks} toCv={() => go({ v: 'cv' })} />;

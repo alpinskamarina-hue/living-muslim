@@ -1,10 +1,10 @@
 // Posts: the feed of a circle (or of the common circle), one post card, the «Новый пост» sheet and the pinned bar
 // over a circle's chat. Server side: supabase/posts.sql.
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
 import { _t, _tj, LANG } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
-import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, writersGet, writersSet, type Post, type PostCardPic, type PostWriters, type WritersMode } from '../posts';
+import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, placeOfPost, staleJobs, type PostPlace, writersGet, writersSet, type Post, type PostCardPic, type PostWriters, type WritersMode } from '../posts';
 import { useCmNew } from '../cmNew';
 import { KatibaFace } from '../aiLook';
 import { RxRow, type RxKind } from './Reactions';
@@ -13,7 +13,11 @@ import { openPost, openShare, useShareAll, useSocChanges, useSocReady, type Shar
 import { TeamFace } from './TeamFace';
 import { useLayer } from '../layer';
 import { Rows, useNear, useSaw } from '../near';
+import { openJobsCircle } from '../jobsCircle';
+import { SvcIcon } from './SvcIcon';
 import { NewsHead, RichText, cleanLook, lookLabel } from '../newsLook';
+
+const JobsPost = lazy(() => import('./CircleJobs').then((m) => ({ default: m.JobsPost })));
 
 /** Which 3 reactions fit the post: news of people in trouble (a dua or «Помощь») = sad, «Умма» without a dua = neutral, mosques/umrah/culture/science = good, «Умма за день», the team, an amir in a circle. */
 const rxKind = (p: Post): RxKind => {
@@ -101,7 +105,7 @@ export const canShare = (p: Post) => !p.code || p.vis === 'public';
 export function postShareItem(p: Post): ShareItem {
   const n = p.byk === 'khabar' ? p.card?.news : null, en = LANG === 'en';
   const h = (n && ((en && n.t_en) || n.t)) || postText(p).split('\n')[0].replace(/\s+/g, ' ').trim();
-  return { k: 'p', id: p.id, from: n ? 'Living Muslim News' : p.code ? _t("Пост · {0}", p.by || _t("Участник")) : 'Living Muslim', h, pic: p.photo ? () => postPhoto(p.id) : undefined,
+  return { k: 'p', id: p.id, from: n ? 'Living Muslim News' : p.byk === 'jobs' ? _t("Работа по миру") : p.code ? _t("Пост · {0}", p.by || _t("Участник")) : 'Living Muslim', h, pic: p.photo ? () => postPhoto(p.id) : undefined,
     url: p.nid ? `${location.origin}${en ? '/en' : ''}/news/${p.nid}` : `${location.origin}/app/?post=p${p.id}` };
 }
 
@@ -123,6 +127,7 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   useSaw(el, team && !boss && !guest && !p.later && !p.hidden, () => postSaw(p.id));
   const kat = team && p.byk === 'katiba';
   const kh = team && p.byk === 'khabar';
+  const jobs = team && p.byk === 'jobs' && p.card?.jobs?.rows.length;
   const digest = kh && p.card?.news?.kind === 'digest';
   const text = postText(p);
   // A news post shows its headline on the card; the text is what follows. «Умма за день» keeps its title line.
@@ -143,11 +148,11 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
   return (
     <article ref={el} className={`ps-card${p.pinned ? ' pin' : ''}${p.hidden ? ' off' : ''}`} data-id={p.id}>
       <header className="ps-by">
-        {kh ? <TeamFace id="khabar" size={38} /> : kat ? <KatibaFace size={38} /> : <i className={team ? 'team' : ''}>{team ? '☪' : (p.by || '?').trim().charAt(0).toUpperCase()}</i>}
+        {jobs ? <button type="button" className="jcx-face" aria-label={_t("Открыть круг «Работа по миру»")} onClick={() => (guest || talk ? location.assign('/app/?go=jobscircle') : openJobsCircle())}><SvcIcon k="jobs" size={38} /></button> : kh ? <TeamFace id="khabar" size={38} /> : kat ? <KatibaFace size={38} /> : <i className={team ? 'team' : ''}>{team ? '☪' : (p.by || '?').trim().charAt(0).toUpperCase()}</i>}
         <span>
-          <b>{kh ? <>{_t("Хабар")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : kat ? <>{_t("Марьям Катиба")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : team ? _t("Команда Living Muslim") : `${p.by || _t("Участник")}${p.role === 'owner' ? ` · ${_t("амир")}` : p.role === 'helper' ? ` · ${_t("помощник")}` : ''}`}</b>
+          <b>{jobs ? _t("Работа по миру") : kh ? <>{_t("Хабар")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : kat ? <>{_t("Марьям Катиба")} <em className="kt-ok" aria-label={_t("команда")}>✓</em></> : team ? _t("Команда Living Muslim") : `${p.by || _t("Участник")}${p.role === 'owner' ? ` · ${_t("амир")}` : p.role === 'helper' ? ` · ${_t("помощник")}` : ''}`}</b>
           <small>
-            {kat && `${_t("команда Living Muslim")} · `}{kh && `${_t("новости уммы")} · `}{when(p.at)}
+            {jobs ? `${_t("Марьям Катиба")} · ` : ''}{kat && `${_t("команда Living Muslim")} · `}{kh && `${_t("новости уммы")} · `}{when(p.at)}
             {!team && !guest && (p.vis === 'public' ? ` · 🌍 ${_t("видят все")}` : ` · 👥 ${_t("только участникам")}`)}
             {team && boss && p.who !== 'all' && ` · ${p.who === 'brothers' ? _t("только братьям") : _t("только сёстрам")}`}
             {p.edited && ` · ${_t("изменён")}`}
@@ -175,12 +180,12 @@ export function PostCard({ p, boss, react, onChange, share, guest, talk }: {
             <button type="button" className="pri-btn" disabled={edit.trim().length < 2} onClick={async () => { const ok = await postSet(p.id, 'edit', edit); if (ok) { setEdit(null); onChange(); } else alert(own ? _t("Не сохранилось. Проверь интернет. В открытом круге ссылки можно через 3 дня после вступления.") : _t("Не сохранилось. В открытом посте ссылки можно только кругам с галочкой.")); }}>{_t("Сохранить")}</button>
           </div>
         </div>
-      ) : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : kh ? <><NewsParts p={p} head />{digest ? <p className="ps-body">{shown}</p> : <RichText text={shown} space={cleanLook(p.card?.news?.look).space} cls="ps-body" />}<NewsParts p={p} /></> : <p className="ps-body">{text}</p>}
-      {p.card && !kh && <PostPic c={p.card} />}
+      ) : jobs ? <Suspense fallback={<PostPic c={p.card!} />}><JobsPost p={p} alone={Boolean(guest || talk)} /></Suspense> : nl > 0 ? <p className="ps-body"><b className="ps-title">{text.slice(0, nl)}</b>{text.slice(nl + 1)}</p> : kh ? <><NewsParts p={p} head />{digest ? <p className="ps-body">{shown}</p> : <RichText text={shown} space={cleanLook(p.card?.news?.look).space} cls="ps-body" />}<NewsParts p={p} /></> : <p className="ps-body">{text}</p>}
+      {p.card && !kh && !jobs && <PostPic c={p.card} />}
       {p.photo && !(kh && p.card?.news?.look?.cover === 'photo') && <Photo id={p.id} />}
       {/* Хабар: no «Садака» button until there are verified funds (06.12, Ильгиз). */}
       {p.link && !(kh && /sadaqa/i.test(p.link.u)) && <button type="button" className={`ps-link${kat || kh ? ' kt' : ''}`} onClick={() => { if (team) postHit([p.id], 'o'); go(p.link!.u); }}><span>{linkL}</span><span>›</span></button>}
-      {(kat || kh) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
+      {(kat || kh || jobs) && boss && <p className="ps-flag">👁 {_tj("видели {0} · открыли {1}", p.views ?? 0, p.opens ?? 0)}</p>}
       {reported && <p className="ps-flag">{_t("Спасибо, жалоба отправлена.")}</p>}
       {soc ? <SocRow s={p} kind={rxKind(p)} cmn={Math.max(p.cmn ?? 0, fresh)} fresh={fresh} off={!react} onReact={doReact} onTalk={talk ?? (() => openPost('p', p.id))} onShare={doShare} />
         : <RxRow kind={rxKind(p)} rx={p.rx} my={p.my} off={!react} onReact={doReact}>
@@ -345,13 +350,13 @@ function WritersSheet({ code, w, onClose, onSaved }: { code: string; w: PostWrit
 
 /** A whole feed: the common circle (code null) or one of my circles. */
 /** place (only for the common feed, code null): 'news' = Хабар's posts only (the circle «Living Muslim News»), 'team' = all the others. */
-export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: 'news' | 'team'; extra?: { key: string; at: string; node: ReactNode }[]; only?: (p: Post) => boolean }) {
+export function PostFeed({ code, open, empty, seenKey, api, place, extra, only }: { code: string | null; open?: boolean; empty?: string; seenKey: string; api?: ReturnType<typeof usePosts>; place?: PostPlace; extra?: { key: string; at: string; node: ReactNode }[]; only?: (p: Post) => boolean }) {
   const own = usePosts(!api, code);
   const { d, load, patch } = api ?? own;
   const [compose, setCompose] = useState(false);
   const team = code === null;
   const list = useMemo(() => {
-    const l = d && (team && place ? d.posts.filter((p) => (place === 'news') === (p.byk === 'khabar')) : d.posts);
+    const l = d && (team && place ? d.posts.filter((p) => placeOfPost(p) === place) : d.posts)?.filter((p) => !staleJobs(p));
     return l && only ? l.filter(only) : l;
   }, [d, team, place, only]);
   useEffect(() => { const top = list?.filter((p) => !p.later).map((p) => p.at).sort().pop(); if (top) markPostSeen(seenKey, top); }, [list, seenKey]);

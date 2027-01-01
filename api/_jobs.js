@@ -1,6 +1,7 @@
 // «Работа» (mockup approved by Ильгиз 30.12.2026, /mnt/project-files/jobs/): ads from platforms that allow showing them with a
 // link. GET /api/hit?svc=jobs&set=remote | set=slow | set=se|be|cz&cat=plumber | set=lv | set=no (api/hit.js), kept by Vercel's cache, so
-// a platform is asked rarely however many people look. Nothing is stored in our base and an ad opens at its source.
+// a platform is asked rarely however many people look. An ad opens at its source. Stored in our base are only the vacancies sent into the chat
+// «Работа» and the ten a day of the circle «Работа по миру» (api/_jobsCircle.js; set=top, gone, one and circle below are for it), never an address.
 // THE RULES of the platforms (read 30.12.2026): a followed link and the platform's name on every ad; no logos (Remote OK);
 // Remotive at most 4 times a day; closed ads disappear at once (NAV); Le Forem (CC BY-SA 4.0), Úřad práce and NVA are open data, read 01.01.2027: the
 // source is named on every ad. The Czech file also holds names and phones of people: they never leave this server; the mail for applications goes out only sealed (api/_jobsmail.js). We never pass these ads on to Google Jobs or others.
@@ -172,18 +173,23 @@ async function czechia() {
   const r = await fetch(`${CZ}/volna-mista/volna-mista.json.gz`, { headers: UA, signal: AbortSignal.timeout(50e3) });
   if (!r.ok) throw new Error(`data.mpsv.cz ${r.status}`);
   // first only the keys, then the texts of those that will be shown
-  const by = {}, old = Date.now() - 45 * DAY;
+  const by = {}, best = {}, ids = new Map(), old = Date.now() - 45 * DAY;
   const body = Readable.fromWeb(r.body); // the site marks the file as packed on the way, then fetch has unpacked it already
   await eachRecord(r.headers.get('content-encoding') ? body : body.pipe(createGunzip()), (j) => {
+    ids.set(String(j.portalId), [j.prvniKontaktSeZamestnavatelem?.komuSeHlasit?.email || j.prvniKontaktSeZamestnavatelem?.kdeSeHlasit?.email || '', j.expirace]);
     const at = Date.parse(j.datumZmeny), cats = catsOfIsco(idOf(j.profeseCzIsco));
     if (!cats.length || !(at > old)) return;
+    // the best paid of every profession, by the lower end; over 170 000 Kč is a slip of the ad
+    const pay = num(j.mesicniMzdaOd) * (idOf(j.typMzdy) === 'hod' ? 168 : 1);
+    if (pay >= 37000 && pay <= 170000) { const l = (best[cats[0]] ||= []); l.push([pay * (j.zamestnaneckaKarta || j.modraKarta ? 1.25 : 1), j]); if (l.length > 60) { l.sort((a, b) => b[0] - a[0]); l.length = 12; } }
     const open = j.zamestnaneckaKarta || j.modraKarta ? 1 : 0;
     for (const c of cats) { const l = ((by[c] ||= [[], []])[open]); l.push([at, j]); if (l.length > 260) { l.sort((a, b) => b[0] - a[0]); l.length = 70; } }
   });
   const out = {};
   for (const [c, [no, yes]] of Object.entries(by)) out[c] = [...yes.sort((a, b) => b[0] - a[0]).slice(0, 70), ...no.sort((a, b) => b[0] - a[0]).slice(0, 40)].map(([, j]) => PARSE.cz(j, names, rate)).filter(Boolean);
   if (!Object.keys(out).length) throw new Error('data.mpsv.cz empty');
-  return out;
+  const top = Object.values(best).flatMap((l) => l.sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, j]) => PARSE.cz(j, names, rate))).filter(Boolean);
+  return { by: out, top, ids };
 }
 let cz = { at: 0, p: null };
 /** One reading for everyone who asks at once; 6 hours are enough for a file of the day. */
@@ -245,7 +251,7 @@ const seFetch = (cat) => ({ ttl: H, f: async () => PARSE.se(await get(`https://j
 
 const BE = 'https://leforem-digitalwallonia.opendatasoft.com/api/explore/v2.1/catalog/datasets/offres-d-emploi-forem/records';
 const beFetch = (cat) => ({ ttl: H, f: async () => PARSE.be(await get(`${BE}?limit=100&order_by=${encodeURIComponent('datedebutdiffusion desc')}&where=${encodeURIComponent(W[cat].be[0].split('|').map((w) => `search(titreoffre,"${w}") or search(metier,"${w}")`).join(' or '))}`), cat) });
-const czFetch = (cat, fresh) => ({ ttl: 6 * H, f: async () => (await czAll(fresh))[cat] || [] });
+const czFetch = (cat, fresh) => ({ ttl: 6 * H, f: async () => (await czAll(fresh)).by[cat] || [] });
 const LOCAL = { se: seFetch, be: beFetch, cz: czFetch };
 
 const MEM = new Map();
@@ -275,10 +281,40 @@ export function merge(lists, now = Date.now()) {
 }
 
 const QUICK = ['himalayas', 'jobicy', 'wwr', 'remoteok', 'fourday'];
+// ===== the circle «Работа по миру» (api/_jobsCircle.js) =====
+/** What the digests choose from: all remote lists, or the best paid of Czechia and the whole of Latvia. */
+export async function digestTop(kind) {
+  const got = await Promise.allSettled(kind === 'remote' ? QUICK.map((k) => load(k)) : [czAll().then((c) => c.top), load('lv')]);
+  if (got.every((g) => g.status === 'rejected')) throw got[0].reason;
+  return merge(got.map((g) => (g.status === 'fulfilled' ? g.value : []))).rows.filter((j) => j.sal);
+}
+/** Which of these vacancies the state lists do not hold any more. A short list means a broken file, not closed vacancies. */
+export async function jobsGone(ids) {
+  const out = [], c = ids.filter((x) => x.startsWith('cz:')), l = ids.filter((x) => x.startsWith('lv:'));
+  if (c.length) { const all = (await czAll()).ids; if (all.size > 5000) out.push(...c.filter((x) => !all.has(x.slice(3)))); }
+  if (l.length) { const all = new Set((await load('lv')).map((j) => j.id)); if (all.size > 50) out.push(...l.filter((x) => !all.has(x))); }
+  return out;
+}
+async function circleSet(set, req, res) {
+  const send = (age, body) => { res.setHeader('Cache-Control', `public, max-age=60, s-maxage=${age}, stale-while-revalidate=600`); return res.status(200).json(body); };
+  const ids = str(req.query.ids, 1600).split(',').filter((x) => /^(cz|lv):[\w./-]{1,40}$/.test(x)).slice(0, 60);
+  try {
+    if (set === 'top') return send(21600, { rows: await digestTop('europe') });
+    if (set === 'gone') return send(3600, { gone: await jobsGone(ids) });
+    if (set === 'circle') return send(300, { rows: await (await import('./_jobsCircle.js')).circleRows() });
+    // one Czech vacancy of a digest when somebody opens it: is it there, and its sealed address
+    if (!ids[0]?.startsWith('cz:')) return res.status(400).json({ error: 'id' });
+    const all = (await czAll()).ids, x = all.get(ids[0].slice(3));
+    const ml = x ? seal(x[0], secs(x[1])) : '';
+    return send(3600, { ...(x || all.size < 5000 ? {} : { gone: 1 }), ...(ml ? { ml } : {}) });
+  } catch (e) { console.error('jobs circle', set, String(e?.message || e).slice(0, 140)); res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'source' }); }
+}
+
 /** GET /api/hit?svc=jobs&set=… */
 export async function jobsFeed(req, res) {
   const set = str(req.query.set, 10), cat = str(req.query.cat, 20);
   let keys;
+  if (['top', 'gone', 'one', 'circle'].includes(set)) return circleSet(set, req, res);
   if (set === 'remote') keys = QUICK;
   else if (set === 'slow') keys = ['remotive'];
   else if (set === 'lv') keys = ['lv'];

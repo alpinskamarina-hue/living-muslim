@@ -22,13 +22,14 @@ export const nameOf = (j: Job, want?: string[]): [string, string] => { const c =
 export const langName = (k: string) => { const l = LANGS.find((x) => x[0] === k); return l ? (LANG === 'en' ? l[2] : l[1]) : k; };
 
 /** short: only what fits and who is taken (the chat). */
-export function JobTags({ j, a, have, sister, short }: { j: Job; a: Answers | null; have: string[]; sister?: boolean; short?: boolean }) {
+export function JobTags({ j, a, have, sister, short, mail }: { j: Job; a: Answers | null; have: string[]; sister?: boolean; short?: boolean; /** «Отклик письмом» (a digest) */ mail?: boolean }) {
   const fit = a ? fitOf(j, a, have) : [];
   return (
     <span className="jb-tags">
       {fit.length > 0 && <i className="jb-gd">{_tj("Подходит: {0} из {1}", fit.filter((x) => x.k === 'yes').length, fit.length)}</i>}
       {j.f.abroad && <i className="jb-gd">{_t("Берут не из ЕС")}</i>}
       {j.f.house && <i className="jb-gd">{_t("Есть жильё")}</i>}
+      {mail && (j.ml || j.m) && <i className="jb-gd">{_t("Отклик письмом")}</i>}
       {asksLang(j, a) && <i className="jb-gd wk">{_tj("Нужен язык: {0}", langName(asksLang(j, a)).toLowerCase())}</i>}
       {j.f.pray && <i className="jb-gd">{_t("Есть где помолиться")}</i>}
       {j.f.hijab && sister && <i className="jb-gd">{_t("Можно в хиджабе")}</i>}

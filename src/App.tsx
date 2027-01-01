@@ -130,6 +130,7 @@ import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
 import { KnowMeHost } from './components/SavePath';
 import { useMe } from './regStatus';
 import { openJobChat, useJobChat } from './jobsChat';
+import { openJobsCircle } from './jobsCircle';
 const PathScreen = lazyNamed(() => import('./components/NewPathScreens').then((m) => m.PathScreen));
 
 type Tab = 'today' | 'practice' | 'services' | 'circle' | 'umrah' | 'progress' | 'profile';
@@ -628,8 +629,9 @@ export function App() {
   // «Работа» and its chat in «Круг» open each other (src/jobsChat.ts)
   useEffect(() => {
     const jobs = () => mGo.current({ practice: 'jobs' }), chat = () => { mGo.current({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); };
-    window.addEventListener('lm-jobs-open', jobs); window.addEventListener('lm-jobchat-open', chat);
-    return () => { window.removeEventListener('lm-jobs-open', jobs); window.removeEventListener('lm-jobchat-open', chat); };
+    const circle = () => { if (!document.querySelector('.cf-feed, .wa-list, .jcx')) mGo.current({ tab: 'circle' }); };
+    window.addEventListener('lm-jobs-open', jobs); window.addEventListener('lm-jobscircle-open', circle); window.addEventListener('lm-jobchat-open', chat);
+    return () => { window.removeEventListener('lm-jobs-open', jobs); window.removeEventListener('lm-jobscircle-open', circle); window.removeEventListener('lm-jobchat-open', chat); };
   }, []);
   useEffect(() => {
     const go1 = (e: Event) => { const p = placeOf(String((e as CustomEvent<string>).detail)); if (p) mGo.current(p); };
@@ -671,6 +673,7 @@ export function App() {
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
       if (g === 'jobchat') { openJobChat(); return true; }
+      if (g === 'jobscircle') { openJobsCircle(); return true; }
       if (g === 'jobs') { go({ practice: 'jobs' }); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
       if (g === 'privacy') { go({ profile: 'privacy' }); return true; }
@@ -698,7 +701,7 @@ export function App() {
       if (g === 'kutubi') { try { sessionStorage.setItem('lm.admTab', 'kutubi'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'muhtasib' || g === 'muhtasib_nk') { try { sessionStorage.setItem('lm.admTab', 'muhtasib'); if (g === 'muhtasib_nk') sessionStorage.setItem('lm.mhTab', 'nk'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       if (g === 'rashid') { try { sessionStorage.setItem('lm.admTab', 'rashid'); const t = u.searchParams.get('tab'); if (t) sessionStorage.setItem('lm.rsTab', t); } catch { /* */ } go({ profile: 'admin' }); return true; }
-      if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); } catch { /* */ } go({ profile: 'admin' }); return true; }
+      if (g === 'katiba') { try { sessionStorage.setItem('lm.admTab', 'katiba'); if (u.searchParams.get('blog')) sessionStorage.setItem('lm.ktView', 'blog'); if (u.searchParams.get('jobs')) sessionStorage.setItem('lm.ktView', 'jobs'); } catch { /* */ } go({ profile: 'admin' }); return true; }
       // Никах (мини-приложение, 13.12): its pushes open «Профиль → Никах»; ?room=<id> opens that room.
       if (g === 'nikah') { try { const r = u.searchParams.get('room'); if (r) sessionStorage.setItem('lm.nkRoom', r); } catch { /* */ } go({ profile: 'nikah' }); return true; }
       if (g === 'sadaqa' || g === 'tasbih' || g === 'focus') { go({ practice: g }); return true; }

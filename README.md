@@ -17,6 +17,15 @@ Up to five vacancies a day in the chat «Работа» (Круг → Личны
 - `RESEND_API_KEY` in Vercel (a key with full access) is the switch of receiving. The domain and its DNS records are set; the webhook `email.received` the server makes and mends itself every 10 minutes (`jaWire`). Until the key is there and the domain is verified, letters do not name that address and the person pastes the answer into the chat.
 - At most 10 applications a day; letters are deleted after 180 days. Tests: `unit-jobs-agent.mjs`, `jobs-agent.sql.cjs`, `LM_AGENT=1 e2e-jobs.cjs`.
 
+### The circle «Работа по миру»
+
+Two digests a day from the same lists (Круг → Лента → «Работа»), approved by the owner in Штаб → Катиба → «Работа по миру». No model and no paid service.
+
+- `api/_jobsCircle.js` chooses (the rules are at its top), `api/push-tick.js` runs it: made from 07:30, out at 09:00 and 18:30 when «Выходить без меня» is on, closed vacancies marked seven times a day. Base: `supabase/jobs-circle.sql`; a digest is an ordinary post with `by_k = 'jobs'`.
+- «Присылать в Личные» is the same chat «Работа» (`api/_jobsPush.js`, wish `dg`), never a second message.
+- The address of an employer is not stored: the digest keeps only the mark `m`, the sealed address is asked for when somebody applies (`set=one`).
+- A preview writes to the real base: «Опубликовать» there asks first. Tests: `unit-jobs-circle.mjs`, `jobs-circle.sql.cjs`, `e2e-jobs-circle.cjs`.
+
 ## Хаким (the owner's technical director)
 
 «Для владельца» → Хаким checks every service each 15 minutes, writes a morning summary at 07:00 Amsterdam and answers the owner's questions (`api/_hakim.js`, `supabase/hakim.sql`, `src/components/AdminHakim.tsx`, browser errors from `src/errlog.ts`). He also reads every tab of «Для владельца» with the owner's sign-in (`OWNER_TABS` in `api/_hakim.js`: add a new owner tab's RPC there), and the owner's Марьям/Юсуф can ask him through the `ask_hakim` tool (owner only, run on the server in `api/ask.js`). He only learns a service from his list, so **every new service or SQL file goes into `SERVICES` / `SQL_FNS` in `api/_hakim.js` in the same change**: its page, the SQL files it needs, what it depends on (AI, Google, Brevo…) and a one-line technical note. Anything in `vercel.json` or `supabase/` that is missing there shows in his morning summary as «не знаю этот сервис».

@@ -6,6 +6,7 @@ import { snapGet, snapPut } from './snap';
 import { accessToken, authMe } from './auth';
 import { savedGender } from './openCircles';
 import { mimeOf, picUrl } from './pic';
+import type { Job } from './jobsRules';
 import { b64Blob, picDrop, picKeep } from './picCache';
 
 export type PostRx = '🤲' | '✨' | '💚' | '❤' | '📿' | '🕊' | '🌿' | '👍';
@@ -18,7 +19,14 @@ export interface Post {
   // supabase/post-social.sql: number of comments; nid = the news item's page on the open site (/news/<nid>)
   cmn?: number; w?: string | null; hm?: boolean; nid?: number | null;
 }
-export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews }
+export interface PostCardPic { t: string; s: string; t_en?: string; s_en?: string; ic?: string; tone?: 'green' | 'blue' | 'gold' | 'night' | 'rose'; news?: PostNews; jobs?: PostJobs }
+/** supabase/jobs-circle.sql: a digest of «Работа по миру»; off: ids of those closed since. */
+export interface PostJobs { k: 'remote' | 'europe'; rows: Job[]; off?: string[] }
+/** Where a post of the common circle belongs: Living Muslim News, «Работа по миру» or Living Muslim itself. */
+export type PostPlace = 'news' | 'jobs' | 'team';
+export const placeOfPost = (p: { byk?: string | null }): PostPlace => (p.byk === 'khabar' ? 'news' : p.byk === 'jobs' ? 'jobs' : 'team');
+/** A digest stays in the feed for 14 days: old vacancies mislead. */
+export const staleJobs = (p: { byk?: string | null; at: string }) => p.byk === 'jobs' && Date.now() - Date.parse(p.at) > 14 * 86400000;
 /** supabase/khabar.sql: the parts of a news post of Хабар (Living Muslim News). */
 export interface PostNews { tag: string; kind: 'news' | 'digest'; t: string; t_en?: string; mean?: string; mean_en?: string; dua?: { ar: string; ru?: string; en?: string } | null; src?: { n: string; u: string }[]; u?: PostUseful | null; look?: { size?: string; color?: string; cover?: string; icon?: string; label?: string; space?: string } | null }
 /** «Новости с пользой» (api/_khabar.js usefulOf): the fact and «Что делать». */
@@ -56,6 +64,7 @@ export function usePostsReady(): boolean {
 const g = () => savedGender();
 export const postsGet = (code: string | null, open: string | null = null, limit = 30) =>
   call<PostList | null>('lm_posts', { p_code: code, p_open: open, p_gender: g(), p_limit: limit }).catch(() => null);
+export const jobsCircleGet = () => call<{ posts: Post[] } | null>('lm_jobs_circle').catch(() => null);
 export const postAdd = (code: string | null, d: PostDraft) => call<{ r: string; id?: number; push?: boolean }>('lm_post_add', {
   p_code: code, p_body: d.body, p_link: d.link ?? null, p_vis: d.vis ?? 'members', p_who: d.who ?? 'all', p_pin: Boolean(d.pin), p_push: Boolean(d.push),
   p_at: d.at ?? null, p_mime: d.photo?.mime ?? null, p_b64: d.photo?.b64 ?? null,

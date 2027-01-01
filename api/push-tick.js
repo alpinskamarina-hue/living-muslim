@@ -9,6 +9,7 @@ import { setOidc } from './_models.js';
 import { callApi, callSweep } from './_call.js';
 import { dropSub, hakimCron, hakimOwner } from './_hakim.js';
 import { katibaCron } from './_katiba.js';
+import { jobsCircleCron } from './_jobsCircle.js';
 import { aminCallback, aminCron } from './_amin.js';
 import { blogCommentsCron } from './_blogc.js';
 import { blogCron } from './_blog.js';
@@ -810,7 +811,7 @@ export default async function handler(req, res) {
     ])();
     const [[h, b], m, ...rest] = await Promise.all([
       hb, mu,
-      part('katiba', 'katiba', () => katibaCron(secret, ai('katiba'))),
+      part('katiba', 'katiba', async () => [await katibaCron(secret, ai('katiba')), await jobsCircleCron(secret).catch((e) => `jobs circle error: ${String(e?.message || e).slice(0, 100)}`)].filter(Boolean).join('; ')),
       part('amin', 'amin', () => aminCron(secret, ai('amin'))),
       // Хазин (казна): stuck payments, underpayments, «Pro ends in 3 days», the digest (api/_khazin.js).
       part('khazin', 'khazin', () => khazinCron(secret)),
