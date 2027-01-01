@@ -11,7 +11,7 @@ import { createGunzip } from 'node:zlib';
 import { HAIKU, SONNET, logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 import { teamTaskAdd } from './_rashid_tasks.js';
-import { CAT, CATS, SRC, catsOfAd, catsOfIsco, jobText, judge, saysOf, shapeOf, withUp } from '../src/jobsRules.js';
+import { CAT, CATS, SRC, catsOfAd, catsOfIsco, jobText, judge, needsOf, saysOf, shapeOf, withUp } from '../src/jobsRules.js';
 import { W } from './_jobwords.js';
 import { parseEcb } from './_metal.js';
 
@@ -50,12 +50,12 @@ export function row(s, j) {
   if (!t || !u) return null;
   const c = jobText(j.c).slice(0, 80), body = jobText(j.x).slice(0, 9000);
   const v = judge(`${t} · ${c} · ${j.k || ''}`, body), f = { ...saysOf(`${t} ${body}`), ...j.f };
-  const id = `${s}:${j.id}`;
+  const id = `${s}:${j.id}`, need = needsOf(`${t}. ${body}`);
   keepFull(id, body);
   return {
     id, s, t, c, g: [...new Set(jobText(j.g).split(/,\s*/))].join(', ').slice(0, 400), r: j.r ?? 1, ty: j.ty || (f.part ? 'part' : ''), sal: j.sal || null, ...(j.salt ? { salt: jobText(j.salt).slice(0, 60) } : {}),
     cat: j.cat || catsOfAd(t, j.k), u, at: secs(j.at), ex: secs(j.ex), x: body.length > 420 ? `${body.slice(0, 420).replace(/\s\S*$/, '')}…` : body,
-    ...(j.lg?.length ? { lg: [...new Set(j.lg)] } : {}), f: Object.fromEntries(Object.entries(f).filter(([, y]) => y)), d: v.doubt, ...(v.hide ? { h: v.hide } : {}), l: j.l || 'en',
+    ...(need.length ? { n: need } : {}), ...(j.lg?.length ? { lg: [...new Set(j.lg)] } : {}), f: Object.fromEntries(Object.entries(f).filter(([, y]) => y)), d: v.doubt, ...(v.hide ? { h: v.hide } : {}), l: j.l || 'en',
   };
 }
 
@@ -351,7 +351,7 @@ const TOOLS = {
 const ASKS = {
   check: () => 'Check this ad for the person: is there anything questionable about the work itself, and are there signs of a cheat.',
   tr: () => 'Explain this ad to the person in their language. Only what it says.',
-  letter: (b) => `Write a short letter of application for this ad.${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
+  letter: (b) => `Write a short letter of application for this ad.${{ short: ' Make it clearly shorter, up to 60 words.', warm: ' Make it warmer and more personal, still businesslike.', remind: ' It is not an application but a reminder: the person applied a week or more ago and has had no answer. Politely, in 40 to 70 words: remind of the application for this job, say the interest is still there, ask whether there is news. No reproach.', pray: ' Add one polite sentence that the person needs about 10 minutes in the afternoon for prayer and asks whether it fits the schedule.' }[b.mood] || ''}${b.prev ? `\nThe previous version to change:\n<previous>\n${str(b.prev, 3000)}\n</previous>` : ''}`,
   cv: (b) => `Make a CV from the person's own words, in ${b.to === 'ru' ? 'Russian' : ({ sv: 'Swedish', no: 'Norwegian', fr: 'French', cs: 'Czech', lt: 'Lithuanian', lv: 'Latvian' })[b.to] || 'English'}.`,
   prep: () => 'Prepare the person for the interview for this job.',
   say: (b) => `The employer asked: <question>${str(b.q, 400)}</question>\nThe person answered: <answer>${str(b.a, 1500)}</answer>\nHelp them answer better.`,

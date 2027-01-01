@@ -31,6 +31,7 @@ import { asstCron } from './_asst.js';
 import { mentorCron } from './_mentor_check.js';
 import { mentorProbe } from './_mentor.js';
 import { jobsScout } from './_jobs.js';
+import { MORNING, jobsMorning, talkEvents } from './_jobsPush.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
 import { ideasCron } from './_desk.js';
@@ -310,6 +311,7 @@ export function events(prefs, now, courses = []) {
   if (freq === 'all') out.push(...ramadanEvents(prefs, day, tz, t, params, coords));
   out.push(...withAzkar(prefs, day, t, nudgeEvents(prefs, day, t)));
   out.push(...courseEvents(prefs, day, tz, courses));
+  out.push(...talkEvents(prefs, day.key, tz));
   out.push(...sadaqaEvents(prefs, day, tz));
   out.push(...backEvents(prefs, day, tz, t));
   out.push(...tipEvents(prefs, day, tz, t));
@@ -735,8 +737,15 @@ export default async function handler(req, res) {
     const list = over ? all.filter((e) => !isAssist(e)) : all;
     const done = (s.sent || []).filter((k) => k.startsWith(day));
     const due = list.filter((e) => now >= e.at && now - e.at < WINDOW_MS && !done.includes(e.key));
+    // «Работа», once a day at 08:30: only this phone waits for the lists
+    if (prefs.jobs) {
+      const tz = prefs.tz || 'Europe/Amsterdam', d = localParts(tz, new Date(now));
+      const j = await jobsMorning(prefs, day, zoned(tz, d.y, d.m, d.d, ...MORNING), now, done).catch((e) => { console.error('jobs morning', e?.message); return null; });
+      if (j) due.push(j);
+    }
     if (!due.length) return;
     for (const e of due) {
+      if (e.skip) { done.push(e.key); continue; }
       const q = quietText(prefs, e);
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: q.title, body: q.body, tag: e.tag, url: prefs.quiet && !e.actions ? '/app/' : e.url || '/app/', ...(e.actions ? { actions: e.actions } : {}) }), { TTL: 900 });

@@ -293,3 +293,59 @@ export function shapeOf(kind, o) {
   }
   return r[MAIN[kind]].length ? r : null;
 }
+
+/** Papers and experience an ad names in its own words: [id, name, words]. The person ticks «Есть», nothing is checked. */
+export const NEEDS = [
+  ['exp', ['Опыт в этой работе', 'Experience in this work'], /\b(\d+\+? (years|ans|års|roky|let|rok)\b.{0,30}(experience|expérience|erfarenhet|praxe|praxí)|(experience|expérience|erfarenhet|praxe)\b.{0,30}\b\d+ ?(years|ans|år|roky|let|rok)|praxe (v oboru |v oblasti )?(je )?(nutn|podmínk|vyžad|požad)|(nutn|požadujeme|vyžadujeme)\S* praxe|erfarenhet krävs|experience (is )?required|minst \d+ års)|Expérience: /i],
+  ['b', ['Права категории B', 'Driving licence B'], /Permis: [^.]*\bB\b|\bB-?körkort|körkort\S* (klass )?B\b|řidičsk\S+ (průkaz\S*|oprávnění).{0,20}\bB\b|ŘP (sk\S* )?B\b|(driving|driver['’]?s) licen[cs]e/i],
+  ['ce', ['Права категории C, E или D', 'Driving licence C, E or D'], /Permis: [^.]*\b(C1?E?|D1?E?)\b|\b(CE?|D)-?körkort|řidičsk\S+ (průkaz\S*|oprávnění).{0,24}\b(C|D|E)\b|ŘP (sk\S* )?(C|D|E)\b|profesní průkaz/i],
+  ['weld', ['Удостоверение сварщика', 'Welder’s certificate'], /svářečsk\S* (průkaz|oprávněn|zkouš|certifik)|svařovací průkaz|svarlicens|svetslicens|svetsarprövning|welding certificat|metināšanas sertifik/i],
+  ['lift', ['Удостоверение на погрузчик', 'Forklift licence'], /(průkaz|oprávnění|osvědčení)[^.]{0,24}(VZV|vysokozdviž|manipulační|motorov\S* vozík)|truckkort|truckförarbevis|forklift licen/i],
+  ['elec', ['Допуск электрика', 'Electrician’s certificate'], /vyhláš\S*[^.]{0,14}\b50\b|§ ?[5-8]\b|\b194\/2022|elektrikářsk\S* (průkaz|oprávn)/i],
+  ['food', ['Медицинская книжка для работы с едой', 'Food handler’s health card'], /(zdravotní|potravinářsk\S*) průkaz/i],
+  ['rec', ['Справка об отсутствии судимости', 'Clean criminal record certificate'], /(čist\S*|výpis\S*)[^.]{0,20}(trestní|rejstřík)|trestní bezúhonnost|utdrag ur (polisens )?belastningsregist|extrait de casier/i],
+];
+export const NEED_N = Object.fromEntries(NEEDS.map(([k, n]) => [k, n]));
+export const needsOf = (text) => NEEDS.filter(([, , re]) => re.test(String(text || ''))).map(([k]) => k);
+
+/** The countries whose own ads a person wants to see. */
+export const landsOf = (a) => Object.keys(LANDS).filter((c) => a.how.includes('near') && a.lands.includes(c));
+/** Does this ad fit the answers? The phone and the morning message (api/_jobsPush.js) ask the same. `words`: the person's own words for the title. */
+export function suitsJob(j, a, words = []) {
+  const cat = !a.cats.length && !words.length ? true : j.cat.some((c) => a.cats.includes(c)) || words.some((w) => j.t.toLowerCase().includes(w));
+  if (!cat) return false;
+  if (SRC[j.s]?.where !== 'remote') return landsOf(a).includes(SRC[j.s].where);
+  if (needsLang(j.t, a.langs, a.langs.filter((l) => a.lv[l] === 1))) return false;
+  if (j.ty === 'contract' ? !(a.how.includes('free') || a.how.includes('remote')) : !a.how.includes('remote')) return false;
+  return fits(j.g, a.cc) !== false;
+}
+/** Which lists of the server answer these wishes. */
+export function askLists(a) {
+  const l = [], local = a.cats.filter((c) => CAT[c]?.hand || CAT[c]?.isco).slice(0, 6);
+  if (a.how.includes('remote') || a.how.includes('free')) l.push('set=remote', 'set=slow');
+  // Latvia is small: one list for all; the others are asked by profession
+  for (const k of landsOf(a)) if (k === 'lv') l.push('set=lv'); else for (const c of local) l.push(`set=${k}&cat=${c}`);
+  return l;
+}
+
+/** «Подходишь ли ты»: what of the person's wishes the ad meets. yes: it says so; ask: it does not say; need: it asks for what the person has not named. No percents. */
+export function fitOf(j, a, have = []) {
+  const out = [], put = (k, id, x) => out.push({ k, id, ...(x ? { x } : {}) }), local = SRC[j.s]?.where !== 'remote', land = SRC[j.s]?.where;
+  const c = j.cat.find((x) => a.cats.includes(x));
+  if (c) put('yes', 'cat', c);
+  if (!local) put(fits(j.g, a.cc) ? 'yes' : 'ask', 'place');
+  if (local && a.visa && a.cc !== land) put(j.f.abroad ? 'yes' : 'ask', 'abroad');
+  if (local && a.house) put(j.f.house ? 'yes' : 'ask', 'house');
+  const good = (l) => a.langs.includes(l) && a.lv[l] !== 1;
+  if (j.lg?.length) for (const l of j.lg) put(good(l) ? 'yes' : 'need', 'lang', l);
+  else if (local) put(good(j.l) || a.langs.includes(HOME_L[land]) ? 'yes' : 'ask', 'lang0', HOME_L[land]);
+  else put(good(j.l) ? 'yes' : 'need', 'lang', j.l);
+  for (const n of j.n || []) put(have.includes(n) ? 'yes' : 'need', 'paper', n);
+  if (a.part) put(j.f.part || j.ty === 'part' ? 'yes' : j.ty === 'full' ? 'need' : 'ask', 'part');
+  if (a.pray) put(j.f.pray || j.f.flex ? 'yes' : 'ask', j.f.flex && !j.f.pray ? 'flex' : 'pray');
+  if (a.juma) put('ask', 'juma');
+  if (a.hijab) put(j.f.hijab ? 'yes' : 'ask', 'hijab');
+  const o = { yes: 0, ask: 1, need: 2 };
+  return out.sort((x, y) => o[x.k] - o[y.k]);
+}
+const HOME_L = { be: 'fr', cz: 'cs', lv: 'lv', se: 'sv', no: 'no' };

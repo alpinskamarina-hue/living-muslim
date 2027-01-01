@@ -111,6 +111,8 @@ export function setPings(list: Ping[] | undefined, plans: PlanRing[] = [], worko
 // «Без звука» in the main circle «Living Muslim»: no pushes of its posts on this phone (api/push-tick.js postPush).
 const COMMON_MUTE = 'lm.commonMute';
 export const commonMuted = () => { try { return localStorage.getItem(COMMON_MUTE) === '1'; } catch { return false; } };
+/** «Работа» (src/jobs.ts saveJobsPush): the wishes for the morning message and the interviews, only after the person asked for them. */
+const jobsPush = () => { try { return JSON.parse(localStorage.getItem('lm.jobsPush') || 'null') as unknown; } catch { return null; } };
 let lastPrefs: [Settings, ReminderPrefs] | null = null;
 export async function setCommonMuted(on: boolean) {
   try { if (on) localStorage.setItem(COMMON_MUTE, '1'); else localStorage.removeItem(COMMON_MUTE); } catch { /* */ }
@@ -127,7 +129,7 @@ export function serverPrefs(s: Settings, p: ReminderPrefs) {
     freq: p.freq ?? 'all', tips: p.tips !== false ? tips : [], back: p.back !== false, friday: p.friday !== false,
     seen: nudge?.d ?? '', she: s.me === 'f', city: s.placeBy && s.place !== _t("Моё место") ? (s.place ?? '').slice(0, 40) : '', ok: p.since ?? '',
     azkar: p.azkar === true, az: p.azkar === true ? az : null,
-    habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, pings, days, ainame: aiName(s).slice(0, 30),
+    habits: p.habits !== false, courses: p.courses !== false, sadaqa: p.sadaqa ?? 'fri', nudge: p.habits !== false ? nudge : null, jobs: jobsPush(), pings, days, ainame: aiName(s).slice(0, 30),
   };
 }
 
@@ -192,6 +194,13 @@ export function baseSet(r?: ReminderPrefs): ReminderPrefs {
   // Садака can leave an empty list of prayers behind without the person ever having switched them off.
   const old = r && (r.since || r.prayers.length) ? r : { ...r, prayers: DEFAULT_PREFS.prayers };
   return { ...DEFAULT_PREFS, azkar: true, ...old, on: true, since: new Date().toISOString() };
+}
+
+/** «Работа» turned the notifications on and nothing else was ever chosen: only what was asked for comes. What was chosen before stays. */
+export function onlySet(r?: ReminderPrefs): ReminderPrefs {
+  if (r?.on) return r;
+  if (r?.since) return { ...r, on: true };
+  return { ...DEFAULT_PREFS, ...r, prayers: [], azkar: false, habits: false, courses: false, tips: false, back: false, friday: false, sadaqa: 'off', ramadan: { suhoor: 0, iftar: -1, tarawih: false, nights: false, fitr: false }, on: true, since: new Date().toISOString() };
 }
 
 /** The first notification, right after «Разрешить»: the phone shows it itself, so it comes at once. */

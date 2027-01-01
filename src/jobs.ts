@@ -2,18 +2,22 @@
 // (localStorage); the server gets nothing about the person until they ask the helper for a letter or a CV.
 import { accessToken } from './auth';
 import { LANG, _t } from './i18n';
-import { LANDS, SRC, catsOf, fits, needsLang, type Job, CAT, shapeOf } from './jobsRules';
+import { LANDS, SRC, askLists, catsOf, landsOf, suitsJob, type Job, CAT, shapeOf } from './jobsRules';
+export { landsOf };
 
 export type How = 'remote' | 'free' | 'near';
 export interface Answers { how: How[]; cats: string[]; words: string; cc: string; move: boolean; langs: string[]; pray: boolean; juma: boolean; part: boolean; hijab: boolean;
   /** countries where to look for work on site */ lands: string[]; /** languages known a little or so-so; the others are fluent */ lv: Record<string, 1 | 2>; visa: boolean; house: boolean; /** countries to be told about when their ads come */ want: string[] }
 export interface Letter { t: string; c: string; text: string; at: number }
-export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; me: string; cv: string; letters: Letter[]; last: number }
+/** One application: wait = no answer yet, talk = an interview (`when`), yes = taken, no = refused. `r`: the reminder letter was offered and dealt with. */
+export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; when?: number; r?: 1 }
+/** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
+export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; me: string; cv: string; letters: Letter[]; last: number }
 export interface Hidden { id: string; s: string; t: string; c: string; g: string; h: string; cat: string[]; u: string; r: 0 | 1; ty: string }
 export interface Feed { rows: Job[]; hid: Hidden[]; miss?: string[]; off?: 1 }
 
 const KEY = 'lm.jobs';
-const NONE: JobsMine = { a: null, saved: [], gone: [], sent: {}, me: '', cv: '', letters: [], last: 0 };
+const NONE: JobsMine = { a: null, saved: [], gone: [], sent: {}, apps: [], have: [], morning: false, me: '', cv: '', letters: [], last: 0 };
 /** Answers of 30.12.2026 had no list of countries («Можно переехать» meant all there were) and «Повар, пекарь» was one profession. */
 function fresh(a: Answers): Answers {
   if (a.lands) return { ...blank(), ...a, cats: a.cats.filter((c) => CAT[c]) };
@@ -32,16 +36,7 @@ export function feed(q: string): Promise<Feed | null> {
   MEM.set(q, p);
   return p;
 }
-/** The countries whose own ads a person wants to see. */
-export const landsOf = (a: Answers) => Object.keys(LANDS).filter((c) => a.how.includes('near') && a.lands.includes(c));
-const little = (a: Answers) => a.langs.filter((l) => a.lv[l] === 1);
-export const askList = (a: Answers): string[] => {
-  const l: string[] = [], local = a.cats.filter((c) => CAT[c]?.hand || CAT[c]?.isco).slice(0, 6);
-  if (a.how.includes('remote') || a.how.includes('free')) l.push('set=remote', 'set=slow');
-  // Latvia is small: one list for all; the others are asked by profession
-  for (const k of landsOf(a)) if (k === 'lv') l.push('set=lv'); else for (const c of local) l.push(`set=${k}&cat=${c}`);
-  return l;
-};
+export const askList = (a: Answers): string[] => askLists(a);
 /** Many lists → one, without repeats. null: nothing answered. */
 export async function loadAll(a: Answers): Promise<Feed | null> {
   const got = await Promise.all(askList(a).map(feed));
@@ -55,14 +50,7 @@ export async function loadAll(a: Answers): Promise<Feed | null> {
 const words = (a: Answers) => (catsOf(a.words).length ? [] : a.words.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter((w) => w.length > 3));
 const isLocal = (s: string) => SRC[s]?.where !== 'remote';
 /** Does this ad fit the answers? */
-export function suits(j: { t: string; s: string; cat: string[]; g: string; ty: string }, a: Answers): boolean {
-  const cat = !a.cats.length && !words(a).length ? true : j.cat.some((c) => a.cats.includes(c)) || words(a).some((w) => j.t.toLowerCase().includes(w));
-  if (!cat) return false;
-  if (isLocal(j.s)) return landsOf(a).includes(SRC[j.s].where);
-  if (needsLang(j.t, a.langs, little(a))) return false;
-  if (j.ty === 'contract' ? !(a.how.includes('free') || a.how.includes('remote')) : !a.how.includes('remote')) return false;
-  return fits(j.g, a.cc) !== false;
-}
+export const suits = (j: { t: string; s: string; cat: string[]; g: string; ty: string }, a: Answers): boolean => suitsJob(j, a, words(a));
 /** A language the employer asks for and the person does not speak well enough: its id, or ''. */
 export const asksLang = (j: Job, a: Answers | null) => (a ? j.lg?.find((l) => !a.langs.includes(l) || a.lv[l] === 1) : j.lg?.[0]) ?? '';
 const score = (j: Job, a: Answers, now: number) => {
@@ -76,6 +64,30 @@ export function pick(rows: Job[], a: Answers, m: JobsMine, free = false): Job[] 
   const by: Record<string, number> = {}, first: Job[] = [], rest: Job[] = [];
   for (const j of l) { const c = j.c.toLowerCase() || j.id; by[c] = (by[c] ?? 0) + 1; (by[c] <= 2 ? first : rest).push(j); }
   return [...first, ...rest];
+}
+
+// ===== «Мои отклики» and the messages =====
+const DAY = 864e5;
+/** Opened on its site, and the person has not said yet whether they applied. Newest first. */
+export const unsure = (m: JobsMine): Job[] => m.saved.filter((j) => m.sent[j.id] && !m.apps.some((x) => x.j.id === j.id)).sort((x, y) => m.sent[y.id] - m.sent[x.id]).slice(0, 3);
+/** A week without an answer: time to write politely. Ads of the last two months only. */
+export const quiet = (m: JobsMine, now = Date.now()) => m.apps.find((x) => x.st === 'wait' && !x.r && now - x.at > 7 * DAY && now - x.at < 60 * DAY);
+/** When to remind of an interview: the evening before at 18:00; too late for that → two hours before. 0: no time left. */
+export function talkAt(when: number, now = Date.now()): number {
+  const d = new Date(when); d.setDate(d.getDate() - 1); d.setHours(18, 0, 0, 0);
+  return d.getTime() > now ? d.getTime() : when - 2 * 36e5 > now ? when - 2 * 36e5 : 0;
+}
+const PUSH = 'lm.jobsPush';
+/** What the server may know, and only after the person asked: the wishes of the morning message, the time and the name of an interview. True: it changed. */
+export function saveJobsPush(m: JobsMine, now = Date.now()): boolean {
+  const a = m.a, t = m.apps.filter((x) => x.st === 'talk' && x.when && x.when > now).map((x) => ({ at: talkAt(x.when!, now), w: x.when!, g: [CAT[x.j.cat[0]]?.n[LANG === 'en' ? 1 : 0] ?? x.j.t, x.j.g].filter(Boolean).join(', ').slice(0, 80) })).filter((x) => x.at).slice(0, 10);
+  const v = { ...(m.morning && a?.cats.length ? { a: { how: a.how, cats: a.cats, lands: a.lands, langs: a.langs, lv: a.lv, cc: a.cc, visa: a.visa } } : {}), ...(t.length ? { t } : {}) };
+  try {
+    const s = Object.keys(v).length ? JSON.stringify(v) : '';
+    if ((localStorage.getItem(PUSH) ?? '') === s) return false;
+    if (s) localStorage.setItem(PUSH, s); else localStorage.removeItem(PUSH);
+    return true;
+  } catch { return false; }
 }
 
 // ===== the helper: POST /api/ask op 'jobs' (api/_jobs.js) =====

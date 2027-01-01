@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { PARSE, eachRecord, merge, noContacts, parseNo, jobsHealth } from '../api/_jobs.js';
 import { W } from '../api/_jobwords.js';
-import { CATS, GROUPS, LANDS, LANGS, SOON, catsOf, catsOfIsco, findCats, fits, judge, landName, needsLang, saysOf, shapeOf } from '../src/jobsRules.js';
+import { CATS, GROUPS, LANDS, LANGS, SOON, catsOf, catsOfIsco, findCats, fitOf, fits, judge, landName, needsLang, needsOf, saysOf, shapeOf } from '../src/jobsRules.js';
 
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++; console.log('✓', m); };
@@ -60,4 +60,29 @@ globalThis.fetch = async (u) => (String(u).includes('jobtechdev') ? new Response
 await jobsHealth(async (k, l, r, x) => said.push([k, x.title]), async (k) => said.push([k, 'ok']), Date.parse('2026-12-30T08:10:00Z'));
 globalThis.fetch = real;
 ok(said.some((x) => x[0] === 'jobs:jobicy' && x[1].includes('молчит')) && said.some((x) => x[0] === 'jobs:se' && x[1] === 'ok'), 'Хаким замечает, что площадка молчит');
+
+// шаг 2 (01.01.2027): «Подходишь ли ты», утреннее уведомление, собеседование
+ok(needsOf('Požadujeme svářečský průkaz a praxe nutná.').join() === 'exp,weld' && needsOf('Permis: B.').join() === 'b' && needsOf('Permis: CE.').join() === 'ce' && needsOf('Řidičský průkaz sk. B, průkaz na VZV').join() === 'b,lift' && needsOf('CE-körkort och truckkort').join() === 'ce,lift' && !needsOf('Dobrý kolektiv, vlastní doprava, praxe výhodou').length, 'Документы и опыт узнаны словами страны');
+const me = { how: ['near', 'remote'], cats: ['welder'], cc: 'uz', langs: ['ru'], lands: ['cz'], lv: {}, visa: true, house: true, pray: true, juma: false, part: false, hijab: false };
+const J1 = { id: 'cz:1', s: 'cz', t: 'Svářeči', c: 'X', g: 'Brno', r: 0, ty: 'full', sal: null, cat: ['welder'], u: '', at: Date.parse('2027-01-02T05:00:00Z') / 1000, ex: 0, x: '', f: { abroad: true }, d: [], l: 'cs', n: ['weld'] };
+const F = fitOf(J1, me), F2 = fitOf(J1, me, ['weld']), kk = (l, k) => l.filter((x) => x.k === k).map((x) => x.id).join();
+ok(kk(F, 'yes') === 'cat,abroad' && kk(F, 'ask') === 'house,lang0,pray' && kk(F, 'need') === 'paper' && kk(F2, 'yes') === 'cat,abroad,paper', '«Подходишь ли ты»: да, спроси, нужно; «У меня есть» считается');
+ok(fitOf({ ...J1, lg: ['cs'] }, { ...me, langs: ['cs'], lv: { cs: 1 } }).some((x) => x.id === 'lang' && x.k === 'need'), 'Немного языка ещё не «Да», если язык требуют');
+const P = await import('../api/_jobsPush.js'), { events, quietText } = await import('../api/push-tick.js');
+const at = Date.parse('2027-01-02T07:30:00Z'), day = '2027-01-02', prefs = { lang: 'ru', tz: 'Europe/Amsterdam', lat: 52, lng: 5, jobs: { a: me } };
+const rows = [J1, { ...J1, id: 'cz:2', t: 'Svářeč CO2' }, { ...J1, id: 'cz:3', g: 'Praha', f: {} }, { ...J1, id: 'cz:4', g: 'Plzeň', at: at / 1000 - 90000 }, { ...J1, id: 'cz:5', g: 'Zlín', cat: ['cook'] }];
+let asked = [];
+const src = async (q) => { asked.push(q); return rows; };
+const got = await P.jobsMorning(prefs, day, at, at + 60000, [], src);
+ok(got.title === '3 свежие вакансии для тебя' && got.body === 'Сварщик. Чехия. Берут не из ЕС: 2.' && got.url === '/app/?go=jobs' && asked.includes('set=cz&cat=welder'), `Утро: ${got.title}. ${got.body}`);
+ok((await P.jobsMorning({ ...prefs, lang: 'en' }, day, at, at, [], src)).body === 'Welder. Czechia. 2 take people from outside the EU.', 'Утро по-английски');
+asked = [];
+ok(await P.jobsMorning(prefs, day, at, at - 1, [], src) === null && await P.jobsMorning(prefs, day, at, at + 16 * 60000, [], src) === null && await P.jobsMorning(prefs, day, at, at, [got.key], src) === null && await P.jobsMorning({ ...prefs, jobs: null }, day, at, at, [], src) === null && !asked.length, 'Не чаще раза в день, только в своё время и только если просили');
+ok((await P.jobsMorning(prefs, day, at, at, [], async () => [])).skip === true, 'Нет свежих: молчим');
+const err = console.error; console.error = () => {}; ok(await P.jobsMorning(prefs, day, at, at, [], async () => { throw new Error('x'); }) === null, 'Площадки молчат: спросим через минуту'); console.error = err;
+ok(P.isFresh({ at: Date.parse('2027-01-01') / 1000 }, at) && !P.isFresh({ at: Date.parse('2027-01-02') / 1000 }, at) && !P.isFresh({ at: Date.parse('2026-12-31') / 1000 }, at), 'Площадка даёт только день: каждый день один раз');
+ok(P.wishOf({ jobs: { a: { how: 'x', cats: ['constructor', 5], lands: null } } }) === null, 'Чужие данные не ломают');
+const w = Date.parse('2027-01-03T09:00:00Z'), ta = Date.parse('2027-01-02T17:00:00Z'), ev = (now) => events({ ...prefs, prayers: [], jobs: { t: [{ at: ta, w, g: 'Сварщик, Brno' }] } }, now).list.filter((e) => e.tag === 'jobs-talk');
+ok(ev(ta).length === 1 && ev(ta)[0].at === ta && ev(ta)[0].title === 'Завтра в 10:00 разговор о работе' && ev(ta)[0].body === 'Сварщик, Brno. Повторим вопросы?' && !ev(w).length, 'Накануне собеседования одно напоминание');
+ok(!/работ|Сварщ/i.test(JSON.stringify(quietText({ quiet: true }, ev(ta)[0]))), 'Тихий режим: на экране телефона ни слова о работе');
 console.log(`\n${n} проверок`);
