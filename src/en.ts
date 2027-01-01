@@ -5786,6 +5786,7 @@ export const EN: Record<string, string> = {
   "файл больше не доступен": "the file is no longer available",
   "загружаю…": "loading…",
   "скачать": "download",
+  "Вставлен первый файл: они отправляются по одному": "The first file is pasted: they go one at a time",
   "Файл больше 5 МБ. Отправь ссылку на него": "The file is over 5 MB. Send a link to it instead",
   "Такой тип файла нельзя отправить": "This type of file can't be sent",
   "На сегодня лимит файлов исчерпан (50 МБ)": "You've reached today's file limit (50 MB)",

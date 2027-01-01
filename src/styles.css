@@ -2336,6 +2336,7 @@ button:disabled { opacity: .5; cursor: default; }
 .cc-clip { width: 40px; height: 44px; border: 0; background: none; font-size: 21px; flex: none; color: var(--ink-2); padding: 0; }
 .cc-clip:disabled { opacity: .5; }
 .cc-pick b { color: var(--gold); }
+.cc-pick img { width: 64px; height: 44px; flex: none; object-fit: cover; border-radius: 6px; }
 .cc-photo { display: block; max-width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface-2) center / cover no-repeat; margin: 2px 0; cursor: zoom-in; }
 .cc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cc-video { position: relative; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; background-color: #26332c; }
