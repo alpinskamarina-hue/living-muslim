@@ -1,11 +1,12 @@
 // Voice conversations in circles (24.12.2026): the question before starting, the card in the chat, the room over the whole
 // app, the little tab of a folded talk, the line afterwards and the owner's setting. The engine is src/room.ts.
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Ava } from './Nick';
 import { Ic } from './LIcon';
 import { Btn, Down, FoldTab, micHow, mmss, useSec } from './Calls';
 import { RoadBtn, RoadNote } from './OnRoad';
+import { Meet } from './Meet'; // never lazily: after a new release its file is gone for an open page, and a meeting lost the camera and the screen (01.01.2027)
 import { cloudMe, currentCircle } from '../cloud';
 import { isEn, _t, _tj, LOC } from '../i18n';
 import { plural } from '../dates';
@@ -14,9 +15,6 @@ import {
   closeRoom, enterRoom, foldRoom, leaveRoom, lookRoom, muteRoom, roomSet, ROOM_MAX, showRoom, useRoom, videoSet,
   type Room, type RoomLook, type RoomWho, type Seat, type ShowWho, type SrvRoom,
 } from '../room';
-
-/** If its part of the app does not load (weak internet), the voice room is shown: talking matters more than pictures. */
-const Meet = lazy(() => import('./Meet').then((m) => ({ default: m.Meet }), () => ({ default: Screen })));
 
 const JOIN = () => (isEn ? 'Join' : 'Войти'); // «Войти» in the dictionary is «Sign in»
 const people = (n: number) => `${n} ${plural(n, _t("человек"), _t("человека"), _t("человек"))}`;
@@ -30,7 +28,7 @@ export function RoomHost({ onChat }: { onChat: (code: string) => void }) {
   if (!r) return null;
   const voice = <Screen r={r} onChat={onChat} />;
   const live = r.phase === 'join' || r.phase === 'in' || r.phase === 'lost';
-  return createPortal(strip ? <Strip r={r} /> : r.video && live ? <Suspense fallback={voice}><Meet r={r} onChat={onChat} /></Suspense> : voice, document.body);
+  return createPortal(strip ? <Strip r={r} /> : r.video && live ? <Meet r={r} onChat={onChat} /> : voice, document.body);
 }
 
 function Strip({ r }: { r: Room }) {
