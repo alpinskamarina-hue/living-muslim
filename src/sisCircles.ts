@@ -58,6 +58,14 @@ export const teacherApply = (p: { subjects: string[]; proof: string; ref: string
   meRpc<string>('lm_teacher_apply', { p }).catch(() => 'error');
 export const teacherWithdraw = () => meRpc<boolean>('lm_teacher_withdraw').catch(() => false);
 
+/** «Создать круг для учениц»: the new circle form opens as a teacher's one (components/CloudCircle.tsx). */
+export const TEACH_EVENT = 'lm-teach-circle';
+export const teachCircleAsked = () => { try { return sessionStorage.getItem('lm.teach') === '1'; } catch { return false; } };
+export const teachCircleDone = () => { try { sessionStorage.removeItem('lm.teach'); } catch { /* */ } };
+export const askTeachCircle = () => { try { sessionStorage.setItem('lm.teach', '1'); } catch { /* */ } window.dispatchEvent(new Event(TEACH_EVENT)); };
+/** The theme of her circle by what she teaches («Для детей» has no theme of its own). */
+export const topicOfSubject = (s: Subject): Topic => (s === 'kids' ? '' : s);
+
 /** The town the person set for prayer times, for «Рядом со мной». */
 export function myTown(): string {
   try { const s = JSON.parse(localStorage.getItem('qadam.v1') || '{}'); return String(s?.settings?.place || '').split(',')[0].trim(); } catch { return ''; }

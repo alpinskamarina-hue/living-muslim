@@ -454,7 +454,11 @@ export async function muhtasibCron(secret, client, { force = false } = {}) {
   }
   // the rest: one line for Хадиджа's digest
   let desk = items.filter((x) => x.ctx?.who === 'desk').length; // those are on the desk of the team, not his
-  const waitNew = (saved?.items || []).filter((x) => x.status === 'wait' && x.sev !== 'urgent' && !((x.src === 'nikah' || x.src === 'nikah_rep') && !['fake', 'child'].includes(x.label) && desk-- > 0));
+  let waitNew = (saved?.items || []).filter((x) => x.status === 'wait' && x.sev !== 'urgent' && !((x.src === 'nikah' || x.src === 'nikah_rep') && !['fake', 'child'].includes(x.label) && desk-- > 0));
+  // a guide or a teacher has applied: at once, not in the digest (02.01.2027, Ильгиз)
+  const docs = items.filter((x) => (x.src === 'guide' || x.src === 'teach') && waitNew.some((w) => w.src === x.src));
+  if (docs.length) await notify(secret, 'Мухтасиб', `Новая анкета: ${docs.map((x) => `${x.src === 'teach' ? 'учительница' : 'гид'} ${clip(x.ctx.name, 40)}`).join(', ')}. Посмотри документ и реши.`, { agent: 'muhtasib', kind: 'apply', url: '/app/?go=hq' }).catch(() => 0);
+  waitNew = waitNew.filter((x) => x.src !== 'guide' && x.src !== 'teach');
   if (waitNew.length) {
     const by = {};
     for (const x of waitNew) { const k = { chat: 'жалобы', dm: 'жалобы', story: 'жалобы', cpost: 'жалобы', upost: 'жалобы', dua: 'жалобы', post: 'посты', nikah_rep: 'жалобы', guide_rep: 'жалобы', nikah: 'анкеты никаха', guide: 'гиды', teach: 'учителя', halal: 'халяль', seek: 'запросы «Ищут»' }[x.src] || 'другое'; by[k] = (by[k] || 0) + 1; }
@@ -486,6 +490,8 @@ const PUSH = {
   nikah_slow: ['Никах', 'Проверка анкеты займёт чуть дольше обычного.'],
   nikah_help: ['Никах', 'Есть подсказка по твоей анкете. Открой, чтобы прочитать.'],
   nikah_fake: ['Никах', 'Решение по твоей анкете. Открой, чтобы прочитать.'],
+  teach_ok: ['Living Muslim', 'Ты проверенная учительница! Открой и создай круг для учениц.'],
+  teach_on: ['Living Muslim', 'Ты проверенная учительница! Значок уже на твоём круге.'],
   ask_doc: ['Living Muslim', 'Для проверки нужен ещё один документ.'],
   thanks: ['Living Muslim', 'Мы разобрали твою жалобу. Спасибо!'],
   nothing: ['Living Muslim', 'Мы разобрали твою жалобу.'],
