@@ -193,7 +193,7 @@ export function Practice({ state, update, today, suggestedId, onSafar, onHalal, 
   if (mode === 'tests') return <SelfTest state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'azkar') return <Azkar state={state} update={update} today={today} onExit={() => setMode('home')} />;
   if (mode === 'dua') return <DuaApp back={backT} onExit={() => setMode('home')} onAzkar={() => setMode('azkar')} />;
-  if (mode === 'jobs') return <JobsApp back={backT} onExit={() => setMode('home')} state={state} />;
+  if (mode === 'jobs') return <JobsApp back={backT} onExit={() => setMode('home')} state={state} update={update} />;
   if (mode === 'tibb') return <TibbApp back={backT} onExit={() => setMode('home')} state={state} update={update} onAsk={onAsk} />;
   if (mode === 'business') return <BusinessApp back={backT} onExit={() => setMode('home')} state={state} update={update} onAsk={onAsk} onMentor={() => setMode('mentor')} k={start?.mode === 'business' ? start.ref : undefined} />;
   if (mode === 'games') return <KidsGames auto={sref === 'play'} back={backT} onExit={() => setMode('home')} />;

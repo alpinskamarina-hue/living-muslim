@@ -7,7 +7,7 @@ export interface Job {
   id: string; s: string; t: string; c: string; g: string; r: 0 | 1; ty: '' | 'full' | 'part' | 'contract';
   sal: { a: number; b: number; cur: string; per: '' | 'hour' | 'day' | 'month' | 'year'; /** the same in euros, about */ e?: [number, number] } | null; salt?: string;
   cat: string[]; u: string; at: number; ex: number; x: string; f: Partial<Says>; d: string[]; h?: string; l: string;
-  /** languages the employer asks for (ISO 639-1) */ lg?: string[];
+  /** languages the employer asks for (ISO 639-1) */ lg?: string[]; /** papers and experience the ad names: ids of NEEDS */ n?: string[];
 }
 export const JOBS_PATH: string;
 export const CATS: Cat[];
@@ -36,3 +36,12 @@ export const ASK_PRAY: Record<string, string>;
 export const LANGS: [string, string, string, RegExp][];
 export const needsLang: (title: string, langs: string[], little?: string[]) => boolean;
 export function shapeOf(kind: string, o: unknown): Record<string, unknown> | null;
+export interface Wish { how: string[]; cats: string[]; cc: string; langs: string[]; lands: string[]; lv: Record<string, number>; visa: boolean; house: boolean; pray: boolean; juma: boolean; part: boolean; hijab: boolean }
+export interface FitLine { k: 'yes' | 'ask' | 'need'; id: 'cat' | 'place' | 'abroad' | 'house' | 'lang' | 'lang0' | 'paper' | 'part' | 'flex' | 'pray' | 'juma' | 'hijab'; x?: string }
+export const NEEDS: [string, P2, RegExp][];
+export const NEED_N: Record<string, P2>;
+export const needsOf: (text: string) => string[];
+export const landsOf: (a: Pick<Wish, 'how' | 'lands'>) => string[];
+export function suitsJob(j: { t: string; s: string; cat: string[]; g: string; ty: string }, a: Omit<Wish, 'visa' | 'house' | 'pray' | 'juma' | 'part' | 'hijab'>, words?: string[]): boolean;
+export const askLists: (a: Pick<Wish, 'how' | 'lands' | 'cats'>) => string[];
+export function fitOf(j: Job, a: Wish, have?: string[]): FitLine[];

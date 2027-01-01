@@ -662,6 +662,7 @@ export function App() {
       if (g === 'to') { const k = u.searchParams.get('s') || '', t = TIP_GO[k]; if (k === 'ramadan_nights') askTab(['ramadan', 'nights']); if (t) go(t); return true; }
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
+      if (g === 'jobs') { go({ practice: 'jobs' }); return true; }
       if (g === 'remind') { go({ profile: 'remind' }); return true; }
       if (g === 'privacy') { go({ profile: 'privacy' }); return true; }
       if (g === 'days') { go({ profile: 'days' }); return true; }
