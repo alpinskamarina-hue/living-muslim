@@ -9,6 +9,7 @@ import { Ic, IcT, Rx } from './LIcon';
 import { plural } from '../dates';
 import type { UmrahApi } from '../umrahCircle';
 import { lazyNamed } from '../lazy';
+const JobChat = lazyNamed(() => import('./JobChat').then((m) => m.JobChat));
 const UmrahHub = lazyNamed(() => import('./UmrahHub').then((m) => m.UmrahHub));
 import type { HubTab } from './UmrahHub';
 import { UmrahBanner, umrahCall } from './UmrahBanner';
@@ -192,6 +193,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const listShown = listOn && isCloud && myCircles().length > 0;
   // the list's own page needs the whole width (Лента, «Найти круг»…): then no chat on the right (07.12.2026, Ильгиз)
   // A chat that opens straight away (a link, a push) shows with the list of chats next to it.
+  const [job, setJob] = useState<{ back: () => void } | null>(null); // the chat «Работа» on the right
   const [listWide, setListWide] = useState(() => {
     try { if (!listOn) { if (myCircles().length) sessionStorage.setItem('lm.circleTab', 'chats'); return false; } return sessionStorage.getItem('lm.circleTab') !== 'chats'; } catch { return !listOn ? false : true; }
   });
@@ -426,6 +428,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const split = wide === 'desk' && isCloud && myCircles().length > 0 && !kicked;
   const listEl = (
     <CircleList state={state} me={me} unread={chatUnread ?? {}} members={members} names={names} today={today} onNew={() => setAdding(true)} onWide={setListWide}
+      onJob={split ? (back) => { setJob(back && { back }); if (back) setListOn(true); } : undefined}
       onOpen={(c) => {
         if (split) { try { sessionStorage.setItem('lm.circleTab', 'chats'); } catch { /* */ } setListWide(false); }
         if (c.code === cur?.code) { setListOn(false); if (!split) pushNav(); window.scrollTo(0, document.documentElement.scrollHeight); return; }
@@ -434,8 +437,9 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
       }} />
   );
   // Laptop (07.12.2026): like WhatsApp Web, the list of circles stays on the left and the open chat is on the right.
-  const inSplit = (main: ReactNode) => (!split ? main : listWide ? <div className="cw-feed">{listEl}</div>
-    : <div className="cw-split"><aside className="cw-list">{listEl}</aside><div className="cw-main">{main}</div></div>);
+  // The list keeps its place in the tree when the chat on the right comes and goes: a new copy of it would forget what was just opened.
+  const inSplit = (main: ReactNode) => (!split ? main : <div className={listWide ? 'cw-one' : 'cw-split'}><aside className={listWide ? 'cw-feed' : 'cw-list'}>{listEl}</aside>
+    {!listWide && <div className="cw-main">{job ? <JobChat state={state} onBack={job.back} /> : main}</div>}</div>);
   if (listOn && isCloud && myCircles().length && !kicked)
     return split ? inSplit(<div className="cw-empty"><span><Ic e="chat" /></span><b>{_t("Выбери круг слева")}</b><small>{_t("Переписка откроется здесь, а список кругов останется под рукой.")}</small></div>) : listEl;
   const backToList = isCloud && myCircles().length > 0 && !split ? () => goBack(() => { setListOn(true); window.scrollTo(0, 0); }) : null;

@@ -213,6 +213,21 @@ const S = JSON.parse(fs.readFileSync(__dirname + '/jobs-samples.json', 'utf8'));
     ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
   };
   if (process.env.LM_AGENT) { const R = await Promise.allSettled([agent('ru', 'light', 390, 'm', true), agent('en', 'dark', 340, 'm', false), agent('ru', 'dark', 360, 'f', false)]); for (const x of R) if (x.reason) { bad++; console.log('✗', String(x.reason.stack).slice(0, 700)); } await br.close(); console.log(bad ? `\n${bad} FAILED` : '\nALL OK'); process.exit(bad ? 1 : 0); }
+  /** A laptop (01.01.2027, Ильгиз: «нажимаю, она не открывает»): «Работа» opens on the right, the list stays; another chat takes its place. LM_DESK=1 */
+  const desk = async (l, theme, w) => {
+    const n = `desk ${l} ${theme} ${w}`, p = await open(l, theme, w, '/app/?home'), rows = Object.values(cz).flat().filter((x) => x?.id).slice(0, 1);
+    await p.evaluate(() => { const s = localStorage; s.setItem('lm.nk.circle', '1'); s.setItem('lm.cloud', JSON.stringify({ uid: '00000000-0000-4000-8000-000000000001', token: 't', name: 'Timur', circle: 'ABCD23', circles: [{ code: 'ABCD23', title: 'Alpha', kind: 'own' }, { code: 'EFGH45', title: 'Beta', kind: 'own' }] })); s.setItem('lm.profile', JSON.stringify({ nick: 'timur', name: 'Timur' })); sessionStorage.setItem('lm.circleTab', 'chats'); });
+    await p.route('**/rpc/**', (r) => { const f = r.request().url().split('/rpc/')[1].split('?')[0]; return f === 'lm_job_chat' ? r.fulfill({ json: { on: true, unread: 1, msgs: [{ id: 1, at: new Date().toISOString(), b: { k: 'first', n: 1, rows } }] } }) : r.fulfill({ status: 404, json: {} }); });
+    await p.goto(`${B}/app/?tab=circle`); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' }); await p.locator('.jc-row').waitFor(); await p.waitForTimeout(500);
+    await p.locator('.jc-row').click(); await p.waitForTimeout(700); await p.shot('d1-open'); ok(!p.errs.length, `${n}: opens without an error ${p.errs}`);
+    ok(await p.locator('.cw-main .jc-job').count() === 1 && await p.locator('.cw-list .jc-row').isVisible(), `${n}: «Работа» opens on the right, the list stays`); await p.fits(n);
+    await p.locator('.cw-main .wa-back').click(); await p.locator('.jc').waitFor({ state: 'detached' }); ok(await p.locator('.cw-list .jc-row').isVisible(), `${n}: «Назад» closes it`);
+    await p.locator('.jc-row').click(); await p.locator('.cw-main .jc-job').waitFor(); await p.locator('.cw-list .wa-row', { hasText: 'Alpha' }).click(); await p.locator('.jc').waitFor({ state: 'detached' }); await p.getByText(l === 'en' ? 'Join the circle' : 'Присоединиться к кругу').first().waitFor(); ok(true, `${n}: another chat takes its place`);
+    await p.goto(`${B}/app/?tab=circle`); await p.addStyleTag({ content: '.ai-nudge,.toast{display:none!important}' }); await p.locator('.jc-row').waitFor(); await p.waitForTimeout(500);
+    await p.locator('.jc-row').click(); await p.locator('.cw-main .jc-job').waitFor(); await p.locator('.jc-job').click(); await p.locator('.jb .tb-back').first().click(); await p.locator('.cw-main .jc-job').waitFor(); ok(true, `${n}: a vacancy and back`);
+    ok(!p.errs.length, `${n}: no errors ${p.errs}`); await p.context().close();
+  };
+  if (process.env.LM_DESK) { const R = await Promise.allSettled([desk('ru', 'light', 1440), desk('en', 'dark', 1180)]); for (const x of R) if (x.reason) { bad++; console.log('✗', String(x.reason).slice(0, 400)); } await br.close(); console.log(bad ? `\n${bad} FAILED` : '\nALL OK'); process.exit(bad ? 1 : 0); }
   if (process.env.LM_CHAT) { await Promise.all([chat('ru', 'light', 390, true), chat('en', 'dark', 340, true), chat('ru', 'light', 390, false)]); await br.close(); console.log(bad ? `\n${bad} FAILED` : '\nALL OK'); process.exit(bad ? 1 : 0); }
   /** one's own country (01.01.2027): the town and the distance, a country without ads, companies on the map (Google is played), a company, the letter */
   const near = async (l, theme, w, gone) => {

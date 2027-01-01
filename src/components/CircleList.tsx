@@ -133,11 +133,13 @@ type Filt = 'all' | 'unread' | 'circles' | 'dm';
 
 /** «Круг» (06.12, Ильгиз): two tabs. «Лента»: stories, «Кто что ищет», news of Хабар and posts of Living Muslim.
  *  «Чаты»: only my circles and personal chats, one list like WhatsApp; «＋» opens: new circle, find a circle, write to a person. */
-export function CircleList({ state, me, unread, members, names, today, onOpen, onNew, onWide, newcomer }: {
+export function CircleList({ state, me, unread, members, names, today, onOpen: openOne, onNew, onWide, onJob, newcomer }: {
   state: AppState; me: string | null; unread: Record<string, number>; members: Member[]; names: Names; today: string;
   onOpen: (c: CircleRef) => void; onNew: () => void;
   /** Laptop (07.12.2026): true while the list shows something that needs the whole width (Лента, «Найти круг», «Ищут», общий круг); the chat on the right is then hidden. */
   onWide?: (wide: boolean) => void;
+  /** Laptop (01.01.2027): «Работа» opens on the right like any other chat, so the parent draws it; gets its «Назад», or null when it is closed. */
+  onJob?: (back: (() => void) | null) => void;
   /** No circle yet (07.12.2026, Ильгиз): the main circle Living Muslim and Living Muslim News are pinned in «Чаты», the Лента opens first. */
   newcomer?: boolean;
 }) {
@@ -205,7 +207,9 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
     window.addEventListener('lm-jobchat-open', go);
     return () => window.removeEventListener('lm-jobchat-open', go);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const wideNow = tab === 'feed' || seekers || common || finding || jobOpen;
+  useEffect(() => { onJob?.(jobOpen ? () => history.back() : null); }, [jobOpen, Boolean(onJob)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onOpen = (c: CircleRef) => { if (!jobOpen) return openOne(c); history.back(); setTimeout(() => openOne(c), 60); }; // another chat is picked while «Работа» is on the right
+  const wideNow = tab === 'feed' || seekers || common || finding;
   useEffect(() => { onWide?.(wideNow); }, [wideNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useBack(finding, () => setFinding(false), 'lmFind');
   const [trash, setTrash] = useState(false);
@@ -245,7 +249,7 @@ export function CircleList({ state, me, unread, members, names, today, onOpen, o
   if (detail) return <CallDetail x={detail} chat={byCode.get(detail.code)} me={me} onOpen={onOpen} />;
   if (seekers) return <SeekBoard onBack={() => history.back()} sister={(sex || savedGender()) === 'f'} />;
   if (common) return <CommonCircle today={today} onBack={() => history.back()} onFind={() => { history.back(); setTimeout(() => setFinding(true), 50); }} />;
-  if (jobOpen) return <Suspense fallback={<div className="page" />}><JobChat state={state} onBack={() => history.back()} /></Suspense>;
+  if (jobOpen && !onJob) return <Suspense fallback={<div className="page" />}><JobChat state={state} onBack={() => history.back()} /></Suspense>;
   if (trash) return <GonePage onBack={() => history.back()} />;
   if (writing) return <div className="page wa-list"><NewDm onClose={() => setWriting(false)} /></div>;
   if (finding) return (
