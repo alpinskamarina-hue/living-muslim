@@ -6922,7 +6922,10 @@ button > .li:only-child, .icon-btn > .li { display: inline-block; width: 20px; h
 .em-err { color: var(--danger); font-size: 13px; margin: 0 0 8px; }
 .em-sheet .big-btn { width: 100%; }
 .em-gold { background: var(--gold) !important; }
-.em-later { display: block; margin: 8px auto 0; }
+.em-later, .em-pw { display: block; margin: 8px auto 0; }
+.ez .ez-pw { margin-top: 10px; }
+.ez-ok { text-align: center; }
+.ez-ok .rg-big { margin: 10px auto 14px; }
 .em-or { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; color: var(--muted, #8a7f6a); font-size: 13px; }
 .em-or::before, .em-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .g-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; font-size: 15.5px; cursor: pointer; }
