@@ -82,6 +82,8 @@ export interface Settings {
   aiMemory?: boolean;
   /** «Полный доступ к данным»: the assistant may read the whole history of every section (read_data). Missing = on. */
   aiData?: boolean;
+  /** «Советовать по тому, что я ищу» (src/seekHelp.ts): the assistant sees «Что я сейчас ищу». Missing = on. */
+  aiSeek?: boolean;
   /** Badge colour key from AI_COLORS. */
   aiColor?: string;
   /** How it speaks: «ты» or «вы», short or detailed, soft / warm / to the point. */

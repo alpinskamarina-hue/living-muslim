@@ -9,6 +9,9 @@ export type GoTo = { in?: [string, string] } & (
   | { profile: 'prayer' | 'remind' | 'habits' | 'garden' | 'account' | 'words' | 'data' | 'pro' | 'nikah' | 'assistant' | 'ideas' | 'pings' | 'plans' | 'seek' | 'seekers' | 'sisters' | 'cycle' | 'me' | 'privacy' | 'adhan' | 'refs' | 'days' | 'admin' | 'settings' | 'look' | 'lang' | 'guide' | 'help' | 'support' | 'founders' }
   | { open: 'halal' | 'khutba' | 'qibla' | 'mosques' | 'quit' | 'sira' }
   | { add: true }
+  /** the sheet that explains a service (src/seekHelp.ts); «Найти круг» with one kind chosen */
+  | { explain: import('./seekHelp').SvcId }
+  | { find: 'study' }
   | { ramadan: true }
   | { safar: true }
   | { path: true }

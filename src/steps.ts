@@ -168,6 +168,10 @@ export async function nextTask(): Promise<Task | null> {
   try { return await rpc<Task | null>('lm_nudge_next', { p_vid: vid() }); } catch { return null; }
 }
 
+/** A bubble about a wish («Сейчас ищу», src/seekHelp.ts) counts in the same limits; ✕ on it = quiet until tomorrow. */
+export const noteAsk = () => { const s = get(); put({ ...s, asked: [...s.asked, Date.now()].slice(-12) }); };
+export const quietDay = () => put({ ...get(), quiet: dayStr() });
+
 /** A bubble about a step was shown. `id` = the server row of a campaign task, or null for a rule (logged here). */
 export async function stepShown(k: Step, id: number | null) {
   const s = get();

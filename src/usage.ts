@@ -99,6 +99,8 @@ export function openSec(sec: string) {
   // The assistant may say one line the first time a section is opened (aiNudge.ts).
   try { window.dispatchEvent(new CustomEvent('lm:sec', { detail: sec })); } catch { /* */ }
   (window as { __lmSec?: string }).__lmSec = sec; // public/hit.js: where the person is now, for «Сейчас в приложении»
+  // When each section was last opened, so the assistant does not explain what the person already uses (src/seekHelp.ts).
+  try { const k = 'lm.secs', x = JSON.parse(ls()?.getItem(k) || '{}') as Record<string, number>; x[sec] = Date.now(); ls()?.setItem(k, JSON.stringify(x)); } catch { /* */ }
   track(sec, 'open');
   if (last && last !== sec) track(sec, `via:${last}`.slice(0, 48));
   ph('section_open', { section: sec, from: last || undefined });

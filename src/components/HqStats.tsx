@@ -1,4 +1,5 @@
 import { type Letter, type Letters, letters, lettersTest, type LetterText, NICK_PLACES, nickPlaces, reachNow, sectionActs, STEPS, STEP_NAME, type NudgeStats, nudgeStats } from '../steps';
+import { EXPLAIN, seekNumbers, type SvcId } from '../seekHelp';
 import { amsDay, codeLine, mailCodes, type CodeDay } from '../mailCodes';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { secInfo } from '../sections';
@@ -381,6 +382,7 @@ function LetterDraft({ top, take, test }: { top: Letters['list'][number]; take: 
   );
 }
 
+const SVCS = Object.keys(EXPLAIN) as SvcId[];
 /** «Незавершённые шаги» (07.12.2026, src/steps.ts): of the phones that opened the app in these days, how many did each
  *  step, and the campaigns of Юсуф / Марьям that run now. Numbers only. */
 function StepsCard({ days }: { days: number }) {
@@ -388,6 +390,8 @@ function StepsCard({ days }: { days: number }) {
   useEffect(() => { let live = true; nudgeStats(days).then((x) => { if (live) setD(x ?? 'none'); }).catch(() => { if (live) setD('none'); }); return () => { live = false; }; }, [days]);
   const [nk, setNk] = useState<Record<string, number> | null>(null);
   useEffect(() => { let live = true; void nickPlaces(days).then((x) => { if (live) setNk(x); }); return () => { live = false; }; }, [days]);
+  const [sk, setSk] = useState<Record<string, number> | null>(null);
+  useEffect(() => { let live = true; void seekNumbers(days).then((x) => { if (live) setSk(x); }); return () => { live = false; }; }, [days]);
   if (d === null || d === 'none') return null;
   const rows = STEPS.map((k) => [k, d.steps[k]] as const).filter(([, v]) => v && v.of > 0);
   return (
@@ -400,6 +404,10 @@ function StepsCard({ days }: { days: number }) {
       {nk && NICK_PLACES.some(([k]) => nk[`ask_${k}`] || nk[`took_${k}`]) && <>
         <b>Ник: где предложили и где взяли</b>
         {NICK_PLACES.map(([k, t]) => (nk[`ask_${k}`] || nk[`took_${k}`]) ? <div key={k} className="hqx-nd-row"><span>{t}</span><b>{nk[`took_${k}`] ?? 0} <small>(из {nk[`ask_${k}`] ?? 0})</small></b></div> : null)}
+      </>}
+      {sk && SVCS.some((k) => sk[`offer_${k}`]) && <>
+        <b>«Сейчас ищу»: что предложили помощники</b>
+        {SVCS.map((k) => sk[`offer_${k}`] || sk[`how_${k}`] || sk[`go_${k}`] ? <div key={k} className="hqx-nd-row"><span>{EXPLAIN[k].name}</span><b>{sk[`go_${k}`] ?? 0} <small>открыли · объяснение прочли {sk[`how_${k}`] ?? 0} · предложили {sk[`offer_${k}`] ?? 0}</small></b></div> : null)}
       </>}
       {d.live.map((c) => <p key={c.step} className="tiny">Идёт кампания «{STEP_NAME[c.step]}» до {new Date(c.ends).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}: услышали {c.shown}, сделали {c.done}.</p>)}
       <p className="tiny">Юсуф и Марьям сами мягко напоминают о шагах; кампании запускаются в «Обращения» → «Кампании».</p>

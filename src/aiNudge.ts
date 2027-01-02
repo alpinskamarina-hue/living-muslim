@@ -5,6 +5,7 @@
 // Limits: section lines at most once per section and 3 a day; ✕ on a bubble stops section lines for that day.
 import type { Settings } from './types';
 import type { Step, Task } from './steps';
+import type { SeekNudge } from './seekHelp';
 import { signupName } from './cloud';
 import { aiName } from './assistant';
 import { _t } from './i18n';
@@ -19,6 +20,8 @@ export interface Nudge {
   step?: Step; taskId?: number | null;
   /** A free nick ready to take in one tap (src/nickPick.ts). */
   nick?: string;
+  /** About a wish from «Что я сейчас ищу» (src/seekHelp.ts); `done`: the last word, goes away by itself. */
+  seek?: SeekNudge; done?: boolean;
   /** An answer from «Обращения» told by the assistant. */
   task?: Task;
 }

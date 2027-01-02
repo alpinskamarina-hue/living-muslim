@@ -10,6 +10,8 @@ import {
   type Person, type Intent, type IntentKind, type AskKind, type FeedItem, type Ask, type Scope, openPerson,
 } from '../person';
 import type { AppState } from '../types';
+import type { GoTo } from '../guide';
+import { WishHelp } from './SvcExplain';
 import { plural } from '../dates';
 import { guideMine, guidesOk, type MyGuide } from '../guides';
 import { _t, _tj, LOC } from '../i18n';
@@ -241,7 +243,9 @@ function PersonPage({ uid, onClose, onSeek, state, update }: { uid: string; onCl
 }
 
 /** Profile → «Что я сейчас ищу». */
-export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => void }) {
+export function SeekPage({ state, onNikah, onGo }: { state: AppState; onNikah: () => void; onGo?: (t: GoTo) => void }) {
+  // The assistant tells at once what can help with the wish that was just switched on (src/seekHelp.ts).
+  const [fresh, setFresh] = useState<IntentKind | ''>('');
   const [list, setList] = useState<Intent[] | null>(null);
   const [city, setCityV] = useState('');
   const [open, setOpen] = useState<IntentKind | ''>('');
@@ -270,7 +274,7 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
     const um = k === 'umrah' && state.umrah?.from ? rangeOf(state.umrah.from, state.umrah.to, LOC) : '';
     const d = { mode: INTENTS[k].modes[0].id, title: um, note: '', vis: 'circles' as const, scope: 'circles' as const, side: 'seek' as const, days: 60 };
     setList((l) => [...(l ?? []).filter((x) => x.kind !== k), { ...d, kind: k, until: '9999-12-31' } as Intent]);
-    setDraft(d); setTell(true); setOpen(k); setMsg('');
+    setDraft(d); setTell(true); setOpen(k); setMsg(''); setFresh(k);
     const r = await setIntent(k, d);
     if (r !== 'ok') { setMsg(_t("Не удалось сохранить.")); }
     reload();
@@ -289,7 +293,7 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
     }
     setOpen(''); setMsg(tell && k !== 'nikah' ? _t("Сохранено. Твои круги увидят карточку в чате.") : _t("Сохранено.")); reload();
   };
-  const off = async (k: IntentKind) => { await setIntent(k, null); setOpen(''); reload(); };
+  const off = async (k: IntentKind) => { setFresh(''); await setIntent(k, null); setOpen(''); reload(); };
   const nkActive = Boolean(nk?.mine?.active);
 
   return (
@@ -314,6 +318,7 @@ export function SeekPage({ state, onNikah }: { state: AppState; onNikah: () => v
                 onClick={() => { if (on) off(k); else if (k === 'nikah') { if (nkActive) setIntent('nikah', { mode: '', title: '', note: '', vis: 'circles' }).then(reload); else onNikah(); } else turnOn(k); }} />
             </div>
             {k === 'nikah' && !nkActive && <p className="sk-note">{_t("Сначала заполни анкету: Сервисы → Никах. Значок увидят только круги, которые ты там выберешь.")} <button type="button" className="link-btn" onClick={onNikah}>{_t("Открыть «Никах»")}</button></p>}
+            {fresh === k && onGo && on && <WishHelp state={state} wish={{ kind: k, mode: (open === k ? draft.mode : i?.mode) ?? '', side: open === k ? draft.side : i?.side }} onGo={onGo} onClose={() => setFresh('')} />}
             {open === k && k !== 'nikah' && (
               <div className="sk-ed">
                 {m.help && (

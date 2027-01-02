@@ -41,6 +41,7 @@ const LIST: [string, string, SecGroup][] = [
   ['nikah', 'Никах', 'people'],
   ['nick', 'Ник для Круга', 'people'],
   ['seek', 'Сейчас ищу', 'people'],
+  ['seekers', 'Доска «Ищут»', 'people'],
   ['biz', 'Круг «Бизнес»', 'people'],
   ['startup', 'Круг «Стартап»', 'people'],
   ['sisters', 'Для сестёр', 'people'],
