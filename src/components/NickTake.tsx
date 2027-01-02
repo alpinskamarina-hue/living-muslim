@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AppState } from '../types';
-import { _t } from '../i18n';
+import { _t, ownState } from '../i18n';
 import { AiFace } from '../aiLook';
 import { aiName } from '../assistant';
 import { cleanNick, cloudMe, isDm, myCircles, nickFree, pendingInvite, saveProfile } from '../cloud';
@@ -243,7 +243,7 @@ const LINE = 'lm.nk.line';
 export function NickLine({ where }: { where: 'post' | 'circle' | 'dm' }) {
   const miss = useNickMissing();
   const [on, setOn] = useState(() => { try { return Number(localStorage.getItem(LINE) || 0) < 3 && !saidNo('nick'); } catch { return false; } });
-  const [state] = useState<AppState | null>(() => { try { return JSON.parse(localStorage.getItem('qadam.v1') || 'null') as AppState | null; } catch { return null; } });
+  const [state] = useState<AppState | null>(() => { try { const s = JSON.parse(localStorage.getItem('qadam.v1') || 'null') as AppState | null; return s && ownState(s); } catch { return null; } });
   const [idea, setIdea] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');

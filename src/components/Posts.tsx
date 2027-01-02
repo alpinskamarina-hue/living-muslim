@@ -2,7 +2,7 @@
 // over a circle's chat. Server side: supabase/posts.sql.
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ic, IcT } from './LIcon';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj, LANG, own } from '../i18n';
 import { ensureMe, signupName, cloudMe } from '../cloud';
 import { postAdd, postHit, postSaw, postPhoto, postReact, postReport, postSet, shrinkPhoto, usePosts, markPostSeen, placeOfPost, staleJobs, type PostPlace, writersGet, writersSet, type Post, type PostCardPic, type PostWriters, type WritersMode } from '../posts';
 import { useCmNew } from '../cmNew';
@@ -47,7 +47,7 @@ function Photo({ id }: { id: number }) {
 const go = (u: string) => { if (u.startsWith('/')) location.href = u; else window.open(u, '_blank', 'noopener'); };
 
 /** The text of a post in the app's language: Katiba writes in Russian and English. */
-export const postText = (p: Post) => (LANG === 'en' && p.en ? p.en : p.body);
+export const postText = (p: Post) => (LANG === 'en' && p.en ? p.en : own(p.body));
 
 /** The picture block of Katiba's posts (no photo to load: drawn from a word, a line and an emoji). */
 export function PostPic({ c }: { c: PostCardPic }) {

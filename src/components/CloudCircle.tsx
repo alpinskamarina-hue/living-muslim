@@ -6,7 +6,7 @@ import { BIZ_DEFAULT, rememberBizPick } from '../biz';
 import { ProGate } from './Plan';
 import { limitOf } from '../plan';
 import { callGuard, getProfile, reopen, saveProfile, nicksReady, signupName, cloudMe, createCircle, rootOf, circleTitle, SUFFIX_MAX, inviteLink, joinCircle, leaveCircle, pendingInvite, pendingInviteMeta, setName, myCircles, kindOf, CIRCLE_KINDS, KIND_INFO, type CircleKind } from '../cloud';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj, LANG, ownState } from '../i18n';
 import { authMe, signInUrl } from '../auth';
 import { ShareRow } from './ShareRow';
 import { Ava, cachedProfile, InviteInbox } from './Nick';
@@ -42,7 +42,7 @@ export function CloudSetup({ onCancel }: { onCancel?: () => void } = {}) {
   const meta = pendingInviteMeta();
   const mineCodes = myCircles().map((c) => c.code);
   const inv = pendingInvite();
-  const [app] = useState<AppState | null>(() => { try { return JSON.parse(localStorage.getItem('qadam.v1') || 'null') as AppState | null; } catch { return null; } });
+  const [app] = useState<AppState | null>(() => { try { const s = JSON.parse(localStorage.getItem('qadam.v1') || 'null') as AppState | null; return s && ownState(s); } catch { return null; } });
   const sex = app?.settings?.me === 'm' || app?.settings?.me === 'f' ? app.settings.me : '';
   const [name, setN] = useState(me?.name || app?.settings?.name || signupName());
   const [naming, setNaming] = useState(name.trim().length < 2); // the name is known: one line with «Изменить»

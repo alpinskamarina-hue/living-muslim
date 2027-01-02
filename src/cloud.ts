@@ -5,7 +5,7 @@
 import { needConsent } from './consent';
 import { avatarUrl, type AvatarPick } from './avatar';
 import { authMe, accessToken } from './auth';
-import { _t } from './i18n';
+import { _t, isEn, own } from './i18n';
 import { snapDrop, snapGet, snapPut, snapReady } from './snap';
 
 const URL_ = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -62,12 +62,12 @@ export function suffixOf(title: string, kind?: CircleKind): string {
 }
 export const SUFFIX_MAX = (kind?: CircleKind) => Math.max(10, 40 - (rootOf(kind) ? rootOf(kind).length + 3 : 0));
 /** The full name of a circle: root · own part. */
-export function circleTitle(kind: CircleKind | undefined, own: string): string {
+export function circleTitle(kind: CircleKind | undefined, part: string): string {
   const root = rootOf(kind);
-  const o = own.trim();
+  const o = own(part.trim());
   return (root ? (o ? `${root} · ${o}` : root) : o || _t("Мой круг")).slice(0, 40);
 }
-const fixTitle = (c: CircleRef): CircleRef => (c.kind && c.kind !== 'other' && !isDm(c.code) ? { ...c, title: circleTitle(c.kind, suffixOf(c.title, c.kind)) } : c);
+const fixTitle = (c: CircleRef): CircleRef => (c.kind && c.kind !== 'other' && !isDm(c.code) ? { ...c, title: circleTitle(c.kind, suffixOf(c.title, c.kind)) } : isEn ? { ...c, title: own(c.title) } : c);
 
 function load(): CloudId | null {
   try {
@@ -75,7 +75,7 @@ function load(): CloudId | null {
     if (!x?.uid || !x?.token) return null;
     const list = (x.circles ?? []).filter((c) => c?.code);
     if (x.circle && !list.some((c) => c.code === x.circle)) list.unshift({ code: x.circle, title: _t("Мой круг") });
-    return { ...x, circles: list.map(fixTitle) };
+    return { ...x, name: own(x.name), circles: list.map(fixTitle) };
   } catch { return null; }
 }
 function save(x: CloudId | null) {
@@ -86,6 +86,8 @@ function save(x: CloudId | null) {
  *  waited for its answer stood still (29.12.2026). Now it is given up when nothing at all has come for `quiet` ms; an answer
  *  that is coming, however slowly, is waited for. Long requests (photos, sound) are not counted: they take time to go up. */
 const QUIET = 20_000, SMALL = 20_000;
+/** «Участник» is the name the app gave to somebody who wrote none: in the English app it is «Member». */
+const parse = <T,>(s: string): T => JSON.parse(isEn ? s.replace(/("(?:name|by|who|tn|n|nm|author)"\s*:\s*)"Участник"/g, (_, k) => `${k}${JSON.stringify(_t("Участник"))}`) : s) as T;
 async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string, quiet = QUIET): Promise<T> {
   const body = JSON.stringify(args), ac = new AbortController();
   let t: number | undefined, stuck = false;
@@ -100,7 +102,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string
     });
     wait();
     if (!r.ok) { let m = ''; try { m = String((await r.json())?.message || ''); } catch { /* */ } throw new Error(`rpc ${fn} ${r.status}${m ? ` ${m}` : ''}`); }
-    if (!r.body?.getReader) return (await r.json()) as T;
+    if (!r.body?.getReader) return parse<T>(await r.text());
     const rd = r.body.getReader(), dec = new TextDecoder();
     let s = '';
     for (;;) {
@@ -109,7 +111,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, bearer?: string
       s += dec.decode(value, { stream: true });
       wait();
     }
-    return JSON.parse(s + dec.decode()) as T;
+    return parse<T>(s + dec.decode());
   } catch (e) {
     if (stuck) throw new Error(`rpc ${fn} net`);
     throw e;
@@ -644,7 +646,7 @@ function flushSignup() {
 
 /** Name typed on the landing page, used to greet the user in the app. */
 export function signupName(): string {
-  try { return JSON.parse(localStorage.getItem('lm.signup') || 'null')?.name || ''; } catch { return ''; }
+  try { return own(JSON.parse(localStorage.getItem('lm.signup') || 'null')?.name as string) || ''; } catch { return ''; }
 }
 
 if (isCloud) {

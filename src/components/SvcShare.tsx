@@ -21,7 +21,7 @@ export function svcUrl(s: ShareKey, k?: string, q?: Record<string, string>): str
   const host = /^(www\.)?living-muslim\.(app|vercel\.app)$/.test(location.hostname) ? 'https://living-muslim.app' : location.origin;
   // r=s: opened from a shared link (the owner's «Сервисы» counts friends who came this way).
   const qs = `?${new URLSearchParams({ ...(q ?? {}), r: 's' })}`;
-  return `${host}${LANG === 'en' && s !== 'sira' ? '/en' : ''}${svcPath(s, k)}${qs}`;
+  return `${host}${LANG === 'en' ? '/en' : ''}${svcPath(s, k)}${qs}`;
 }
 
 /** The picture of the game's page /games, the same one messengers show under its link. */

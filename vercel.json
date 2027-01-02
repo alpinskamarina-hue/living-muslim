@@ -48,6 +48,10 @@
       "headers": [{ "key": "Cache-Control", "value": "no-store" }]
     },
     {
+      "source": "/en/sira",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
       "source": "/games-data/(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
@@ -88,6 +92,7 @@
   },
   "rewrites": [
     { "source": "/sira", "destination": "/sira.html" },
+    { "source": "/en/sira", "destination": "/en/sira.html" },
     { "source": "/hq", "destination": "/app/index.html" },
     { "source": "/hq/:path*", "destination": "/app/index.html" },
     { "source": "/mcp", "destination": "/api/hit?mcp=1" },

@@ -2,7 +2,7 @@
 // a picture, a poll, a shared article or post. Data: src/social.ts.
 import { useEffect, useRef, useState } from 'react';
 import { Ic } from './LIcon';
-import { _t, _tj, LANG } from '../i18n';
+import { _t, _tj, LANG, own } from '../i18n';
 import { useNear } from '../near';
 import { mb, ProgBar } from './Prog';
 import { playVoice, unlock } from '../voicePlay';
@@ -128,11 +128,11 @@ function DocRow({ f }: { f: PostFile }) {
 
 /** A service of ours told to the world: its picture and a button that opens it here (30.12.2026). */
 function SvcTold({ l, x }: { l: PostLink; x: NonNullable<ReturnType<typeof svcOf>> }) {
-  const pic = picOf(x.s);
+  const pic = picOf(x.s), t = own(l.t), s = own(l.s);
   return (
     <button type="button" className="soc-svc" onClick={() => openSvc(x.to)}>
       {pic && <img src={pic} alt="" width={1200} height={630} loading="lazy" />}
-      <span><small>☾ {nameOf(x.s)}</small>{l.t && l.t !== nameOf(x.s) && <b dir="auto">{l.t}</b>}{l.s && <em dir="auto">{l.s}</em>}</span>
+      <span><small>☾ {nameOf(x.s)}</small>{t && t !== nameOf(x.s) && <b dir="auto">{t}</b>}{s && <em dir="auto">{s}</em>}</span>
       <strong>{openLabel(x.s, x.k)} ›</strong>
     </button>
   );

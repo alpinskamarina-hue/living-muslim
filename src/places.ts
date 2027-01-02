@@ -1,7 +1,7 @@
-import { LANG } from './i18n';
+import { LANG, ownAdd } from './i18n';
 
 // Countries and their main cities for prayer times and trips. Russian and English names side by side,
-// so no entry in en.ts is needed. City names are what gets saved in settings/trip, in the current language.
+// so no entry in en.ts is needed. City names are what gets saved in settings/trip, in the language of that day (own() in i18n.ts shows the English again).
 // [ru, en, lat, lng]
 type C = [string, string, number, number];
 interface Country { id: string; ru: string; en: string; cities: C[] }
@@ -130,6 +130,7 @@ const RAW: Country[] = [
 const en = LANG === 'en';
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, en ? 'en' : 'ru');
 
+ownAdd(RAW.flatMap((c) => c.cities.map((x): [string, string] => [x[0], x[1]])));
 export interface Place { name: string; lat: number; lng: number; country: string }
 export interface CountryPlaces { id: string; name: string; cities: Place[] }
 
