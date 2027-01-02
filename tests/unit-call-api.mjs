@@ -62,3 +62,7 @@ asked = 0; pushed = []; await run('room', inn, 's', true); ok(pushed[0][1].silen
 asked = 0; pushed = []; room = { over: false, starter: 'x' }; ok((await run('room', inn)).j.n === 0 && !pushed.length, 'only the one who started can send it');
 room = { over: true, starter: U }; ok((await run('ice', inn)).c === 410, 'the conversation is over: nothing');
 ok(roomText('', 'Ali', { lang: 'en' }).body === 'Ali started a talk. Tap to come in', 'English');
+
+// ---------- the check of the connection (/svyaz/) ----------
+const probe = async (code) => { const r = { setHeader() {}, status(c) { this.c = c; return this; }, json(j) { this.j = j; return this; } }; await callApi({ method: 'POST', query: { call: 'probe' }, headers: { 'x-vercel-ip-country': 'RU' }, body: { code } }, r, 's', () => false); return r; };
+ok((await probe('x')).c === 403 && (await probe()).c === 403 && !(await probe('x')).j.ice, 'the check of the connection: no passes to the relay without the code from the link');

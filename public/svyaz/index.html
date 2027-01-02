@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Проверка связи · Living Muslim</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f6efe3;color:#2b2219;font:17px/1.5 system-ui,-apple-system,sans-serif}main{max-width:480px;margin:0 auto;padding:28px 20px 48px}h1{font:700 32px/1.15 Georgia,serif;color:#11553a;margin:0 0 8px}p{margin:0 0 14px}.mut{color:#6b5b47;font-size:15px}fieldset{border:1px solid #e8dcc6;background:#fffbf4;border-radius:16px;margin:0 0 14px;padding:8px 14px 12px}legend{font-weight:700;padding:0 4px}label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=radio]{width:20px;height:20px;accent-color:#1d6b49}input[type=text]{width:100%;min-height:48px;border:1px solid #cdbfa5;border-radius:12px;padding:0 14px;font:inherit;background:#fff}button{width:100%;min-height:54px;border:0;border-radius:14px;background:#1d6b49;color:#fff;font:700 17px system-ui,sans-serif;margin-top:6px}button:disabled{opacity:.6}.card{background:#fffbf4;border:1px solid #e8dcc6;border-radius:16px;padding:14px 16px;margin:14px 0}.card b{display:block}.bar{height:8px;border-radius:9px;background:#e8dcc6;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:#1d6b49;transition:width .4s}pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:8px 0 0;user-select:all}[hidden]{display:none!important}</style></head>
+<body><main>
+<h1>Проверка связи</h1>
+<p>Помоги узнать, будет ли хорошо слышно учителя на онлайн-уроке из твоей страны. Нужна одна минута.</p>
+<p class="mut">Микрофон и камера не включаются. Уйдёт около 20 МБ интернета. <b>Если включён VPN, выключи его.</b></p>
+<form id="f"><fieldset><legend>Какой сейчас интернет?</legend><label><input type="radio" name="net" value="Wi-Fi" required> Домашний, Wi-Fi</label><label><input type="radio" name="net" value="мобильный"> Мобильный</label></fieldset>
+<fieldset><legend>Оператор</legend><input type="text" id="op" maxlength="40" autocomplete="off" placeholder="Например: МТС, Билайн, Ростелеком" aria-label="Оператор"></fieldset><button id="go">Проверить</button></form>
+<div id="run" class="card" hidden aria-live="polite"><b id="st">Начинаем…</b><div class="bar"><i id="bar"></i></div><span class="mut">Не закрывай страницу и не выключай экран.</span></div>
+<div id="out" hidden><div class="card" role="status"><b id="vd"></b><span id="vt"></span></div><button id="send">Отправить результат</button><p class="mut" id="hint" style="margin-top:12px">Отправь его тому, кто дал тебе ссылку. Если можешь, проверь ещё раз с другого интернета.</p><div class="card"><b>Подробности</b><pre id="txt"></pre></div><button id="again" style="background:#e8dcc6;color:#2b2219">Проверить ещё раз</button></div>
+</main>
+<script>
+(() => {
+  const $ = (i) => document.getElementById(i), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+  const SIZE = 1100, RATE = 1e6; // what a screen of a lesson takes: 1 Mbit a second
+  /* Both ends are in this page, but «relay» sends every packet to Cloudflare and back, the way a lesson goes. */
+  async function road(server, sec, tick) {
+    const conf = { iceServers: [server], iceTransportPolicy: 'relay' };
+    const a = new RTCPeerConnection(conf), b = new RTCPeerConnection(conf), t0 = performance.now();
+    const shut = () => { a.close(); b.close(); };
+    try {
+      a.onicecandidate = (e) => e.candidate && b.addIceCandidate(e.candidate).catch(() => {});
+      b.onicecandidate = (e) => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
+      const ch = a.createDataChannel('x', { ordered: false, maxRetransmits: 0 }); ch.binaryType = 'arraybuffer';
+      const got = [], per = new Array(sec + 3).fill(0); let t1 = 0, sent = 0;
+      b.ondatachannel = (e) => { e.channel.binaryType = 'arraybuffer'; e.channel.onmessage = (m) => { const now = performance.now(), at = new DataView(m.data).getFloat64(0); got.push(now - at); per[Math.min(per.length - 1, Math.floor((at - t1) / 1000))]++; }; };
+      const open = new Promise((ok) => { ch.onopen = () => ok(true); });
+      /* the answer waits for the offer's candidates, so remote descriptions go first */
+      await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription);
+      await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription);
+      if (!(await Promise.race([open, nap(15000)]))) return { ok: false };
+      const join = Math.round(performance.now() - t0); t1 = performance.now();
+      const buf = new ArrayBuffer(SIZE), v = new DataView(buf);
+      while (performance.now() - t1 < sec * 1000) {
+        const due = Math.floor((performance.now() - t1) / 1000 * RATE / 8 / SIZE);
+        if (due - sent > 200) sent = due; /* the page slept: not the fault of the road */
+        while (sent < due) { if (ch.readyState !== 'open') return { ok: true, join, cut: Math.round((performance.now() - t1) / 1000), loss: 100, delay: 0, worst: 100 }; if (ch.bufferedAmount < 3e5) { v.setFloat64(0, performance.now()); ch.send(buf); } sent++; }
+        tick((performance.now() - t1) / 1000 / sec); await nap(20);
+      }
+      await nap(1500);
+      got.sort((x, y) => x - y);
+      const want = RATE / 8 / SIZE, pc = (n, of) => Math.max(0, Math.round(100 - (n / of) * 100));
+      return { ok: true, join, loss: pc(got.length, sent), delay: Math.round(got[got.length >> 1] || 0), slow: Math.round(got[Math.floor(got.length * 0.95)] || 0), worst: Math.max(...per.slice(0, sec).map((n) => pc(n, want))) };
+    } catch (e) { return { ok: false, err: String(e && e.message || e).slice(0, 80) }; } finally { shut(); }
+  }
+  const good = (r) => r.ok && !r.cut && r.loss <= 5 && r.delay <= 400;
+  const line = (n, r) => `${n}: ${!r ? 'не проверяли' : !r.ok ? 'НЕ СОЕДИНИЛОСЬ' + (r.err ? ` (${r.err})` : '') : r.cut != null ? `ОБОРВАЛОСЬ на ${r.cut} секунде` : `${good(r) ? 'хорошо' : 'ПЛОХО'}, соединение ${(r.join / 1000).toFixed(1)} с, потери ${r.loss}%, худшая секунда ${r.worst}%, задержка ${r.delay} мс (иногда ${r.slow})`}`;
+  const show = (x) => { $('f').hidden = x !== 'f'; $('run').hidden = x !== 'run'; $('out').hidden = x !== 'out'; };
+  const step = (t, p) => { $('st').textContent = t; $('bar').style.width = `${p}%`; };
+  const end = (h, t, txt) => { $('vd').textContent = h; $('vt').textContent = t; $('txt').textContent = txt; show('out'); };
+  async function go() {
+    show('run'); step('Готовимся…', 3);
+    let j = null, code = 0, lock = null;
+    try { const r = await fetch('/api/push-tick?call=probe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: location.hash.slice(1) }) }); code = r.status; j = r.ok ? await r.json() : null; } catch { /* no answer */ }
+    if (!j) { end(code === 403 ? 'Ссылка не подходит' : code === 429 ? 'На сегодня проверок хватит' : 'Сайт не ответил', code === 403 ? 'Открой её целиком, как прислали, или попроси новую.' : code === 429 ? 'Спасибо, результатов уже достаточно.' : 'Проверь интернет и попробуй ещё раз.', `Ошибка ${code || 'сети'}`); return; }
+    const t = j.ice.find((s) => s.username), pick = (re) => { const urls = t ? [].concat(t.urls).filter((u) => re.test(u)) : []; return urls.length ? { ...t, urls: [urls[0]] } : null; };
+    if (!t || !window.RTCPeerConnection) { end('Проверить не получилось', t ? 'Этот браузер не умеет звонить. Открой ссылку в Chrome или Safari.' : 'Дело не в твоём интернете, а у нас. Попробуй позже.', t ? 'Нет WebRTC' : 'Нет ключей сервера'); return; }
+    try { lock = await navigator.wakeLock.request('screen'); } catch { /* not everywhere */ }
+    const udp = pick(/^turn:.*transport=udp/), tls = pick(/^turns:.*:443\?/) || pick(/^turns:/);
+    const u = udp && await road(udp, 30, (p) => step('Проверяем обычный путь…', 5 + p * 45));
+    const s = tls && await road(tls, 30, (p) => step('Проверяем запасной путь…', 52 + p * 45));
+    if (lock) lock.release().catch(() => {});
+    const ok = [u, s].filter((r) => r && good(r)).length, any = [u, s].some((r) => r && r.ok && r.cut == null);
+    const ru = j.country, away = ru && ru !== 'RU';
+    end(ok ? 'Связь хорошая' : any ? 'Связь есть, но слабая' : 'Связи с сервером нет', (ok ? 'Урок будет слышно.' : any ? 'На уроке могут быть перебои.' : 'Нужен другой путь, мы его готовим.') + (away ? ' Интернет выглядит не российским: если включён VPN, выключи его и проверь ещё раз.' : ''),
+      [`Проверка связи Living Muslim, ${new Date().toLocaleString('ru-RU')}`, `Интернет: ${new FormData($('f')).get('net')}, ${$('op').value.trim() || 'оператор не указан'}, страна ${ru || 'неизвестна'}`, line('Обычный путь (UDP)', u), line('Запасной путь (TLS 443)', s), navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110)].join('\n'));
+  }
+  $('f').onsubmit = (e) => { e.preventDefault(); void go(); };
+  $('again').onclick = () => show('f');
+  $('send').onclick = async () => {
+    const text = `${$('vd').textContent}\n${$('txt').textContent}`;
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); $('hint').textContent = 'Скопировано. Вставь в сообщение тому, кто дал тебе ссылку.'; } catch { $('hint').textContent = 'Выдели подробности ниже, скопируй и отправь.'; }
+  };
+})();
+</script></body></html>
