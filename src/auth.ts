@@ -71,7 +71,7 @@ export function signInWithGoogle(why: string, news: boolean, lang?: string, choo
 const GLINK = 'lm.glink';
 
 /** Goes to Google to add it to this account. Comes back only when it did not start: 'off' = switched off in Supabase. */
-export async function linkGoogle(): Promise<'off' | 'net' | 'fail'> {
+export async function linkGoogle(easy = false): Promise<'off' | 'net' | 'fail'> {
   const t = await accessToken(), me = authMe();
   if (!t || !me) return 'fail';
   try {
@@ -79,7 +79,7 @@ export async function linkGoogle(): Promise<'off' | 'net' | 'fail'> {
     const r = await fetchT(`${SB}/auth/v1/user/identities/authorize?provider=google&prompt=select_account&skip_http_redirect=true&redirect_to=${encodeURIComponent(back)}`, { headers: { apikey: KEY, Authorization: `Bearer ${t}` } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !/^https:\/\//.test(j?.url || '')) return /manual.?linking/i.test(`${j?.error_code || ''} ${j?.msg || ''}`) ? 'off' : 'fail';
-    localStorage.setItem(GLINK, JSON.stringify({ u: me.id, at: Date.now() }));
+    localStorage.setItem(GLINK, JSON.stringify({ u: me.id, at: Date.now(), easy }));
     location.href = j.url;
     return await new Promise<never>(() => {}); // the page is leaving
   } catch { return 'net'; }
@@ -87,6 +87,8 @@ export async function linkGoogle(): Promise<'off' | 'net' | 'fail'> {
 
 /** How the trip to Google ended, set once at start-up: 'busy' = that Google already has an account of its own here. */
 export let linkEnd: '' | 'ok' | 'busy' | 'fail' = '';
+/** The trip began at «Входить без письма?» (components/EasyIn.tsx), which says that it worked. */
+export let linkEasy = false;
 export const linkEndSeen = () => { linkEnd = ''; };
 
 /** Takes Google off this account (the server allows it only while another way in stays). */
@@ -115,9 +117,10 @@ export let authError = '';
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('error_description')) authError = h.get('error_description') || '';
   const at = h.get('access_token'), rt = h.get('refresh_token');
-  let link: { u: string; at: number } | null = null;
+  let link: { u: string; at: number; easy?: boolean } | null = null;
   try { link = JSON.parse(localStorage.getItem(GLINK) || 'null'); if (at || authError) localStorage.removeItem(GLINK); } catch { /* */ }
   if (link && Date.now() - link.at < 30 * 60_000 && load()?.user.id === link.u) {
+    linkEasy = Boolean(link.easy);
     if (authError) { linkEnd = /already.?(exists|linked)/i.test(`${h.get('error_code')} ${authError}`) ? 'busy' : 'fail'; authError = ''; history.replaceState(null, '', location.pathname); return; }
     if (at) linkEnd = decodeJwt(at)?.sub === link.u ? 'ok' : 'fail';
     if (linkEnd === 'fail') { history.replaceState(null, '', location.pathname); return; } // never into somebody else's account
@@ -268,7 +271,7 @@ export async function mailConsentByEmail(email: string, why: string): Promise<vo
 // ---- Свой пароль (07.12.2026): Профиль → Аккаунт. A password is an extra way in; the code by email and Google keep working. ----
 
 /** gId: the Google that may be taken off here (another address than the account's own; the same address would join again by itself). */
-export interface LoginInfo { google: boolean; gMail: string; gId: string; pwAt: string | null; lastSignIn: number }
+export interface LoginInfo { google: boolean; gMail: string; gId: string; pwAt: string | null; lastSignIn: number; confirmed: number; easy: number }
 
 /** How this account signs in: Google linked? Password set (date)? When was the last real sign-in (not a token refresh)? */
 export async function loginInfo(): Promise<LoginInfo | null> {
@@ -282,8 +285,22 @@ export async function loginInfo(): Promise<LoginInfo | null> {
     const provs: string[] = u.app_metadata?.providers || [];
     const g = (u.identities || []).find((i: any) => i.provider === 'google'), gMail = String(g?.identity_data?.email || g?.email || '');
     const other = ids.length > 1 && gMail.toLowerCase() !== String(u.email || '').toLowerCase();
-    return { gMail, gId: g && other ? String(g.identity_id || '') : '', google: ids.includes('google') || provs.includes('google'), pwAt: u.user_metadata?.lm_pw_at || null, lastSignIn: Date.parse(u.last_sign_in_at || '') || 0 };
+    return { gMail, gId: g && other ? String(g.identity_id || '') : '', google: ids.includes('google') || provs.includes('google'), pwAt: u.user_metadata?.lm_pw_at || null, lastSignIn: Date.parse(u.last_sign_in_at || '') || 0, confirmed: Date.parse(u.email_confirmed_at || '') || 0, easy: Number(u.user_metadata?.lm_easy) || 0 };
   } catch { return null; }
+}
+
+/** How and when (seconds) the person really signed in on this device: Supabase keeps it in the token, a refresh does not change it. */
+export function signedBy(): { how: string; at: number } | null {
+  const a = decodeJwt(load()?.access_token || '')?.amr;
+  const x = Array.isArray(a) ? a.find((m: any) => m?.method && Number(m.timestamp)) : null;
+  return x ? { how: String(x.method), at: Number(x.timestamp) } : null;
+}
+
+/** A small mark kept in the account itself (user_metadata). */
+export async function putMeta(data: Record<string, unknown>): Promise<boolean> {
+  const t = await accessToken();
+  if (!t) return false;
+  try { return (await fetchT(`${SB}/auth/v1/user`, { method: 'PUT', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) })).ok; } catch { return false; }
 }
 
 export const pwLikeMail = (pw: string, email: string) => { const u = (email || '').split('@')[0].toLowerCase(), p = pw.toLowerCase(); return u.length >= 3 && (p.includes(u) || u.includes(p)); };
@@ -304,7 +321,7 @@ export async function setPassword(pw: string, others: boolean, lang: string): Pr
       return 'fail';
     }
     if (others) await fetch(`${SB}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}` } }).catch(() => {});
-    void fetch('/api/invest?op=pwdone', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) }).catch(() => {});
+    void fetch('/api/invest?op=pwdone', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ lang, others }) }).catch(() => {});
     return 'ok';
   } catch { return 'net'; }
 }

@@ -78,7 +78,7 @@ export function EmailSheet({ why, name, onClose, state, today = '', head: head0,
     : why === 'remind' ? _t("На какую почту писать?")
     : why === 'peek' || why === 'onboard' ? _t("Сохрани аккаунт")
     : _t("Вход по почте");
-  const text = text0 ? text0 : old ? _t("Напиши почту, с которой ты уже входишь в Living Muslim. Пришлём код, пароль не нужен.") : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
+  const text = text0 ? text0 : old ? _t("Напиши почту, с которой ты уже входишь в Living Muslim. Пришлём код.") : pay ? _t("Почта нужна для чека и чтобы поддержка была твоей на любом телефоне.")
     : why === 'streak' ? _t("Без пароля: пришлём код на почту. Отметки, круги и переписки вернутся на любом телефоне.")
     : why === 'install' ? _t("Без пароля: пришлём код на почту. Отметки, круги и переписки вернутся на любом телефоне.")
     : why === 'halal' ? _t("Войди одним нажатием, и сканер запомнит историю проверок и твои отметки «вижу знак халяль» на любом телефоне. Это бесплатно.")
@@ -158,6 +158,8 @@ export function EmailSheet({ why, name, onClose, state, today = '', head: head0,
               <div className="em-or"><span>{_t("или")}</span></div>
               <button type="button" className="g-btn" disabled={busy} onClick={() => signInWithGoogle(why, news, LANG, old)}><GoogleG />{prev ? _t("Другой аккаунт Google") : _t("Продолжить с Google")}</button>
             </>}
+            {/* The password is asked by the sheet of the landing: its pause after five mistakes and «Забыл пароль?» are there. */}
+            {(back || why === 'other' || why === 'profile') && <button type="button" className="link-btn em-pw" disabled={busy} onClick={() => { location.href = '/?home&login'; }}>{_t("Войти по паролю")}</button>}
             <button type="button" className="link-btn em-later" onClick={() => (offer ? setStep('offer') : onClose(null))}>{offer ? _t("Назад") : pay ? _t("Отмена") : prev ? _t("Остаться в новом") : why === 'circle' ? _t("Пропустить") : _t("Позже")}</button>
             {pay && <p className="em-note">{_t("Оплата через Stripe. Данные карты мы не видим.")}</p>}
           </form>
