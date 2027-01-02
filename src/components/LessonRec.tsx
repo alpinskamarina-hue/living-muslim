@@ -90,7 +90,7 @@ export function LessonsView({ code }: { code: string }) {
 /** What was shown when: «Коран: Аль-Фатиха», «Доска», «Экран». */
 function chaptersOf(r: Rec) {
   const t = timeline(r), out: { at: number; ms: number; name: string }[] = [];
-  const add = (at: number, name: string) => { const ms = t.play(at), l = out[out.length - 1]; if (l?.name === name) return; if (l && ms - l.ms < 15000) { l.name = name; if (out[out.length - 2]?.name === name) out.pop(); return; } out.push({ at, ms, name }); };
+  const add = (at: number, name: string) => { const ms = t.play(at), l = out[out.length - 1]; if (l?.name === name) return; if (l && ms - l.ms < Math.min(15000, t.all / 40)) { l.name = name; if (out[out.length - 2]?.name === name) out.pop(); return; } out.push({ at, ms, name }); };
   const all: [number, string][] = t.v.map((s) => [s.at, _t("Экран учителя")]);
   let v: Stage['v'] = '', q: Stage['q'];
   for (const [at, o] of r.log) {

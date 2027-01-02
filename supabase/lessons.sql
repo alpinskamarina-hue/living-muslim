@@ -556,7 +556,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not coalesce(_lm_ok(p_uid, p_token), false) or _lm_less_may(p_uid, p_code) = 'closed' then return null; end if;
   return coalesce((select json_agg(x) from (select json_build_object('id', l.id, 'title', l.title, 'day', l.created, 'sec', extract(epoch from l.ended - l.created)::int, 'name', (select name from users where uid = l.teacher), 'mine', l.teacher = p_uid,
-      'was', exists (select 1 from st_less_seats where lesson = l.id and uid = p_uid and secs + extract(epoch from coalesce(gone, l.ended) - joined) > 60),
+      'was', exists (select 1 from st_less_seats where lesson = l.id and uid = p_uid and secs + extract(epoch from coalesce(gone, l.ended) - joined) > least(60, extract(epoch from l.ended - l.created) / 3)),
       'n', (select count(*) from st_less_seats where lesson = l.id and uid <> l.teacher),
       'rec', case when r.lesson is null or r.till < now() or not (r.shown or l.teacher = p_uid) then null else json_build_object('till', r.till, 'shown', r.shown,
         'ms', (select coalesce(sum(ms), 0) from st_less_parts where lesson = l.id and kind = 'a'), 'size', (select coalesce(sum(size), 0) from st_less_parts where lesson = l.id),
@@ -604,7 +604,7 @@ begin
   return json_build_object('code', l.code, 'topic', l.title, 'till', r.till, 'teacher', l.teacher, 'subs', coalesce((select json_agg(json_build_object('uid', m.uid, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'prefs', s.prefs, 'title', m.title))
     from members m join push_subs s on s.uid = m.uid where m.code = l.code and coalesce((s.prefs->>'chat')::boolean, true)
       and case when m.uid = l.teacher then p_what = 'soon'
-        else r.shown and not exists (select 1 from st_less_seen where lesson = l.id and uid = m.uid) and not exists (select 1 from st_less_seats z where z.lesson = l.id and z.uid = m.uid and z.secs + extract(epoch from coalesce(z.gone, now()) - z.joined) > 60) end), '[]'::json));
+        else r.shown and not exists (select 1 from st_less_seen where lesson = l.id and uid = m.uid) and not exists (select 1 from st_less_seats z where z.lesson = l.id and z.uid = m.uid and z.secs + extract(epoch from coalesce(z.gone, now()) - z.joined) > least(60, extract(epoch from coalesce(l.ended, now()) - l.created) / 3)) end), '[]'::json));
 end $$;
 
 -- In a lesson a private call is «занято» too. The same function as in circle-calls.sql, with lessons added.

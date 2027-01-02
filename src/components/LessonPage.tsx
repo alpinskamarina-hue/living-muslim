@@ -44,6 +44,8 @@ export function QuranPage({ st, act, teach }: { st: Stage; /** the teacher: a ta
   );
 }
 
+/** Words that begin in Arabic go to the left from the place of the tap. */
+const rtl = (t: string) => /^[^\p{L}]*[\u0600-\u06ff]/u.test(t), wide = (t: string) => t.replace(/[\u064b-\u065f\u0670]/g, '').length * 25;
 const COLORS: Record<InkColor, string> = { k: '#2b2219', r: '#c8452f', g: '#1f7a4d' };
 /** `act`: the teacher, lines go to everybody while they are drawn. `send`: a student who was let, a line goes when it is finished. */
 export function Board({ st, act, send }: { st: Stage; act?: (...l: Op[]) => void; send?: (c: InkColor, w: number, p: number[]) => Promise<boolean> }) {
@@ -59,7 +61,7 @@ export function Board({ st, act, send }: { st: Stage; act?: (...l: Op[]) => void
     const b = svg.current!.getBoundingClientRect(), k = Math.min(b.width / BOARD_W, b.height / BOARD_H);
     return [Math.round((e.clientX - b.left - (b.width - BOARD_W * k) / 2) / k), Math.round((e.clientY - b.top - (b.height - BOARD_H * k) / 2) / k)];
   };
-  const wipe = (x: number, y: number) => { for (const i of st.b) { if (i.t ? Math.abs(i.p[1] - 15 - y) < 40 && x > i.p[0] - 20 && x < i.p[0] + i.t.length * 26 : i.p.some((v, k) => k % 2 === 0 && Math.hypot(v - x, i.p[k + 1] - y) < 26)) act?.(['u', i.id]); } };
+  const wipe = (x: number, y: number) => { for (const i of st.b) { if (i.t ? Math.abs(i.p[1] - 15 - y) < 40 && (rtl(i.t) ? x < i.p[0] + 20 && x > i.p[0] - wide(i.t) : x > i.p[0] - 20 && x < i.p[0] + wide(i.t)) : i.p.some((v, k) => k % 2 === 0 && Math.hypot(v - x, i.p[k + 1] - y) < 26)) act?.(['u', i.id]); } };
   const down = (e: PEv) => {
     if (!can || now.current) return;
     const [x, y] = at(e);
@@ -78,7 +80,7 @@ export function Board({ st, act, send }: { st: Stage; act?: (...l: Op[]) => void
     const n = now.current; if (!n || n.by !== e.pointerId) return; now.current = null;
     if (send && !act) { const p = thin(n.p), line = { c, p }; setMine((l) => [...l, line]); void send(c, 6, p).finally(() => setTimeout(() => setMine((l) => l.filter((x) => x !== line)), 2500)); }
   };
-  const type = () => { if (word?.t.trim()) act?.(['t', Date.now().toString(36), c, word.x, word.y, word.t.trim()]); setWord(null); };
+  const type = () => { const t = word?.t.trim(), w = t ? Math.min(980, wide(t)) : 0; if (word && t) act?.(['t', Date.now().toString(36), c, Math.round(rtl(t) ? Math.max(w, Math.min(990, word.x)) : Math.max(10, Math.min(990 - w, word.x))), Math.max(50, Math.min(BOARD_H - 15, word.y)), t]); setWord(null); };
   const last = st.b[st.b.length - 1];
   return (
     <div className={`lb${can ? ' can' : ''}`}>
@@ -90,15 +92,15 @@ export function Board({ st, act, send }: { st: Stage; act?: (...l: Op[]) => void
           <button type="button" aria-label={_t("Отменить последнее")} disabled={!last} onClick={() => act(['u', last.id])}><Ic e="undo" /></button>
           <button type="button" className="t" disabled={!last} onClick={() => { if (confirm(_t("Стереть всю доску?"))) act(['c']); }}>{_t("Стереть всё")}</button></>}
       </div>}
-      <div className="lb-in">
+      <div className="lb-fit"><div className="lb-in">
         <svg ref={svg} viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} role="img" aria-label={_t("Доска")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          {st.b.map((i) => (i.t ? <text key={i.id} x={i.p[0]} y={i.p[1]} fill={COLORS[i.c]} direction={/[\u0600-\u06ff]/.test(i.t) ? 'rtl' : 'ltr'} className={/[\u0600-\u06ff]/.test(i.t) ? 'ar' : ''}>{i.t}</text> : <path key={i.id} d={path(i.p)} stroke={COLORS[i.c]} strokeWidth={i.w} />))}
+          {st.b.map((i) => (i.t ? <text key={i.id} x={i.p[0]} y={i.p[1]} fill={COLORS[i.c]} direction={rtl(i.t) ? 'rtl' : 'ltr'} className={/[\u0600-\u06ff]/.test(i.t) ? 'ar' : ''}>{i.t}</text> : <path key={i.id} d={path(i.p)} stroke={COLORS[i.c]} strokeWidth={i.w} />))}
           {mine.map((m, k) => <path key={k} d={path(m.p)} stroke={COLORS[m.c]} strokeWidth={6} />)}
           {!act && now.current && <path d={path(now.current.p)} stroke={COLORS[c]} strokeWidth={6} />}
         </svg>
         {!st.b.length && !now.current && <p>{act ? _t("Пиши пальцем или мышкой, это видят все.") : send ? _t("Учитель дал тебе доску. Пиши пальцем.") : _t("Учитель открыл доску")}</p>}
-        {word && <form onSubmit={(e) => { e.preventDefault(); type(); }}><input autoFocus dir="auto" maxLength={120} value={word.t} placeholder={_t("Слова на доске")} aria-label={_t("Слова на доске")} onChange={(e) => setWord({ ...word, t: e.target.value })} /><button type="submit">{_t("Поставить")}</button><button type="button" onClick={() => setWord(null)} aria-label={_t("Отмена")}><Ic e="close" /></button></form>}
-      </div>
+        {word && <form onSubmit={(e) => { e.preventDefault(); type(); }}><input autoFocus dir="auto" maxLength={38} value={word.t} placeholder={_t("Слова на доске")} aria-label={_t("Слова на доске")} onChange={(e) => setWord({ ...word, t: e.target.value })} /><button type="submit">{_t("Поставить")}</button><button type="button" onClick={() => setWord(null)} aria-label={_t("Отмена")}><Ic e="close" /></button></form>}
+      </div></div>
     </div>
   );
 }

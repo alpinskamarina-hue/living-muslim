@@ -43,7 +43,7 @@ import { ShuraCard, BizHabitsOffer, AdviceBox, bizLine } from './BizCircle';
 import { useChat, duaReplies, duaEventId } from '../chat';
 import { CircleChat, DuaReplies, type Draft } from './CircleChat';
 import { RoomAsk, RoomBtn, RoomOwnerBox, roomSub } from './Room';
-import { LessonBtn, lessonSub } from './Lesson';
+import { LessonBar, LessonBtn, lessonSub } from './Lesson';
 import { useLessonLook } from '../lesson';
 import { useRoomLook } from '../room';
 import { CircleList } from './CircleList';
@@ -779,6 +779,7 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
         )}
         {bizOn && <BizTabs startup={suOn} study={isSt} tab={bizTab} onTab={(t) => { setBizTab(t); window.scrollTo(0, 0); }} counts={{ tasks: (bizApi.data?.tasks ?? []).filter((t) => t.owner === me && t.status !== 'done' && (!t.due || t.due <= today)).length,
           path: isSt && stApi.data ? (stApi.data.me.teacher || !stApi.data.state.teachers.length ? stApi.data.subs.filter((x) => x.status === 'wait' && x.uid !== me).length : 0) + (stApi.data.quiz && !stApi.data.quiz.mine ? 1 : 0) : 0 }} />}
+        {bizOn && bizTab !== 'chat' && lesson?.lesson && chatCode && <LessonBar l={lesson.lesson} code={chatCode} title={cur?.title || _t("Круг")} />}
         {postCircle && posts.d && (posts.d.can || posts.d.write || posts.d.posts.length > 0) && (() => {
           const seen = postSeen(chatCode!);
           const fresh = posts.d.posts.filter((p) => p.at > seen && p.uid !== me && !p.later).length;

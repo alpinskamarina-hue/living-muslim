@@ -112,6 +112,12 @@ export function LessonCard({ l, code, title }: { l: NonNullable<LessonLook['less
   );
 }
 
+/** The same as one line over «Учёба» and «Занятия», where the chat is not seen. */
+export function LessonBar({ l, code, title }: { l: NonNullable<LessonLook['lesson']>; code: string; title: string }) {
+  const mine = useLesson(), inn = mine?.id === l.id && mine.phase !== 'end', own = l.teacher === myUid();
+  return <div className="less-bar"><i /><span><b>{_t("Идёт урок")}{l.title ? `: ${l.title}` : ''}</b><small>{people(l.n)}</small></span><button type="button" onClick={() => (inn ? foldLesson(false) : void enterLesson(code, title, undefined, own))}>{inn ? _t("Ты внутри") : JOIN()}</button></div>;
+}
+
 // ---------- the lesson ----------
 type Pane = 'people' | 'qs' | 'chat';
 function Class({ l, onChat }: { l: Lesson; onChat: (code: string) => void }) {
@@ -153,11 +159,12 @@ function Class({ l, onChat }: { l: Lesson; onChat: (code: string) => void }) {
       <div className="vmeet-main">
         {desk && l.teach && <nav className="less-tools">{tools.map(([i, t, on, f]) => <button key={i} type="button" aria-pressed={on} onClick={f}><Ic e={i} />{t}</button>)}</nav>}
         {stage}
-        {l.quiz && !(desk && l.teach && sheet === 'quiz') && <QuizCard l={l} students={students} />}
+        {l.quiz && !desk && <QuizCard l={l} students={students} />}
         {!desk && !l.teach && (l.stage.v || scr) && !l.floor && <Speaking l={l} />}
         {!l.teach && l.floor && <Turn l={l} />}
         {!desk && l.teach && nag === 1 ? <Nag l={l} onDone={() => setNag(2)} /> : !desk && l.teach && <div className="less-side mini"><Hands l={l} hands={hands} short /></div>}
         {desk && <aside className="less-side">
+          {l.quiz && <QuizCard l={l} students={students} />}
           <div className="less-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={pane === 'people'} onClick={() => setPane('people')}>{_t("Ученики")} {students}</button>
             <button type="button" role="tab" aria-selected={pane === 'qs'} onClick={() => setPane('qs')}>{_t("Вопросы")}{open > 0 && <em>{open}</em>}</button>
@@ -220,7 +227,7 @@ function Talkers({ l }: { l: Lesson }) {
 }
 function Speaking({ l }: { l: Lesson }) {
   const on = l.seats.filter((x) => x.mic && !x.muted), x = on.find((y) => y.talk && !y.teacher) ?? on.find((y) => y.talk) ?? l.seats.find((y) => y.teacher); if (!x) return null;
-  return <div className={`less-who${x.talk ? ' talk' : ''}`}><Face s={x} size={38} /><span><b>{x.me ? _t("Ты") : nameOf(x)}</b><small>{x.talk ? _t("говорит") : x.muted || !x.mic ? _t("без звука") : _t("слушает")}</small></span><Ic e={x.muted || !x.mic ? 'mic-off' : '🎙'} /></div>;
+  return <div className={`less-who${x.talk ? ' talk' : ''}`}><Face s={x} size={38} /><span><b>{x.me ? _t("Ты") : nameOf(x)}</b><small>{x.talk ? _t("говорит") : x.muted || !x.mic ? _t("без звука") : x.teacher ? _t("учитель") : _t("слушает")}</small></span><Ic e={x.muted || !x.mic ? 'mic-off' : '🎙'} /></div>;
 }
 /** The student was given the floor: nothing is heard until he switches the microphone on himself. */
 function Turn({ l }: { l: Lesson }) {
@@ -247,6 +254,7 @@ function Hands({ l, hands, short }: { l: Lesson; hands: LSeat[]; short?: boolean
     {floor.map((x) => <Row key={x.uid} s={x} sub={x.mic ? (x.muted ? _t("без звука") : _t("на связи")) : _t("ещё не включил микрофон")}>{t && <>{l.stage.v === 'board' && <button type="button" aria-pressed={x.draw} onClick={() => void penLesson(x.uid, !x.draw)}>{x.draw ? _t("Забрать доску") : _t("Дать доску")}</button>}<button type="button" onClick={() => void floorLesson(x.uid, false)}>{_t("Выключить")}</button></>}</Row>)}
     {!short && rest.length > 0 && <h4>{_t("Слушают")}</h4>}
     {!short && rest.map((x) => <Row key={x.uid} s={x} sub={_t("без звука")}>{t && <button type="button" onClick={() => void floorLesson(x.uid, true)}>{_t("Дать слово")}</button>}</Row>)}
+    {!short && !l.seats.some((x) => !x.teacher) && <p className="less-none">{_t("Здесь появятся ученики, когда войдут.")}</p>}
     {!short && t && floor.length > 0 && <button type="button" className="ghost-btn" onClick={() => void floorLesson(null, false)}><Ic e="mic-off" /> {_t("Выключить всех")}</button>}
   </div>;
 }
@@ -323,7 +331,8 @@ function After({ l }: { l: Lesson }) {
   const [r, setR] = useState<Report | null>(null), [all, setAll] = useState(false);
   const [form, setForm] = useState<'' | 'hw' | 'note'>(''), [hw, setHw] = useState({ t: '', d: 7 }), [note, setNote] = useState(''), [did, setDid] = useState({ hw: false, note: false }), [bad, setBad] = useState(false);
   useEffect(() => { void meRpc<Report | null>('lm_less_report', { p_lesson: l.id }).then(setR, () => {}); }, [l.id]);
-  const was = r?.who.filter((x) => x.sec > 60) ?? [], not = r?.who.filter((x) => x.sec <= 60) ?? [], list = [...was, ...not];
+  const few = Math.min(60, (r?.sec ?? 0) / 3); // came for less than a minute: was not there
+  const was = r?.who.filter((x) => x.sec > few) ?? [], not = r?.who.filter((x) => x.sec <= few) ?? [], list = [...was, ...not];
   const part = (x: number) => (r && x > r.sec * 0.85 ? _t("весь урок") : _t("{0} мин", Math.max(1, Math.round(x / 60))));
   const say = (body: string) => void meRpc('lm_chat_send', { p_code: l.code, p_body: body.slice(0, 300), p_ref: null, p_kind: 'event' }).catch(() => {});
   const openNote = () => {
@@ -338,7 +347,7 @@ function After({ l }: { l: Lesson }) {
       <div className="less-new-b">
         <AfterRec id={l.id} absent={not.map((x) => x.name)} />
         <div className="less-box"><b>{r ? _t("Кто был: {0} из {1}", was.length, list.length) : _t("Кто был")}</b>{!r && <p>{_t("Загружаю…")}</p>}
-          {(all ? list : list.slice(0, 4)).map((x) => <div key={x.uid} className="less-row"><Ava pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={34} /><span><b>{x.name}</b><small>{x.sec > 60 ? `${part(x.sec)}${x.spoke ? ` · ${_t("говорил")}` : ''}` : _t("не был")}</small></span></div>)}
+          {(all ? list : list.slice(0, 4)).map((x) => <div key={x.uid} className="less-row"><Ava pick={x.avatar} color={x.color} photo={x.photo} name={x.name} size={34} /><span><b>{x.name}</b><small>{x.sec > few ? `${part(x.sec)}${x.spoke ? ` · ${_t("говорил")}` : ''}` : _t("не был")}</small></span></div>)}
           {list.length > 4 && !all && <button type="button" className="link-btn" onClick={() => setAll(true)}>{_t("Показать всех")}</button>}</div>
         <div className="less-box">
           <button type="button" className="less-do" disabled={did.hw} onClick={() => setForm(form === 'hw' ? '' : 'hw')}><Ic e={did.hw ? 'check' : 'pen'} /><span>{did.hw ? _t("Домашка отправлена в круг") : _t("Дать домашку")}<small>{_t("сдать можно голосом, в «Учёбе»")}</small></span></button>
