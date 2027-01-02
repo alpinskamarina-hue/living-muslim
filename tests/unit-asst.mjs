@@ -67,6 +67,10 @@ check(Object.entries(A.TOPICS).every(([k, t]) => src.includes(`${k}: '${t}'`)) &
   r = await res({ kind: 'contradicts', words: 'puts the app on the home screen of the phone' }); check(r.res === 'wrong', 'the words of the guides are there: wrong', r);
   r = await res({ kind: 'contradicts', words: 'баннер стоит на вкладке Цели' }); check(r.res === 'ok', 'words that the guides do not have prove nothing', r);
   r = await res({ kind: 'none', words: '' }); check(r.res === 'ok', 'not sure: not wrong', r);
+  // 02.01.2027: the way through Профиль is in the guides word for word and was called invented
+  const way = 'Профиль → Аккаунт и вход → «Мои данные» → «Поставить на главный экран»', right = A.tail([{ role: 'user', content: 'Как вывести приложение на главный экран?' }], `Нажми «Поставить» внизу «Сегодня». Нет её: ${way} → «Поставить».`);
+  for (const kind of ['invented', 'contradicts']) { r = await A.check(two({ kind, words: way }), right); check(r.res === 'ok' && r.q === '', `the way the guides name themselves is not wrong (${kind})`, r); }
+  check(A.known(way, '«Выдуманная кнопка»').join() === 'Мои данные,Поставить на главный экран', 'the code tells the checker which names are real', A.known(way));
   r = await res(new Error('down')); check(r.res === 'wrong', 'no second answer: the first look stands', r);
 }
 
