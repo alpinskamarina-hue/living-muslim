@@ -179,6 +179,8 @@ export interface AppState {
   mentor?: MentorState;
   /** started[day] = keys of today's practice items the person already started (h:<habitId>, g:<goalId>). */
   started?: Record<string, string[]>;
+  /** How far each habit is told to the common counters (src/habitHits.ts): «id:day it began» → an index of HW_WEEKS. */
+  hw?: Record<string, number>;
   /** Morning (m) and evening (e) adhkar: the days they were read; short = the short set; tr = show transliteration. */
   azkar?: { m: string[]; e: string[]; short?: boolean; tr?: boolean };
   /** «Хочу оставить»: bad habits the person is leaving (private, device only). */

@@ -44,7 +44,7 @@ const TZ = 'Europe/Amsterdam';
  */
 export const SERVICES = [
   { k: 'landing', name: 'Лендинг', path: '/', expect: 'Living Muslim', sql: ['admin', 'signups', 'mail', 'bot-guard'], deps: ['turnstile', 'brevo', 'ga'], note: 'landing/index.html, счётчик public/hit.js → api/hit.js → rpc lm_hit (таблица visits); почта со страницы → signups; гостевой помощник public/guest-ai.js → api/ask.js (guest, Haiku).' },
-  { k: 'app', name: 'Приложение', path: '/app/', expect: '<div id="root"', sql: ['nicks', 'nick-reserved', 'push', 'assistant', 'usage', 'backup', 'claim-fix'], deps: ['supabase', 'anthropic'], note: 'React-сборка dist/app, данные на телефоне (localStorage) + круги в Supabase; вход Supabase Auth (код на почту через Brevo, Google OAuth); помощник api/ask.js (Sonnet 5.5), счёт разделов src/usage.ts → rpc lm_use; ошибки браузера src/errlog.ts → rpc lm_err.' },
+  { k: 'app', name: 'Приложение', path: '/app/', expect: '<div id="root"', sql: ['nicks', 'nick-reserved', 'push', 'assistant', 'usage', 'backup', 'claim-fix', 'habit-watch'], deps: ['supabase', 'anthropic'], note: 'React-сборка dist/app, данные на телефоне (localStorage) + круги в Supabase; вход Supabase Auth (код на почту через Brevo, Google OAuth); помощник api/ask.js (Sonnet 5.5), счёт разделов src/usage.ts → rpc lm_use; ошибки браузера src/errlog.ts → rpc lm_err.' },
   { k: 'investors', name: 'Для инвесторов', path: '/investors/', expect: 'Living Muslim', sql: ['invest', 'founders', 'founders-badges'], deps: ['brevo', 'telegram', 'stripe'], note: 'landing/investors.html, заявки api/invest.js → rpc lm_invest_lead + Telegram + письмо с PDF через Brevo; Stripe-ключи ещё не заданы.' },
   { k: 'services', name: 'Страница «Сервисы»', path: '/services', expect: 'Living Muslim', sql: ['store-pay'], deps: [], note: 'Собирается scripts/landing.mjs из landing/services-section.html.' },
   { k: 'about', name: 'О Living Muslim', path: '/about', expect: 'hello@living-muslim.app', sql: [], deps: [], note: 'Страница «О Living Muslim»: scripts/landing.mjs из landing/about-section.html.' },
@@ -107,7 +107,7 @@ export const SERVICES = [
 /** One database function per SQL file: if it is missing, that file was not run in Supabase. */
 export const SQL_FNS = {
   'rashid-said': 'lm_rashid_said', 'nick-reserved': '_lm_nick_kept',
-  'circle-watch': 'lm_cw_open', 'app-watch': 'lm_aw_ask',
+  'circle-watch': 'lm_cw_open', 'habit-watch': 'lm_hw_hit', 'app-watch': 'lm_aw_ask',
   funnel: 'lm_admin_funnel',
   'safir-social': 'lm_safir_social_ok', kutubi: 'lm_kutubi_state', muallim: 'lm_muallim_state', 'muallim-yt': 'lm_muallim_list_put',
   admin: 'lm_admin_stats', nudges: 'lm_nudge_next', assistant: 'lm_ai_take', backup: 'lm_move_take', 'basket-peek': 'lm_basket_peek', basket: 'lm_basket_leave', 'svc-people': 'lm_svc_people',
