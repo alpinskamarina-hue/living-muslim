@@ -4,7 +4,7 @@
    "date": "2027-01-02",
    "decided": "2026-12-31T07:11:23.38132+00:00",
    "lang": "ru",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/ru/dua-na-kazhdyj-den.md",
    "slug": "dua-na-kazhdyj-den",
@@ -15,7 +15,7 @@
    "date": "2027-01-02",
    "decided": "2026-12-31T07:11:23.512638+00:00",
    "lang": "en",
-   "live": false,
+   "live": true,
    "note": "",
    "path": "blog/en/daily-duas.md",
    "slug": "daily-duas",
@@ -296,28 +296,6 @@
    "slug": "find-a-mosque-netherlands",
    "status": "approved",
    "title": "How to Find a Mosque Near Me in the Netherlands?"
-  },
-  {
-   "date": "2026-12-19",
-   "decided": "2026-12-19T05:48:27.134795+00:00",
-   "lang": "ru",
-   "live": true,
-   "note": "",
-   "path": "blog/ru/sura-al-mulk.md",
-   "slug": "sura-al-mulk",
-   "status": "approved",
-   "title": "Сура Аль-Мульк: текст, транскрипция, перевод и польза"
-  },
-  {
-   "date": "2026-12-19",
-   "decided": "2026-12-19T05:48:27.497877+00:00",
-   "lang": "en",
-   "live": true,
-   "note": "",
-   "path": "blog/en/surah-al-mulk.md",
-   "slug": "surah-al-mulk",
-   "status": "approved",
-   "title": "Surah Al-Mulk: Arabic Text, Transliteration and Benefits"
   },
   {
    "date": "2026-12-13",
