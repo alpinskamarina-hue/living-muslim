@@ -70,7 +70,7 @@ const Why = ({ d, t, s }: { d: ReactNode; t: string; s: string }) => (
 /** The rule everybody knows from Telegram. */
 export const LikeTg = ({ t }: { t: string }) => <p className="nkt-tg"><b aria-hidden="true">@</b><span>{t}</span></p>;
 
-function Sheet({ label, onClose, top = false, children }: { label: string; onClose: () => void; top?: boolean; children: ReactNode }) {
+export function Sheet({ label, onClose, top = false, children }: { label: string; onClose: () => void; top?: boolean; children: ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', esc);

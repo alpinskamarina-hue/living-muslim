@@ -100,7 +100,9 @@ ok('every topic of the phone has words and a screen; nothing private among them'
 });
 ok('codes: started first, two to one with new ones', () => {
   const c = T.tipCodes({ habits: [{ status: 'active' }], quran: { surah: 18, ayah: 5 }, goals: [], books: [], log: {}, prayers: {} }, WED);
-  assert.deepEqual(c.slice(0, 3), ['c_habits', 'c_quran', 't_goal']); assert.equal(new Set(c).size, c.length); assert.ok(c.length <= 14);
+  assert.deepEqual(c.slice(0, 3), ['c_habits', 'c_quran', 't_goal']); assert.equal(new Set(c).size, c.length); assert.ok(c.length <= 20);
+  assert.ok(c.includes('t_safar') && c.includes('t_mentor')); store['lm.secs'] = JSON.stringify({ safar: 1 });
+  assert.ok(!T.tipCodes({ habits: [], goals: [], books: [], log: {}, prayers: {} }, WED).includes('t_safar'), 'an opened service is not explained again'); delete store['lm.secs'];
 });
 ok('asking: «Не сейчас» → again after 3 days → never', () => {
   const real = Date.now; let t = real(); Date.now = () => t;

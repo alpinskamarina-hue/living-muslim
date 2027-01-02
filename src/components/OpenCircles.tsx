@@ -18,6 +18,7 @@ import { ensureMe, enterCircle, getProfile, saveProfile, kindOf, cloudMe, signup
 import {
   OPEN_KINDS, openList, openView, openJoin, openAskCancel, openMine, openSet, openAnswer, openMe, useCommon, commonJuz, commonDuaAdd,
   commonAmin, commonReport, commonDuaDel, savedGender, rememberGender, type OpenCard, type OpenView, type OpenMine, type OpenSettings, type OpenMe, type OWho,
+  doneFind, takeFind,
 } from '../openCircles';
 import { TOPICS, topicOf, subjectsText, useSisCirclesReady, openTopicGet, openTopicSet, myTown, sameTown, type Topic } from '../sisCircles';
 import { useSec } from '../usage';
@@ -295,7 +296,8 @@ const KIND_FILTERS: (CircleKind | '')[] = ['', 'brothers', 'sisters', 'study', '
 export function OpenCatalog({ today, g, pick, onView }: { today: string; g: '' | 'm' | 'f'; pick: (g: 'm' | 'f') => void; onView: (id: string) => void }) {
   useSec('open');
   const [list, setList] = useState<OpenCard[] | null>(null);
-  const [k, setK] = useState<CircleKind | ''>('');
+  const [k, setK] = useState<CircleKind | ''>(takeFind);
+  useEffect(() => { doneFind(); const f = () => { setK(takeFind()); doneFind(); }; window.addEventListener('lm-find-open', f); return () => window.removeEventListener('lm-find-open', f); }, []);
   const [tp, setTp] = useState<Topic | 'near' | ''>('');
   const themes = useSisCirclesReady() && g === 'f';
   const town = useMemo(myTown, []);

@@ -21,7 +21,7 @@ import { isJoin, joinText } from '../circleInvite';
 import type { AppState } from '../types';
 import { useStories, type StoryGroup } from '../stories';
 import { StoryStrip, StoryViewer, StoryCreate, StoryNudge } from './Stories';
-import { useOpenReady, openPending, savedGender } from '../openCircles';
+import { askedFind, useOpenReady, openPending, savedGender } from '../openCircles';
 import { usePostsReady } from '../posts';
 import { cmSum, useCmNew } from '../cmNew';
 import { FindCircle, CommonCircle, CommonRow, NewsRow } from './OpenCircles';
@@ -199,7 +199,8 @@ export function CircleList({ state, me, unread, members, names, today, onOpen: o
   useBack(seekers, () => setSeekers(false), 'lmSeek');
   const [common, setCommon] = useState(() => { try { const g = sessionStorage.getItem('lm.commonGo'); sessionStorage.removeItem('lm.commonGo'); return Boolean(g); } catch { return false; } });
   useBack(common, () => setCommon(false), 'lmCommon');
-  const [finding, setFinding] = useState(false);
+  const [finding, setFinding] = useState(askedFind);
+  useEffect(() => { const f = () => setFinding(true); window.addEventListener('lm-find-open', f); return () => window.removeEventListener('lm-find-open', f); }, []);
   // «Работа» writes here in the morning (src/jobsChat.ts)
   const job = useJobChat(true);
   const [jobOpen, setJobOpen] = useState(askedJobChat);

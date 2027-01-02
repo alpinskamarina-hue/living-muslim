@@ -12,7 +12,9 @@ import { daysLeft, progressLabel, todayStep } from './goals';
 import { dayPlan } from './dayplan';
 import { localNick } from './nickPick';
 import { catalog } from './videos';
-import { myCircles, currentCircle } from './cloud';
+import { cloudMe, myCircles, currentCircle } from './cloud';
+import { INTENTS, modeOf } from './person';
+import { EXPLAIN, svcFor, wishesOf } from './seekHelp';
 import type { CircleApi } from './circle';
 import type { DayTimes } from './prayer';
 
@@ -157,6 +159,14 @@ export function buildContext(s: AppState, today: string, now: Date, times?: DayT
     L.push(`Umrah plan: ${u.mode ? how[u.mode] ?? u.mode : 'not chosen'}${left !== null ? (left > 0 ? `, ${left} days until departure` : left === 0 ? ', departs today' : ', already there or back') : ''}${typeof u.ready === 'number' ? `, readiness ${u.ready}%` : ''}${u.ihram ? ', in ihram now' : ''}.`);
   }
   if (u?.from) L.push(`Umrah trip: ${u.from}${u.to ? ` to ${u.to}` : ''}; preparation items done: ${u.prep?.length ?? 0}; duas on the list: ${u.duas?.length ?? 0}; tawaf counter ${u.tawaf ?? 0}/7, sa'i ${u.saee ?? 0}/7.`);
+
+  // «Что я сейчас ищу»: only the person's own, and only while «Советовать по тому, что я ищу» is on
+  const wishes = wishesOf(cloudMe()?.uid, st);
+  if (wishes.length) L.push('', `LOOKING FOR NOW («Что я сейчас ищу»): ${wishes.map((w) => {
+    if (w.kind === 'nikah') return 'nikah (PRIVATE: never bring it up first)';
+    const svc = svcFor(w.kind, w.mode, w.side);
+    return `${w.side === 'help' ? `OFFERS HELP with ${INTENTS[w.kind].label}` : `${INTENTS[w.kind].label} · ${modeOf(w).label || w.kind}`}${w.title ? `: «${cut(w.title, 80)}»` : ''}${w.note ? ` (${cut(w.note, 100)})` : ''}, until ${w.until}${svc ? ` → fits: ${EXPLAIN[svc].name}` : ''}`;
+  }).join(' | ')}.`);
 
   // Circles
   const mine = myCircles();

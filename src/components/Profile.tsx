@@ -156,7 +156,7 @@ export function Profile({ state, update, replace, times, onEdit, start, onGo }: 
   if (page === 'days') return <Sub title={_t("Мои часы")} onBack={back} label={bl}><DaysPage onGo={(t) => onGo?.(t)} /></Sub>;
   if (page === 'consents') return <Sub title={_t("Мои согласия")} onBack={back} label={bl}><MyConsents /></Sub>;
   if (page === 'erase') return <Sub title={_t("Стереть и удалить")} onBack={back} label={bl}><WipeData replace={replace} /><DeleteAccount /></Sub>;
-  if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} /></Sub>;
+  if (page === 'seek') return <Sub title={_t("Что я сейчас ищу")} onBack={back} label={bl}><SeekPage state={state} onNikah={() => go('nikah')} onGo={onGo} /></Sub>;
   if (page === 'seekers') return <SeekBoard onBack={back} sister={state.settings.me === 'f'} />;
   if (page === 'dm') return <Sub title={_t("Личные сообщения")} onBack={back} label={bl}><DmSettingsPage /></Sub>;
   if (page === 'nikah') return nikahApp ? <NikahApp onExit={back} state={state} /> : <Sub title={_t("Никах")} onBack={back} label={bl}><NikahPage /></Sub>;

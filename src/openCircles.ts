@@ -87,3 +87,10 @@ export function markFajrOnce(day: string) {
   try { if (localStorage.getItem(k) === day) return; } catch { /* */ }
   commonMark(day).then((ok) => { if (ok) { try { localStorage.setItem(k, day); } catch { /* */ } } });
 }
+
+// ----- «Найти круг» with one kind already chosen (src/seekHelp.ts: the circle «Учёба») -----
+const FIND = 'lm.findGo';
+export function openFind(kind: CircleKind) { try { sessionStorage.setItem(FIND, kind); } catch { /* */ } window.dispatchEvent(new Event('lm-find-open')); }
+export const askedFind = (): boolean => { try { return sessionStorage.getItem(FIND) !== null; } catch { return false; } };
+export function takeFind(): CircleKind | '' { try { const v = sessionStorage.getItem(FIND) as CircleKind | null; return v || ''; } catch { return ''; } }
+export function doneFind() { try { sessionStorage.removeItem(FIND); } catch { /* */ } }

@@ -1,6 +1,7 @@
 // «Ищут» v2 in Круг → Лента (mockup approved 10.12.2026, /mnt/project-files/seekers-v2/mockup.png; supabase/seek.sql):
 // a board «Ищу · Могу помочь» with a reach (my circles / my city / all brothers or sisters), a quick add from the board,
 // «Подсказать» (a card to a friend, a circle or WhatsApp), «Мои запросы» with «Нашёл ✓» and thanks, and the counter «нашли через Living Muslim».
+import { useSec } from '../usage';
 import { useEffect, useState } from 'react';
 import { Ic, IcT } from './LIcon';
 import { Ava } from './Nick';
@@ -30,6 +31,7 @@ const canTipTo = (owner: FeedItem, p: DmPerson) => (owner.gender === 'f' ? p.gen
 
 /** The board. `initial` is the first load from the feed (so the badge and the board share one request). */
 export function SeekBoard({ onBack, initial, sister, young, onData, only }: { /** «Работа»: only these topics */ only?: IntentKind[];  onBack?: () => void; initial?: SeekFeed | null; sister: boolean; young?: boolean; onData?: (d: SeekFeed) => void }) {
+  useSec(only ? false : 'seekers');
   const [scope, setScopeV] = useState<Scope>(initial?.scope ?? savedScope());
   const [data, setData] = useState<SeekFeed | null>(initial ?? null);
   const [f, setF] = useState<IntentKind | ''>('');

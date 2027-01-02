@@ -124,6 +124,10 @@ import { tgFields, tgSync } from './together';
 import { refDot, refFromLanding, refInUrl, refNews, refOpened, refStarted, type RefStats } from './refLink';
 import { one, refSecName } from './components/RefLinks';
 import { NickHost, OpenedNotice } from './components/NickTake';
+import { ExplainHost } from './components/SvcExplain';
+import { openExplain } from './seekHelp';
+import { openFind } from './openCircles';
+import { syncWishes } from './person';
 import { nickMissing, openNick } from './nickPick';
 import { RewardHost } from './components/Rewards';
 import { daysPush, useDays } from './rewards';
@@ -272,6 +276,8 @@ export function App() {
     const t = setTimeout(() => { void mailSync(state.settings, today, Boolean(state.settings.reminders?.on || tgLive)); }, 3000);
     return () => clearTimeout(t);
   }, [mailKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Что я сейчас ищу» for the assistant (src/seekHelp.ts): once a day.
+  useEffect(() => { if (!isCloud || state.settings.aiSeek === false) return; const t = setTimeout(() => { void syncWishes(); }, 8000); return () => clearTimeout(t); }, [today, state.settings.aiSeek]);
   // A few facts about my account for the team (src/acctFacts.ts, /privacy): once a day and right after signing in.
   const remindOn = Boolean(state.settings.reminders?.on) || tgLive;
   useEffect(() => {
@@ -618,6 +624,8 @@ export function App() {
     if ('safar' in t) { setSafar(true); return; }
     if ('path' in t) { setPathOpen({ v: 'list' }); return; }
     if ('assistant' in t) { setAiOpen(true); return; }
+    if ('explain' in t) { openExplain(t.explain, 'tip'); return; }
+    if ('find' in t) { setTab('circle'); openFind(t.find); return; }
     if ('nick' in t) { void nickMissing().then((x) => { if (x) { track('nick', 'ask_ai'); openNick('ai'); } else go({ profile: 'me' }); }); return; }
     if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else if (t.open === 'sira') location.href = '/sira'; else setQiblaOpen(t.open); return; }
     if ('muhasaba' in t) { setTab('today'); setTimeout(() => document.querySelector('.muhasaba')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
@@ -875,6 +883,7 @@ export function App() {
       <MhNoticeHost />
       {peek && <MePeek state={state} name={myName} onProfile={openMe} onClose={() => setPeek(false)} />}
       <NickHost state={state} inCircle={tab === 'circle'} ready={onb === 'done' || onb === 'skip'} onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} />
+      <ExplainHost state={state} onGo={go} onAsk={(q) => { setAiAsk(q); setAiOpen(true); }} />
       <RewardHost state={state} ready={onb === 'done' || onb === 'skip'} onGo={go} />
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
       <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} state={state} set={setSettings} />

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { isCloud, meRpc, serverHas, cloudMe, addCircleQuiet, myCircles, type CircleRef } from './cloud';
 import type { AvatarPick } from './avatar';
 import { _t } from './i18n';
+import { keepWishes, wishesChanged, wishesFresh } from './seekHelp';
 
 export type IntentKind = 'umrah' | 'nikah' | 'job' | 'biz' | 'study' | 'home' | 'ride' | 'advice' | 'help';
 export type AskKind = 'hi' | 'umrah' | 'job' | 'biz' | 'study' | 'home' | 'ride' | 'advice' | 'help' | 'meet' | 'question' | 'learn' | 'dua' | 'other';
@@ -88,8 +89,11 @@ export function openPerson(uid: string) {
 }
 
 export const getPerson = (uid: string) => meRpc<Person | null>('lm_person', { p_other: uid }).catch(() => null);
-export const myIntents = () => meRpc<{ city: string; list: Intent[] } | null>('lm_intents_mine').catch(() => null);
-export const setIntent = (kind: IntentKind, p: Partial<Intent> | null) => meRpc<string>('lm_intent_set', { p_kind: kind, p }).catch(() => 'error');
+export const myIntents = () => meRpc<{ city: string; list: Intent[] } | null>('lm_intents_mine').then((r) => { const u = cloudMe()?.uid; if (r && u) keepWishes(u, r.list ?? []); return r; }).catch(() => null);
+const changed = <T,>(r: T): T => { const u = cloudMe()?.uid; if (u) wishesChanged(u); return r; };
+export const setIntent = (kind: IntentKind, p: Partial<Intent> | null) => meRpc<string>('lm_intent_set', { p_kind: kind, p }).then(changed).catch(() => 'error');
+/** The copy of my wishes for the assistant (src/seekHelp.ts): from the server once a day and after a change. */
+export async function syncWishes() { const u = cloudMe()?.uid; if (u && !wishesFresh(u) && await personReady()) await myIntents(); }
 export const setCity = (city: string) => meRpc<boolean>('lm_city_set', { p_city: city }).catch(() => false);
 export const intentsFeed = () => meRpc<FeedItem[] | null>('lm_intents_feed').then((x) => x ?? []).catch(() => [] as FeedItem[]);
 // «Ищут» v2 (supabase/seek.sql); seekOk tells whether that SQL has been run
@@ -108,7 +112,7 @@ export const seekFeed = (scope: Scope) => meRpc<SeekFeed | null>('lm_seek_feed',
 export const seekMine = () => meRpc<MineItem[] | null>('lm_seek_mine').then((x) => x ?? []).catch(() => [] as MineItem[]);
 export const seekTip = (owner: string, kind: IntentKind, to: string) => meRpc<string>('lm_seek_tip', { p_owner: owner, p_kind: kind, p_to: to }).catch(() => 'error');
 export const seekNoteSeen = (id: number) => meRpc<boolean>('lm_seek_note_seen', { p_id: id }).catch(() => false);
-export const seekFound = (kind: IntentKind, helpers: string[]) => meRpc<{ ok?: boolean; thanked?: number; stats?: Record<string, number>; error?: string } | null>('lm_seek_found', { p_kind: kind, p_helpers: helpers }).catch(() => null);
+export const seekFound = (kind: IntentKind, helpers: string[]) => meRpc<{ ok?: boolean; thanked?: number; stats?: Record<string, number>; error?: string } | null>('lm_seek_found', { p_kind: kind, p_helpers: helpers }).then(changed).catch(() => null);
 /** The link of a request for WhatsApp or Telegram: opens «Ищут» and that person's profile. */
 export const seekLink = (uid: string) => `https://living-muslim.app/app/?seek=1&p=${uid}`;
 export const reportAsk = (id: string) => meRpc<boolean>('lm_ask_report', { p_id: id }).catch(() => false);

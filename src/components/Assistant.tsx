@@ -6,8 +6,11 @@ import { type FbOut, bookGoal, pingWhen, runTool } from '../aiActions';
 import { askingOn, errLineDue, fbRead, fbSeen, moodAsk, pulseAsks, pulseDue, pulseShown, secName, sendFeedback, setAsking, shotFrom, type Mood } from '../feedback';
 import { freeNicks, localNick, openNick, takeNick } from '../nickPick';
 import { track } from '../usage';
-import { type Facts, type Step, type Task, mayNudge, newsOn, nextTask, nickNow, ruleStep, saidNo, stepAnswer, stepDay, stepShown, stepState, syncSteps, taskMark, taskSkip } from '../steps';
+import { type Facts, type Step, type Task, mayNudge, newsOn, nextTask, nickNow, noteAsk, quietDay, ruleStep, saidNo, stepAnswer, stepDay, stepShown, stepState, syncSteps, taskMark, taskSkip } from '../steps';
+import { adviseOn, EXPLAIN, openExplain, seekDue, seekNever, seekShown, type SeekNudge } from '../seekHelp';
+import { INTENTS, modeOf, seekFound, setIntent, syncWishes } from '../person';
 import { InstallSheet } from './InstallBanner';
+import { cloudMe } from '../cloud';
 import { canPrompt, promptInstall } from '../push';
 import { readBook } from '../bookFile';
 import { ATTACH_ACCEPT, type AiAttach, MAX_ATTACH, isBookLike, peekAskDoc, readAttachment, setAskDoc } from '../aiAttach';
@@ -600,6 +603,10 @@ export function AssistantSettings({ s, set, admin, onOpen }: { s: AppState['sett
       <p className="tiny">{_t("Данные не копируются на сервер: помощник читает нужный кусок с телефона только когда ты спрашиваешь, и только для этого ответа. Дни без намаза в «Для сестёр» он не видит никогда.")}</p>
 
       <AskingSwitch />
+      <label className="ai-switch">
+        <span><b>{_t("Советовать по тому, что я ищу")}</b><small>{_t("Помощник видит «Что я сейчас ищу» и предлагает подходящий раздел. Выключишь, и он перестанет это видеть. О никахе он сам не заговорит ни на главном экране, ни в уведомлениях.")}</small></span>
+        <input type="checkbox" checked={adviseOn(s)} onChange={(e) => set({ aiSeek: e.target.checked })} />
+      </label>
       <EarsSwitch />
 
       <h4 className="ai-h">{_t("Кнопка")}</h4>
@@ -735,6 +742,33 @@ export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { s
     const go = t.go === 'me' ? { profile: 'me' } as GoTo : SCREENS[t.go];
     return { key: `task:${t.id}`, text, ask: '', task: t, yes: go ? _t("Открыть") : _t("Спасибо"), act: () => { if (go) onGo?.(go); } };
   };
+  const seekNudge = (w: SeekNudge): Nudge => {
+    const n = firstNameOf();
+    const C = (x: string) => (n ? `${n}, ${x}` : x.charAt(0).toUpperCase() + x.slice(1));
+    // «Умра», «Учёба», «Попутчик» by the name of the wish, the rest by what was chosen in it («Ищу работу»).
+    const what = ['umrah', 'study', 'ride'].includes(w.wish.kind) ? INTENTS[w.wish.kind].label : modeOf(w.wish).label;
+    const text = w.how === 'remind' ? `${C(_t("у тебя в профиле стоит «{0}».", what))} ${EXPLAIN[w.svc].line}`
+      : C(w.over ? _t("срок желания «{0}» в твоём профиле вышел, и другие его уже не видят. Ещё ищешь?", what) : _t("желание «{0}» скоро скроется из твоего профиля: срок подходит к концу. Ещё ищешь?", what));
+    return { key: `seek:${w.how}`, text, ask: '', yes: w.how === 'remind' ? _t("Показать, как это работает") : _t("Да, продлить"), seek: w };
+  };
+  const seekAns = async (a: 'go' | 'later' | 'found' | 'no') => {
+    const w = nudge?.seek, me = cloudMe()?.uid;
+    if (!w || !me) { setNudge(null); return; }
+    const k = w.wish.kind;
+    const last = (text: string) => { setNudge({ key: 'seek:done', text, yes: '', ask: '', done: true }); setTimeout(() => { if (nudgeNow.current?.done) setNudge(null); }, 4000); };
+    const failed = () => { setNudge(null); onGo?.({ profile: 'seek' }); }; // the page shows what is wrong
+    if (a === 'later') { setNudge(null); return; }
+    if (a === 'go' && w.how === 'remind') { setNudge(null); openExplain(w.svc); return; }
+    if (a === 'go') {
+      const { mode, title, note, vis, side, scope } = w.wish;
+      if (await setIntent(k, { mode, title, note, vis, side, scope, days: 60 }) === 'ok') last(_t("Готово, продлено на 60 дней. Пусть Аллах облегчит.")); else failed();
+      return;
+    }
+    if (a === 'found') { const r = await seekFound(k, []); if (r?.ok) last(_t("Альхамдулиллях! Убираю это из твоего профиля.")); else failed(); return; }
+    // «Мне это не нужно»: no more about this wish; «Убрать»: the wish itself goes.
+    if (w.how === 'remind') { seekNever(me, k); setNudge(null); return; }
+    if (await setIntent(k, null) === 'error') failed(); else last(_t("Готово, убрано из профиля."));
+  };
   const tryStep = async (sec: string) => {
     if (!ready || s.aiFab === false || nudgeNow.current) return;
     const f = factsNow.current;
@@ -771,6 +805,13 @@ export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { s
       const k = t.step as Step;
       if (st[k] === true || saidNo(k)) { taskSkip(t.id); }
       else { await showStep(k, t.id); return; }
+    }
+    // «Что я сейчас ищу» (src/seekHelp.ts): the end of a wish or the service that fits it, then the phone's own rule.
+    await syncWishes();
+    const me = cloudMe()?.uid, w = seekDue(me, s);
+    if (me && w) {
+      if (nudgeNow.current || !mayNudge(currentSec(), pulseAsks(), false, 0)) return;
+      seekShown(me, w); noteAsk(); show(seekNudge(w)); return;
     }
     const k = ruleStep(st);
     if (!k) return;
@@ -858,7 +899,7 @@ export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { s
   }, []);
   if (s.aiFab === false) return null;
   const name = aiName(s);
-  const close = (quiet: boolean) => { if (nudge?.step || nudge?.task) { stepAns('x'); return; } setNudge(null); if (quiet) quietToday(); };
+  const close = (quiet: boolean) => { if (nudge?.seek) { setNudge(null); quietDay(); return; } if (nudge?.step || nudge?.task) { stepAns('x'); return; } setNudge(null); if (quiet) quietToday(); };
   return (
     <>
       {nudge && (
@@ -874,7 +915,16 @@ export function AssistantFab({ state, onOpen, newbie = false, facts, onGo }: { s
               <button type="button" onClick={() => answerPulse('idea')}>💡 {_t("Есть идея")}</button>
             </div>
             <button type="button" className="ai-pulse-never" onClick={() => { setAsking(false); setNudge(null); }}>{_t("Не спрашивай меня больше")}</button>
-          </>) : nudge.step || nudge.task ? <>
+          </>) : nudge.done ? <p role="status">{nudge.text}</p> : nudge.seek ? <>
+            <p>{nudge.text}</p>
+            <div className="ai-nudge-bt seek">
+              <button type="button" onClick={() => void seekAns('go')}>{nudge.yes}</button>
+              {nudge.seek.how === 'remind' && <button type="button" onClick={() => void seekAns('later')}>{_t("Не сейчас")}</button>}
+              <button type="button" onClick={() => void seekAns('found')}>{s.me === 'f' ? _t("Уже нашла") : _t("Уже нашёл")}</button>
+              {nudge.seek.how === 'end' && <button type="button" onClick={() => void seekAns('no')}>{_t("Убрать")}</button>}
+            </div>
+            {nudge.seek.how === 'remind' && <button type="button" className="ai-pulse-never" onClick={() => void seekAns('no')}>{_t("Мне это не нужно")}</button>}
+          </> : nudge.step || nudge.task ? <>
             <p>{nudge.text}</p>
             <div className={`ai-nudge-bt${nudge.nick ? ' three' : ''}`}>
               {nudge.nick

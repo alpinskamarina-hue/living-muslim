@@ -51,7 +51,7 @@ import { ChatBgLayer, ChatBgPick } from './ChatBg';
 import { useChatBg } from '../chatBg';
 import { typingLine, useTypers } from '../typing';
 import { useDmReady, dmOf } from '../dm';
-import { useOpenReady, openMe } from '../openCircles';
+import { askedFind, useOpenReady, openMe } from '../openCircles';
 import { usePostsReady, usePosts, postSeen } from '../posts';
 import { cmSum, useCmNew } from '../cmNew';
 import { PostFeed, PinBar } from './Posts';
@@ -195,6 +195,8 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
   const [cxOn, setCxOn] = useState(false);
   // «open» marks messages as read, so it must stay off while the list of circles is on screen:
   // otherwise the current circle's new messages were read silently and its number never showed.
+  // «Найти круг» asked from elsewhere (src/seekHelp.ts): over the list, also when a chat was open.
+  useEffect(() => { const f = () => { if (isCloud && myCircles().length) setListOn(true); }; if (askedFind()) f(); window.addEventListener('lm-find-open', f); return () => window.removeEventListener('lm-find-open', f); }, []);
   const listShown = listOn && isCloud && myCircles().length > 0;
   // the list's own page needs the whole width (Лента, «Найти круг»…): then no chat on the right (07.12.2026, Ильгиз)
   // A chat that opens straight away (a link, a push) shows with the list of chats next to it.

@@ -24,6 +24,12 @@ export const TIPS = {
   t_sadaqa: { go: 'sadaqa', ru: ['Улыбка тоже садака. Какое доброе дело запишем сегодня?'], en: ['A smile is sadaqa too. Which good deed shall we write down today?'] },
   t_test: { go: 'tests', ru: ['Короткий тест покажет, что тебе даётся труднее и с чего начать.'], en: ['A short test shows what is harder for you and where to start.'] },
   t_halal: { go: 'halal', ru: ['Сомневаешься в составе? Наведи камеру на штрихкод, и я проверю.'], en: ['Not sure about the ingredients? Point the camera at the barcode and I will check.'] },
+  // x_…: the sheet «Что это · Какая тебе польза · Как начать» (src/seekHelp.ts). General words: a notification never says what the person is looking for.
+  t_safar: { go: 'x_safar', ru: ['Собираешься в дорогу? «Сафар» сам посчитает намазы в пути и сбережёт привычки. Показать, как?'], en: ['Going on a trip? «Safar» counts the prayers on the road and keeps your habits safe. Show you how?'] },
+  t_umrah: { go: 'x_umrah', ru: ['Мечтаешь об умре? Здесь есть весь путь: что взять, что читать и что делать. Показать?'], en: ['Dreaming of umrah? The whole path is here: what to take, read and do. Shall I show you?'] },
+  t_jobs: { go: 'x_jobs', ru: ['«Работа» сама подбирает вакансии по профессии и стране. Рассказать, как пользоваться?'], en: ['«Work» picks vacancies by trade and country. Shall I tell you how to use it?'] },
+  t_business: { go: 'x_business', ru: ['Договор, долг или партнёр? «Исламский бизнес» покажет слабые места сделки. Посмотрим?'], en: ['A contract, a debt or a partner? «Islamic Business» shows the weak places of a deal. Shall we look?'] },
+  t_mentor: { go: 'x_mentor', ru: ['Не знаешь, с чего начать? «Наставник» составит план и разложит дела по намазам. Показать, как?'], en: ['Not sure where to start? «Mentor» makes a plan and sets the tasks by the prayers. Shall I show you how?'] },
   t_ask: { go: 'ai', ru: ['Есть вопрос о намазе, вере или своём плане? Спроси меня, я рядом.'], en: ['A question about prayer, faith or your plan? Ask me, I am here.'] },
 };
 
@@ -48,7 +54,7 @@ export function daysText(d, en) {
 }
 
 const dayNo = (key) => Math.round(Date.parse(key) / 864e5);
-export const cleanCodes = (list) => (Array.isArray(list) ? [...new Set(list)].filter((c) => typeof c === 'string' && Object.hasOwn(TIPS, c)).slice(0, 14) : []);
+export const cleanCodes = (list) => (Array.isArray(list) ? [...new Set(list)].filter((c) => typeof c === 'string' && Object.hasOwn(TIPS, c)).slice(0, 20) : []);
 
 /** Today's topic from the phone's list: the next one every day, and another wording each time round. */
 export function tipOf(codes, key, en) {

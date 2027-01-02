@@ -15766,3 +15766,20 @@ body:has(> .lm-newsov.jcx) .screen :is(.wa-ibar, .me-bar, .jcx-hd) { visibility:
 .mh-in > .hq-room-h { margin: 4px 0 8px; }
 .mh-doc { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .mh-doc img { width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+
+/* ───── «Что это · Какая тебе польза · Как начать» (components/SvcExplain.tsx, 02.01.2027) ───── */
+.sxp h4 { margin: 10px 0 3px; font-size: 13px; font-weight: 800; color: var(--green-2); }
+.sxp h4:first-child { margin-top: 0; }
+.sxp p { margin: 0; font-size: 15px; line-height: 1.42; }
+.sxp ol { margin: 0; padding: 0; list-style: none; counter-reset: sxp; display: flex; flex-direction: column; gap: 8px; }
+.sxp li { counter-increment: sxp; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; }
+.sxp li::before { content: counter(sxp); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green-2); font-size: 13px; font-weight: 800; }
+.sxp-row { display: flex; justify-content: space-between; gap: 12px; }
+.sxp-row .link-btn { min-height: 40px; text-align: left; }
+.sxp-card { margin: 2px 12px 12px; padding: 12px; border: 1.5px solid var(--gold); border-radius: 16px; background: var(--surface); color: var(--ink); }
+.sxp-card p { margin: 8px 0 10px; font-size: 14px; line-height: 1.42; }
+.sxp-card .pri-btn { width: 100%; }
+.sxp-card .sxp-row { margin-top: 4px; gap: 6px; }
+.sxp-card .sxp-row .link-btn { padding-inline: 0; font-size: 13px; }
+.ai-nudge-bt.seek { flex-wrap: wrap; }
+.ai-nudge-bt.seek button:first-child { flex: 1 0 100%; background: #0f5132; border-color: #0f5132; color: #fff; }
