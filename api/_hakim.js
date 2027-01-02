@@ -832,6 +832,29 @@ ${JSON.stringify(input).slice(0, 60000)}` }],
   return 'saved';
 }
 
+/** One task of the list as Claude reads it. */
+const taskLine = (x) => ({ id: x.id, to: x.to, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken', needs_code: !!x.code, assistant_answer: x.ans ? String(x.ans).slice(0, 800) : undefined, pr: x.pr ? { n: x.pr.n, st: x.pr.st, owner_note: x.pr.note || undefined } : undefined, notes: Array.isArray(x.notes) && x.notes.length ? x.notes.slice(-6).map((n) => ({ by: n.by, at: n.at, t: String(n.t).slice(0, 500) })) : undefined, ask: x.ask ? { q: String(x.ask.q).slice(0, 300), src: x.ask.src, owner_answer: x.ask.ans ? String(x.ask.ans).slice(0, 600) : null, answered: x.ask.ans_at || null } : undefined });
+/** Log lines stay well under Vercel's per-line limit: 3500 characters each, numbered so the reader can join them. */
+function logParts(tag, d) {
+  const parts = JSON.stringify(d).match(/[\s\S]{1,3500}/g) || [];
+  parts.forEach((x, i) => console.log(`[${tag} ${i + 1}/${parts.length}] ${x}`));
+  return parts.length;
+}
+
+/** Is it Claude's turn? Not when its test link waits for the owner or a question to him is not answered yet. */
+export const claudeTurn = (x) => (x.ask && !x.ask.ans ? false : !x.pr || ['closed', 'fail'].includes(x.pr.st) || Boolean(x.pr.note));
+
+/**
+ * Every hour the open tasks for Claude go to the log (02.01.2027, Ильгиз: «чтобы тебе не напоминать»). The hourly look read them
+ * through the Chrome of his Mac: it was closed in the morning, and the task of Хадиджа waited until he asked. Lines
+ * «[claude-tasks i/n]» at :03, the look comes at :07. An empty list is written too: no line at all means that something is broken.
+ */
+export async function claudeHourly(secret) {
+  const tasks = (await claudeTasks(secret)).filter(claudeTurn).map(taskLine);
+  logParts('claude-tasks', { at: new Date().toISOString(), tasks });
+  return `claude tasks ${tasks.length}`;
+}
+
 /**
  * The morning «отчёт для Claude» (06.12, Ильгиз chose «каждое утро»). A scheduled Claude session reads it at
  * 07:30 Amsterdam from this project's Vercel runtime logs (lines «[hakim-claude i/n] …», query «hakim-claude»),
@@ -862,14 +885,10 @@ async function claudeDigest(secret, day, { text, k, state, openInc, incidents, c
     // «Хаким учится»: the owner's «Правильно / Ложная тревога» of the last day, the rules and how often each worked.
     // Claude answers with lessons (KNOW) and proposed rules (PROPOSALS) in api/_hakim_learn.js, through «выложи».
     learn: learnDigest(state?.settings, incidents),
-    rashid_tasks: [...rashid, ...coded].map((x) => ({ id: x.id, to: x.to, task: x.t, why: x.why || '', sent: x.sent || x.at, status: x.st === 'ok' ? 'new' : 'already taken', needs_code: !!x.code, assistant_answer: x.ans ? String(x.ans).slice(0, 800) : undefined, pr: x.pr ? { n: x.pr.n, st: x.pr.st, owner_note: x.pr.note || undefined } : undefined, notes: Array.isArray(x.notes) && x.notes.length ? x.notes.slice(-6).map((n) => ({ by: n.by, at: n.at, t: String(n.t).slice(0, 500) })) : undefined, ask: x.ask ? { q: String(x.ask.q).slice(0, 300), src: x.ask.src, owner_answer: x.ask.ans ? String(x.ask.ans).slice(0, 600) : null, answered: x.ask.ans_at || null } : undefined })),
+    rashid_tasks: [...rashid, ...coded].map(taskLine),
     quiet_by_rules_26h: (incidents || []).filter((i) => i.info?.rule && Date.parse(i.opened) > since).map((i) => ({ k: i.k, title: i.title, rule: i.info.rule.t })),
   };
-  const json = JSON.stringify(d);
-  // Log lines stay well under Vercel's per-line limit: 3500 characters each, numbered so the reader can join them.
-  const parts = json.match(/[\s\S]{1,3500}/g) || [];
-  parts.forEach((x, i) => console.log(`[${tag} ${i + 1}/${parts.length}] ${x}`));
-  return parts.length;
+  return logParts(tag, d);
 }
 
 /** The two reviews of Claude a day (14.12.2026, Ильгиз: «чтобы кольцо замкнулось»): 07:37 the morning one, 18:07 the evening one (Amsterdam). */
@@ -901,6 +920,7 @@ export async function hakimCron(secret, client, oidc) {
   if (a.hh >= 6 && a.hh < 12 && (a.hh > 6 || a.mm >= 30) && a.mm % 15 === 4) out.push(await billingRound(secret, oidc).catch((e) => `billing error: ${String(e?.message || e).slice(0, 120)}`));
   if (a.hh >= 7 && a.hh < 12 && a.mm % 15 === 10) out.push(await hakimMorning(secret, client).catch((e) => `morning error: ${String(e?.message || e).slice(0, 120)}`));
   if (a.hh === 17 && a.mm === 55) out.push(await hakimEvening(secret).catch((e) => `evening error: ${String(e?.message || e).slice(0, 120)}`));
+  if (a.hh >= 7 && a.hh <= 20 && a.mm === 3) out.push(await claudeHourly(secret).catch((e) => `claude tasks error: ${String(e?.message || e).slice(0, 120)}`));
   return out.join('; ') || 'skip';
 }
 
