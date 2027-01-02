@@ -32,7 +32,9 @@ a{color:inherit}
 .top .btn{min-height:38px;padding:0 13px;font-size:14px;border-radius:11px;white-space:nowrap}
 .gold{background:var(--gold-2);color:#1d1606}
 @media (max-width:400px){.lflags{padding:3px 4px;gap:3px}.lf{width:22px;height:15px}.brand span{font-size:17px}.brand{font-size:19px}.brand svg{width:32px}.top nav{gap:5px}.blog-l{padding:7px 8px}.top .btn{padding:0 10px}}
-@media (max-width:350px){.brand span{display:none}}
+.brand svg{flex:none}
+/* five things in the bar: on a phone the sign alone stands for the name, otherwise «Новости» covers it */
+@media (max-width:540px){.brand span{display:none}}
 .crumbs{font-size:13px;color:var(--ink-2);padding:16px 0 0}
 .crumbs a{color:var(--green-2);font-weight:700;text-decoration:none}
 .eyebrow{font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
