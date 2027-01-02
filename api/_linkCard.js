@@ -22,8 +22,10 @@ export function publicIp(ip) {
 
 const lookup = (host, opts, cb) => dns.lookup(host, { all: true, verbatim: true }, (e, list) => {
   if (e) return cb(e);
-  if (!list.length || list.some((x) => !publicIp(x.address))) return cb(new Error('private'));
-  return opts?.all ? cb(null, list) : cb(null, list[0].address, list[0].family);
+  // only public addresses are ever connected to; some honest sites also name a useless local one (duetclinic.kz: fe80::…)
+  const open = list.filter((x) => publicIp(x.address));
+  if (!open.length) return cb(new Error('private'));
+  return opts?.all ? cb(null, open) : cb(null, open[0].address, open[0].family);
 });
 
 function get(url, accept, max, until) {

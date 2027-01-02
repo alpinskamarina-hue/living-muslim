@@ -35,4 +35,12 @@ ok((await readSite('https://dicht.nl/', 'ru', client, page)).st === 'closed' && 
 ok((await readSite('https://gone.nl/', 'ru', client, page)).st === 'closed' && (await readSite('https://www.instagram.com/x', 'ru', client, page)).st === 'social' && (await readSite('javascript:1', 'ru', client, page)).st === 'closed', 'Не открылся, соцсеть, не адрес');
 { // the real reader does not go into our own network
   ok((await readSite('http://127.0.0.1:1/', 'ru', client)).st === 'closed' && (await readSite('http://169.254.169.254/latest', 'ru', client)).st === 'closed', 'Внутренние адреса закрыты'); }
+{ // a slow page is not remembered
+  let k = 0; const slow = async (u) => { k++; if (u.endsWith('/contact')) throw new Error('timeout'); if (u.endsWith('robots.txt')) return { url: u, html: '' }; return { url: u, html: '<a href="/contact">Contact</a>' }; };
+  await readSite('https://slow.nl/', 'ru', client, slow); const one = k; await readSite('https://slow.nl/', 'ru', client, slow); ok(k === one * 2, 'Медленная страница: в другой раз читаем заново'); }
+{ // fe80:: beside a public address: the public one is used; only local ones: refused
+  const dns = (await import('node:dns')).default, old = dns.lookup; let went = '';
+  const https = (await import('node:https')).default, get = https.get; https.get = (u, o, cb) => { const r = { on() { return r; }, destroy() {} }; o.lookup('x', {}, (e, a) => { went = e ? e.message : a; }); return r; };
+  dns.lookup = (h, o, cb) => cb(null, [{ address: 'fe80::1', family: 6 }, { address: '80.90.181.205', family: 4 }]); const { readPage } = await import('../api/_linkCard.js'); void readPage('https://x.kz/', Date.now() + 50).catch(() => {}); ok(went === '80.90.181.205', 'Лишний местный адрес не мешает');
+  dns.lookup = (h, o, cb) => cb(null, [{ address: '10.0.0.1', family: 4 }]); void readPage('https://x.kz/', Date.now() + 50).catch(() => {}); ok(went === 'private', 'Только местный адрес: отказ'); dns.lookup = old; https.get = get; }
 console.log(`\n${n} проверок`);
