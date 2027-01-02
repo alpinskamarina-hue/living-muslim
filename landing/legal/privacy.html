@@ -33,7 +33,7 @@
 <li>Переписка с помощником и Наставником</li>
 <li>Настройки: город, метод расчёта, тема, язык</li>
 </ul>
-<p>Эти данные не уходят на наш сервер, если ты сам не включил «Копию в облаке» или уведомления (что именно, см. ниже). Если удалишь данные браузера или приложение без копии, они пропадут.</p>
+<p>Эти данные не уходят на наш сервер, если ты сам не включил «Копию в облаке» или уведомления (что именно, см. ниже). Наружу уходит только общее число, как долго держатся привычки, <a href="#habit-count">без имён и без твоих названий</a>. Если удалишь данные браузера или приложение без копии, они пропадут.</p>
 
 <h2 id="server">3. Что хранится на сервере и зачем</h2>
 <table>
@@ -67,6 +67,7 @@
 <tr><td>«Мои часы»: какие шаги ты сделал (ник, круг, первый урок и другие), сколько часов в запасе, дни, когда заходил, за последние две недели, и кто кого пригласил. Для приглашений: случайный номер браузера</td><td>если у тебя есть ник и часы сервисов</td><td>Считать часы за шаги и показать другу, что ты пришёл по его приглашению. Договор (ст. 6(1)(b)). Намазы, Коран, пост и садака сюда не входят.</td></tr>
 <tr><td>Заявки на странице для инвесторов: имя, почта, телефон, сообщение</td><td>если ты оставил заявку</td><td>Ответить. Преддоговорные шаги и законный интерес.</td></tr>
 <tr><td>Как работают чаты и звонки: сколько раз за день чат терял связь, сообщение не ушло сразу, звонок сорвался. Только общее число по всем телефонам: без имени, чата, времени и телефона</td><td>когда ты открываешь чат или звонишь</td><td>Вовремя замечать, что чаты или звонки сломались. Законный интерес (ст. 6(1)(f)). Общие числа храним до 400 дней.</td></tr>
+<tr id="habit-count"><td>Как долго держатся привычки: вид привычки из нашего готового списка («Коран», «Азкары», «Спорт» и другие), месяц, когда её начали, и сколько недель она держится. Только общее число по всем телефонам: без имени, ника, телефона и точного дня. Привычка, которую ты назвал сам, считается просто как «своя»: её название с телефона не уходит</td><td>когда открываешь приложение и отмечаешь привычки</td><td>Сделать открытый отчёт «Какие привычки люди держат дольше всего» и улучшить приложение. Законный интерес (ст. 6(1)(f)). По этим числам нельзя узнать, кто ты, поэтому храним их без срока.</td></tr>
 <tr><td>Защита от роботов (Cloudflare Turnstile), журнал ошибок</td><td>на формах и при ошибках</td><td>Безопасность. Законный интерес.</td></tr>
 </table>
 <p>Сервер базы данных находится в Евросоюзе (Ирландия, Supabase).</p>
@@ -188,7 +189,7 @@
 <li>Your chats with the assistant and the Mentor</li>
 <li>Settings: city, calculation method, theme, language</li>
 </ul>
-<p>This data is not sent to our server unless you turn on «Cloud copy» (see below). If you clear your browser data or remove the app without a copy, it is gone.</p>
+<p>This data is not sent to our server unless you turn on «Cloud copy» (see below). The only thing counted is a common total of how long habits are kept, <a href="#habit-count-en">without names or your own wording</a>. If you clear your browser data or remove the app without a copy, it is gone.</p>
 
 <h2 id="server-en">3. Stored on our server and why</h2>
 <table>
@@ -222,6 +223,7 @@
 <tr><td>“My hours”: which steps you have done (nick, circle, first lesson and others), how many hours you have, the days you opened the app in the last two weeks, and who invited whom. For invitations: a random browser number</td><td>if you have a nick and service hours</td><td>Count hours for steps and show a friend that you came by their invitation. Contract (Art. 6(1)(b)). Prayers, Quran, fasting and sadaqa are not part of this.</td></tr>
 <tr><td>Investor page requests: name, email, phone, message</td><td>if you sent a request</td><td>Replying. Pre-contract steps and legitimate interest.</td></tr>
 <tr><td>How chats and calls work: how many times a day a chat lost its connection, a message did not go at once, a call broke. Only one total for all phones: no name, chat, time or phone</td><td>when you open a chat or call</td><td>To notice in time that chats or calls are broken. Legitimate interest (Art. 6(1)(f)). The totals are kept for up to 400 days.</td></tr>
+<tr id="habit-count-en"><td>How long habits are kept: the kind of habit from our ready list («Quran», «Adhkar», «Sport» and others), the month it was started and how many weeks it has been kept. Only one total for all phones: no name, nickname, phone or exact day. A habit you named yourself is counted simply as «own»: its name never leaves the phone</td><td>when you open the app and mark habits</td><td>To publish an open report, «Which habits people keep the longest», and to improve the app. Legitimate interest (Art. 6(1)(f)). These numbers cannot show who you are, so they are kept without a time limit.</td></tr>
 <tr><td>Bot protection (Cloudflare Turnstile), error log</td><td>on forms and errors</td><td>Security. Legitimate interest.</td></tr>
 </table>
 <p>The database is hosted in the EU (Ireland, Supabase).</p>

@@ -119,6 +119,7 @@ import { openPostParam } from './social';
 import { usePersonReady, useAsks } from './person';
 import { syncPath, usePathReady } from './path';
 import { openSec, track } from './usage';
+import { tellHabits } from './habitHits';
 import { PlaceWatch } from './components/AutoPlace';
 import { placeGuess, type Spot } from './autoPlace';
 import { tgFields, tgSync } from './together';
@@ -278,6 +279,8 @@ export function App() {
     const t = setTimeout(() => { void mailSync(state.settings, today, Boolean(state.settings.reminders?.on || tgLive)); }, 3000);
     return () => clearTimeout(t);
   }, [mailKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // How long habits are kept: common counters without names (src/habitHits.ts, /privacy).
+  useEffect(() => { const t = setTimeout(() => { void tellHabits(state, today, (hw) => update((s) => ({ ...s, hw }))); }, 20000); return () => clearTimeout(t); }, [today, state.habits, state.log]); // eslint-disable-line react-hooks/exhaustive-deps
   // «Что я сейчас ищу» for the assistant (src/seekHelp.ts): once a day.
   useEffect(() => { if (!isCloud || state.settings.aiSeek === false) return; const t = setTimeout(() => { void syncWishes(); }, 8000); return () => clearTimeout(t); }, [today, state.settings.aiSeek]);
   // A few facts about my account for the team (src/acctFacts.ts, /privacy): once a day and right after signing in.
