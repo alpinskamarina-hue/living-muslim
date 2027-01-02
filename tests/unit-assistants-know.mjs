@@ -14,6 +14,7 @@ const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } n++
 
 // [the question, words that stand together in one line of the general guide (asked from any screen), the section that explains it in depth]
 const EXAM = [
+  ['Почему я каждый раз вхожу по коду, можно сделать пароль?', ['kept in this very browser', '«Задать пароль»', '«Войти по паролю»', '«Входить без письма?»'], null],
   ['Как поменять почту в аккаунте?', ['no button for changing the account email', '«Привязать»', 'opens a second, empty account'], null],
   ['Как посмотреть свой ник в приложении?', ["WHERE TO SEE ONE'S OWN NICK", 'under the name', 'never guess or confirm a nick'], null],
   ['Кто сделал Living Muslim и как с вами связаться?', ['Ильгиз Юсупов', 'living-muslim.app/about', 'hello@living-muslim.app']],
