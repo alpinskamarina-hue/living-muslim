@@ -48,6 +48,7 @@ ok(!judge('Designer', 'Benefits: health insurance, dental').doubt.includes('insu
 ok(judge('Kock · Restaurang Oslo', '').doubt.includes('bar') && !judge('VVS-montör', 'Du är en bra chef').doubt.length, 'Повару подсказка про алкоголь и свинину, сантехнику нет');
 
 { const a = shapeOf('tr', { title: 'Сантехник', what: 'Ремонт', need: '- права B\n- опыт' }), b = shapeOf('tr', { what: 'x', need: '["a","b"]', give: [{ pay: '30' }] }), c = shapeOf('prep', { q: '[{"q":"Why?","tip":"t"}]' });
+  { const f = shapeOf('form', { why: 'I fit.' }); ok(f.why === 'I fit.' && f.letter === '' && shapeOf('form', { letter: 'x' }) === null, 'ответы для формы: без главного не показываем'); }
   ok(a.need.join() === 'права B,опыт' && a.give.length === 0 && a.how === '' && b.need.length === 2 && b.give[0] === '30' && c.q[0].q === 'Why?' && shapeOf('tr', { title: 'x' }) === null && shapeOf('check', { halal_why: 'x' }).ask.length === 0, 'ответ модели другого вида не роняет экран'); }
 ok(!catsOf('Chip Design & EDA Expert').includes('design') && !catsOf('English to Slovak UI & Marketing Linguist').includes('design') && catsOf('Senior Product Designer')[0] === 'design', 'чипы и CAD не попадают в «Дизайн»');
 ok(!/\(\?<[!=]/.test(readFileSync(new URL('../src/jobsRules.js', import.meta.url), 'utf8')), 'нет выражений, на которых не откроется старый iPhone');
