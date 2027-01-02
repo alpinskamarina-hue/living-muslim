@@ -17,7 +17,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const aborted = () => new DOMException('aborted', 'AbortError');
 
 /** One try. 'ok' | 'no' (the storage refuses: another try will not help) | 'net'. */
-function put(path: string, blob: Blob, mime: string, up: (f: number) => void, signal: AbortSignal): Promise<'ok' | 'no' | 'net'> {
+export function put(path: string, blob: Blob, mime: string, up: (f: number) => void, signal: AbortSignal): Promise<'ok' | 'no' | 'net'> {
   return new Promise((res, rej) => {
     if (signal.aborted) { rej(aborted()); return; }
     const x = new XMLHttpRequest();

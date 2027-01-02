@@ -777,7 +777,7 @@ export default async function handler(req, res) {
   })).then(() => `${sent} sent${dropped ? `, ${dropped} dropped` : ''}`));
   const [, chat, aiN, um, asks, inv, seek, nikah, posts, ga, media] = await Promise.all([
     pushes,
-    run('chat', async () => { await callSweep(secret); return chatPush(secret, subs, now); }),
+    run('chat', async () => { await callSweep(secret, inPrayer); return chatPush(secret, subs, now); }),
     run('ai', () => aiPush(secret)),
     run('umrah', () => umrahPush(secret)),
     run('asks', () => askPush(secret)),

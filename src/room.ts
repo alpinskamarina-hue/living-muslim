@@ -374,7 +374,7 @@ export function lookRoom(title: string, r: SrvRoom) {
 export async function enterRoom(code: string, title: string, fresh = false, call = false, how: { quiet?: boolean; cam?: boolean; video?: boolean } = {}) {
   if (inside() && room!.code === code) { put({ min: false }); return; }
   if (!nickGate('room', title, () => void enterRoom(code, title, fresh, call, how))) return;
-  if (inside()) leaveRoom();
+  if (inside()) leaveRoom(); else if (roomTalk.live()) { if (!confirm(_t("Ты на уроке. Выйти из него и войти в разговор?"))) return; roomTalk.leave(); }
   if (callLive()) { if (!confirm(_t("Идёт звонок. Завершить его и войти в разговор?"))) return; hangUp(); closeCall(); }
   off();
   room = { ...blank(code, title), seats: room?.code === code ? room.seats : [], since: room?.code === code ? room.since : 0, video: Boolean(how.video), id: '' };

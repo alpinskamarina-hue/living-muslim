@@ -1,0 +1,32 @@
+// api/_lesson.js without the network: who may send, whom one may hear, what is never told. Run: node tests/unit-lesson-api.mjs
+import { lessonApi, lessonText } from '../api/_lesson.js';
+import { spare } from '../api/_call.js';
+const ok = (c, m) => { if (!c) { console.error('✗', m); process.exit(1); } console.log('✓', m); };
+const U = '00000000-0000-4000-a000-000000000001', T = '00000000-0000-4000-a000-000000000002', L = '00000000-0000-4000-a000-0000000000aa';
+let gate = { sess: 'mine', mic: false, scr: false, list: [{ u: T, s: 'secret-sess', mic: 7, scr: 0 }] }, calls = [], down = 0;
+globalThis.fetch = async (u, o) => {
+  u = String(u); if (!u.includes('/v1/apps/app')) throw new Error('offline');
+  const b = JSON.parse(o.body || 'null'); calls.push([o.method, u.split('/v1/apps/app')[1], b]);
+  if (down) return new Response('{}', { status: down });
+  if (u.endsWith('/sessions/new')) return new Response('{"sessionId":"fresh"}', { status: 201 });
+  return new Response(JSON.stringify({ requiresImmediateRenegotiation: true, sessionDescription: { type: 'x', sdp: 'v=0 answer' }, tracks: (b.tracks || []).map((t, i) => ({ ...t, mid: String(i) })) }));
+};
+const env = { CF_SFU_APP_ID: 'app', CF_SFU_APP_TOKEN: 'key' };
+const rpc = async (fn, a) => (a.p_token !== 'good' ? null : fn === 'lm_less_gate' ? gate : null);
+const run = async (op, more = {}, e = env) => { calls = []; const r = { status(c) { this.c = c; return this; }, json(j) { this.j = j; return this; } }; await lessonApi({}, r, { uid: U, token: 'good', lesson: L, dev: 'dev-12345', op, ...more }, { rpc, ice: async () => ['ice'], secret: '', inPrayer: () => false, env: e }); return r; };
+const say = { sdp: 'v=0', mid: '0', kind: 'mic', n: 5 };
+ok((await run('new', { lesson: 'x' })).c === 400 && (await run('new', { token: 'bad' })).c === 403 && !calls.length, 'a stranger gets nothing');
+ok((await run('new', {}, {})).c === 503, 'without the keys: 503');
+ok((await run('new')).j.ice[0] === 'ice' && !JSON.stringify((await run('new')).j).includes('fresh'), 'a new connection; its name is not told');
+ok((await run('push', say)).c === 403 && !calls.length, 'without the floor nobody sends a voice, whatever his phone asks');
+gate = { ...gate, mic: true }; ok((await run('push', say)).j.sdp === 'v=0 answer' && calls[0][2].tracks[0].trackName === 'mic5', 'with the floor he does');
+ok((await run('push', { ...say, kind: 'scr' })).c === 403, 'the screen is only the teacher’s');
+const p = await run('pull', { want: [{ u: T, k: 'mic' }, { u: T, k: 'scr' }, { u: U, k: 'mic' }] });
+ok(p.j.tracks.length === 1 && p.j.tracks[0].u === T && calls[0][2].tracks.length === 1, 'one hears only those who speak now');
+ok(!JSON.stringify(p.j).includes('secret-sess'), 'the connection of the other one is not told');
+ok((await run('pull', { want: [{ u: T, k: '__proto__' }] })).j.tracks.length === 0, 'nonsense is not taken');
+down = 410; ok((await run('pull', { want: [{ u: T, k: 'mic' }] })).c === 410, 'the connection is gone: come in again'); down = 500; ok((await run('pull', { want: [{ u: T, k: 'mic' }] })).c === 502, 'Cloudflare is down: 502'); down = 0;
+ok(!/Таджвид/.test(JSON.stringify(lessonText('start', { topic: 'Таджвид' }, 'Круг', { quiet: true }))), 'the discreet mode names nothing');
+ok(lessonText('soon', { topic: 'А', till: '2027-02-01T10:00:00Z' }, 'К', { lang: 'ru' }, true).body.includes('1 февраля'), 'the reminder says the day');
+ok(!spare({}, 60).length && /^\d+:lm$/.test(spare({ LM_TURN_HOST: 'h', LM_TURN_SECRET: 's' }, 60)[0].username) && !JSON.stringify(spare({ LM_TURN_HOST: 'h', LM_TURN_SECRET: 'sec-ret' }, 60)).includes('sec-ret'), 'the spare relay is added when it is there, its secret is not told');
+console.log('ALL OK');

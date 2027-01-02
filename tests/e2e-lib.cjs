@@ -90,4 +90,4 @@ async function phone(br, label) {
   return pg;
 }
 async function q(sql, a) { return (await db.query(sql, a)).rows; }
-module.exports = { db, server, phone, chromium, CODE, log, errors, q, uidOf };
+module.exports = { db, rpc, server, phone, chromium, CODE, log, errors, q, uidOf };

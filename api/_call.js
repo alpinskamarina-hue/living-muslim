@@ -8,11 +8,14 @@
 // Conversations in circles (supabase/circle-calls.sql, src/room.ts) come with { uid, token, room } instead of call:
 //   ice  — the same servers for somebody who is inside or may come in.
 //   room — one push per conversation to the circle: «Ильгиз начал разговор».
+// Lessons for 50 (call=lesson): see api/_lesson.js.
 // And call=probe with { code }: see PROBE, the check of the connection from Russia at /svyaz/.
 import { createHash } from 'node:crypto';
 import webpush from 'web-push';
 import { later } from './_asst.js';
 import { dropSub } from './_hakim.js';
+import { createHmac } from 'node:crypto';
+import { lessonApi, lessonSweep } from './_lesson.js';
 import { ipOf, take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -27,7 +30,15 @@ async function rpc(fn, args) {
 }
 
 /** One-hour passes to the relay, made for this call. Any trouble: only the free helpers, the call may still work. */
-export async function iceServers(env = process.env, ttl = 14400) {
+/** Our own relay (coturn with use-auth-secret) for places where Cloudflare is slowed down: LM_TURN_HOST, LM_TURN_SECRET. The phone tries
+ *  every road at once and takes the one that works, so nothing has to be switched by hand. Port 443 looks like an ordinary site. */
+export function spare(env, ttl) {
+  if (!env.LM_TURN_HOST || !env.LM_TURN_SECRET) return [];
+  const username = `${Math.floor(Date.now() / 1000) + ttl}:lm`;
+  return [{ urls: [`turn:${env.LM_TURN_HOST}:3478?transport=udp`, `turns:${env.LM_TURN_HOST}:443?transport=tcp`], username, credential: createHmac('sha1', env.LM_TURN_SECRET).update(username).digest('base64') }];
+}
+export async function iceServers(env = process.env, ttl = 14400) { return [...(await ofCloudflare(env, ttl)), ...spare(env, ttl)]; }
+async function ofCloudflare(env, ttl) {
   if (!env.CF_TURN_KEY_ID || !env.CF_TURN_KEY_TOKEN) return STUN;
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.CF_TURN_KEY_ID}/credentials/generate-ice-servers`, {
@@ -127,6 +138,7 @@ export async function callApi(req, res, secret, inPrayer) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   if (req.query.call === 'probe') return probeApi(req, res, b);
+  if (req.query.call === 'lesson') return lessonApi(req, res, b, { rpc, ice: () => iceServers(), secret, inPrayer });
   if (b.room) return roomApi(req, res, b, secret, inPrayer);
   const id = String(b.call || '');
   if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(String(b.uid || ''))) return res.status(400).json({ error: 'bad' });
@@ -158,4 +170,4 @@ async function roomApi(req, res, b, secret, inPrayer) {
 }
 
 /** Every minute: closes calls and conversations whose phones went silent. Before the SQL files are run: nothing. */
-export const callSweep = (secret) => Promise.all(['lm_call_sweep', 'lm_room_sweep'].map((f) => rpc(f, { p_secret: secret }).catch(() => null)));
+export const callSweep = (secret, inPrayer) => Promise.all([...['lm_call_sweep', 'lm_room_sweep'].map((f) => rpc(f, { p_secret: secret }).catch(() => null)), lessonSweep(rpc, secret, inPrayer).catch(() => null)]);

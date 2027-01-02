@@ -39,8 +39,8 @@ interface SrvCall { id: string; code: string; out: boolean; status: 'ring' | 'ta
 interface Sig { o?: string; a?: string; c?: RTCIceCandidateInit[]; r?: 1; v?: 0 | 1 | 2 | 3 }
 
 const RING_MS = 45000, JOIN_MS = 25000, LOST_MS = 20000;
-const SB_WS = 'wss://pbpllsoiesquknuibyyj.supabase.co/realtime/v1/websocket';
-const SB_KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
+export const SB_WS = 'wss://pbpllsoiesquknuibyyj.supabase.co/realtime/v1/websocket';
+export const SB_KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const STUN: RTCIceServer[] = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 /** This page: another tab or phone of the same person must not take over the call. V: this app knows about video. */
 const DEV = 'V' + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(36).padStart(2, '0')).join('');
@@ -637,6 +637,7 @@ function connect() {
     if (m.topic !== topic) return;
     if (m.event === 'phx_reply' && m.payload?.status === 'ok' && !wsUp) { wsUp = true; retry = 0; void idle(!heard); }
     if (m.event === 'broadcast' && m.payload?.event === 'call') { heard = true; look(); }
+    if (m.event === 'broadcast' && m.payload?.event === 'ink') window.dispatchEvent(new CustomEvent('lm-less-ink', { detail: m.payload.payload }));
     if (m.event === 'broadcast' && m.payload?.event === 'typing' && m.payload.payload) typing(m.payload.payload);
     if (m.event === 'phx_error' || m.event === 'phx_close') s.close();
   };
