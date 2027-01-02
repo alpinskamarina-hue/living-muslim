@@ -14,7 +14,7 @@ export function pay(j: Job): string {
 export const isLocal = (j: { s: string }) => SRC[j.s].where !== 'remote';
 export const placeOf = (j: Job) => {
   const l = j.g.split(', ');
-  return [isLocal(j) ? [j.g, L(landName(SRC[j.s].where))].filter(Boolean).join(', ') : _t("Удалённо"), !isLocal(j) && (!j.g || /worldwide|anywhere/i.test(j.g) ? _t("любая страна") : l.length > 3 ? _tj("{0} стран", l.length) : j.g),
+  return [isLocal(j) ? [j.g, SRC[j.s].where !== 'own' && L(landName(SRC[j.s].where))].filter(Boolean).join(', ') : _t("Удалённо"), !isLocal(j) && (!j.g || /worldwide|anywhere/i.test(j.g) ? _t("любая страна") : l.length > 3 ? _tj("{0} стран", l.length) : j.g),
     j.ty === 'contract' ? _t("заказ или контракт") : j.ty === 'part' ? _t("неполный день") : ''].filter(Boolean).join(' · ');
 };
 /** A Swedish or Norwegian ad is named by its profession in the person's language, the original stands under it. */

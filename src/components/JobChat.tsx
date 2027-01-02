@@ -6,6 +6,8 @@ import { CAT, fitOf, type Job } from '../jobsRules';
 import { help, readJobs, saveJobs, saveJobsPush } from '../jobs';
 import { doneIds, forgetAgent, qsOf, said, saveQs, setDone, useAgent, useInbox, agentReady, type Ja } from '../jobAgent';
 import { isSister } from '../sisters';
+import { NearMsg } from './JobRound';
+import { useNear } from '../jobsRound';
 import { AgentOver, HelperFace, TalkTime, adOf, seeks, type AV } from './JobAgent';
 import { openJobs, seenJobChat, useJobChat, type JChat, type JMsg } from '../jobsChat';
 import { dropJobChat, setJobChat, stopJobChat } from '../jobsChatSet';
@@ -54,7 +56,7 @@ function Prep({ app, j, id, redraw }: { app: number; j: Job; id: number; redraw:
 }
 
 export function JobChat({ state, onBack }: { state: AppState; onBack: () => void }) {
-  const c = useJobChat(true), ja = useAgent(c?.msgs[c.msgs.length - 1]?.id ?? 0), inbox = useInbox(), she = isSister(state);
+  const c = useJobChat(true), ja = useAgent(c?.msgs[c.msgs.length - 1]?.id ?? 0), inbox = useInbox(), she = isSister(state), near = useNear(ja ? 1 : 0);
   const [over, setOver] = useState<AV | null>(null), [, redraw] = useState(0), [can, setCan] = useState(false);
   useEffect(() => { void agentReady().then(setCan); }, []);
   const [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(false);
@@ -78,14 +80,14 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
         <div className="wa-who"><span className="dm-hav">{ja ? <HelperFace she={she} size={38} /> : <SvcIcon k="jobs" size={38} />}</span><span className="wa-ht"><b>{_t("Работа")}</b><small>{ja ? (c?.on ? (she ? _t("Марьям, твоя помощница") : _t("Юсуф, твой помощник")) : _t("на паузе")) : c?.on ? _t("пишет утром, если есть новое") : _t("сейчас не присылает")}</small></span></div>
         {c && <button type="button" className="wa-hbtn" aria-label={_t("Ещё")} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>}
       </header>
-      {menu && <div className="dm-menu" role="menu">{ja && <button type="button" role="menuitem" onClick={() => openJobs({ v: 'form' })}>{_t("Изменить анкету")}</button>}<button type="button" role="menuitem" className="red" onClick={drop}>{_t("Удалить чат")}</button></div>}
+      {menu && <div className="dm-menu" role="menu">{ja && near !== undefined && <button type="button" role="menuitem" onClick={() => { setMenu(false); setOver({ v: 'near' }); }}>{_t("Поиск каждый день")}</button>}{ja && <button type="button" role="menuitem" onClick={() => openJobs({ v: 'form' })}>{_t("Изменить анкету")}</button>}<button type="button" role="menuitem" className="red" onClick={drop}>{_t("Удалить чат")}</button></div>}
       <div className="jc-list">
         {c?.msgs.map((x) => {
           const d = day(x.at), sep = d !== d0; d0 = d;
           return (
             <div key={x.id}>
               {sep && <p className="jc-day">{d}</p>}
-              {x.b.k !== 'first' && x.b.k !== 'day' ? <Said x={x} ja={ja} inbox={Boolean(inbox)} done={done} answered={answered(x.b.app, x.id)} go={setOver} redraw={re} /> : <div className="jc-msg">
+              {x.b.k === 'near' ? <div className="jc-msg"><NearMsg x={x} ja={ja} she={she} redraw={re} read={(l, msg) => setOver({ v: 'letter', j: l[0], l, msg })} /><time>{time(x.at)}</time></div> : x.b.k !== 'first' && x.b.k !== 'day' ? <Said x={x} ja={ja} inbox={Boolean(inbox)} done={done} answered={answered(x.b.app, x.id)} go={setOver} redraw={re} /> : <div className="jc-msg">
                 <p>{x.b.k === 'first' ? own ? _t("Ассаляму алейкум! Здесь будут вакансии из круга «Работа по миру», каждое утро и только новые.") : _t("Ассаляму алейкум! Здесь будет работа под твою анкету, каждое утро и только новое.") : _t("Ассаляму алейкум!")} {head(x.b)}</p>
                 {x.b.rows.map((j) => {
                   const [name, orig] = nameOf(j, a?.cats), p = pay(j);
@@ -114,6 +116,8 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
         })}
         {c && !c.msgs.length && <p className="jc-day">{c.on ? own ? _t("Новое придёт утром в 8:30 из круга «Работа по миру».") : _tj("Новое придёт утром в 8:30: {0}.", a?.cats.map((k) => CAT[k]?.n[i].toLowerCase()).join(', ') ?? '') : _t("Сообщений пока нет")}</p>}
         {c && !ja && can && a?.cats.length ? <button type="button" className="ja-card" onClick={() => openJobs({ v: 'agent' })}><HelperFace she={she} size={46} /><span><b>{seeks(she)}</b><small>{_t("Выбирает вакансии, пишет письма, пересказывает ответы")}</small></span><em aria-hidden="true">›</em></button> : null}
+        {ja && c?.on && near !== undefined && !near?.near && <button type="button" className="ja-card" onClick={() => setOver({ v: 'near' })}><HelperFace she={she} size={46} /><span><b>{she ? _t("Марьям может сама обходить компании") : _t("Юсуф может сам обходить компании")}</b><small>{_t("Каждую ночь смотрит сайты рядом с тобой, утром пишет, кто ищет людей")}</small></span><em aria-hidden="true">›</em></button>}
+        {ja && c?.on && near?.near && near.first && <p className="jc-day" role="status">{she ? _t("Марьям смотрит сайты компаний рядом, это около получаса") : _t("Юсуф смотрит сайты компаний рядом, это около получаса")}</p>}
         {err && <p className="jb-note" role="alert">{_t("Не получилось связаться. Попробуй ещё раз чуть позже.")}</p>}
         <div ref={end} />
       </div>

@@ -155,7 +155,7 @@ export async function mailOf(ml: string): Promise<{ mail: string } | Fail> {
   } catch { return 'net'; }
 }
 /** The subject in the language of the ad. */
-const SUBJ: Record<string, [string, string]> = { cs: ['Reakce na nabídku práce', 'Připomenutí'], sv: ['Ansökan', 'Påminnelse om min ansökan'], en: ['Application', 'Following up on my application'] };
+const SUBJ: Record<string, [string, string]> = { ru: ['Отклик на вакансию', 'Напоминание об отклике'], nl: ['Sollicitatie', 'Herinnering aan mijn sollicitatie'], de: ['Bewerbung', 'Nachfrage zu meiner Bewerbung'], uz: ['Vakansiya bo‘yicha ariza', 'Arizam haqida eslatma'], cs: ['Reakce na nabídku práce', 'Připomenutí'], sv: ['Ansökan', 'Påminnelse om min ansökan'], en: ['Application', 'Following up on my application'] };
 export const subjectOf = (l: string | undefined, t: string, g: string | undefined, remind?: boolean) => `${(SUBJ[l ?? ''] ?? SUBJ.en)[remind ? 1 : 0]}: ${[t, g].filter(Boolean).join(', ')}`.replace(/\s+/g, ' ').slice(0, 140);
 /** The links that open a ready letter: Gmail (its app on a phone, its site on a computer) and the mail the phone uses by itself.
  *  `long`: the text does not fit into a link, the person pastes it (it is copied at the tap). */

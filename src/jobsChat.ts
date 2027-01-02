@@ -6,7 +6,7 @@ import type { Job } from './jobsRules';
 import type { JaInfo } from './jobAgent';
 
 /** first, day: vacancies. The others are of the helper (src/jobAgent.ts) and carry the vacancy they are about, if it is known. */
-export interface JBody { k: 'first' | 'day' | 'sent' | 'reply' | 'answered' | 'quiet' | 'eve' | 'hour'; n: number; rows: Job[]; app?: number | null; mail?: number; via?: 'mail' | 'site'; talk?: string | null; info?: JaInfo; files?: number }
+export interface JBody { k: 'first' | 'day' | 'sent' | 'reply' | 'answered' | 'quiet' | 'eve' | 'hour' | 'near'; n: number; /** how far the round looked */ km?: number; rows: Job[]; app?: number | null; mail?: number; via?: 'mail' | 'site'; talk?: string | null; info?: JaInfo; files?: number }
 export interface JMsg { id: number; at: string; b: JBody }
 export interface JChat { on: boolean; unread: number; msgs: JMsg[] }
 

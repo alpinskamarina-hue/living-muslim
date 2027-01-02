@@ -484,7 +484,7 @@ function AppCard({ x, m, up, go, similar }: { x: App; m: JobsMine; up: Up; go: (
   const at = new Date(`${day}T${time}`).getTime();
   return (
     <div className="tb-card jb-app">
-      <button type="button" className="jb-open" onClick={() => go({ v: 'ad', j: x.j })}><b>{nameOf(x.j, m.a?.cats)[0]}</b><small>{[x.j.c, placeOf(x.j)].filter(Boolean).join(' · ')}</small>
+      <button type="button" className="jb-open" onClick={() => (x.j.s === 'site' ? void window.open(x.j.u, '_blank', 'noopener') : go({ v: 'ad', j: x.j }))}><b>{nameOf(x.j, m.a?.cats)[0]}</b><small>{[x.j.c, placeOf(x.j)].filter(Boolean).join(' · ')}</small>
         <small>{x.st === 'talk' && x.when ? <strong>{whenText(x.when)}</strong> : x.m ? _tj("Отклик письмом: {0}", ago(x.at / 1000)) : _tj("Отклик: {0}", ago(x.at / 1000))}</small></button>
       {ask ? (
         <div className="jb-when"><label>{_t("Дата")}<input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label><label>{_t("Время")}<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
@@ -833,7 +833,7 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
           <>
             <h1 className="tb-h1">{_t("Моё")}</h1>
             <div className="jb-seg" role="tablist" aria-label={_t("Моё")}>{([['apps', m.apps.length ? _tj("Отклики {0}", m.apps.length) : _t("Отклики")], ['saved', m.saved.length ? _tj("Закладки {0}", m.saved.length) : _t("Закладки")], ['cv', _t("Резюме")]] as ['apps' | 'saved' | 'cv', string][]).map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={seg === k} onClick={() => setSeg(k)}>{t}</button>)}</div>
-            {seg === 'apps' && ja && ja.apps.length > 0 && <><div className="tb-lbl">{_t("Через помощника")}</div><AgentList ja={ja} open={openJobChat} remind={(j) => go({ v: 'letter', ad: adFrom(j), remind: true })} /></>}
+            {seg === 'apps' && ja && ja.apps.length > 0 && <><div className="tb-lbl">{_t("Через помощника")}</div><AgentList ja={ja} open={openJobChat} remind={(j) => (j.s === 'site' ? openJobChat() : go({ v: 'letter', ad: adFrom(j), remind: true }))} /></>}
             {seg === 'apps' && !(ja?.apps.length && !own.length) && <Apps m={{ ...m, apps: own }} up={(p) => up(p.apps ? { ...p, apps: [...p.apps, ...m.apps.filter((x) => !own.includes(x))] } : p)} go={go} similar={similar} note={<TalkNote m={m} state={state} update={update} />} />}
             {seg === 'saved' && (m.saved.length ? m.saved.map(card) : <p className="jb-note">{_t("Здесь пока пусто. Нажми на закладку у вакансии.")}</p>)}
             {seg === 'cv' && (
