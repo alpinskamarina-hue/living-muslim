@@ -8,9 +8,12 @@
 // Conversations in circles (supabase/circle-calls.sql, src/room.ts) come with { uid, token, room } instead of call:
 //   ice  — the same servers for somebody who is inside or may come in.
 //   room — one push per conversation to the circle: «Ильгиз начал разговор».
+// And call=probe with { code }: see PROBE, the check of the connection from Russia at /svyaz/.
+import { createHash } from 'node:crypto';
 import webpush from 'web-push';
 import { later } from './_asst.js';
 import { dropSub } from './_hakim.js';
+import { ipOf, take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
@@ -24,11 +27,11 @@ async function rpc(fn, args) {
 }
 
 /** One-hour passes to the relay, made for this call. Any trouble: only the free helpers, the call may still work. */
-export async function iceServers(env = process.env) {
+export async function iceServers(env = process.env, ttl = 14400) {
   if (!env.CF_TURN_KEY_ID || !env.CF_TURN_KEY_TOKEN) return STUN;
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.CF_TURN_KEY_ID}/credentials/generate-ice-servers`, {
-      method: 'POST', headers: { Authorization: `Bearer ${env.CF_TURN_KEY_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 14400 }), signal: AbortSignal.timeout(3000),
+      method: 'POST', headers: { Authorization: `Bearer ${env.CF_TURN_KEY_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl }), signal: AbortSignal.timeout(3000),
     });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
@@ -110,10 +113,20 @@ async function push(secret, call, what, inPrayer, rings) {
   return n;
 }
 
+/** /svyaz/#<code> (02.01.2027): does the road to Cloudflare carry a lesson from this country? For a few people with the link,
+ *  before lessons for 50 are built. The passes live 10 minutes and the link dies by itself; then this and public/svyaz go. */
+const PROBE = { hash: 'f0e7bef74f608058f555aa09934b5b2c6e319f51d7e2626a74d42ea0b3461c6d', till: Date.parse('2027-01-20') };
+async function probeApi(req, res, b) {
+  if (Date.now() > PROBE.till || createHash('sha256').update(String(b.code || '')).digest('hex') !== PROBE.hash) return res.status(403).json({ error: 'no' });
+  if (!(await take('call_probe', ipOf(req), 20))) return res.status(429).json({ error: 'slow' });
+  return res.status(200).json({ ice: await iceServers(process.env, 600), country: String(req.headers?.['x-vercel-ip-country'] || '') });
+}
+
 export async function callApi(req, res, secret, inPrayer) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  if (req.query.call === 'probe') return probeApi(req, res, b);
   if (b.room) return roomApi(req, res, b, secret, inPrayer);
   const id = String(b.call || '');
   if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(String(b.uid || ''))) return res.status(400).json({ error: 'bad' });
