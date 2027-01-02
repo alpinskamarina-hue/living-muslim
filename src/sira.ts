@@ -7,7 +7,7 @@ import type { AvatarPick } from './avatar';
 import { cloudMe, cloudRpc, meRpc } from './cloud';
 import { gunzip } from './gunzip';
 import { _t, isEn } from './i18n';
-import { DATA, epFiles, landOf, picUrl, siraFiles, TEX } from './siraFiles';
+import { DATA, epFiles, landOf, picUrl, siraFiles, TEX, voiceOf } from './siraFiles';
 import OPEN from './siraOpen.json';
 import { PLACES, type PlaceId, type View } from './siraPlan';
 
@@ -52,7 +52,7 @@ const LIST: Episode[] = [
   { n: 28, title: 'Тяжёлые вести', about: 'Дочери Саада, два ракаата Хубайба и дуа Умм Саламы.', min: '8:40', when: 'Медина и ар-Раджи' },
   { n: 29, title: 'Клевета и оправдание Аиши', about: 'Потерянное ожерелье, месяц слухов и аяты, которые всё решили.', min: '8:57', when: 'Медина' },
 ];
-export const EPISODES: Episode[] = LIST.map((e) => ({ ...e, title: _t(e.title), about: _t(e.about), when: _t(e.when) }));
+export const EPISODES: Episode[] = LIST.map((e) => ({ ...e, title: _t(e.title), about: _t(e.about), when: _t(e.when), min: (isEn && epFiles(e.n)?.minEn) || e.min }));
 /** The episodes come out in parts, not in one row: «1–3 и 18–23». */
 export const openRuns = (): string => {
   const runs: [number, number][] = [];
@@ -107,14 +107,15 @@ window.Audio=function(){a=new A();a.addEventListener('ended',function(){parent.p
 V.on=show;document.addEventListener('DOMContentLoaded',function(){b=document.getElementById('go');t=b.textContent;show()});
 document.addEventListener('click',function(e){if(b&&b.contains(e.target)&&!V.url){e.stopImmediatePropagation();e.preventDefault();V.load()}},true)})(Audio)`;
 
-// The English of an episode: src/siraEn/<n>.json, `m` by the Russian words, `read` the whole story. The voice stays Russian, the
-// subtitles, the labels of the map and everything after the episode are English. An episode without the file is shown in Russian.
-interface SiraEn { m: Record<string, string>; read: string[] }
+// The English of an episode: src/siraEn/<n>.json, `m` by the Russian words, `read` the whole story. `tl`: the times of the
+// English recording (voiceEn in siraList.json), the map and the subtitles go by them; without it the voice stays Russian under English subtitles. An episode without the file is shown in Russian.
+interface SiraEn { m: Record<string, string>; read: string[]; tl?: object }
 const EN_FILES = import.meta.glob<SiraEn>('./siraEn/*.json', { import: 'default' });
 export const siraEn = async (n: number): Promise<SiraEn | null> => (isEn ? (await EN_FILES[`./siraEn/${n}.json`]?.()) ?? null : null);
 
 /** The page of an episode in English: its words are string literals of the script (\\u0421…) and a few lines of the start screen. */
-export function pageInEnglish(html: string, n: number, { m }: SiraEn): string {
+export function pageInEnglish(page: string, n: number, { m, tl }: SiraEn): string {
+  const html = tl ? page.replace(/=\{S:\{.*?\},E:\{.*?\},SUB:\[\[.*?\]\],DUR:[\d.]+\}/s, () => `=${JSON.stringify(tl)}`) : page;
   const e = EPISODES.find((x) => x.n === n);
   const lit = html.replace(/"((?:[^"\\]|\\.)*)"|`(?:[^`\\]|\\.)*`/g, (all, body: string | undefined) => {
     if (body === undefined || !/\\u04|[А-Яа-яЁё]/i.test(body)) return all;
@@ -122,7 +123,7 @@ export function pageInEnglish(html: string, n: number, { m }: SiraEn): string {
   });
   const out: [RegExp, string][] = [
     [/<html lang="ru"/, '<html lang="en"'], [/<title>[^<]*/, `<title>Sira, episode ${n}: ${e?.title ?? ''}`], [/<div id="st"><h1>[^<]*/, `<div id="st"><h1>${e?.title ?? ''}`],
-    [/<p>Сира, серия[^<]*/, `<p>Sira, episode ${n} · ${e?.min ?? ''}. Best with headphones. The voice is in Russian, with English subtitles.`],
+    [/<p>Сира, серия[^<]*/, `<p>Sira, episode ${n} · ${e?.min ?? ''}. Best with headphones.${tl ? '' : ' The voice is in Russian, with English subtitles.'}`],
     [/"Место в серии"/, '"Position in the episode"'], [/>Слушать</, '>Listen<'], [/>Загружаю карту…</, '>Loading the map…<'],
     [/>Веди пальцем[^<]*/, '>Move your finger to look around. The voices are made by AI (ElevenLabs). The lights and the route are schematic, modern cities are removed. Images: Copernicus Sentinel; buildings: ESA WorldCover; terrain: Terrain Tiles.'],
   ];
@@ -140,7 +141,7 @@ export async function openEpisode(n: number, key64: string, on?: (part: number) 
   let off = false;
   const v: Voice = { part: 0, url: '', err: false, on: null, load() {
     v.err = false; v.on?.();
-    siraFiles([f.voice], (x) => { v.part = x; v.on?.(); }).then(([b]) => unlock(b!, key)).then((mp3) => {
+    siraFiles([voiceOf(n)], (x) => { v.part = x; v.on?.(); }).then(([b]) => unlock(b!, key)).then((mp3) => {
       if (off) return;
       urls.push(v.url = URL.createObjectURL(new Blob([mp3 as BlobPart], { type: 'audio/mpeg' }))); v.on?.();
     }).catch(() => { v.err = true; v.on?.(); });
