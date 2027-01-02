@@ -13,6 +13,7 @@ import { syncPush } from '../push';
 import { track } from '../usage';
 import { JobTags, nameOf, pay, placeOf } from './JobCard';
 import { SvcIcon } from './SvcIcon';
+import { KzLine, kzFree } from './JobExchanges';
 
 const i = LANG === 'en' ? 1 : 0;
 const head = (b: JMsg['b']) => (b.k === 'first' ? _t("Вот что подходит уже сейчас:") : b.n % 10 === 1 && b.n % 100 !== 11 ? _tj("Сегодня {0} свежая вакансия для тебя.", b.n) : b.n % 10 > 1 && b.n % 10 < 5 && (b.n % 100 < 12 || b.n % 100 > 14) ? _tj("Сегодня {0} свежие вакансии для тебя.", b.n) : _tj("Сегодня {0} свежих вакансий для тебя.", b.n));
@@ -58,7 +59,7 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
   useEffect(() => { void agentReady().then(setCan); }, []);
   const [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const last = c?.msgs[c.msgs.length - 1]?.id ?? 0;
+  const last = c?.msgs[c.msgs.length - 1]?.id ?? 0, news = c?.msgs.filter((x) => x.b.k === 'first' || x.b.k === 'day').pop()?.id;
   const m = readJobs(), a = m.a, own = Boolean(m.jc && (!m.jc.prof || !a?.cats.length)); // the digests of «Работа по миру», without a form
   useEffect(() => { track('jobs', 'chat'); }, []);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); void seenJobChat(); }, [last]);
@@ -105,6 +106,7 @@ export function JobChat({ state, onBack }: { state: AppState; onBack: () => void
                 })}
                 {ja && <Advice rows={x.b.rows.filter((j) => !m.gone.includes(j.id) && !ja.apps.some((y) => y.jid === j.id))} />}
                 <button type="button" className="jb-green" onClick={() => openJobs({ v: 'main' })}>{_t("Открыть всю подборку")}</button>
+                {x.id === news && kzFree(a) && <KzLine />}
                 <time>{time(x.at)}</time>
               </div>}
             </div>
