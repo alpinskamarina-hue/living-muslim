@@ -1,0 +1,213 @@
+{
+ "at": "2027-01-02T12:25:15.354Z",
+ "site": "https://living-muslim.app",
+ "shots": [
+  {
+   "id": "today",
+   "svc": "today",
+   "n": "Сегодня",
+   "w": "главный экран дня: намазы, привычки",
+   "path": "/app/",
+   "file": "shots/today.png",
+   "hash": "7d821a64815062a1"
+  },
+  {
+   "id": "prayer",
+   "svc": "prayer",
+   "n": "Время намаза",
+   "w": "время намаза в городе",
+   "path": "/prayer",
+   "file": "shots/prayer.png",
+   "hash": "d4ecc2567a3fad85"
+  },
+  {
+   "id": "quran",
+   "svc": "quran",
+   "n": "Коран",
+   "w": "чтение Корана, суры",
+   "path": "/quran",
+   "file": "shots/quran.png",
+   "hash": "63b252be09049fa6"
+  },
+  {
+   "id": "quran-36",
+   "svc": "quran",
+   "n": "Сура Ясин",
+   "w": "чтение суры с переводом",
+   "path": "/quran/36",
+   "file": "shots/quran-36.png",
+   "hash": "dcbeefd642219dbe"
+  },
+  {
+   "id": "azkar",
+   "svc": "azkar",
+   "n": "Азкары",
+   "w": "утренние и вечерние азкары",
+   "path": "/azkar",
+   "file": "shots/azkar.png",
+   "hash": "55df85dde7e7b574"
+  },
+  {
+   "id": "halal",
+   "svc": "halal",
+   "n": "Халяль-сканер",
+   "w": "проверка продукта по штрихкоду",
+   "path": "/halal",
+   "file": "shots/halal.png",
+   "hash": "36635ad13c1315b3"
+  },
+  {
+   "id": "zakat",
+   "svc": "zakat",
+   "n": "Закят",
+   "w": "расчёт закята",
+   "path": "/zakat",
+   "file": "shots/zakat.png",
+   "hash": "bb9a9682f9b145ea"
+  },
+  {
+   "id": "qibla",
+   "svc": "qibla",
+   "n": "Кибла",
+   "w": "направление киблы и мечети рядом",
+   "path": "/qibla",
+   "file": "shots/qibla.png",
+   "hash": "38f2ef924e61cb19"
+  },
+  {
+   "id": "services",
+   "svc": "services",
+   "n": "Все сервисы",
+   "w": "обзор всех сервисов",
+   "path": "/services",
+   "file": "shots/services.png",
+   "hash": "ff5a7a6c4b62917c"
+  },
+  {
+   "id": "nikah",
+   "svc": "nikah",
+   "n": "Никах",
+   "w": "знакомство для никаха",
+   "path": "/nikah/app",
+   "file": "shots/nikah.png",
+   "hash": "218cf1eee6a2464f"
+  },
+  {
+   "id": "food",
+   "svc": "food",
+   "n": "Питание",
+   "w": "питание и калории",
+   "path": "/food/app",
+   "file": "shots/food.png",
+   "hash": "d7a9aa92a5b2e8f7"
+  },
+  {
+   "id": "workout",
+   "svc": "workout",
+   "n": "Тренировки",
+   "w": "тренировки дома",
+   "path": "/workout/app",
+   "file": "shots/workout.png",
+   "hash": "672eb15c696a2942"
+  },
+  {
+   "id": "arabic",
+   "svc": "arabic",
+   "n": "Арабский",
+   "w": "уроки арабского",
+   "path": "/arabic/app",
+   "file": "shots/arabic.png",
+   "hash": "d7be961a38035b01"
+  },
+  {
+   "id": "english",
+   "svc": "english",
+   "n": "Английский",
+   "w": "уроки английского",
+   "path": "/english/app",
+   "file": "shots/english.png",
+   "hash": "a8a5fbaf3e099c39"
+  },
+  {
+   "id": "books",
+   "svc": "books",
+   "n": "Книги",
+   "w": "книги с пересказом",
+   "path": "/books/app",
+   "file": "shots/books.png",
+   "hash": "3f2567f8c23f9c66"
+  },
+  {
+   "id": "basket",
+   "svc": "basket",
+   "n": "Корзина",
+   "w": "список покупок с бюджетом",
+   "path": "/basket",
+   "file": "shots/basket.png",
+   "hash": "f5f225008ef3a2de"
+  },
+  {
+   "id": "ramadan",
+   "svc": "ramadan",
+   "n": "Рамадан",
+   "w": "режим Рамадана, ифтар и сухур",
+   "path": "/ramadan",
+   "file": "shots/ramadan.png",
+   "hash": "0f650234b68bb935"
+  },
+  {
+   "id": "umrah",
+   "svc": "umrah",
+   "n": "Умра",
+   "w": "подготовка к умре",
+   "path": "/umrah/app",
+   "file": "shots/umrah.png",
+   "hash": "169bf7956c9ab102"
+  },
+  {
+   "id": "courses",
+   "svc": "courses",
+   "n": "Курсы",
+   "w": "курсы по исламу",
+   "path": "/courses",
+   "file": "shots/courses.png",
+   "hash": "1dfdffd8ea109761"
+  },
+  {
+   "id": "khutba",
+   "svc": "khutba",
+   "n": "Хутба",
+   "w": "живой перевод хутбы",
+   "path": "/khutba",
+   "file": "shots/khutba.png",
+   "hash": "7bfec511e3f5e02a"
+  },
+  {
+   "id": "new",
+   "svc": "other",
+   "n": "Новый путь",
+   "w": "первые шаги нового мусульманина",
+   "path": "/new",
+   "file": "shots/new.png",
+   "hash": "ed971d6014ccbe9b"
+  },
+  {
+   "id": "ask",
+   "svc": "other",
+   "n": "Помощник",
+   "w": "ИИ-помощник отвечает на вопрос",
+   "path": "/ask",
+   "file": "shots/ask.png",
+   "hash": "3086f439a7ec10f2"
+  },
+  {
+   "id": "news",
+   "svc": "news",
+   "n": "Новости",
+   "w": "новости мусульманского мира",
+   "path": "/news",
+   "file": "shots/news.png",
+   "hash": "9b7d8cbe66a7555b"
+  }
+ ]
+}
