@@ -3,6 +3,7 @@ title: "How Do You Keep a Muslim Habit Tracker?"
 seo_title: "Muslim Habit Tracker: How to Keep One That Lasts"
 description: "Muslim habit tracker guide: what to mark each day, how to tie a habit to a prayer, what to do after a missed day and how to keep your marks free of showing off."
 date: 2026-12-27
+updated: 2027-01-02
 tag: Habits
 cover: c1
 image: /blog/img/treker-privychek-musulmanina/cover.webp
@@ -50,6 +51,20 @@ The Quran itself teaches us to look at our own deeds: "And let every soul look t
 The main principle comes from the Prophet ﷺ: the most beloved deed to Allah is the most regular and constant, even if it is little (Bukhari 6464). When Aisha was asked whether he set aside particular days for particular acts, she said no, his deeds were continuous (Muslim 783).
 
 So a good tracker does not ask "how much did I do?" It asks "do I keep coming back to this?"
+
+## How is it different from an ordinary habit tracker?
+
+An ordinary tracker is built around the calendar: a date and a tick. A Muslim habit tracker is built around the five prayers, so it moves with the sun and allows for travel, illness and days without prayer.
+
+| | An ordinary tick list | A tracker around the prayers |
+|---|---|---|
+| When to do it | at 8:00 or "today" | after Fajr, after Asr |
+| A hard day | done or not done | there is a minimum, and it counts |
+| A journey | missed days | travel days are not misses |
+| A sister's days without prayer | a miss | a pause |
+| What matters most | the length of the streak | constancy and intention |
+
+You can keep such a table on paper too. What matters is not the tool but what you build your day around.
 
 ## What should I track every day?
 
@@ -179,6 +194,15 @@ The Prophet ﷺ said that religion is easy, and whoever overburdens himself in i
 
 Both work. Paper does not distract you and is fine for one or two habits. An app is handier when prayer times change every day and you need a reminder.
 
-If you choose an app, look at four things: whether it ties habits to prayers, whether there is a minimum version, what happens to your streak after a missed day, and who can see your marks. In Living Muslim, the people in your Circle see only the day's total, while habit names and notes stay with you.
+If you choose an app, look at four things: whether it ties habits to prayers, whether there is a minimum version, what happens to your streak after a missed day, and who can see your marks.
+
+This is how Living Muslim answers them:
+
+- **Prayers.** The "Today" screen runs from prayer to prayer, and a habit sits after the one you chose. Prayer times are calculated for your city, so compare them with your mosque.
+- **Minimum.** Each habit can have a short version for a hard day, and the streak grows from it just the same.
+- **A missed day.** One does not break a streak, two in a row do. On a trip you have added in "Safar", travel days are not counted as misses; with no return date, this covers the first three days.
+- **Who sees it.** The people in your Circle see only the day's total. Habit names and notes do not go there.
+
+Everything in the app is free at the moment, with no ads.
 
 Start today with one line. After the next prayer, do one small thing and mark it. May Allah grant us constancy and accept it from us.

@@ -3,6 +3,7 @@ title: "What Is Halal? Halal vs Haram Explained Simply"
 seo_title: "What Is Halal? Halal vs Haram Explained Simply"
 description: "What halal and haram mean in Islam: which foods are forbidden, what makes meat halal, and how to handle gelatin, E-numbers and doubt. With Quran and hadith."
 date: 2026-12-17
+updated: 2027-01-02
 tag: Food
 cover: c3
 image: /blog/img/halyal-i-haram/cover.webp
@@ -122,7 +123,7 @@ These are questions of fiqh, and we will not decide them for you. The simple pat
 
 ![A hand holding a smartphone scans the barcode of a package by a supermarket shelf](/blog/img/halyal-i-haram/scan.webp "You can check ingredients right in the shop")
 
-Checking labels by hand takes time. Living Muslim has a [halal scanner](/en/halal): point the camera at a barcode and it highlights pork, alcohol and disputed additives. If the pack has no certificate, the scanner will not call the product “halal”; it will honestly say nothing forbidden was found in the ingredients.
+Checking labels by hand takes time. Living Muslim has a [halal scanner](/en/halal): point the camera at a barcode and it highlights pork, alcohol and disputed additives. If the pack has no certificate, the scanner will not call the product “halal”; it will honestly say nothing forbidden was found in the ingredients. What it sees and what it cannot know is explained in [How to Check if a Product Is Halal by Barcode?](/en/blog/how-to-check-halal-by-barcode/)
 
 ## Is halal only about food?
 
