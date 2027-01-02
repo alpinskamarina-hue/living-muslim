@@ -172,13 +172,27 @@
   // Somebody writing their email or the code from the letter is not covered by the bubble.
   function atForm() {
     var a = document.activeElement;
-    return Boolean(a && a.closest && a.closest('.js-signup')) || Boolean(document.querySelector('.li-sheet'))
+    return Boolean(a && a.closest && a.closest('.js-signup')) || Boolean(document.querySelector('.li-sheet:not([hidden])'))
       || [].some.call(document.querySelectorAll('.js-signup [name=email]'), function (e) { return e.value; }); // begun: also while the letter is being sent
   }
+  // The place of the bubble (its real box, or where it is going to stand) lies on the sign-up form: on a phone they meet on the first screen.
+  function onForm() {
+    var b = nudge ? nudge.getBoundingClientRect() : { left: innerWidth - 16 - Math.min(300, innerWidth - 32), right: innerWidth - 16, top: innerHeight - 310, bottom: innerHeight - 92 };
+    return [].some.call(document.querySelectorAll('.js-signup'), function (f) {
+      var r = f.getBoundingClientRect();
+      return r.width > 0 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+    });
+  }
+  // The form is touched, or it is scrolled under the bubble: the bubble goes, «1» on the button stays.
+  function giveWay(e) { if (nudge && (e.type === 'scroll' ? onForm() : e.target.closest && e.target.closest('.js-signup'))) nudgeOff(); }
+  document.addEventListener('focusin', giveWay);
+  document.addEventListener('pointerdown', giveWay);
+  window.addEventListener('scroll', giveWay, { passive: true });
   function sayA() {
-    if (atForm()) { setTimeout(sayA, 20000); return; }
     if (window.__lmMeet && window.__lmMeet.wait()) return; // the meeting screen speaks first
-    if (ss('lm.gai.sawA') || ls('lm.gai.no') || ls('lm.gai.used')) return;
+    if (ss('lm.gai.sawA') || ls('lm.gai.no') || ls('lm.gai.used') || ss('lm.gai.quiet')) return;
+    if (atForm()) { setTimeout(sayA, 20000); return; }
+    if (!open && onForm()) { if (!OWN && !window.__lmOwnAi) dotOn(); setTimeout(sayA, 2000); return; }
     var ok = me
       ? say(me === 'f' ? t('aBackF') : t('aBackM'), [[t('chips')[0], function () { ask(t('chips')[0]); }], [t('chips')[1], function () { ask(t('chips')[1]); }]])
       : say(t('aHello') + '\n**' + t('aWho') + '**', [[t('bro'), function () { nudgeOff(); dotOff(); show(); pick('m'); }], [t('sis'), function () { nudgeOff(); dotOff(); show(); pick('f'); }]]);
@@ -187,6 +201,7 @@
   function sayC() {
     if (ss('lm.gai.sawC')) return;
     if (nudge || atForm()) { setTimeout(sayC, 20000); return; } // A is still on the screen: wait
+    if (onForm()) { setTimeout(sayC, 2000); return; }
     var ok = say(t('cText'), t('cBtn').map(function (o) { return [o[0], function () { ask(o[1]); }]; }));
     if (ok) ss('lm.gai.sawC', '1');
   }
