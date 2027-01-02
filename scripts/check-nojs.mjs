@@ -44,7 +44,7 @@ const PAGES = {
   '/games': ['games.html', ['Город света', '6–9 лет', 'бесплатн'], ['City of Light', 'ages 6–9', 'free']],
   '/arabic': ['arabic.html', ['араб'], ['Arabic']],
   '/english': ['english.html', ['англий'], null],
-  '/sira': ['sira.html', ['Пророка Мухаммада ﷺ', 'Аравия до ислама', 'Хадиджа', 'Медин'], null],
+  '/sira': ['sira.html', ['Пророка Мухаммада ﷺ', 'Аравия до ислама', 'Хадиджа', 'Медин'], ['Prophet Muhammad ﷺ', 'Arabia before Islam', 'Khadijah', 'Madinah']],
   '/nikah': ['nikah.html', ['никах'], ['nikah']],
   '/blog': ['blog', ['Рамадан'], ['Ramadan']],
 };

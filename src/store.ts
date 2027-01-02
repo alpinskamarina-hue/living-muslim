@@ -1,5 +1,5 @@
 import { signupName } from './cloud';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { phMilestones } from './usage';
 import type { Anchor, AppState, Habit, Mark, PrayerMark } from './types';
 import { addDays, dayKey, daysBetween } from './dates';
@@ -9,7 +9,7 @@ import { ramadanHidden } from './rplan';
 const KEY = 'qadam.v1';
 const OLD_KEYS = ['istiqama.v1'];
 import { ADVISED, SOFT, limitOf } from './plan';
-import { _t } from './i18n';
+import { _t, ownState, ownStateBack } from './i18n';
 /** Active habit slots: 5 in Pro, 3 in Free (see plan.ts). */
 export const activeLimit = () => limitOf('habits');
 const FORM_DAYS = 21;
@@ -49,8 +49,9 @@ export function useAppState() {
     // PostHog funnel: the first habit and the first ticked habit on this device (src/usage.ts).
     phMilestones(state.habits.length, () => Object.values(state.log || {}).some((d) => Object.values(d || {}).some((m) => isCounted(m as Mark))));
   }, [state]);
-  const update = useCallback((fn: (s: AppState) => AppState) => setState((s) => promote(fn(s))), []);
-  return [state, update, setState] as const;
+  const update = useCallback((fn: (s: AppState) => AppState) => setState((s) => promote(ownStateBack(fn(ownState(s))))), []);
+  // [what the screens show, change it, put another one, what is saved]
+  return [useMemo(() => ownState(state), [state]), update, setState, state] as const;
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10);

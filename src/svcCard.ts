@@ -4,7 +4,7 @@
 import { callGuard, meRpc } from './cloud';
 import type { Msg, MsgRef } from './chat';
 import { fwdErr } from './forward';
-import { LANG, _t } from './i18n';
+import { LANG, _t, own } from './i18n';
 
 export interface SvcCard { /** small caps line: the service */ n: string; h: string; /** a line under the title */ a?: string; /** «Фаджр 06:51», … */ o?: string[] }
 
@@ -33,7 +33,7 @@ export function svcOf(link: string): { s: string; k: string; to: string } | null
     const s = m[1], k = m[2] ?? '';
     if (s === 'circle' && !k) return null;
     u.searchParams.delete('r'); u.searchParams.delete('f'); // the marks of a link sent outside
-    const en = s === 'how-to-pray' || (LANG === 'en' && s !== 'english' && s !== 'circle' && s !== 'namaz' && s !== 'sira');
+    const en = s === 'how-to-pray' || (LANG === 'en' && s !== 'english' && s !== 'circle' && s !== 'namaz');
     return { s, k, to: `${en ? '/en' : ''}/${s}${k ? `/${k}` : APPS.includes(s) ? '/app' : ''}${u.search}` };
   } catch { return null; }
 }
@@ -47,8 +47,8 @@ export function svcInMsg(m: Pick<Msg, 'kind' | 'body' | 'ref' | 'deleted'>): Svc
     const svc = svcOf(link.replace(/[.,!?;:)]+$/, ''));
     if (!svc) continue;
     const words = m.body.replace(link, '').trim(), r = m.ref?.t === 'svc' ? m.ref : null;
-    const card: SvcCard = r ? { n: r.n || nameOf(svc.s), h: r.h || '', a: r.a, o: Array.isArray(r.o) ? r.o.filter((x) => typeof x === 'string').slice(0, 5) : undefined } : { n: nameOf(svc.s), h: '' };
-    return { svc, card, words: r && words === lineOf(card) ? '' : words };
+    const card: SvcCard = r ? { n: own(r.n) || nameOf(svc.s), h: own(r.h) || '', a: own(r.a), o: Array.isArray(r.o) ? r.o.filter((x) => typeof x === 'string').slice(0, 5).map((x) => own(x)) : undefined } : { n: nameOf(svc.s), h: '' };
+    return { svc, card, words: r && (words === lineOf(card) || words === lineOf({ n: r.n || '', h: r.h || '' })) ? '' : words };
   }
   return null;
 }

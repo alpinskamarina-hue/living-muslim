@@ -3,12 +3,13 @@ import { authMe, signOut } from '../auth';
 import { cloudMe } from '../cloud';
 import { EPISODES, OPEN_KEYS, siraMe, type SiraMe } from '../sira';
 import { SiraHome } from './SiraHome';
+import { _t, isEn } from '../i18n';
 
 const EmailSheet = lazy(() => import('./EmailSheet').then((m) => ({ default: m.EmailSheet })));
 
 // «Сира» (/sira): open to everybody at once, without signing in (29.12.2026). The app itself is SiraHome.tsx. Whoever has a profile is
 // also asked about on the server: the owner gets the list of people, the invited ones see each other's path.
-const keepBack = () => { try { localStorage.setItem('lm.halalBack', JSON.stringify({ u: '/sira', at: Date.now() })); } catch { /* */ } };
+const keepBack = () => { try { localStorage.setItem('lm.halalBack', JSON.stringify({ u: isEn ? '/en/sira' : '/sira', at: Date.now() })); } catch { /* */ } };
 const dropBack = () => { try { localStorage.removeItem('lm.halalBack'); } catch { /* */ } };
 
 const known = () => Boolean(authMe() || cloudMe());
@@ -33,7 +34,7 @@ export function SiraApp() {
 
   return (<>
     <SiraHome me={me} onCheck={() => void check()} onLeave={() => void leave()} onEnter={() => { keepBack(); setAsk(true); }} />
-    {ask && <Suspense fallback={null}><EmailSheet why="svc" name={authMe()?.name || ''} head="Вход в «Сиру»" text="Введи почту, с которой ты в Living Muslim. Пароль не нужен: пришлём код."
+    {ask && <Suspense fallback={null}><EmailSheet why="svc" name={authMe()?.name || ''} head={_t("Вход в «Сиру»")} text={_t("Введи почту, с которой ты в Living Muslim. Пароль не нужен: пришлём код.")}
       onClose={(r) => { setAsk(false); dropBack(); if (r?.signedIn) void check(); }} /></Suspense>}
   </>);
 }

@@ -2,6 +2,7 @@
 // Every «Поделиться» can carry a short code of who shares (?f=CODE). The friend sees «Тебе это прислал <имя>»;
 // the person sees only numbers in Профиль → «Твои ссылки» (supabase/ref-links.sql). Never who came.
 import { authMe } from './auth';
+import { own } from './i18n';
 import { cloudMe, cloudRpc, ensureMe, isCloud, signupName } from './cloud';
 import { dayKey } from './dates';
 import { deviceId } from './usage';
@@ -22,7 +23,7 @@ export const refOn = () => isCloud && get(ON) !== '0';
 export const setRefOn = (v: boolean) => put(ON, v ? '1' : '0');
 export const myRefCode = () => { const c = get(MINE); return c && REF_RE.test(c) ? c : null; };
 /** The name from «Профиль» settings (what the person typed) wins over the Google or e-mail account name. */
-const settingsName = () => { try { return String(JSON.parse(localStorage.getItem('qadam.v1') || '{}')?.settings?.name || '').trim(); } catch { return ''; } };
+const settingsName = () => { try { return own(String(JSON.parse(localStorage.getItem('qadam.v1') || '{}')?.settings?.name || '').trim()); } catch { return ''; } };
 export const myRefName = () => (settingsName() || cloudMe()?.name || signupName() || authMe()?.name || '').trim();
 const NAMED = 'lm.ref.named';
 

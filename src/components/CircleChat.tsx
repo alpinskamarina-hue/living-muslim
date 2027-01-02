@@ -418,7 +418,7 @@ function PostRef({ m }: { m: Msg }) {
 /** «Сира»: the owner opened the closed section for this person (supabase/sira-nick.sql); one tap and they are inside. */
 function SiraRef() {
   return (
-    <button type="button" className="cc-sira" onClick={(e) => { e.stopPropagation(); location.href = '/sira'; }}>
+    <button type="button" className="cc-sira" onClick={(e) => { e.stopPropagation(); location.href = `${LANG === 'en' ? '/en' : ''}/sira`; }}>
       <img src="/sira-data/s18.jpg" alt="" width={720} height={450} />
       <b>{_t("Сира")}</b><em>{_t("Открыть «Сиру»")}</em>
     </button>

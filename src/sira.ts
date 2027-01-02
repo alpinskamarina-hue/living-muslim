@@ -6,6 +6,7 @@ import { accessToken, authMe } from './auth';
 import type { AvatarPick } from './avatar';
 import { cloudMe, cloudRpc, meRpc } from './cloud';
 import { gunzip } from './gunzip';
+import { _t, isEn } from './i18n';
 import { DATA, epFiles, landOf, picUrl, siraFiles, TEX } from './siraFiles';
 import OPEN from './siraOpen.json';
 import { PLACES, type PlaceId, type View } from './siraPlan';
@@ -20,7 +21,7 @@ export interface SiraHit { uid: string; name: string; nick: string; color: strin
 export interface SiraPerson { uid: string; name: string; nick: string | null; color: string; avatar: AvatarPick; sent: string | null; seen: string | null }
 export interface Episode { n: number; title: string; about: string; min: string; when: string }
 
-export const EPISODES: Episode[] = [
+const LIST: Episode[] = [
   { n: 1, title: 'Аравия до ислама', about: 'Сухая долина, Замзам и Дом, который забыли почти все.', min: '5:02', when: 'Мекка' },
   { n: 2, title: 'Год Слона и рождение', about: 'Войско из Йемена, стаи птиц и тихий дом Амины.', min: '4:55', when: 'Йемен и Мекка' },
   { n: 3, title: 'Детство в пустыне', about: 'Халима, шатры Бану Саад и свет Джибриля.', min: '4:55', when: 'Земля Бану Саад' },
@@ -51,11 +52,12 @@ export const EPISODES: Episode[] = [
   { n: 28, title: 'Тяжёлые вести', about: 'Дочери Саада, два ракаата Хубайба и дуа Умм Саламы.', min: '8:40', when: 'Медина и ар-Раджи' },
   { n: 29, title: 'Клевета и оправдание Аиши', about: 'Потерянное ожерелье, месяц слухов и аяты, которые всё решили.', min: '8:57', when: 'Медина' },
 ];
+export const EPISODES: Episode[] = LIST.map((e) => ({ ...e, title: _t(e.title), about: _t(e.about), when: _t(e.when) }));
 /** The episodes come out in parts, not in one row: «1–3 и 18–23». */
 export const openRuns = (): string => {
   const runs: [number, number][] = [];
   for (const { n } of EPISODES) { const l = runs[runs.length - 1]; if (l && l[1] === n - 1) l[1] = n; else runs.push([n, n]); }
-  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(' и ');
+  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(isEn ? ' and ' : ' и ');
 };
 export const still = (n: number) => `${DATA}s${n}.jpg`;
 
@@ -100,15 +102,37 @@ interface Voice { part: number; url: string; err: boolean; on: (() => void) | nu
 // Goes first into the page of an episode. The scene makes its Audio from an empty address; the real one comes when the voice is here.
 // Until then the button says how much is downloaded, after a failure it tries again. The end of the voice is told to the page around.
 const HEAD = `(function(A){var V=parent.lmSiraVoice,a=null,b=null,t='';
-function show(){if(V.url&&a&&!a.src)a.src=V.url;if(!b)return;b.disabled=!V.url&&!V.err;b.style.opacity=b.disabled?.75:'';b.textContent=V.url?t:V.err?'Голос не загрузился. Повторить':'Загружаю голос, '+Math.floor(V.part*100)+'%'}
+function show(){if(V.url&&a&&!a.src)a.src=V.url;if(!b)return;b.disabled=!V.url&&!V.err;b.style.opacity=b.disabled?.75:'';b.textContent=V.url?t:V.err?${JSON.stringify(_t("Голос не загрузился. Повторить"))}:${JSON.stringify(_t("Загружаю голос,"))}+' '+Math.floor(V.part*100)+'%'}
 window.Audio=function(){a=new A();a.addEventListener('ended',function(){parent.postMessage('sira-end',location.origin)});show();return a};
 V.on=show;document.addEventListener('DOMContentLoaded',function(){b=document.getElementById('go');t=b.textContent;show()});
 document.addEventListener('click',function(e){if(b&&b.contains(e.target)&&!V.url){e.stopImmediatePropagation();e.preventDefault();V.load()}},true)})(Audio)`;
 
+// The English of an episode: src/siraEn/<n>.json, `m` by the Russian words, `read` the whole story. The voice stays Russian, the
+// subtitles, the labels of the map and everything after the episode are English. An episode without the file is shown in Russian.
+interface SiraEn { m: Record<string, string>; read: string[] }
+const EN_FILES = import.meta.glob<SiraEn>('./siraEn/*.json', { import: 'default' });
+export const siraEn = async (n: number): Promise<SiraEn | null> => (isEn ? (await EN_FILES[`./siraEn/${n}.json`]?.()) ?? null : null);
+
+/** The page of an episode in English: its words are string literals of the script (\\u0421…) and a few lines of the start screen. */
+export function pageInEnglish(html: string, n: number, { m }: SiraEn): string {
+  const e = EPISODES.find((x) => x.n === n);
+  const lit = html.replace(/"((?:[^"\\]|\\.)*)"|`(?:[^`\\]|\\.)*`/g, (all, body: string | undefined) => {
+    if (body === undefined || !/\\u04|[А-Яа-яЁё]/i.test(body)) return all;
+    try { const en = m[JSON.parse(`"${body.replace(/\\x([0-9a-f]{2})/gi, '\\u00$1').replace(/\\'/g, "'")}"`) as string]; return en === undefined ? all : JSON.stringify(en); } catch { return all; }
+  });
+  const out: [RegExp, string][] = [
+    [/<html lang="ru"/, '<html lang="en"'], [/<title>[^<]*/, `<title>Sira, episode ${n}: ${e?.title ?? ''}`], [/<div id="st"><h1>[^<]*/, `<div id="st"><h1>${e?.title ?? ''}`],
+    [/<p>Сира, серия[^<]*/, `<p>Sira, episode ${n} · ${e?.min ?? ''}. Best with headphones. The voice is in Russian, with English subtitles.`],
+    [/"Место в серии"/, '"Position in the episode"'], [/>Слушать</, '>Listen<'], [/>Загружаю карту…</, '>Loading the map…<'],
+    [/>Веди пальцем[^<]*/, '>Move your finger to look around. The voices are made by AI (ElevenLabs). The lights and the route are schematic, modern cities are removed. Images: Copernicus Sentinel; buildings: ESA WorldCover; terrain: Terrain Tiles.'],
+  ];
+  return out.reduce((h, [a, b]) => h.replace(a, () => b), lit);
+}
+
 /** Decrypts an episode in memory. Returns the address of its page for a frame; close() frees the memory. `on`: the share downloaded, 0 to 1. */
 export async function openEpisode(n: number, key64: string, on?: (part: number) => void): Promise<{ url: string; close: () => void }> {
   const f = epFiles(n), land = landOf(n), key = await keyOf(key64);
-  const [page, ...pics] = await siraFiles([f.page, ...land.map((t) => TEX[t]!)], on);
+  const [[page, ...pics], en] = await Promise.all([siraFiles([f.page, ...land.map((t) => TEX[t]!)], on), siraEn(n)]);
   let html = await unlock(page!, key);
   if (html[0] === 0x1f && html[1] === 0x8b) html = await gunzip(html);
   const urls: string[] = [], files: Record<string, string> = { mp3: '' };
@@ -123,8 +147,9 @@ export async function openEpisode(n: number, key64: string, on?: (part: number) 
   } };
   v.load();
   (window as unknown as { lmSiraVoice: Voice }).lmSiraVoice = v;
+  const words = en ? pageInEnglish(new TextDecoder().decode(html), n, en) : new TextDecoder().decode(html);
   const head = `<script>window.SIRA=${JSON.stringify(files)};${HEAD}</script>`;
-  const url = URL.createObjectURL(new Blob([new TextDecoder().decode(html).replace('<!--SIRA-->', () => head)], { type: 'text/html;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([words.replace('<!--SIRA-->', () => head)], { type: 'text/html;charset=utf-8' }));
   urls.push(url);
   return { url, close: () => { off = true; v.on = null; urls.forEach((u) => URL.revokeObjectURL(u)); } };
 }
@@ -140,8 +165,15 @@ const extras = new Map<number, Promise<Extra>>();
 export function openExtra(n: number, key64: string): Promise<Extra> {
   const have = extras.get(n); if (have) return have;
   const p = (async () => {
-    const [b] = await siraFiles([epFiles(n).extra]);
-    return JSON.parse(new TextDecoder().decode(await unlock(b!, await keyOf(key64)))) as Extra;
+    const [[b], en] = await Promise.all([siraFiles([epFiles(n).extra]), siraEn(n)]);
+    const x = JSON.parse(new TextDecoder().decode(await unlock(b!, await keyOf(key64)))) as Extra;
+    if (!en) return x;
+    const t = (s: string) => en.m[s] ?? s;
+    return {
+      ayah: { ...x.ayah, ru: t(x.ayah.ru), name: t(x.ayah.name), note: t(x.ayah.note) },
+      sure: x.sure.map(([a, s, u]) => [t(a), t(s), u] as [string, string, string]), said: x.said.map(([a, s]) => [t(a), t(s)] as [string, string]),
+      qs: x.qs.map((q) => ({ ...q, t: t(q.t), opts: q.opts.map(t), right: t(q.right), why: t(q.why) })), lesson: t(x.lesson), deed: t(x.deed), read: en.read,
+    };
   })();
   extras.set(n, p); p.catch(() => extras.delete(n));
   return p;

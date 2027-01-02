@@ -65,7 +65,7 @@ export const HANDS = {
     { name: 'task_note', risk: 'auto', ru: 'Дописать замечание к задаче', d: 'Дописать своё замечание к уже открытой задаче доски по её id (например, замечания к постам в задачу Сафира). Задачу не меняет и не закрывает: Claude видит замечания на ближайшем разборе (07:37, 13:07, 18:07 Амстердам).', p: { task: str('id задачи'), t: str('замечание по пунктам, коротко и по делу') }, req: ['task', 't'] },
   ],
   katiba: [
-    { name: 'katiba_edit', risk: 'auto', ru: 'Переписать черновик, поставить время', d: 'Поправить черновик поста круга, который ещё не вышел: текст (body), английский (en), время (at).', p: { id, body: str('новый текст'), en: str('английский текст'), at: str('время ISO') }, req: ['id'] },
+    { name: 'katiba_edit', risk: 'auto', ru: 'Переписать черновик, поставить время', d: 'Поправить черновик поста круга, который ещё не вышел: текст (body), английский (en), время (at). Меняешь текст — всегда дай и новый английский.', p: { id, body: str('новый текст'), en: str('английский текст'), at: str('время ISO') }, req: ['id'] },
     { name: 'katiba_skip', risk: 'auto', ru: 'Убрать черновик', d: 'Убрать черновик, который устарел или повторяет другой (можно вернуть).', p: { id, why: str('почему') }, req: ['id', 'why'] },
   ],
   khabar: [
@@ -240,6 +240,7 @@ async function runTool(ctx, name, inp) {
       const patch = {};
       for (const k of keys) if (inp[k]) patch[k] = k === 'at' ? new Date(inp.at).toISOString() : clip(inp[k], 2400);
       if (!Object.keys(patch).length) return { out: { error: 'нечего менять' } };
+      if (who === 'katiba' && patch.body && !patch.en) return { out: { error: 'дай и английский текст (en): этот пост видят и те, у кого приложение на английском' } };
       const saved = await rpc(`lm_${who}_edit`, { p_id: Number(d.id), p_patch: patch }, token);
       if (!saved) return { out: { error: 'черновик уже вышел или не найден' } };
       const before = Object.fromEntries(Object.keys(patch).map((k) => [k, d[k] ?? '']));

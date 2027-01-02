@@ -41,6 +41,13 @@ for (const name of readdirSync('src', { recursive: true })) {
   })(sf);
 }
 
+// «Сира»: the list of episodes is translated as a whole (src/sira.ts), and every open episode has its English in src/siraEn/<n>.json.
+for (const [, t, a, w] of readFileSync('src/sira.ts', 'utf8').matchAll(/\{ n: \d+, title: '([^']+)', about: '([^']+)', min: '[^']+', when: '([^']+)' \}/g)) for (const s of [t, a, w]) if (!EN.has(s)) bad.push(`src/sira.ts: no English for «${s}»`);
+for (const n of Object.keys(JSON.parse(readFileSync('src/siraOpen.json', 'utf8')))) {
+  let j; try { j = JSON.parse(readFileSync(`src/siraEn/${n}.json`, 'utf8')); } catch { bad.push(`src/siraEn/${n}.json: the English of this episode of «Сира» is missing`); continue; }
+  for (const s of [...Object.values(j.m), ...j.read]) if (RU.test(s)) bad.push(`src/siraEn/${n}.json: Russian letters in «${s}»`);
+}
+
 if (bad.length) {
   console.error(`check-en:\n${bad.slice(0, 40).map((x) => `  ${x.slice(0, 200)}`).join('\n')}${bad.length > 40 ? `\n  … and ${bad.length - 40} more` : ''}\nAdd the English to src/en.ts: "русский текст": "English text".`);
   if (!process.env.VERCEL) process.exit(1);

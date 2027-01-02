@@ -104,7 +104,7 @@ import { dayPlan, goalsWaiting } from './dayplan';
 import { TrialDial, PlanSheet } from './components/Plan';
 import { useIsAdmin } from './isAdmin';
 import { inTeamCached } from './team';
-import { _t, _tj } from './i18n';
+import { LANG, _t, _tj } from './i18n';
 import { PathChoice, PathToday, PATH_EVENT, type PathView } from './components/NewPath';
 import { OnboardCard, onbState, useOnb } from './components/Onboard';
 import { syncAwaited } from './dataSafe';
@@ -173,7 +173,7 @@ function MeBtn({ name, onOpen, light }: { name: string; onOpen: () => void; ligh
 }
 
 export function App() {
-  const [state, update, replace] = useAppState();
+  const [state, update, replace, saved] = useAppState();
   const [tab, setTab] = useState<Tab>(() => {
     try { const t = sessionStorage.getItem('lm.tab'); sessionStorage.removeItem('lm.tab'); if (t === 'circle') return 'circle' as Tab; } catch { /* */ }
     try { const q = new URLSearchParams(location.search); if (q.get('c')) { if (q.has('umrah')) sessionStorage.setItem('lm.umrahGo', '1'); return 'circle' as Tab; } if (q.has('umrah') || q.get('course') || q.get('learn')) return 'practice' as Tab; } catch { /* */ }
@@ -628,7 +628,7 @@ export function App() {
     if ('explain' in t) { openExplain(t.explain, 'tip'); return; }
     if ('find' in t) { setTab('circle'); openFind(t.find); return; }
     if ('nick' in t) { void nickMissing().then((x) => { if (x) { track('nick', 'ask_ai'); openNick('ai'); } else go({ profile: 'me' }); }); return; }
-    if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else if (t.open === 'sira') location.href = '/sira'; else setQiblaOpen(t.open); return; }
+    if ('open' in t) { if (t.open === 'halal') setHalal('cam'); else if (t.open === 'khutba') setKhutba(true); else if (t.open === 'quit') setQuitOpen({}); else if (t.open === 'sira') location.href = `${LANG === 'en' ? '/en' : ''}/sira`; else setQiblaOpen(t.open); return; }
     if ('muhasaba' in t) { setTab('today'); setTimeout(() => document.querySelector('.muhasaba')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
   };
   // «Хадиджа, открой сервисы»: whatever lies over the tabs gives way to what she opens.
@@ -890,7 +890,7 @@ export function App() {
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
       <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} state={state} set={setSettings} />
       <KnowMeHost />
-      <DataGuard state={state} today={today} replace={replace} hold={Boolean(backInfo || backMore)} />
+      <DataGuard state={saved} today={today} replace={replace} hold={Boolean(backInfo || backMore)} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan key={voiceN} state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}
       {khutba && <Khutba state={state} update={update} today={today} onClose={() => setKhutba(false)} />}

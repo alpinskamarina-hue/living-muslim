@@ -130,6 +130,7 @@ ok(svcGuide('halal').includes('«Поделиться сканером с дру
 
 ok(!CLOSED.includes('Сира') && ['Open to everybody', 'without signing in', '«Сира»', '«Слушать на карте»', '«Читать»'].every((w) => svcGuide('sira').includes(w)) && SUGGEST.includes('open sira'), 'Как послушать «Сиру», нужно ли приглашение? No: Сервисы → «Сира», open to everybody');
 
+ok(svcGuide('sira').includes('living-muslim.app/en/sira') && svcGuide('sira').includes('voice is still in Russian') && NEWS.some((x) => !x.who && x.t.includes('en/sira') && x.t.includes('English subtitles')), 'Is there Sira in English? Yes, with subtitles, the voice is in Russian');
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Начать путь»', 'episode 1'].every((w) => x.t.includes(w))), 'С какой серии начинается «Сира»? From the first one');
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Путь»', '1–29'].every((w) => x.t.includes(w))) && svcGuide('sira').includes('1–29'), 'Какие серии «Сиры» уже открыты? 1–29');
 ok(NEWS.some((x) => !x.who && ['«Сира»', '«Исра и Мирадж»', '«Люди из Ясриба»', '«Путь»'].every((w) => x.t.includes(w))), 'Есть ли серия про Исра и Мирадж? Episode 16: Сервисы, «Сира», «Путь»');

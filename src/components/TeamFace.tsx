@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { own } from '../i18n';
 
 // The owner's assistants team in one style «Михраб» (approved 06.12.2026, mockup /mnt/project-files/team-style).
 // Shared: the same pointed arch with a gold rim, faces drawn like Юсуф/Марьям (no eyes or nose), a faint 8-point star,
@@ -113,7 +114,7 @@ export function TeamFace({ id, size = 40, status, className = '' }: { id: string
   const uid = id + useId().replace(/[^a-zA-Z0-9]/g, '');
   const badge = size >= 30; // the role sign is unreadable below ~30px; the colour still tells who it is
   return (
-    <svg className={`team-face ${className}`} width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`${m.name} · ${m.role}`}>
+    <svg className={`team-face ${className}`} width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`${own(m.name)} · ${own(m.role)}`}>
       <defs>
         <radialGradient id={`tg${uid}`} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor={m.c1} /><stop offset="1" stopColor={m.c2} /></radialGradient>
         <clipPath id={`tc${uid}`}><path d={ARCH} /></clipPath>

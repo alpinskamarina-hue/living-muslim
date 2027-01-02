@@ -158,7 +158,7 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   // Шаг 6 «Счётчик пользы связей»: a neighbour's task to Катиба (a news item of Хабар, a book of Кутуби) ends with the
   // post itself; it goes into her «Посты» as a draft (supabase/team-links.sql), not as a text for Ильгиз to paste.
   const toDraft = x.to === 'katiba' && !!secret && (!!x.link || /:(auto|note)$/.test(String(x.from || '')));
-  if (toDraft) facts.post_out = 'Это задача от соседа на пост в главный круг. В самом конце ответа поставь отдельную строку «ПОСТ:», а под ней только текст поста целиком, как он выйдет в круг (до 1200 знаков, без пометок для Ильгиза). Он сам ляжет в твои черновики «Посты». Если пост не нужен, строку «ПОСТ:» не ставь и скажи почему.';
+  if (toDraft) facts.post_out = 'Это задача от соседа на пост в главный круг. В самом конце ответа поставь отдельную строку «ПОСТ:», а под ней только текст поста целиком, как он выйдет в круг (до 1200 знаков, без пометок для Ильгиза). После текста поста отдельная строка «EN:», а под ней тот же пост целиком на простом английском, без русских слов: его увидят те, у кого приложение на английском. Пост сам ляжет в твои черновики «Посты». Если пост не нужен, строку «ПОСТ:» не ставь и скажи почему.';
   let ans = '';
   try { ans = (await answerOf(x, facts, token, AI, secret, oidc)).trim(); } catch (e) { console.error('task run', x.to, e?.message); }
   if (!ans) return res.status(502).json({ error: 'model' });
@@ -177,12 +177,15 @@ export async function taskRun(res, b, token, AI, secret, oidc) {
   let made = null;
   if (toDraft) {
     const pm = ans.match(/\n?\s*\**ПОСТ:?\**\s*\n([\s\S]+)$/i);
-    const body = pm ? pm[1].trim().replace(/^[«"]|[»"]$/g, '').slice(0, 2000) : '';
+    // the English of the post stands after its own line «EN:»: without it the English app would show Russian
+    const [ruText, enText = ''] = pm ? pm[1].split(/\n\s*\**EN:?\**\s*\n/) : [''];
+    const en = /[А-Яа-яЁё]/.test(enText) ? '' : enText.trim().replace(/^["“]|["”]$/g, '').slice(0, 2000);
+    const body = pm ? ruText.trim().replace(/^[«"]|[»"]$/g, '').slice(0, 2000) : '';
     if (pm) ans = ans.slice(0, pm.index).trim();
     if (body.length >= 20) {
       const hh = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
       const at = hh >= 7 && hh < 19 ? new Date(Date.now() + 2 * 3600000) : nextAms9();
-      const did = await rpc('lm_katiba_add_srv', { p_secret: secret, p_d: { body, at: at.toISOString(), kind: 'new', topic: `по задаче: ${String(x.t || '').slice(0, 180)}`, link: x.url ? { url: x.url } : null } }).catch((e) => { console.error('katiba draft', e?.message); return null; });
+      const did = await rpc('lm_katiba_add_srv', { p_secret: secret, p_d: { body, en, at: at.toISOString(), kind: 'new', topic: `по задаче: ${String(x.t || '').slice(0, 180)}`, link: x.url ? { url: x.url } : null } }).catch((e) => { console.error('katiba draft', e?.message); return null; });
       if (did) {
         made = { kind: 'draft', id: Number(did), at: at.toISOString() };
         const when = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);
