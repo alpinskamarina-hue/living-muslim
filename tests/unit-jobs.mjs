@@ -115,6 +115,7 @@ ok(FM.queryOf('weld', 'nl') === 'lasbedrijf' && FM.queryOf('weld', 'uz') === 'с
 ok(!Object.values(FM.KINDS).some((k) => judge(k.n.join(' '), '').hide || judge(k.q.join(' '), '').hide), 'Среди видов компаний нет запретного');
 { let asked; const client = { messages: { create: async (x) => { asked = x; return { content: [{ type: 'tool_use', name: 'save_ask', input: { note: '', subject: 'Lasser zoekt werk', letter: 'Goedendag', gloss: 'Добрый день' } }], usage: {} }; } } }, { jobsAi } = await import('../api/_jobs.js');
   const call = async (b) => { const r = { status(c) { this.code = c; return this; }, json(j) { this.body = j; return this; }, setHeader() {} }; await jobsAi(r, { kind: 'ask', lang: 'ru', ...b }, client); return r; };
+  await call({ me: '6 лет сварщик, есть права B', to: 'nl', job: 'Welder', vac: 'Lasser MIG/MAG' }); ok(/<vacancy>Lasser MIG\/MAG<\/vacancy>/.test(JSON.stringify(asked.messages)) && /Do not name the company/.test(JSON.stringify(asked.messages)), 'Письмо на вакансию с сайта компании');
   const a = await call({ me: '6 лет сварщик, есть права B', to: 'nl', job: 'Welder', city: 'Роттердам' }), m = JSON.stringify(asked.messages);
   ok(a.code === 200 && a.body.out.subject === 'Lasser zoekt werk' && /Language of the letter: Dutch/.test(m) && /never name a company/.test(m) && !/<ad>/.test(m) && (await call({ me: 'мало' })).code === 400, 'Письмо компании: на языке страны, без названия компании'); }
 console.log(`\n${n} проверок`);

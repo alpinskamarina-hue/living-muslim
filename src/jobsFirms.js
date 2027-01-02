@@ -1,7 +1,8 @@
 // «Компании рядом» in «Работа» (mockup approved by Ильгиз 01.01.2027, /mnt/project-files/jobs/country/): what to look for on the map
 // by profession, and what to say there in the language of the country. Pure data, tested by tests/unit-jobs.mjs.
 // THE RULE of Google: names, addresses and phones of places are shown live and never kept, sent to our server or to the AI.
-// Only the id of a place may stay on the phone. So the letter and the phrase never name the company.
+// Only the id of a place may stay on the phone. So the letter and the phrase never name the company. One exception, 02.01.2027: the
+// address of the site of the company a person has just opened goes to our server for one reading of that site, and is not kept.
 
 /** The places of a trade. n: [RU, EN] on the button, q: the search in English, Russian, Dutch and German. */
 export const KINDS = {

@@ -125,14 +125,20 @@ export async function chatCard(url) {
   return c;
 }
 
-/** {t, s, img: data URL or ''}; throws when the page cannot be read. */
-export async function linkCard(url) {
-  const until = Date.now() + 9000;
-  const p = await follow(url, 'text/html,application/xhtml+xml', HTML_MAX, until);
-  if (!/html/i.test(p.type)) throw new Error('not a page');
+/** A public page as text: {url (after the redirects), html}. Also for the sites of companies (api/_jobsSite.js). */
+export async function readPage(url, until, max = HTML_MAX, accept = 'text/html,application/xhtml+xml', kind = /html/i) {
+  const p = await follow(url, accept, max, until);
+  if (!kind.test(p.type)) throw new Error('not a page');
   const head = p.body.subarray(0, 3000).toString('latin1');
   const cs = (p.type.match(/charset=["']?([\w-]+)/i) || head.match(/<meta[^>]+charset=["']?([\w-]+)/i) || [])[1] || 'utf-8';
   let html; try { html = new TextDecoder(cs).decode(p.body); } catch { html = p.body.toString('utf8'); }
+  return { url: p.url, html };
+}
+
+/** {t, s, img: data URL or ''}; throws when the page cannot be read. */
+export async function linkCard(url) {
+  const until = Date.now() + 9000;
+  const p = await readPage(url, until), { html } = p;
   const m = metaOf(html);
   let img = '';
   if (m.img) {

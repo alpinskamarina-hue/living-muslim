@@ -564,7 +564,7 @@ export default async function handler(req, res) {
   }
   // «Работа» (api/_jobs.js): check a pasted ad, translate, letter, CV, rehearsal.
   if (b.op === 'jobs') {
-    if (!(await rlTake(['mail', 'ja_on', 'ja_send'].includes(b.kind) ? 'jobs_mail' : 'jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
+    if (!(await rlTake(b.kind === 'site' ? 'jobs_site' : ['mail', 'ja_on', 'ja_send'].includes(b.kind) ? 'jobs_mail' : 'jobs_ai', user.id))) return res.status(429).json({ error: 'limit' });
     return String(b.kind).startsWith('ja_') ? jaOp(res, b, AI.mentor, process.env.PUSH_SECRET, user.id) : jobsAi(res, b, AI.mentor);
   }
   // Никах → «Подтвердить фото селфи» (api/_nkselfie.js): 5 tries a day, the selfie is not stored.
