@@ -160,6 +160,8 @@ for (const [q, ...need] of [
 ok(['«камера выключена»', 'not that the internet is bad', '«Тебя не видно»', '«Попробовать снова»'].every((w) => svcGuide('circle').includes(w)), 'Почему я не вижу родных в созвоне круга?');
 ok(['NO CAMERA AND NO SCREEN BUTTON', '«Показать экран»', 'load the page again'].every((w) => svcGuide('circle').includes(w)), 'Почему на созвоне с ноутбука нет видео и кнопки «Показать экран»?');
 
+ok(/The welcome letter: one, about 15 minutes after signing up.*look in spam/.test(APP_GUIDE), 'Я зарегистрировался, а письмо не пришло. Где оно?');
+
 // news
 const day = (d) => Date.parse(`${NEWS[0].at}T12:00:00Z`) + d * 86400000;
 ok(whatsNew(day(0)).includes(NEWS.find((x) => !x.who).t), 'a fresh change is in the prompt at once');

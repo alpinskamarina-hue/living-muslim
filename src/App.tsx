@@ -669,7 +669,7 @@ export function App() {
       const g = u.searchParams.get('go');
       // Which notification brought the person back (numbers for Штаб → Аналитика).
       const from = u.searchParams.get('from');
-      if (from && /^(tg_|mail_)?(prayer|habits|azkar|tip|friday|back2|back7|circle|month|ramadan)$/.test(from)) track('push', `tap_${from}`);
+      if (from && /^(tg_|mail_)?(prayer|habits|azkar|tip|friday|back2|back7|circle|month|ramadan|welcome)$/.test(from)) track('push', `tap_${from}`);
       if (g === 'to') { const k = u.searchParams.get('s') || '', t = TIP_GO[k]; if (k === 'ramadan_nights') askTab(['ramadan', 'nights']); if (t) go(t); return true; }
       // «Тимур зовёт тебя в круг»: the list of circles, the invitation is on top of it.
       if (g === 'invites') { refreshInvites(true); go({ tab: 'circle' }); window.dispatchEvent(new Event('lm-open-asks')); return true; }
@@ -730,7 +730,7 @@ export function App() {
       return true;
     };
     try {
-      if (!new URL(location.href).searchParams.has('post') && (handle(location.href) || new URL(location.href).searchParams.has('from'))) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room', 'from', 'via'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
+      if (!new URL(location.href).searchParams.has('post') && (handle(location.href) || new URL(location.href).searchParams.has('from'))) { const u = new URL(location.href); ['go', 'pl', 'do', 'd', 'amin', 's', 'room', 'from', 'via', ...(authMe() ? ['ask'] : [])].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); }
     } catch { /* */ }
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') handle(e.data.url); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);

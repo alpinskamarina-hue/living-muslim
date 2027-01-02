@@ -12005,7 +12005,7 @@ export const EN: Record<string, string> = {
   "Ты зарегистрирована, {0}": "You are registered, {0}",
   "Твой аккаунт {0} снова на этом телефоне.": "Your account {0} is back on this phone.",
   "Аккаунт {0} создан.": "Account {0} is created.",
-  "Мы прислали письмо «Добро пожаловать».": "We sent you a welcome email.",
+  "Минут через 15 придёт письмо о том, с чего начать.": "In about 15 minutes you will get an email on where to start.",
   "Привычки и намазы сохраняются в облаке": "Habits and prayers are saved in the cloud",
   "Войдёшь с любого телефона через Google": "Sign in from any phone with Google",
   "Войдёшь с любого телефона по этой почте": "Sign in from any phone with this email",

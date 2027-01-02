@@ -127,6 +127,12 @@ export function fridayDraft(day) {
 const G = '#11553a';
 const card = (label, title, sub) => `<table role="presentation" width="100%" style="border-collapse:separate;margin:0 0 12px"><tr><td style="background:#f6efe2;border-radius:12px;padding:14px 16px">${label ? `<div style="font-size:13px;color:#6b5b47">${esc(label)}</div>` : ''}<div style="font-size:16px;font-weight:bold;color:#2b2219">${esc(title)}</div>${sub ? `<div style="font-size:13px;color:#6b5b47;margin-top:2px">${esc(sub)}</div>` : ''}</td></tr></table>`;
 const first = (name) => String(name || '').trim().split(/\s+/)[0].replace(/[<>"]/g, '').slice(0, 30);
+/** «Добро пожаловать»: the app opens the assistant, and a question goes out at once when the person is signed in there (App.tsx, `ask`). */
+const askLink = (q) => `${HOME}/app/?src=mail-welcome&from=mail_welcome&ask=${encodeURIComponent(q)}`;
+export const welcomeAsks = (en, she) => (en ? ['Where do I start?', she ? 'What is here for sisters?' : 'How do I turn on prayer reminders?', 'What is useful here for my family?']
+  : ['С чего мне начать?', she ? 'Что здесь есть для сестёр?' : 'Как включить напоминания о намазе?', 'Что здесь полезного для семьи?']);
+// PNG, because mail programs do not show SVG. A test link shows its own pictures: they are not on the site yet.
+const PICS = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : HOME;
 export const appLink = (kind, go) => `${HOME}/app/?${go ? `go=to&s=${go}&` : ''}from=mail_${kind}`;
 
 /** Only our own pages: the text of the letter can be changed in Штаб, the links cannot lead outside. */
@@ -143,13 +149,20 @@ export function letter(kind, p, d) {
   let subject, h, body, btn, go = '', href = '', why, less = kind === 'welcome' ? '' : 'fri';
   const dt = kind === 'back2' ? daysText(p.days, en) : null;
   if (kind === 'welcome') {
-    subject = en ? `${nm ? `${nm}, your` : 'Your'} path has begun` : `${nm ? `${nm}, твой` : 'Твой'} путь начался`;
-    h = en ? 'Your account is ready' : 'Твой аккаунт готов';
-    body = P(hi) + P(en ? 'Now your marks, habits and goals will not be lost: sign in on any phone, and everything is in its place.' : 'Теперь отметки, привычки и цели не потеряются: войдёшь с любого телефона, и всё на месте.')
-      + (she ? card(en ? 'First step' : 'Первый шаг', en ? 'Mark your first habit' : 'Отметь первую привычку', en ? 'one tap, and the first day has begun' : 'одно нажатие, и первый день начат')
-        : card(en ? 'First step' : 'Первый шаг', en ? 'Mark the next prayer' : 'Отметь ближайший намаз', en ? 'one tap, and the first day has begun' : 'одно нажатие, и первый день начат'));
-    btn = en ? 'Open Living Muslim' : 'Открыть Living Muslim';
-    why = en ? 'This letter comes once, after you register.' : 'Это письмо приходит один раз, после регистрации.';
+    // Mockup /mnt/project-files/welcome-letter/mockup.png (02.01.2027): registered, two lines about the service, then the assistant.
+    const who = she ? (en ? 'Maryam' : 'Марьям') : en ? 'Yusuf' : 'Юсуф';
+    subject = en ? (nm ? `${nm}, we are glad you are here` : 'We are glad you are here') : nm ? `${nm}, рады, что ты с нами` : 'Рады, что ты с нами';
+    h = en ? 'We are glad you are here' : 'Рады, что ты с нами';
+    body = P(hi)
+      + `<table role="presentation" width="100%" style="border-collapse:separate;border-spacing:0;margin:0 0 16px"><tr><td style="background:#e3f0e2;border-radius:12px;padding:14px 16px"><div style="font-size:16px;font-weight:bold;color:${G}">✓ ${en ? 'All set, you are registered' : she ? 'Всё в порядке, ты зарегистрирована' : 'Всё в порядке, ты зарегистрирован'}</div><div style="font-size:14px;color:#4c4636;margin-top:3px">${en ? 'Your account is ready. Your marks, habits and goals are kept: sign in on any phone and everything is in its place.' : 'Аккаунт готов. Отметки, привычки и цели сохранятся: войдёшь с любого телефона, и всё на месте.'}</div></td></tr></table>`
+      + P(en ? 'Thank you for choosing Living Muslim. Prayer and Quran, habits and goals, a circle of people close to you and everyday services are all in one place.' : `Спасибо, что ${she ? 'выбрала' : 'выбрал'} Living Muslim. Здесь в одном месте намаз и Коран, привычки и цели, круг близких людей и сервисы на каждый день.`)
+      + P(en ? '<b>You do not have to figure it all out alone.</b> The best way in is to talk to your assistant.' : `<b>Разбираться во всём ${she ? 'самой' : 'самому'} не нужно.</b> Проще всего спросить помощника.`)
+      + `<table role="presentation" width="100%" style="border-collapse:separate;border-spacing:0;margin:0 0 16px"><tr><td width="66" style="background:#f6efe2;border-radius:12px 0 0 12px;padding:14px 0 14px 14px"><img src="${PICS}/mail-${she ? 'maryam' : 'yusuf'}.png" width="62" height="62" alt="${who}" style="display:block;border:0"></td><td style="background:#f6efe2;border-radius:0 12px 12px 0;padding:14px"><div style="font-size:16px;font-weight:bold;color:#2b2219">${en ? `${who}, your assistant` : she ? `${who}, твоя помощница` : `${who}, твой помощник`}</div><div style="font-size:14px;color:#5d4e3c;margin-top:2px">${en ? `${she ? 'She' : 'He'} knows every section. Ask in your own words, and ${she ? 'she' : 'he'} will explain and show you where things are.` : `Знает каждый раздел. Спроси своими словами, ${she ? 'она' : 'он'} объяснит и покажет, где что находится.`}</div></td></tr></table>`
+      + `<div style="font-size:14px;color:#6b5b47;margin:0 0 8px">${en ? `Tap a question and ${who} will answer` : `Нажми на вопрос, и ${who} ответит`}</div>`
+      + welcomeAsks(en, she).map((q) => `<a href="${askLink(q).replace(/&/g, '&amp;')}" style="display:block;border:1px solid #d9cdb2;border-radius:12px;padding:12px 14px;margin:0 0 8px;color:${G};font-size:15px;font-weight:bold;text-decoration:none">${q}</a>`).join('');
+    btn = en ? `Write to ${who}` : she ? 'Написать Марьям' : 'Написать Юсуфу';
+    href = askLink('');
+    why = en ? 'This letter comes once, after you register. Something did not work? Just reply to it.' : 'Это письмо приходит один раз, после регистрации. Что-то не получилось? Просто ответь на него.';
   } else if (kind === 'back2') {
     subject = en ? `${nm ? `${nm}, shall` : 'Shall'} we go on from the same place?` : `${nm ? `${nm}, продолжим` : 'Продолжим'} с того же места?`;
     h = en ? 'Your path is saved' : 'Твой путь сохранён';
@@ -219,12 +232,11 @@ export function letter(kind, p, d) {
   }
   const u = (a) => `${HOME}/mail?k=${p.tok}&a=${a}${en ? '&l=en' : ''}`;
   const link = (a, t) => `<a href="${u(a)}" style="color:${G}">${t}</a>`;
-  const yes = kind === 'welcome' && p.tok ? `<p style="margin:22px 0 10px">${en ? 'Shall we send you an ayah and one deed for the day on Fridays? And a reminder if you are away: on day 2 and day 7, then silence.' : 'Хочешь, по пятницам будем присылать аят и одно дело на день? И напомним, если пропадёшь: на 2-й и 7-й день, потом тишина.'}</p>
-<p style="margin:0 0 18px"><a href="${`${u('yes')}${p.tz ? `&z=${encodeURIComponent(p.tz)}` : ''}`.replace(/&/g, '&amp;')}" style="display:block;text-align:center;border:2px solid ${G};color:${G};text-decoration:none;padding:12px 18px;border-radius:14px;font-weight:bold">${en ? 'Yes, write to me' : 'Да, пишите мне'}</a></p>` : '';
+  const yes = kind === 'welcome' && p.tok ? `<p style="margin:0 0 14px;font-size:14px;color:#5d4e3c">${en ? 'An ayah and one deed for the day on Fridays?' : 'Хочешь аят и одно дело на день по пятницам?'} <a href="${`${u('yes')}${p.tz ? `&z=${encodeURIComponent(p.tz)}` : ''}`.replace(/&/g, '&amp;')}" style="color:${G};font-weight:bold">${en ? 'Yes, write to me' : 'Да, пишите мне'}</a></p>` : '';
   const html = `<!doctype html><html lang="${en ? 'en' : 'ru'}"><body style="margin:0;background:#f4eee2;padding:20px 10px"><table role="presentation" width="100%"><tr><td align="center"><table role="presentation" width="100%" style="max-width:520px;background:#fffdf8;border-radius:16px;text-align:left"><tr><td style="padding:26px 24px;font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#2b2219">
 <h1 style="font-family:Georgia,serif;font-size:25px;line-height:1.2;color:${G};margin:0 0 14px">${h}</h1>
 ${body}
-<p style="margin:18px 0"><a href="${kind === 'welcome' ? `${HOME}/app/?src=mail-welcome` : href || appLink(kind === 'friday' && d.r ? 'ramadan' : kind === 'friday' && d.m ? 'month' : kind, go).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
+<p style="margin:18px 0"><a href="${(href || appLink(kind === 'friday' && d.r ? 'ramadan' : kind === 'friday' && d.m ? 'month' : kind, go)).replace(/&/g, '&amp;')}" style="display:block;text-align:center;background:${G};color:#fffdf8;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:bold">${btn}</a></p>
 ${yes}${kind === 'back2' ? `<p style="margin:0 0 14px;font-size:14px;color:#6b5b47">${en ? 'If something was unclear, just reply to this letter.' : 'Если что-то было непонятно, просто ответь на это письмо.'}</p>` : ''}
 <p style="border-top:1px solid #e7dcc6;margin:18px 0 0;padding-top:12px;font-size:12px;color:#6b5b47">${why}<br>${less ? `${link(less, en ? 'Write less often' : 'Писать реже')} · ` : ''}${kind === 'welcome' ? '' : `${link('stop', en ? 'Unsubscribe' : 'Отписаться')}<br>`}Living Muslim · living-muslim.app</p>
 </td></tr></table></td></tr></table></body></html>`;
