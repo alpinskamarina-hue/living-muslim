@@ -21,7 +21,7 @@ import { openJobsCircle } from '../jobsCircle';
 import { sentWishes, setJobChat, wishesSent } from '../jobsChatSet';
 import { localNick, nickGate } from '../nickPick';
 import { Chips, Copy, LaterPaid, Li, Me, Oops, Say2, ago } from './JobBits';
-import { AskView, FirmView, FirmsTab, whereText } from './JobFirms';
+import { AskView, FirmView, FirmsTab, whereText, type FromSite } from './JobFirms';
 import { DataView, PdfBtn, SiteView, Sure, adFrom, urlOf, type Ad, type Up } from './JobApply';
 import { AgentCard, AgentList, AgentView } from './JobAgent';
 import { useAgent } from '../jobAgent';
@@ -573,7 +573,7 @@ function TalkNote({ m, state, update }: { m: JobsMine; state?: AppState; update?
 }
 
 type Tab = 'pick' | 'free' | 'own' | 'mine';
-export type View = { v: 'check'; order?: boolean } | { v: 'form' | 'cv' | 'back' | 'agent' | 'data' } | { v: 'site'; j: Job } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad; remind?: boolean } | { v: 'hid'; l: Hidden[] } | { v: 'firm' | 'ask'; f: Firm & { km: number } };
+export type View = { v: 'check'; order?: boolean } | { v: 'form' | 'cv' | 'back' | 'agent' | 'data' } | { v: 'site'; j: Job } | { v: 'main'; tab: Tab } | { v: 'ad'; j: Job } | { v: 'letter' | 'prep'; ad: Ad; remind?: boolean } | { v: 'hid'; l: Hidden[] } | { v: 'firm' | 'ask'; f: Firm & { km: number }; x?: FromSite };
 
 /** A country whose ads we do not have yet: be told later, and three ways for today. */
 function Bare({ a, up, own, firms }: { a: Answers; up: Up; own: () => void; firms: () => void }) {
@@ -769,8 +769,8 @@ export function JobsApp({ back, onExit, state, update }: { back?: string; onExit
   else if (cur.v === 'site') { const nx = nextOf(picks, m, cur.j.id); body = <SiteView key={cur.j.id} j={cur.j} m={m} up={up} go={go} next={nx && <><div className="tb-lbl">{_t("Следующая для тебя")}</div>{card(nx)}<button type="button" className="tb-gold" onClick={() => go(here(nx) ? { v: 'ad', j: nx } : { v: 'site', j: nx })}>{here(nx) ? _t("Откликнуться письмом") : _t("Откликнуться на сайте")}</button></>} />; }
   else if (cur.v === 'prep') body = <PrepView ad={cur.ad} m={m} up={up} />;
   else if (cur.v === 'ad') body = <AdView j={cur.j} m={m} up={up} go={go} sister={sister} />;
-  else if (cur.v === 'firm') body = <FirmView f={cur.f} m={m} write={() => go({ v: 'ask', f: cur.f })} />;
-  else if (cur.v === 'ask') body = <AskView f={cur.f} m={m} up={up} toCv={() => go({ v: 'cv' })} />;
+  else if (cur.v === 'firm') body = <FirmView f={cur.f} m={m} write={(x) => go({ v: 'ask', f: cur.f, x })} />;
+  else if (cur.v === 'ask') body = <AskView f={cur.f} from={cur.x} m={m} up={up} toCv={() => go({ v: 'cv' })} />;
   else if (cur.v === 'hid') {
     body = (
       <>
