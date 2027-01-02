@@ -768,7 +768,9 @@ export async function rashidCron(secret, client, oidc, { force = '' } = {}) {
         out.push(`ai refs ${g.refs.total}, +${g.extra.length} questions`);
       } catch (e) { g.refs_err = err(e); out.push(`ai refs error: ${err(e)}`); }
     }
-    stPatch.geo_week = a.monday;
+    // 27.12.2026: a manual run (Штаб, 26.12 Saturday) marked the week as done, and Sunday's round never started.
+    // Only the Sunday round marks the week now; a manual run is an extra one.
+    if (force !== 'geo') stPatch.geo_week = a.monday;
     // 21.12.2026: the round was only saved on a minute with mm % 5 === 2. Started on any other minute, it was lost
     // while geo_week was already marked, so the weekly check never ran after 07.12. Save it the moment it starts.
     stPatch.geo = g;
