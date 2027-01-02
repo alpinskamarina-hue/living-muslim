@@ -3,6 +3,7 @@ title: "Morning and Evening Adhkar: What to Read and When"
 seo_title: "Morning and Evening Adhkar: Text, Meaning and Time"
 description: "Morning and evening adhkar in Arabic with transliteration and meaning: what to read, how many times and when. A five-minute short set, with hadith numbers."
 date: 2026-12-25
+updated: 2027-01-02
 tag: Dua
 cover: c2
 image: /blog/img/utrennie-i-vechernie-azkary/cover.webp
@@ -210,6 +211,6 @@ Times shift so much here that one plan does not work all year. This is London, c
 2. **Start with one.** For a week, say only "In the name of Allah…" three times. Then add the next one.
 3. **Do not race through the count.** You can say "SubhanAllahi wa bihamdihi" 100 times calmly, understanding the words. Leave the counting to the [counter in the app](/en/azkar).
 4. **Learn gradually.** One line a week, and in a few months you will no longer need your phone. The methods in [How to Memorize a Surah Quickly](/en/blog/how-to-memorize-a-surah/) will help.
-5. **Missed a day? Carry on.** The Prophet ﷺ said that the deeds most beloved to Allah are the most constant ones, even if they are small (Bukhari 6464).
+5. **Missed a day? Carry on.** The Prophet ﷺ said that the deeds most beloved to Allah are the most constant ones, even if they are small (Bukhari 6464). For a way to mark such deeds without guilt, see [How Do You Keep a Muslim Habit Tracker?](/en/blog/muslim-habit-tracker/)
 
 May Allah make your mornings calm and your evenings full of light.

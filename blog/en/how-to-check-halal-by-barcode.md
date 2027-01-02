@@ -3,6 +3,7 @@ title: "How to Check if a Product Is Halal by Barcode?"
 seo_title: "How to Check if a Product Is Halal by Barcode"
 description: "How to check if a product is halal by its barcode: what a scanner sees, what it cannot know, which E-numbers are doubtful and which label words to look for."
 date: 2026-12-26
+updated: 2027-01-02
 tag: Food
 cover: c4
 image: /blog/img/kak-proverit-halyal-po-shtrihkodu/cover.webp
@@ -84,6 +85,23 @@ About halal, nothing. A barcode holds a product number, and the scanner uses tha
 Lists of “country codes” that supposedly reveal halal products circulate online. This is a mistake. GS1, the organisation that issues the numbers, says plainly that a prefix **does not identify the country of origin**, because companies can manufacture anywhere in the world. Biscuits with a Turkish prefix may be made in Germany, and the other way round.
 
 One more detail that saves time: codes starting with 2 are usually printed by the shop itself, for example on weighed cheese or meat. A shared database will not have them. Ask at the counter or read the label.
+
+## What does our halal scanner see?
+
+It sees the ingredients that someone has already added to a database, and looks for forbidden and doubtful things in them. This is what stands behind an answer in Living Muslim:
+
+| Question | How it works |
+|---|---|
+| Where the ingredients come from | the open database Open Food Facts and our own shared base, where users add ingredients from a photo |
+| What it marks red | pork, blood, alcohol |
+| What it marks yellow | gelatin, meat without a certificate, animal fat, E471 and similar, carmine E120, shellac E904, E542, E920, rennet, alcohol-based extracts |
+| Which languages it reads | English, Russian, Dutch, German, French, Turkish |
+| Whether it knows your madhhab | yes, for seafood: in the Hanafi school it is marked yellow |
+| When the answer is green | when the database lists a halal logo, our team has checked it, or you marked it on your own pack |
+| Whether you need to sign in | two checks a day work without it; after that, and for a photo of the ingredients, sign in by email or Google, which is free |
+| Whether it needs internet | yes, to find a new product; recently checked ones open without it |
+
+We do not promise how many products from your country it will find: local and new ones may be missing from the open database. In that case the scanner says so and offers to read a photo of the ingredients.
 
 ## What can a halal scanner not know?
 

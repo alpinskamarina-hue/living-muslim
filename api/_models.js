@@ -64,7 +64,7 @@ export const TASKS = {
   'katiba.post': { agent: 'katiba', name: 'Посты главного круга', about: 'Тексты людям.', def: 'sonnet', rec: 'sonnet' },
   'bashir.find': { agent: 'bashir', name: 'Найти обсуждения и написать ответы', about: 'Сразу пишет ответы твоим голосом, поэтому Sonnet.', def: 'sonnet', rec: 'sonnet', trial: true },
   'bashir.fix': { agent: 'bashir', name: 'Поправить ответ', def: 'sonnet', rec: 'sonnet' },
-  'safir.plan': { agent: 'safir', name: 'План недели для соцсетей', about: 'Раз в неделю: ролики и посты канала.', def: 'sonnet', rec: 'sonnet' },
+  'safir.plan': { agent: 'safir', name: 'План недели для соцсетей', about: 'Только по кнопке владельца: ролики и посты канала.', def: 'sonnet', rec: 'sonnet' },
   'safir.script': { agent: 'safir', name: 'Сценарий ролика и пост канала', about: 'Тексты людям и промпты кадров.', def: 'sonnet', rec: 'sonnet', trial: true },
   'safir.fix': { agent: 'safir', name: 'Поправить сценарий или пост', def: 'sonnet', rec: 'sonnet' },
   'safir.writer': { agent: 'safir', name: 'Сценарист: идеи и сценарии', about: 'Вкладка «Сценарист»: лучший сценарист, поэтому Opus.', def: 'opus', rec: 'opus' },

@@ -199,7 +199,7 @@ export interface SfItem {
   err: string; edited: string | null;
 }
 export interface SfCfg {
-  hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; plan_dow?: number; plan_hh?: number; reels?: number; tgs?: number; igs?: number;
+  hired?: boolean; off?: boolean; budget?: number; tg_chat?: string; reels?: number; tgs?: number; igs?: number;
   model?: string; dur?: number; tg_auto?: boolean; plats?: SfPlat[]; voice?: string[]; yt_private?: boolean;
   subs_on?: boolean; subs_style?: SfSubStyle; subs_font?: SfFont;
   apps?: { yt?: { id: string; secret: boolean | string }; ig?: { id: string; secret: boolean | string }; fb?: { id: string; secret: boolean | string }; th?: { id: string; secret: boolean | string } }; fb_auto?: boolean; th_auto?: boolean;
