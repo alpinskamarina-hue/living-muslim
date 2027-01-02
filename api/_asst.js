@@ -8,7 +8,7 @@
 // family, health and other personal talks are only counted. The base refuses their words too (supabase/assistants-report.sql).
 // Without that SQL, or without the push secret (a test link), nothing here happens and nobody notices.
 import { createHash } from 'node:crypto';
-import { APP_GUIDE, CLOSED } from './_appguide.js';
+import { APP_GUIDE, CLOSED, SUGGEST } from './_appguide.js';
 import { allGuides } from './_svcguide.js';
 import { whatsNew } from './_whatsnew.js';
 import { HAIKU, SONNET, logUsage } from './_route.js';
@@ -76,7 +76,9 @@ danger, only when you are sure:
 question: the person's question retold by you in Russian in ONE short line up to 90 signs, as a general question about the app («Как поменять почту в аккаунте?»). Never copy their words, never a name, nick, email, phone, city, age or any detail about a person. Empty when topic = faith.
 note: in Russian, up to 120 signs, what was wrong with the answer, or why the person is unhappy («Ответил общими словами, кнопку не назвал.»), with no detail about the person. Empty when all is well or topic = faith.`;
 
-const sys = () => [{ type: 'text', text: `${RULES}\n\n<guides>\n${APP_GUIDE}\n\n${CLOSED}\n\n${allGuides()}\n\n${whatsNew()}\n</guides>`, cache_control: { type: 'ephemeral', ttl: '1h' } }];
+// Everything the assistants are given (api/ask.js). SUGGEST was missing here until 02.01.2027: it holds many real ways to a button,
+// and the checker called them invented.
+const sys = () => [{ type: 'text', text: `${RULES}\n\n<guides>\n${APP_GUIDE}\n\n${CLOSED}\n\n${SUGGEST}\n\n${allGuides()}\n\n${whatsNew()}\n</guides>`, cache_control: { type: 'ephemeral', ttl: '1h' } }];
 
 const textOf = (m) => (typeof m?.content === 'string' ? m.content : Array.isArray(m?.content) ? m.content.filter((x) => x?.type === 'text').map((x) => x.text || '').join('\n') : '').trim();
 /** The end of the talk for the checker: words only, no photos, files or the person's data. */
@@ -113,14 +115,21 @@ const PROOF = {
 };
 const plain = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 let book = '';
-/** Does the proof hold? true / false; null = there was no usable proof to look at. */
-export function proved(j) {
+const guideWords = () => (book ||= ` ${plain(sys()[0].text.slice(RULES.length))} `);
+/** Which names («…») of these texts the guides have: looked up by the code, so that the checker does not call a real one invented. */
+export function known(...texts) {
+  const names = [...new Set(texts.flatMap((t) => [...String(t || '').matchAll(/«([^«»\n]{2,80})»/g)].map((m) => m[1].trim())))].slice(0, 30);
+  return names.filter((x) => plain(x) && guideWords().includes(` ${plain(x)} `));
+}
+/** Does the proof hold? true / false; null = there was no usable proof to look at. said = the answer that is judged. */
+export function proved(j, said = '') {
   if (!['contradicts', 'invented', 'none'].includes(j?.kind)) return null;
   if (j.kind === 'none') return false;
   const w = plain(j.words);
-  book ||= ` ${plain(sys()[0].text.slice(RULES.length))} `;
-  if (j.kind === 'invented') return w.length > 1 && !book.includes(` ${w} `);
-  return w.length >= 12 && book.includes(w);
+  const has = guideWords();
+  if (j.kind === 'invented') return w.length > 1 && !has.includes(` ${w} `);
+  // An answer that says the same words as the guides does not contradict them.
+  return w.length >= 12 && has.includes(w) && !plain(said).includes(w);
 }
 
 export async function check(client, talk, page = '', signed = false) {
@@ -134,12 +143,15 @@ export async function check(client, talk, page = '', signed = false) {
   if (!j) return null;
   const v = verdict(j, page);
   if (v.res !== 'wrong') return v;
-  const p = await one(`${data}\n\nA first look called the last answer wrong: «${scrub(j.note, 300)}». Prove it or drop it.
+  const said = talk.split('ASSISTANT (judge this answer): ').pop();
+  const real = known(said, j.note);
+  const p = await one(`${data}\n\nA first look called the last answer wrong: «${scrub(j.note, 300)}». Prove it or drop it.${real.length ? `
+Looked up by the code: the guides DO have these names, so they exist: ${real.map((x) => `«${x}»`).join(', ')}. A button may stand in several places: another place for it in the guides does not make this one wrong.` : ''}
 kind = contradicts: the answer says the opposite of the guides; words = the words of the guides it contradicts, copied exactly, one short piece without «…» in the middle.
 kind = invented: the answer names a button, tab or section of the app that the guides do not have anywhere; words = only that name.
 kind = none: neither is true, or you are not sure.`, PROOF).catch(() => null);
   // no answer to the second question: the first look stands, so that a real mistake is not lost
-  return proved(p) === false ? verdict({ ...j, result: 'ok' }, page) : v;
+  return proved(p, said) === false ? verdict({ ...j, result: 'ok' }, page) : v;
 }
 
 const SURE = {
