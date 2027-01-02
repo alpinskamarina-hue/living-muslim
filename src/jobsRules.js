@@ -285,8 +285,8 @@ export const needsLang = (title, langs, little = []) => OTHER.test(title) || LAN
 
 // What the screen expects of each answer of the helper: s = text, l = list of texts, q = the questions of the rehearsal.
 // A model sometimes gives a list as one text or leaves a field out; without this the whole page went blank (30.12.2026).
-const SHAPES = { check: { title: 's', halal: 'v', halal_why: 's', scam: 'v', scam_why: 's', says: 'l', ask: 'l', skill: 's' }, tr: { title: 's', what: 's', need: 'l', give: 'l', how: 's' }, letter: { note: 's', letter: 's', gloss: 's' }, ask: { note: 's', subject: 's', letter: 's', gloss: 's' }, cv: { cv: 's', miss: 'l' }, prep: { q: 'q' }, say: { good: 's', fix: 's', better: 's' } };
-const MAIN = { check: 'halal_why', tr: 'what', letter: 'letter', ask: 'letter', cv: 'cv', prep: 'q', say: 'better' };
+const SHAPES = { check: { title: 's', halal: 'v', halal_why: 's', scam: 'v', scam_why: 's', says: 'l', ask: 'l', skill: 's' }, tr: { title: 's', what: 's', need: 'l', give: 'l', how: 's' }, letter: { note: 's', letter: 's', gloss: 's' }, form: { note: 's', why: 's', exp: 's', letter: 's', gwhy: 's', gexp: 's', gloss: 's' }, ask: { note: 's', subject: 's', letter: 's', gloss: 's' }, cv: { cv: 's', miss: 'l' }, prep: { q: 'q' }, say: { good: 's', fix: 's', better: 's' } };
+const MAIN = { check: 'halal_why', tr: 'what', letter: 'letter', form: 'why', ask: 'letter', cv: 'cv', prep: 'q', say: 'better' };
 const text = (v) => (v == null ? '' : typeof v === 'string' ? v.trim() : typeof v === 'object' ? Object.values(v).map(text).filter(Boolean).join(': ') : String(v));
 function rows(v) {
   if (Array.isArray(v)) return v;

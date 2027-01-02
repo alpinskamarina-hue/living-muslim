@@ -47,9 +47,9 @@ export function Say2({ v, set, rows = 3, ph, label, lang }: { v: string; set: (s
 
 export const Oops = ({ f }: { f: Fail }) => <p className="jb-note" role="alert">{failText(f)}{f === 'signin' && <> <a href={signInUrl} onClick={openSignIn}>{_t("Войти")}</a></>}</p>;
 export const LaterPaid = () => <p className="tb-tiny">{_t("Помощник с письмами станет платным. Пока бесплатно, потому что идёт развитие. Поиск работы бесплатен всегда.")}</p>;
-export function Copy({ text, cls = 'jb-green' }: { text: string; cls?: string }) {
+export function Copy({ text, cls = 'jb-green', what }: { text: string; cls?: string; /** for a screen reader: what is copied */ what?: string }) {
   const [ok, setOk] = useState(false);
-  return <button type="button" className={cls} onClick={() => { void copyText(text).then((y) => { setOk(Boolean(y)); setTimeout(() => setOk(false), 2500); }); }}>{ok ? _t("Скопировано ✓") : _t("Скопировать")}</button>;
+  return <button type="button" className={cls} aria-label={what && !ok ? `${_t("Скопировать")}: ${what}` : undefined} onClick={() => { void copyText(text).then((y) => { setOk(Boolean(y)); setTimeout(() => setOk(false), 2500); }); }}>{ok ? _t("Скопировано ✓") : _t("Скопировать")}</button>;
 }
 
 export function Me({ m, up }: { m: JobsMine; up: (p: Partial<JobsMine>) => void }) {

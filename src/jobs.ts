@@ -22,6 +22,8 @@ export interface App { j: Job; at: number; st: 'wait' | 'talk' | 'yes' | 'no'; w
 /** sent: the ad was opened on its site (the person may or may not have applied there); apps: they said they did. have: papers they named. */
 export interface JobsMine { a: Answers | null; saved: Job[]; gone: string[]; sent: Record<string, number>; apps: App[]; have: string[]; morning: boolean; /** the morning message also comes into «Личные» (src/jobsChat.ts) */ chat?: boolean; /** what the circle «Работа по миру» sends into it, instead of the whole form */ jc?: JcWish; me: string; cv: string; letters: Letter[]; last: number; /** the name under the letters */ name?: string; /** ads whose letter was opened in the mail, not yet marked as sent */ mailed?: string[];
   /** the phone under the helper's letters */ tel?: string;
+  /** «Мои данные для отклика» (02.01.2027): the mail, the town and a link for the forms of other sites. They never leave the phone. */ em?: string; ct?: string; ln?: string;
+  /** the ready answers for the form of an employer, by ad; the newest ten */ ans?: Record<string, Form & { at: number }>; /** opened on its site and not finished */ later?: string[];
   /** «Компании рядом»: ids of the places on Google Maps one wrote to, and when. Nothing else about a company may be kept. */ firms?: Record<string, number>; /** the letter to them, one for all: it names no company */ ask?: { k: string; su: string; text: string; gl: string } }
 /** r: remote, e: Europe, prof: only the professions of the form (else the digests of the circle), oa: only who takes people from outside the EU, oh: only with housing. */
 export interface JcWish { r: boolean; e: boolean; prof: boolean; oa: boolean; oh: boolean }
@@ -82,6 +84,12 @@ export function pick(rows: Job[], a: Answers, m: JobsMine, free = false): Job[] 
 const DAY = 864e5;
 /** Opened on its site, and the person has not said yet whether they applied. Newest first. */
 export const unsure = (m: JobsMine): Job[] => m.saved.filter((j) => m.sent[j.id] && !m.apps.some((x) => x.j.id === j.id)).sort((x, y) => m.sent[y.id] - m.sent[x.id]).slice(0, 3);
+/** Opened on its site and left for later. */
+export const unfinished = (m: JobsMine): Job[] => m.saved.filter((j) => m.later?.includes(j.id) && !m.sent[j.id] && !m.apps.some((x) => x.j.id === j.id));
+/** Can one apply without leaving us: the employer takes letters. */
+export const here = (j: Job) => Boolean(j.ml || j.m);
+/** The next one to apply to: first where the letter goes from here. */
+export const nextOf = (l: Job[], m: JobsMine, id: string): Job | undefined => { const r = l.filter((j) => j.id !== id && !m.sent[j.id] && !m.later?.includes(j.id) && !m.gone.includes(j.id) && !m.apps.some((x) => x.j.id === j.id)); return r.find(here) ?? r[0]; };
 /** A week without an answer: time to write politely. Ads of the last two months only. */
 export const quiet = (m: JobsMine, now = Date.now()) => m.apps.find((x) => x.st === 'wait' && !x.r && now - x.at > 7 * DAY && now - x.at < 60 * DAY);
 /** When to remind of an interview: the evening before at 18:00; too late for that → two hours before. 0: no time left. */
@@ -115,11 +123,13 @@ export type Fail = 'signin' | 'limit' | 'net' | 'short';
 export interface Check { title: string; halal: 'ok' | 'ask' | 'no'; halal_why: string; scam: 'ok' | 'ask' | 'no'; scam_why: string; says: string[]; ask: string[]; skill: string }
 export interface Tr { title: string; what: string; need: string[]; give: string[]; how: string }
 export interface Lett { note: string; letter: string; gloss: string }
+/** The answers for the form on the employer's site, in the language of the ad; g…: what they say. */
+export interface Form { note: string; why: string; exp: string; letter: string; gwhy: string; gexp: string; gloss: string }
 export interface Ask { note: string; subject: string; letter: string; gloss: string }
 export interface Cv { cv: string; miss: string[] }
 export interface Prep { q: { q: string; tr: string; tip: string }[] }
 export interface Say { good: string; fix: string; better: string }
-interface Outs { check: Check; tr: Tr; letter: Lett; ask: Ask; cv: Cv; prep: Prep; say: Say }
+interface Outs { check: Check; tr: Tr; letter: Lett; form: Form; ask: Ask; cv: Cv; prep: Prep; say: Say }
 export async function help<K extends keyof Outs>(kind: K, body: Record<string, unknown>): Promise<Outs[K] | Fail> {
   const t = await accessToken();
   if (!t) return 'signin';
