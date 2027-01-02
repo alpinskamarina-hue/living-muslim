@@ -10,6 +10,17 @@ const open = async (br, o = {}, me = {}, info = { fresh: true, sent: true }) => 
 };
 const shot = (p, n) => p.screenshot({ path: OUT + n + '.png' }), S = '.ma-sheet', close = async (p) => { await p.locator('.rg-wbox > .pri-btn').click(); await wait(500); };
 const T = {
+  // a question in «Добро пожаловать» (api/_letters.js welcomeAsks): the assistant opens and answers, a reload does not ask again
+  async asks(br) {
+    for (const signed of [true, false]) {
+      const p = await phone(br), sent = []; await p.context().route(/\/api\/ask/, (rt) => { sent.push(rt.request().postData()); return rt.fulfill({ json: { text: 'Начни с намаза.', content: [{ type: 'text', text: 'Начни с намаза.' }] } }); });
+      if (signed) await p.addInitScript(() => localStorage.setItem('lm.auth', JSON.stringify({ access_token: 'x.y.z', refresh_token: 'r', expires_at: Date.now() + 864e5 * 30, user: { id: 'u1', email: 'timur@example.com' } })));
+      await p.goto(`${BASE}/app/?src=mail-welcome&from=mail_welcome&ask=${encodeURIComponent('С чего мне начать?')}`); await wait(4000); await shot(p, `23-letter-ask-${signed}`);
+      const q = sent.filter((x) => (x || '').includes('С чего мне начать?')).length, url = new URL(p.url());
+      ok(q === (signed ? 1 : 0), signed ? 'the question of the letter goes out once' : 'not signed in: nothing is sent'); ok(url.searchParams.has('ask') === !signed && !url.searchParams.has('from'), signed ? 'the address is clean' : 'the question waits in the address for the sign-in');
+      if (signed) { await p.reload(); await wait(3000); ok(sent.filter((x) => (x || '').includes('С чего мне начать?')).length === 1, 'a reload does not ask again'); }
+    }
+  },
   async yes(br) {
     const p = await open(br); ok(await p.locator(S).count() === 0 && p.sent.tz === 'Europe/Moscow' && p.sent.she === false, 'the welcome first, alone');
     ok(p.order.join() === 'welcome,me', 'the letter before the question'); await close(p); await p.locator(S).waitFor(); await wait(400); await shot(p, '20-signin-ask');

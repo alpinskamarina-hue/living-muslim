@@ -19,7 +19,7 @@ const LIST: Record<string, string> = {
   threads: 'Какая ссылка', blog: 'Какая статья', mail: 'Какое письмо', search: 'Какой поиск', social: 'Какая соцсеть', mark: 'Какая метка', site: 'Какой сайт',
 };
 const MARK: Record<string, string> = {
-  threads: 'Ссылка в профиле', 'mail-welcome': 'Письмо «Ты зарегистрирован»', 'mail-founder': 'Письмо основателю', 'mail-pro': 'Письмо «Pro заканчивается»',
+  threads: 'Ссылка в профиле', 'mail-welcome': 'Приветственное письмо', 'mail-founder': 'Письмо основателю', 'mail-pro': 'Письмо «Pro заканчивается»',
   'mail-pay': 'Письмо «Пора оплатить месяц»', 'mail-receipt': 'Чек об оплате', 'mail-news': 'Рассылка',
 };
 /** Titles of the articles by their mark (blog:<slug>, blog:en/<slug>), from the lists the blog itself publishes. */

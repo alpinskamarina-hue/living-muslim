@@ -1,5 +1,6 @@
 // «Ты зарегистрирован» (06.12.2026): the app calls this once after a sign-in on a phone.
 // Answers when the account was created; a NEW account (made in the last 2 days) gets the letter «Добро пожаловать»
+// 15 minutes later, when the person has looked around (02.01.2027; Brevo keeps it until then),
 // once ever (the mark lives in the person's own user_metadata.lm_welcomed, so no table is needed).
 import { brevo, esc, rawBody, siteOf } from './_founders.js';
 import { letter } from './_letters.js';
@@ -7,6 +8,7 @@ import { letter } from './_letters.js';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
 const KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo';
 const FRESH = 2 * 864e5;
+const WAIT = 15 * 60_000;
 
 /** The key for «Да, пишите мне» (supabase/mail-yes.sql). Null: not run yet, or the person already chose. The letter goes anyway. */
 async function invite(token) {
@@ -38,7 +40,9 @@ export default async function welcome(req, res) {
     const mark = await fetch(`${SB}/auth/v1/user`, { method: 'PUT', headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { lm_welcomed: new Date().toISOString() } }) });
     if (mark.ok) {
       const m = letter('welcome', { lang: en ? 'en' : 'ru', name: u.user_metadata?.name || u.user_metadata?.full_name || '', she: b.she === true, tz: /^[A-Za-z0-9_+/-]{2,40}$/.test(b.tz || '') ? b.tz : '', tok: await invite(token) });
-      sent = await brevo({ sender: { email: sender, name: 'Living Muslim' }, replyTo: { email: 'hello@living-muslim.app', name: 'Living Muslim' }, to: [{ email: u.email }], subject: m.subject, htmlContent: m.html }, 'welcome');
+      const mail = { sender: { email: sender, name: 'Living Muslim' }, replyTo: { email: 'hello@living-muslim.app', name: 'Living Muslim' }, to: [{ email: u.email }], subject: m.subject, htmlContent: m.html };
+      // Brevo did not take it for later: better now than never.
+      sent = await brevo({ ...mail, scheduledAt: new Date(Date.now() + WAIT).toISOString() }, 'welcome') || await brevo(mail, 'welcome');
     } else console.error('welcome: mark', mark.status);
   }
   return res.status(200).json({ created_at: created, fresh, sent });

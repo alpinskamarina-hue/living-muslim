@@ -10,11 +10,11 @@ const TOK = 'a'.repeat(32);
 const base = { email: 'x@y.z', tok: TOK, remind: true, news: false, back: true, friday: true, other: false, lang: 'ru', tz: 'Europe/Moscow', name: 'Тимур Иванов', she: false, seen: '2026-12-28', sent: [] };
 const at = (s) => Date.parse(s);
 const FRI = '2027-01-01';
-let unread = 404, invited = TOK, list = [], fridays = {}, mails = [], claims = new Set(), clicks = [], admin = true;
+let later = true, unread = 404, invited = TOK, list = [], fridays = {}, mails = [], claims = new Set(), clicks = [], admin = true;
 const res = (j, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(j), json: async () => j });
 globalThis.fetch = async (u, o) => {
   u = String(u); const b = JSON.parse(o?.body || '{}');
-  if (u.includes('brevo')) { mails.push(b); return res({}); }
+  if (u.includes('brevo')) { mails.push(b); return res({}, b.scheduledAt && !later ? 400 : 201); }
   if (u.includes('/auth/v1/user') && o?.headers?.Authorization === 'Bearer NEW') return res({ id: 'n1', email: 'new@x.y', created_at: new Date().toISOString(), user_metadata: { name: 'Тимур Иванов' } });
   if (u.includes('/auth/v1/user')) return res({ email: 'owner@x.y', user_metadata: { name: 'Ильгиз' } });
   const fn = u.split('/rpc/')[1];
@@ -68,13 +68,17 @@ await ok('«Добро пожаловать»: the button only with a key, no pr
   for (const lang of ['ru', 'en']) for (const she of [false, true]) {
     const m = L.letter('welcome', { lang, she, name: lang === 'en' ? 'Tim' : 'Тимур', tz: 'Europe/Moscow', tok: TOK });
     assert.match(m.html, /a=yes(&amp;l=en)?&amp;z=Europe%2FMoscow"/); assert.match(m.html, /src=mail-welcome/); assert.doesNotMatch(m.html, /a=stop|a=fri|a=month/); assert.doesNotMatch(m.html + m.subject, /—|undefined|null/);
-    if (she) assert.doesNotMatch(m.html, /намаз|prayer/i); if (lang === 'en') assert.doesNotMatch(m.html + m.subject, /[А-Яа-я]/);
+    if (she) assert.doesNotMatch(m.html, /напоминания о намазе|prayer reminders|Юсуф|Yusuf/i); else assert.doesNotMatch(m.html, /Марьям|Maryam/); if (lang === 'en') assert.doesNotMatch(m.html + m.subject, /[А-Яа-я]/);
+    const asks = [...m.html.matchAll(/href="([^"]+)"/g)].map((x) => new URL(x[1].replace(/&amp;/g, '&'))).filter((x) => x.pathname === '/app/');
+    assert.deepEqual(asks.map((x) => x.searchParams.get('ask')), [...L.welcomeAsks(lang === 'en', she), ''], 'three questions and the button open the assistant'); assert.ok(asks.every((x) => x.searchParams.get('from') === 'mail_welcome'));
     writeFileSync(`tests/shots/letters/welcome-${lang}${she ? '-she' : ''}.html`, m.html);
   }
   assert.doesNotMatch(L.letter('welcome', { lang: 'ru', name: '', tok: '' }).html, /a=yes|Хочешь/);
   const { default: welcome } = await import('../api/_welcome.js'), { Readable } = await import('node:stream');
   const call = async () => { mails = []; const q = Readable.from([JSON.stringify({ lang: 'ru', she: false, tz: 'Asia/Almaty' })]); q.method = 'POST'; q.headers = { authorization: 'Bearer NEW', host: 'living-muslim.app' }; let j; await welcome(q, { setHeader() {}, status() { return this; }, json(x) { j = x; } }); return j; };
-  assert.equal((await call()).sent, true); assert.match(mails[0].htmlContent, /z=Asia%2FAlmaty/); assert.equal(mails[0].subject, 'Тимур, твой путь начался');
+  assert.equal((await call()).sent, true); assert.match(mails[0].htmlContent, /z=Asia%2FAlmaty/); assert.equal(mails[0].subject, 'Тимур, рады, что ты с нами');
+  assert.equal(mails.length, 1); assert.ok(Math.abs(Date.parse(mails[0].scheduledAt) - Date.now() - 15 * 60_000) < 5000, 'in 15 minutes');
+  later = false; assert.equal((await call()).sent, true); assert.deepEqual(mails.map((m) => Boolean(m.scheduledAt)), [true, false], 'not taken for later: sent now'); later = true;
   for (invited of [404, null, 'x"><script>']) { assert.equal((await call()).sent, true, 'without the SQL the letter goes anyway'); assert.doesNotMatch(mails[0].htmlContent, /a=yes|<script/); }
   invited = TOK; mails = [];
 });

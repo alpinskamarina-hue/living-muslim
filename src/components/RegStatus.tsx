@@ -139,7 +139,7 @@ export function WelcomeHost({ name, she, s, state, set }: { name: string; she: b
         <h2 className="rg-h">{returning ? (n ? _t("С возвращением, {0}", n) : _t("С возвращением")) : she ? (n ? _t("Ты зарегистрирована, {0}", n) : _t("Ты зарегистрирована")) : (n ? _t("Ты зарегистрирован, {0}", n) : _t("Ты зарегистрирован"))}</h2>
         <p className="rg-sub">
           {returning ? _t("Твой аккаунт {0} снова на этом телефоне.", me.email) : _t("Аккаунт {0} создан.", me.email)}
-          {info?.sent ? ` ${_t("Мы прислали письмо «Добро пожаловать».")}` : ''}
+          {info?.sent ? ` ${_t("Минут через 15 придёт письмо о том, с чего начать.")}` : ''}
         </p>
         {returning ? <><PathNums state={state} /><BackList /></> : <div className="rg-list card-like">
           <div><Tick on /><span>{_t("Привычки и намазы сохраняются в облаке")}</span></div>
