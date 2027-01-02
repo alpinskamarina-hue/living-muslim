@@ -98,6 +98,7 @@ const EXAM = [
 const lines = `${APP_GUIDE}\n${SUGGEST}`.split('\n');
 const has = (l, w) => w.split('|').some((x) => l.includes(x));
 ok(['in TWO places', 'not in the App Store or Google Play yet'].every((w) => APP_GUIDE.includes(w)), 'installing is known to the assistant of guests too (it is not given SUGGEST)');
+ok(/three lines left of the address \(iOS 27\)[^\n]*three dots right of it \(iOS 26\)/.test(readFileSync(new URL('../api/_guest.js', import.meta.url), 'utf8')), 'Не нахожу «Поделиться» на айфоне: the page for guests names the first tap');
 for (const [q, need, sec] of EXAM) {
   ok(lines.some((l) => need.every((w) => has(l, w))), q);
   if (sec) ok(svcGuide(sec).length > 200, `  «${sec}» is explained in depth`);
