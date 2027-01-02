@@ -6,17 +6,20 @@ import { cloudRpc, isCloud, meRpc } from './cloud';
 import { _t } from './i18n';
 
 export type Topic = '' | 'moms' | 'new' | 'hifz' | 'tajwid' | 'arabic' | 'fiqh' | 'sport' | 'study' | 'biz';
-export const TOPICS: { k: Exclude<Topic, ''>; l: () => string; bg: string; fg: string }[] = [
+/** Labels follow who sees the circle: «f» sisters, «m» brothers, '' a mixed circle. */
+export const TOPICS: { k: Exclude<Topic, ''>; l: (g?: '' | 'm' | 'f') => string; bg: string; fg: string }[] = [
   { k: 'moms', l: () => _t("Мамы"), bg: '#f7ecec', fg: '#7d4456' },
-  { k: 'new', l: () => _t("Новые мусульманки"), bg: '#e8f3ec', fg: '#2f6b4f' },
+  { k: 'new', l: (g) => (g === 'f' ? _t("Новые мусульманки") : _t("Новые мусульмане")), bg: '#e8f3ec', fg: '#2f6b4f' },
   { k: 'hifz', l: () => _t("Хифз"), bg: '#f6ecd6', fg: '#8a611b' },
-  { k: 'tajwid', l: () => _t("Таджвид с учительницей"), bg: '#e3eeec', fg: '#2f6f6a' },
-  { k: 'sport', l: () => _t("Спорт дома"), bg: '#ece7fb', fg: '#5b4a9a' },
+  { k: 'tajwid', l: (g) => (g === 'f' ? _t("Таджвид с учительницей") : _t("Таджвид с учителем")), bg: '#e3eeec', fg: '#2f6f6a' },
+  { k: 'sport', l: (g) => (g === 'f' ? _t("Спорт дома") : _t("Спорт")), bg: '#ece7fb', fg: '#5b4a9a' },
   { k: 'arabic', l: () => _t("Арабский"), bg: '#e6f0f8', fg: '#335f86' },
-  { k: 'fiqh', l: () => _t("Фикх для сестёр"), bg: '#f3eee4', fg: '#6b5a35' },
+  { k: 'fiqh', l: (g) => (g === 'f' ? _t("Фикх для сестёр") : _t("Фикх")), bg: '#f3eee4', fg: '#6b5a35' },
   { k: 'study', l: () => _t("Учёба"), bg: '#e6f4f6', fg: '#2a6a74' },
   { k: 'biz', l: () => _t("Работа и дело"), bg: '#f3e6dc', fg: '#9a5a33' },
 ];
+/** The themes a person of this gender sees: sisters' «Мамы» stays with sisters. */
+export const topicsFor = (g: '' | 'm' | 'f') => (g === 'f' ? TOPICS : TOPICS.filter((t) => t.k !== 'moms'));
 export const topicOf = (k?: string) => TOPICS.find((t) => t.k === k);
 
 export type Subject = 'tajwid' | 'hifz' | 'arabic' | 'new' | 'fiqh' | 'kids';
