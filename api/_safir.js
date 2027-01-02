@@ -1,6 +1,6 @@
 // «Сафир · соцсети» (08.12.2026, mockup /mnt/project-files/safir approved by Ильгиз). Not a Vercel function (the «_»).
 // He runs the Living Muslim accounts: Instagram Reels, YouTube Shorts (the same vertical video) and the Telegram channel.
-//   1. Every week (Sunday 18:00 Amsterdam by default) one Sonnet call proposes the plan of the next week: reels and
+//   1. Only on the owner's button (02.01.2027, before: every Sunday 18:00) one Sonnet call proposes the plan of the next week: reels and
 //      channel posts, from the news of Хабар, the blog, the services of the app, an ayah of the day. Nothing is paid yet.
 //   2. The owner approves the plan («Утвердить»). Сафир writes the script of each item and draws 3–5 frames of the
 //      storyboard (Vercel AI Gateway, cents). Channel posts get their text (an ayah: Arabic and translation from our own
@@ -62,7 +62,7 @@ export function amsAt(day, hh, mm = 0) {
   const off = Date.UTC(y2, m2 - 1, d2, a.hh, a.mm) - guess;
   return new Date(guess - off);
 }
-/** The Monday of the week to plan: the next one (the plan is made on Sunday or late in the week). */
+/** The Monday of the week to plan: the next one. */
 export function nextMonday(now = new Date()) {
   const a = amsterdam(now);
   const add = ((8 - (a.dow === 0 ? 7 : a.dow)) % 7) || 7;
@@ -2027,10 +2027,7 @@ export async function safirCron(secret, client, oidc, { force = false, paused = 
       await notify(secret, 'Сафир', 'Сценарии и раскадровки готовы. Посмотри и нажми «Снимать» у роликов.', { url: '/app/?go=safir', agent: 'safir', kind: 'ask' }).catch(() => {});
     }
   }
-  // the plan of the week: on the chosen day and hour
-  const dow = Number.isInteger(cfg.plan_dow) ? cfg.plan_dow : 0;
-  const hh = Number.isInteger(cfg.plan_hh) ? cfg.plan_hh : 18;
-  if (a.dow === dow && a.hh === hh && a.mm % 10 === 7) log.push(await safirPlan(secret, client).catch((e) => `plan ${String(e?.message || e).slice(0, 80)}`));
+  // the plan of the week is made only when the owner asks («Составить план сейчас», «Составить заново»), never by the clock (02.01.2027)
   if (a.mm % 15 === 8 && a.hh >= 8 && a.hh < 22) log.push(await missedTick(secret, data).catch((e) => `miss ${String(e?.message || e).slice(0, 60)}`));
   if ((a.hh === 5 || a.hh === 6) && a.mm % 10 === 3) log.push(await robotTick(secret, data.st || {}).then((x) => (typeof x === 'string' ? x : x.done ? `robot ${x.done}` : '')).catch((e) => `robot ${String(e?.message || e).slice(0, 60)}`));
   // «Ветки» (27.12.2026): threads of other people where we can help, twice a day (api/_safir_find.js)

@@ -28,4 +28,8 @@ prompt = '';
 await safirPlan('sec', client, { force: true });
 assert.ok(prompt.includes('Пост про Корзину'), 'та же неделя → идея снова в плане');
 assert.ok(wk);
-console.log('unit-safir-ideas: 7/7 ok');
+// the plan costs money, so only the owner's button makes it, never the minute cron (02.01.2027)
+const src = (await import('node:fs')).readFileSync(new URL('../api/_safir.js', import.meta.url), 'utf8');
+const cron = src.slice(src.indexOf('export async function safirCron'), src.indexOf('export async function robotTick'));
+assert.ok(cron.length > 1000 && !cron.includes('safirPlan('), 'the cron must not make the plan');
+console.log('unit-safir-ideas: 8/8 ok');
