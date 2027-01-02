@@ -19,6 +19,7 @@ import {
 import { askAssistant } from './Assistant';
 import { Voice } from './CircleChat';
 import { clockOf, useRecorder } from './recorder';
+import { LessonsView } from './LessonRec';
 import { _t, _tj, LOC, isEn } from '../i18n';
 import { useSec } from '../usage';
 
@@ -928,14 +929,15 @@ function QuizEditor({ st, week, qs: init, onClose, post }: StudyProps & { qs: St
 
 // ——— «Занятия»: schedule + notes ———
 export function StudyLessons({ calendar, ...p }: StudyProps & { calendar: ReactNode }) {
-  const [seg, setSeg] = useState<'cal' | 'notes'>('cal');
+  const [seg, setSeg] = useState<'cal' | 'past' | 'notes'>('cal');
   return (
     <>
       <div className="sy-lseg" role="tablist">
         <button type="button" role="tab" aria-selected={seg === 'cal'} onClick={() => setSeg('cal')}>{_t("Расписание")}</button>
+        <button type="button" role="tab" aria-selected={seg === 'past'} onClick={() => setSeg('past')}>{_t("Уроки")}</button>
         <button type="button" role="tab" aria-selected={seg === 'notes'} onClick={() => setSeg('notes')}>{_t("Конспекты")}{p.st.data && p.st.data.notes.length > 0 && <em>{p.st.data.notes.length}</em>}</button>
       </div>
-      {seg === 'cal' ? <div className="sy-cal">{calendar}</div> : <NotesView {...p} />}
+      {seg === 'cal' ? <div className="sy-cal">{calendar}</div> : seg === 'past' ? <LessonsView code={p.st.code ?? ''} /> : <NotesView {...p} />}
     </>
   );
 }

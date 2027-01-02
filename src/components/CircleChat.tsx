@@ -39,6 +39,9 @@ import { openPerson, personOk, INTENTS, type IntentKind } from '../person';
 import { useSec } from '../usage';
 import { CallLine, isMissed } from './Calls';
 import { RoomCard, RoomLine } from './Room';
+import { LessonCard, LessonLine } from './Lesson';
+import { RecCard } from './LessonRec';
+import type { LessonLook } from '../lesson';
 import type { SrvRoom } from '../room';
 import { useLayer } from '../layer';
 import { isSister } from '../sisters';
@@ -123,6 +126,8 @@ export function shortOf(m: Msg, n = 90) {
   if (m.kind === 'voice') return _t("🎙 Голосовое");
   if (m.ref?.t === 'call') return m.ref.k === 'done' || m.ref.k === 'declined' || m.ref.s ? _t("📞 Звонок") : _t("📞 Пропущенный звонок");
   if (m.ref?.t === 'room') return _t("📞 Разговор");
+  if (m.ref?.t === 'lesson') return `🎓 ${m.body.replace(/^🎓 Урок:?\s*/, '').slice(0, n) || _t("Урок")}`;
+  if (m.ref?.t === 'lrec') return `🎧 ${_t("Запись урока")}`;
   if (m.ref?.t === 'poll') return `📊 ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'pr') return `✅ ${m.body.slice(0, n)}`;
   if (m.ref?.t === 'post') return `📣 ${m.body.slice(0, n)}`;
@@ -488,9 +493,11 @@ function PinBar({ chat, nm, flash }: { chat: ChatApi; nm: (id: string) => string
   );
 }
 
-export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost, room }: {
+export function CircleChat({ chat: all, me, names, members, reacts, today, isOwner, state, update, draft, onDraftUsed, onAmin, title, topic, emptyNote, placeholder, actions, onUmrah, other, biz, notice, onPost, room, lesson }: {
   /** A voice conversation is going on in this circle right now. */
   room?: SrvRoom | null;
+  /** «Учёба»: a lesson is on now */
+  lesson?: { code: string; l: LessonLook['lesson'] };
   /** A line on top of the composer (the newcomer rules of an open circle). */
   notice?: import('react').ReactNode;
   onPost?: (id: number) => void;
@@ -977,6 +984,8 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
           const groups = rs.reduce<Record<string, string[]>>((a, [u, e]) => { (a[e] ??= []).push(u); return a; }, {});
 
           if (room && !roomDrawn && Date.parse(m.at) > Date.parse(room.at)) { roomDrawn = true; out.push(<RoomCard key="room" r={room} title={title} />); }
+          if (m.kind === 'event' && m.ref?.t === 'lesson') { out.push(<LessonLine key={m.id} m={m} />); return out; }
+          if (m.kind === 'event' && m.ref?.t === 'lrec' && m.ref.l && chat.code) { out.push(<RecCard key={m.id} id={m.ref.l} code={chat.code} />); return out; }
           if (m.kind === 'event' && m.ref?.t === 'room') { out.push(<RoomLine key={m.id} m={m} nm={nm} />); return out; }
           if (m.kind === 'event' && m.ref?.t === 'call') {
             // missed calls in a row (of one day) are one line, at the place of the last one
@@ -1186,6 +1195,7 @@ export function CircleChat({ chat: all, me, names, members, reacts, today, isOwn
         })}
         {!ayahShown && ayahCard}
         {room && !roomDrawn && <RoomCard r={room} title={title} />}
+        {lesson?.l && <LessonCard l={lesson.l} code={lesson.code} title={title} />}
         {up && (
           <div className="cc-row mine cc-up">
             <div className="cc-m mine">

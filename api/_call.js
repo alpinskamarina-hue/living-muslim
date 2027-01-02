@@ -8,11 +8,13 @@
 // Conversations in circles (supabase/circle-calls.sql, src/room.ts) come with { uid, token, room } instead of call:
 //   ice  — the same servers for somebody who is inside or may come in.
 //   room — one push per conversation to the circle: «Ильгиз начал разговор».
+// Lessons for 50 (call=lesson): see api/_lesson.js.
 // And call=probe with { code }: see PROBE, the check of the connection from Russia at /svyaz/.
 import { createHash } from 'node:crypto';
 import webpush from 'web-push';
 import { later } from './_asst.js';
 import { dropSub } from './_hakim.js';
+import { lessonApi, lessonSweep } from './_lesson.js';
 import { ipOf, take } from './_rl.js';
 
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co';
@@ -127,6 +129,7 @@ export async function callApi(req, res, secret, inPrayer) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'post' });
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   if (req.query.call === 'probe') return probeApi(req, res, b);
+  if (req.query.call === 'lesson') return lessonApi(req, res, b, { rpc, ice: () => iceServers(), secret, inPrayer });
   if (b.room) return roomApi(req, res, b, secret, inPrayer);
   const id = String(b.call || '');
   if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(String(b.uid || ''))) return res.status(400).json({ error: 'bad' });
@@ -158,4 +161,4 @@ async function roomApi(req, res, b, secret, inPrayer) {
 }
 
 /** Every minute: closes calls and conversations whose phones went silent. Before the SQL files are run: nothing. */
-export const callSweep = (secret) => Promise.all(['lm_call_sweep', 'lm_room_sweep'].map((f) => rpc(f, { p_secret: secret }).catch(() => null)));
+export const callSweep = (secret, inPrayer) => Promise.all([...['lm_call_sweep', 'lm_room_sweep'].map((f) => rpc(f, { p_secret: secret }).catch(() => null)), lessonSweep(rpc, secret, inPrayer).catch(() => null)]);

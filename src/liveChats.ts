@@ -60,6 +60,8 @@ function textOf(m: Msg, name = ''): string {
   const b = m.body.replace(/\s+/g, ' ').trim().slice(0, 500), t = m.ref?.t;
   if (isJoin(m)) return `[${joinText(m, m.uid === cloudMe()?.uid, name)}]`;
   if (m.kind === 'voice') return b && b !== '…' ? `[voice message] ${b}` : `[voice message, ${m.sec ?? 0} s, not written out]`;
+  if (t === 'lesson') return `[online lesson] ${b}`;
+  if (t === 'lrec') return `[recording of a lesson] ${b}`;
   if (t === 'call' || t === 'room') return (m.ref?.s ?? 0) > 0 || m.ref?.k === 'done' ? '[call]' : '[call without an answer]';
   if (m.kind === 'photo') return `[photo] ${b}`.trim();
   if (m.kind === 'file') return `[file ${m.file?.name ?? ''}] ${b}`.trim();

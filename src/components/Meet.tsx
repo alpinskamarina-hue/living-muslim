@@ -38,7 +38,7 @@ function Tile({ s, cam }: { s: Seat; cam: boolean }) {
 }
 
 /** Two fingers (or the wheel) make it larger, one finger moves it, a double tap goes there and back. */
-function Zoom({ children }: { children: ReactNode }) {
+export function Zoom({ children }: { children: ReactNode }) {
   const [z, setZ] = useState({ k: 1, x: 0, y: 0 });
   const box = useRef<HTMLDivElement>(null);
   const pts = useRef(new Map<number, { x: number; y: number }>());
@@ -79,7 +79,7 @@ function Zoom({ children }: { children: ReactNode }) {
 }
 
 /** The circle's chat next to the screen: words and links; photos and voice are opened in the chat itself. */
-function SideChat({ chat, seats }: { chat: ChatApi; seats: Seat[] }) {
+export function SideChat({ chat, seats }: { chat: ChatApi; seats: Pick<Seat, 'uid' | 'name'>[] }) {
   const me = cloudMe()?.uid;
   const [t, setT] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
