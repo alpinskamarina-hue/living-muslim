@@ -27,8 +27,8 @@ export const SERVICES = [
     env: ['TREG_TOKEN'], hosts: ['treg.to'], re: /treg/i },
   { k: 'maps', rev: 2, name: 'Google Карты', why: 'мечети рядом, карта намаза, «Работа»: компании рядом', kind: 'usage', cur: '€', mail: 'gmail', auto: true, note: 'бюджет €10 в месяц это только предупреждение, а не стоп; «Компании рядом» с одного телефона не больше 25 поисков и 25 карточек в день',
     env: ['VITE_GMAPS_KEY'], hosts: ['places.googleapis.com', 'maps.googleapis.com', 'pubsub.googleapis.com'], re: /google cloud|google maps/i },
-  { k: 'turn', rev: 1, name: 'Cloudflare: сервер звонков', why: 'звонки и созвоны в кругах и личке', kind: 'usage', cur: '$', since: '2026-12-24', mail: 'gmail', note: '1000 ГБ в месяц бесплатно, дальше $0,05 за ГБ; карта привязана. Расход смотреть в Cloudflare → Realtime',
-    env: ['CF_TURN_KEY_ID', 'CF_TURN_KEY_TOKEN'], hosts: ['rtc.live.cloudflare.com'], re: /cloudflare/i },
+  { k: 'turn', rev: 2, name: 'Cloudflare: сервер звонков и уроков', why: 'звонки, созвоны и онлайн-уроки до 50 человек', kind: 'usage', cur: '$', since: '2026-12-24', mail: 'gmail', note: '1000 ГБ в месяц бесплатно на звонки и уроки вместе, дальше $0,05 за ГБ; карта привязана. Расход смотреть в Cloudflare → Realtime',
+    env: ['CF_TURN_KEY_ID', 'CF_TURN_KEY_TOKEN', 'CF_SFU_APP_ID', 'CF_SFU_APP_TOKEN', 'CF_SFU_URL'], hosts: ['rtc.live.cloudflare.com'], re: /cloudflare/i },
   { k: 'domain', rev: 1, name: 'Домен living-muslim.app', why: 'адрес сайта и почты', kind: 'year', cur: '$', next: '2027-12-02', mail: 'hello', note: 'продление в Vercel с карты; цену впиши', re: /domain/i },
   { k: 'nowpay', rev: 1, name: 'NOWPayments', why: 'приём оплат криптой', kind: 'fee', cur: '$', mail: 'gmail', auto: true, note: 'комиссия ≈ 0,5% с каждой оплаты',
     env: ['NOWPAYMENTS_API_KEY', 'NOWPAYMENTS_IPN_SECRET'], hosts: ['api.nowpayments.io'], re: /nowpayments/i },
@@ -54,6 +54,7 @@ export const SERVICES = [
 export const NOT_PAID = {
   env: {
     PUSH_SECRET: 'our own', VAPID_PUBLIC: 'our own', VAPID_PRIVATE: 'our own', VITE_SIRA_KEYS: 'our own',
+    LM_TURN_HOST: 'the spare server for calls is not bought yet: its own line in SERVICES on the day it is', LM_TURN_SECRET: 'our own',
     TG_BOT_TOKEN: 'Telegram bots are free', YANDEX_WM_TOKEN: 'Яндекс Вебмастер is free', BING_WMT_KEY: 'Bing Webmaster is free', NAV_FEED_TOKEN: 'open job feed of NAV, Norway',
   },
   hosts: {

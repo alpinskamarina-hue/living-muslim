@@ -90,7 +90,7 @@ export function Board({ st, act, send }: { st: Stage; act?: (...l: Op[]) => void
         {(['k', 'r', 'g'] as InkColor[]).map((k) => <button key={k} type="button" className="c" aria-pressed={c === k && tool !== 'eraser'} aria-label={k === 'k' ? _t("Чёрный") : k === 'r' ? _t("Красный") : _t("Зелёный")} onClick={() => { setC(k); if (tool === 'eraser') setTool('pen'); }}><i style={{ background: COLORS[k] }} /></button>)}
         {act && <><button type="button" aria-pressed={tool === 'eraser'} aria-label={_t("Ластик")} onClick={() => setTool('eraser')}><Ic e="eraser" /></button>
           <button type="button" aria-label={_t("Отменить последнее")} disabled={!last} onClick={() => act(['u', last.id])}><Ic e="undo" /></button>
-          <button type="button" className="t" disabled={!last} onClick={() => { if (confirm(_t("Стереть всю доску?"))) act(['c']); }}>{_t("Стереть всё")}</button></>}
+          {last && <button type="button" className="t" onClick={() => { if (confirm(_t("Стереть всю доску?"))) act(['c']); }}>{_t("Стереть всё")}</button>}</>}
       </div>}
       <div className="lb-fit"><div className="lb-in">
         <svg ref={svg} viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} role="img" aria-label={_t("Доска")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

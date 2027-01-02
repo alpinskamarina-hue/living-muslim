@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import webpush from 'web-push';
 import { later } from './_asst.js';
 import { dropSub } from './_hakim.js';
+import { createHmac } from 'node:crypto';
 import { lessonApi, lessonSweep } from './_lesson.js';
 import { ipOf, take } from './_rl.js';
 
@@ -29,7 +30,15 @@ async function rpc(fn, args) {
 }
 
 /** One-hour passes to the relay, made for this call. Any trouble: only the free helpers, the call may still work. */
-export async function iceServers(env = process.env, ttl = 14400) {
+/** Our own relay (coturn with use-auth-secret) for places where Cloudflare is slowed down: LM_TURN_HOST, LM_TURN_SECRET. The phone tries
+ *  every road at once and takes the one that works, so nothing has to be switched by hand. Port 443 looks like an ordinary site. */
+export function spare(env, ttl) {
+  if (!env.LM_TURN_HOST || !env.LM_TURN_SECRET) return [];
+  const username = `${Math.floor(Date.now() / 1000) + ttl}:lm`;
+  return [{ urls: [`turn:${env.LM_TURN_HOST}:3478?transport=udp`, `turns:${env.LM_TURN_HOST}:443?transport=tcp`], username, credential: createHmac('sha1', env.LM_TURN_SECRET).update(username).digest('base64') }];
+}
+export async function iceServers(env = process.env, ttl = 14400) { return [...(await ofCloudflare(env, ttl)), ...spare(env, ttl)]; }
+async function ofCloudflare(env, ttl) {
   if (!env.CF_TURN_KEY_ID || !env.CF_TURN_KEY_TOKEN) return STUN;
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.CF_TURN_KEY_ID}/credentials/generate-ice-servers`, {

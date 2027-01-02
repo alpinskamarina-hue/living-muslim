@@ -75,7 +75,20 @@ const realFetch = globalThis.fetch; globalThis.fetch = (u, o) => (/supabase\.co/
   const hears = (p) => p.evaluate(async () => { const n = async () => { const m = new Map(); for (const c of window.__pcs) if (c.connectionState === 'connected') (await c.getStats()).forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'audio') m.set(r.id + r.ssrc, r.packetsReceived); }); return m; }; const a = await n(); await new Promise((r) => setTimeout(r, 700)); const b = await n(); return [...b].filter(([k, v]) => v > (a.get(k) ?? 0) + 5).length; });
   const until = async (f, m, ms = 12000) => { const e = Date.now() + ms; let v; while (Date.now() < e) { v = await f(); if (v) { ok(true, m); return v; } await wait(250); } throw new Error(`${m} (${v})`); };
   const only = process.env.ONLY;
+  const phoneTeacher = async () => { // ONLY=phone: the teacher has only a phone, the class is full
+    const [, A] = await Promise.all([open(2), open(1)]); await A.locator('.vcall-hb').click(); await A.getByRole('button', { name: 'Начать урок' }).last().click(); await A.getByRole('button', { name: 'Начать без записи' }).click(); await A.locator('.less.p-in').waitFor({ timeout: 15000 });
+    const les = (await Q('select id from st_lessons where code = $1 and ended is null', [C]))[0].id;
+    await Q(`insert into users(uid, nick, findable, token_hash, name, gender, color, created) select ('00000000-0000-4000-a000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'many' || i, true, 'x', (array['Ахмад','Юсуф','Мурад','Ильяс','Хамза'])[1 + i % 5] || ' ' || i, 'm', '#2f7f7a', now() from generate_series(10, 59) i on conflict do nothing`);
+    await Q(`insert into members(code, uid, title, kind) select $1, uid, $2, 'study' from users where nick like 'many%' on conflict do nothing`, [C, T]);
+    await Q(`insert into st_less_seats(lesson, uid, dev, beat, hand) select $1, uid, 'dev-many', now() + interval '5 minutes', case when nick in ('many12','many15','many19') then now() end from users where nick like 'many%'`, [les]);
+    await Q('select _lm_less_bump($1, true)', [les]);
+    await A.locator('.less-side.mini .less-row').nth(2).waitFor({ timeout: 15000 }); await shot(A, 'less-p1-hands.png');
+    await btn(A, 'Показать').click(); await shot(A, 'less-p2-tools.png'); await A.locator('.less-grid button', { hasText: 'Коран' }).click(); await A.locator('.lq-t button').first().waitFor(); await shot(A, 'less-p3-quran.png');
+    await btn(A, 'Руки').click(); await wait(300); await shot(A, 'less-p4-people.png'); ok(await A.locator('.less-sh .less-row').count() === 50, '50 students in the list of the teacher'); await A.locator('.dim').click({ position: { x: 5, y: 5 } });
+    await btn(A, 'Показать').click(); await A.locator('.less-grid button', { hasText: 'Доска' }).click(); await wait(300); await shot(A, 'less-p5-board.png');
+  };
   try {
+    if (only === 'phone') { await phoneTeacher(); throw Object.assign(new Error('end'), { end: true }); }
     const [A, B, D] = await Promise.all([open(1, { width: 1360, height: 820 }), open(2), open(3)]);
     ok(await A.locator('.vcall-hb').getAttribute('aria-label') === 'Начать урок' && await B.locator('.vcall-hb').getAttribute('aria-label') !== 'Начать урок', 'the teacher has «Начать урок», a student does not');
     await A.locator('.vcall-hb').click(); await A.locator('.less-f input').fill('Аль-Фатиха и гунна'); await shot(A, 'less-1-start.png');
@@ -143,7 +156,7 @@ const realFetch = globalThis.fetch; globalThis.fetch = (u, o) => (/supabase\.co/
     await E.locator('.less-play header button').click(); await E.context().setOffline(true); const n = store.size; store.clear(); await E.locator('.less-card.rec button').click(); await E.locator('.less-ctl .go').waitFor({ timeout: 15000 }); await wait(800); await E.locator('.less-ctl .go').click();
     await until(async () => await E.evaluate(() => document.querySelector('.less-play audio').currentTime > 1), `downloaded, it plays without the internet (${n} parts)`);
   } catch (e) {
-    console.error('✗', e.message); process.exitCode = 1; for (const p of all) await shot(p, `less-fail-${p.label}.png`).catch(() => {});
+    if (!e.end) { console.error('✗', e.message); process.exitCode = 1; for (const p of all) await shot(p, `less-fail-${p.label}.png`).catch(() => {}); }
   }
   if (L.errors.length) console.log('errors:', [...new Set(L.errors)].slice(0, 20).join('\n'));
   await br.close(); process.exit();
