@@ -134,10 +134,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await O.locator('button', { hasText: 'Нанять Сафира' }).click(); await wait(3500);
     const cfg = (await L.q('select cfg from safir_cfg'))[0].cfg;
     check(cfg.hired === true && cfg.budget === 15, 'db: hired, limit $15');
-    check(ops.includes('plan'), 'hiring asks for the first plan');
+    check(!ops.includes('plan'), 'hiring does not make a plan by itself');
 
     // 2. The plan of the week
     await O.locator('.sf-room .hk-tabs button', { hasText: 'План' }).click(); await wait(400);
+    await O.locator('button', { hasText: 'Составить план сейчас' }).click(); await wait(2500);
+    check(ops.includes('plan'), 'the button asks for the plan');
     check(await O.locator('.sf-plan .sfp-row').count() === 4, 'the plan: 4 lines');
     check(await O.locator('.sf-plan', { hasText: 'Неделя про пятницу' }).count() === 1, 'the idea of the week');
     await shot(O, 'sf-2-plan', true);
