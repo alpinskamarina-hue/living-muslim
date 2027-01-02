@@ -15324,6 +15324,7 @@ export const EN: Record<string, string> = {
   "сейчас не присылает": "sends nothing now",
   "Удалить чат": "Delete chat",
   "Ассаляму алейкум! Здесь будет работа под твою анкету, каждое утро и только новое.": "Assalamu alaykum! Jobs that fit your form will come here, in the morning and only new ones.",
+  "Посмотри новые заказы на Freelance.kz ↗": "See new orders on Freelance.kz ↗",
   "Открыть всю подборку": "Open all the jobs",
   "Новое придёт утром в 8:30: {0}.": "New jobs come at 8:30 in the morning: {0}.",
   "Не присылать": "Stop sending",
