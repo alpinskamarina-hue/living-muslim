@@ -10,7 +10,7 @@ import { WordCard, WordsLayer } from './components/Words';
 import { todayTrigger, useWordsWatch } from './wordsWatch';
 import { say } from './words';
 import { isCloud, currentCircle, myCircles, switchCircle, signupName, cloudMe as consentCloudMe } from './cloud';
-import { authMe, linkEnd } from './auth';
+import { authMe, linkEasy, linkEnd } from './auth';
 import { askMeet, meetWho } from './meet';
 import type { Called } from './ears';
 import { Ears } from './components/Ears';
@@ -135,6 +135,7 @@ import { RewardHost } from './components/Rewards';
 import { daysPush, useDays } from './rewards';
 import { MePeek, RegDot, WelcomeHost, regLabel } from './components/RegStatus';
 import { KnowMeHost } from './components/SavePath';
+import { EasyInHost } from './components/EasyIn';
 import { useMe } from './regStatus';
 import { openJobChat, useJobChat } from './jobsChat';
 import { openJobsCircle } from './jobsCircle';
@@ -222,7 +223,7 @@ export function App() {
       const c = u.searchParams.get('chat');
       if (c) { u.searchParams.delete('chat'); history.replaceState(null, '', u.toString()); open(c); }
     } catch { /* */ }
-    if (linkEnd) go({ profile: 'account' }); // back from Google after «Привязать»: the answer is on that page
+    if (linkEnd && !(linkEnd === 'ok' && linkEasy)) go({ profile: 'account' }); // back from Google after «Привязать»: the answer is on that page
     const onMsg = (e: MessageEvent) => { try { if (e.data?.type === 'open') open(new URL(e.data.url, location.origin).searchParams.get('chat') || ''); } catch { /* */ } };
     navigator.serviceWorker?.addEventListener('message', onMsg);
     return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
@@ -893,6 +894,7 @@ export function App() {
       <OpenedNotice state={state} ready={onb === 'done' || onb === 'skip'} />
       <WelcomeHost name={myName} she={state.settings.me === 'f'} s={state.settings} state={state} set={setSettings} />
       <KnowMeHost />
+      <EasyInHost ready={onb === 'done' || onb === 'skip' || !onbFor} she={state.settings.me === 'f'} />
       <DataGuard state={saved} today={today} replace={replace} hold={Boolean(backInfo || backMore)} />
       {quitOpen && <QuitScreen state={state} update={update} today={today} start={quitOpen} onClose={() => setQuitOpen(null)} />}
       {ramadan && <Ramadan key={voiceN} state={state} update={update} today={today} start={ramadan === 'auto' ? undefined : (ramadan as 'day')} onClose={() => setRamadan(false)} />}

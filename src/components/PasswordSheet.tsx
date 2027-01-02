@@ -88,14 +88,14 @@ function LinkGoogle({ busy, onClose }: { busy: boolean; onClose: () => void }) {
   );
 }
 
-function PasswordSheet({ email, fresh, had, onClose }: { email: string; fresh: boolean; had: boolean; onClose: (ok: boolean) => void }) {
+export function PasswordSheet({ email, fresh, had, others: others0 = true, onClose }: { email: string; fresh: boolean; had: boolean; others?: boolean; onClose: (ok: boolean) => void }) {
   const [step, setStep] = useState<'code' | 'pw'>(fresh ? 'pw' : 'code');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [show, setShow] = useState(false);
-  const [others, setOthers] = useState(true);
+  const [others, setOthers] = useState(others0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -159,7 +159,7 @@ function PasswordSheet({ email, fresh, had, onClose }: { email: string; fresh: b
             <div className="pw-meter" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className={i < n ? 'y' : ''} />)}</div>
             <input className="em-in" type={show ? 'text' : 'password'} autoComplete="new-password" maxLength={72} placeholder={_t("Ещё раз")} aria-label={_t("Ещё раз")} value={pw2} onChange={(e) => setPw2(e.target.value)} />
             <p className="pw-rules"><span className={okLen ? 'y' : ''}>{okLen ? '✓' : '○'} {_t("не меньше 8 символов")}</span><span className={okSame ? 'y' : ''}>{okSame ? '✓' : '○'} {_t("совпадают")}</span></p>
-            <label className="em-chk"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /><span>{_t("Выйти на других устройствах (советуем)")}</span></label>
+            <label className="em-chk"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /><span>{others0 ? _t("Выйти на других устройствах (советуем)") : _t("Выйти на других устройствах")}</span></label>
             {err && <p className="em-err" role="alert">{err}</p>}
             <button type="submit" className="pri-btn big-btn" disabled={busy}>{busy ? _t("Сохраняю…") : _t("Сохранить пароль")}</button>
             <button type="button" className="link-btn em-later" onClick={() => onClose(false)}>{_t("Отмена")}</button>

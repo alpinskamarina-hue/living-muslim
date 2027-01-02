@@ -16,6 +16,7 @@ import { GoogleG } from './EmailSheet';
 import { PathNums, pathSaved } from './SavePath';
 import { AiFace } from '../aiLook';
 import { dayKey } from '../dates';
+import { easySoon } from '../easyIn';
 import { mailAskDue, mailAsked, mailOn, mailRemind } from '../mailRemind';
 import { track } from '../usage';
 
@@ -114,7 +115,7 @@ export function WelcomeHost({ name, she, s, state, set }: { name: string; she: b
   if (!me) return null;
   if (ask === 'open') return <MailAsk s={s} email={me.email} onClose={() => setAsk('')} />;
   if (!due) return null;
-  const close = () => { pathSaved(true); welcomeSeen(); setDue(false); if (ask === 'due' && !mailOn()) { mailAsked(); track('push', 'mail_ask'); setAsk('open'); } else setAsk(''); };
+  const close = () => { pathSaved(true); welcomeSeen(); setDue(false); if (ask === 'due' && !mailOn() && !easySoon()) { mailAsked(); track('push', 'mail_ask'); setAsk('open'); } else setAsk(''); };
   const n = (name || me.name || '').trim().split(/\s+/)[0];
   const back = cameBack();
   const returning = back || Boolean(info && !info.fresh);

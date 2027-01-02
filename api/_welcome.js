@@ -63,6 +63,7 @@ export async function pwDone(req, res) {
   let b = {};
   try { b = JSON.parse((await rawBody(req)).toString('utf8') || '{}'); } catch { /* */ }
   const en = b.lang === 'en';
+  const out = b.others !== false; // the person may keep the other devices signed in
   const sender = process.env.BREVO_SENDER;
   if (!sender || !process.env.BREVO_API_KEY) return res.status(200).json({ sent: false });
   const m = await fetch(`${SB}/auth/v1/user`, { method: 'PUT', headers: { apikey: KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { lm_pw_mailed: at } }) });
@@ -71,7 +72,7 @@ export async function pwDone(req, res) {
   const when = new Date(at).toLocaleString(en ? 'en-GB' : 'ru-RU', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
   const html = `<div style="font-family:Arial,sans-serif;color:#2b2219;max-width:520px;line-height:1.5">
 <h2 style="font-family:Georgia,serif;color:#11553a;margin:0 0 6px">${en ? 'Your password was changed' : 'Пароль изменён'}</h2>
-<p>${en ? `The password for your Living Muslim account (${esc(u.email)}) was set or changed on ${when}. Other devices were signed out.` : `Пароль аккаунта Living Muslim (${esc(u.email)}) задан или изменён ${when}. На других устройствах выполнен выход.`}</p>
+<p>${en ? `The password for your Living Muslim account (${esc(u.email)}) was set or changed on ${when}.${out ? ' Other devices were signed out.' : ''}` : `Пароль аккаунта Living Muslim (${esc(u.email)}) задан или изменён ${when}.${out ? ' На других устройствах выполнен выход.' : ''}`}</p>
 <p>${en ? 'If it was you, nothing else to do.' : 'Если это был ты, больше ничего делать не нужно.'}</p>
 <p><b>${en ? 'If it was not you:' : 'Если это был не ты:'}</b> ${en ? 'open the sign-in page, choose «Forgot password?», set a new password with a code from this email, and write to us at hello@living-muslim.app.' : 'открой вход, нажми «Забыл пароль?», задай новый пароль по коду из письма и напиши нам на hello@living-muslim.app.'}</p>
 <p><a href="${site}/?home&login" style="display:inline-block;background:#11553a;color:#fbf4e6;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:bold">${en ? 'Sign in' : 'Войти'}</a></p>
