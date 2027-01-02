@@ -15365,6 +15365,8 @@ export const EN: Record<string, string> = {
   "Войди, и мы сами посмотрим сайт": "Sign in and we will read the website for you",
   "Своего сайта нет, только страница в соцсети": "No website of its own, only a social media page",
   "Вакансии там бывают в закреплённых записях. Спросить можно сообщением или по телефону.": "Vacancies there are often in the pinned posts. You can ask by message or by phone.",
+  "На сегодня компаний хватит": "That is enough companies for today",
+  "В день открываем не больше {0}. Завтра можно снова, а эту посмотри на карте Google.": "We open no more than {0} a day. You can go on tomorrow, and look at this one on Google Maps.",
   "На сегодня сайтов хватит": "That is enough websites for today",
   "Сайт прочитать не получилось": "We could not read the website",
   "Страница, где она указана ↗": "The page where it stands ↗",

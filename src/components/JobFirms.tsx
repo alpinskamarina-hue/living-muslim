@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LANG, _t, _tj } from '../i18n';
 import { CAT, HOMES } from '../jobsRules';
-import { FIRMS_DAY, KINDS, SAY, kindsOf, sayOf, talkOf } from '../jobsFirms';
+import { CARD_DAY, FIRMS_DAY, KINDS, SAY, kindsOf, sayOf, talkOf } from '../jobsFirms';
 import { canWrite, firmCard, firmsOf, mailOk, mapsUrl, wroteToday, type Near } from '../jobsNear';
 import { help, mailLinks, type Answers, type Fail, type JobsMine } from '../jobs';
 import { readingOf, seenSites, siteOf, sortJobs, type SiteJob, type SiteSays } from '../jobsSite';
@@ -86,7 +86,8 @@ export function FirmView({ f, m, write }: { f: Near; m: JobsMine; write: (x?: Fr
         <div className="jb-sites">{jobs.map((j) => <button key={j.o} type="button" onClick={() => take(j)}><span><b>{j.t}</b>{j.s && <small>{j.s}</small>}<small className="pay">{j.p || _t("Оплата не указана")}</small>{cats.includes(j.c) && <em>{_t("Твоя профессия")}</em>}</span><i aria-hidden="true">›</i></button>)}</div></>}
       {read && !jobs.length && <div className="jb-ver ask"><b>{says.u ? _t("Раздел о работе есть, а вакансий мы не увидели") : _t("Вакансий на сайте не нашли")}</b><p>{says.u ? _t("Открой его: список может показываться только в браузере.") : _t("Но спросить можно. Вежливо и один раз.")}</p>{says.u && <a className="tb-wh" href={says.u} target="_blank" rel="noopener nofollow">{_t("Открыть раздел ↗")}</a>}</div>}
       {failed && <div className="jb-ver ask"><b>{s === 'signin' ? _t("Войди, и мы сами посмотрим сайт") : says?.st === 'social' ? _t("Своего сайта нет, только страница в соцсети") : s === 'limit' ? _t("На сегодня сайтов хватит") : _t("Сайт прочитать не получилось")}</b><p>{says?.st === 'social' ? _t("Вакансии там бывают в закреплённых записях. Спросить можно сообщением или по телефону.") : _tj("Раздел «{0}» или «{1}»: там пишут о работе. Почту ищи в «Contact».", say.w[0], say.w[1])}</p>{s === 'net' && <button type="button" className="tb-wh" onClick={() => setAgain(again + 1)}>{_t("Попробовать ещё раз")}</button>}</div>}
-      {c !== null && !url && <div className="jb-ver ask"><b>{_t("Вакансия не объявлена")}</b><p>{_t("Но спросить можно. Вежливо и один раз.")}</p></div>}
+      {c === 'limit' && <div className="jb-ver ask"><b>{_t("На сегодня компаний хватит")}</b><p>{_tj("В день открываем не больше {0}. Завтра можно снова, а эту посмотри на карте Google.", CARD_DAY)}</p></div>}
+      {ok && !url && <div className="jb-ver ask"><b>{_t("Вакансия не объявлена")}</b><p>{_t("Но спросить можно. Вежливо и один раз.")}</p></div>}
       {s === 'signin' && <Oops f="signin" />}
       {read && says.m && <div className="tb-card jb-to"><p><span>{_t("Почта")}</span><b translate="no">{says.m}</b></p>{says.mu && <a href={says.mu} target="_blank" rel="noopener nofollow">{_t("Страница, где она указана ↗")}</a>}</div>}
       {read && !says.m && <p className="jb-note">{_t("Почты на сайте не нашли. Можно позвонить или написать через форму на сайте.")}</p>}
@@ -94,7 +95,7 @@ export function FirmView({ f, m, write }: { f: Near; m: JobsMine; write: (x?: Fr
       {c === null && <p className="tb-tiny" role="status">{_t("Открываю сайт и телефон…")}</p>}
       {(site || phone) && <div className="tb-r2">{site}{callFirst ? gold('tb-wh') : phone}</div>}
       {read && jobs.length > 0 && <p className="tb-tiny">{_t("Сайт читает программа и может ошибиться. Перед письмом загляни на него: вакансию могли уже закрыть.")}</p>}
-      {c !== null && !ok?.site && !ok?.phone && <p className="jb-note">{ok ? _t("Сайта и телефона у этой компании на карте нет.") : _t("Сайт и телефон сейчас не открылись.")} <a href={page} target="_blank" rel="noopener"><Gm /> ↗</a></p>}
+      {c !== null && !ok?.site && !ok?.phone && <p className="jb-note">{ok ? _t("Сайта и телефона у этой компании на карте нет.") : c === 'net' ? _t("Сайт и телефон сейчас не открылись.") : ''} <a href={page} target="_blank" rel="noopener"><Gm /> ↗</a></p>}
       <div className="jb-ask jb-plain"><span><b>{_t("Что сказать по телефону")}</b><small lang={say.l} dir="auto">«{say.t}»</small>{say.t !== mine && <small>{mine}</small>}</span><Copy text={say.t} cls="jb-mini" /></div>
       <p className="tb-tiny">{_t("Данные о компании:")} <a href={page} target="_blank" rel="noopener"><Gm /></a></p>
     </>

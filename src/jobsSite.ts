@@ -28,8 +28,8 @@ async function ask(gid: string, url: string): Promise<SiteSays | Fail> {
   try {
     const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ op: 'jobs', kind: 'site', lang: LANG, url }), signal: AbortSignal.timeout(40_000) });
     if (r.status === 401) return 'signin';
-    if (r.status === 429) return 'limit';
-    const x = ((await r.json().catch(() => null)) as { site?: Record<string, unknown> } | null)?.site;
+    const j = (await r.json().catch(() => null)) as { site?: Record<string, unknown>; error?: unknown } | null, x = j?.site;
+    if (r.status === 429) return j?.error === 'limit' ? 'limit' : 'net'; // else it is the guard of the server: too many at once, a minute later it works
     if (!r.ok || !x || !['ok', 'closed', 'social'].includes(String(x.st))) return 'net';
     const v = (Array.isArray(x.v) ? x.v : []).map((j) => ({ t: str(j?.t, 90), o: str(j?.o, 90), s: str(j?.s, 90), p: str(j?.p, 50), c: str(j?.c, 20) })).filter((j) => j.t && j.o);
     if (x.st === 'ok') keep(gid, v.map((j) => j.t).slice(0, 4));
