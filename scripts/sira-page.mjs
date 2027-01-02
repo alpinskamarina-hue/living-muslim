@@ -6,6 +6,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const src = readFileSync('src/sira.ts', 'utf8');
 const eps = [...src.matchAll(/\{ n: (\d+), title: '([^']+)', about: '([^']+)', min: '([^']+)', when: '([^']+)' \}/g)].map(([, n, title, about, min, when]) => ({ n: +n, title, about, min, when }));
+const LIST = JSON.parse(readFileSync('src/siraList.json', 'utf8')), voiced = eps.filter((e) => LIST[e.n]?.voiceEn).map((e) => e.n); // with an English recording
+if (voiced.some((n, i) => n !== i + 1)) throw new Error('sira-page: the English voices are not in a row, change the words of `lead`');
 if (eps.length < 29) throw new Error(`sira-page: only ${eps.length} episodes found in src/sira.ts`);
 const EN = new Map([...readFileSync('src/en.ts', 'utf8').matchAll(/^ {2}("(?:[^"\\]|\\.)*"): ("(?:[^"\\]|\\.)*"),$/gm)].map(([, a, b]) => [JSON.parse(a), JSON.parse(b)]));
 const en = (s) => EN.get(s) ?? s;
@@ -17,8 +19,8 @@ const W = {
     plan: 'Всего будет 40 серий в пяти частях: до откровения, первые годы в Мекке, испытания, община в Медине, победа и прощание.',
     foot: '<a href="/">Living Muslim</a>: намаз, Коран, азкары, привычки и другие сервисы для мусульман. <a href="/services">Все сервисы</a> · <a href="/en/sira" hreflang="en">English</a>' },
   en: { u: '/en/sira', name: 'Sira: the life of the Prophet Muhammad ﷺ on a living map', d: `The life of the Prophet Muhammad ﷺ in short audio episodes on a 3D map: ${eps.length} episodes from Arabia before Islam to Madinah. English text and subtitles, with sources, free and without signing in.`,
-    lead: 'The path of the Prophet Muhammad ﷺ from Makkah to Madinah in short episodes. A voice tells the story (in Russian, with English subtitles and the full English text), and a 3D map shows the land he walked. We do not depict people, prophets or angels: the map has only places and the light of the way. After every episode there are an ayah, sources and questions. Free, no sign-in.',
-    h2: 'Open episodes', li: (e) => `<li><b>Episode ${e.n}. ${en(e.title)}</b> (${en(e.when)}, ${e.min}). ${en(e.about)}</li>`,
+    lead: `The path of the Prophet Muhammad ﷺ from Makkah to Madinah in short episodes. A voice tells the story (${voiced.length === eps.length ? 'in English' : `episodes 1–${voiced.length} in English, the next ones in Russian with English subtitles for now`}; the full English text is there too), and a 3D map shows the land he walked. We do not depict people, prophets or angels: the map has only places and the light of the way. After every episode there are an ayah, sources and questions. Free, no sign-in.`,
+    h2: 'Open episodes', li: (e) => `<li><b>Episode ${e.n}. ${en(e.title)}</b> (${en(e.when)}, ${LIST[e.n]?.minEn ?? e.min}). ${en(e.about)}</li>`,
     plan: 'There will be 40 episodes in five parts: before the revelation, the first years in Makkah, the trials, the community in Madinah, victory and farewell.',
     foot: '<a href="/en/">Living Muslim</a>: prayer, Quran, adhkar, habits and other services for Muslims. <a href="/en/services">All services</a> · <a href="/sira" hreflang="ru">Русский</a>' },
 };

@@ -1,13 +1,16 @@
 // The files of «Сира» (public/sira-data): downloaded once, kept on the device (Cache Storage), one download for all who ask at the
 // same time: the early one and the tap. A name has the hash of the file in it, so a kept file is never out of date.
 import LIST from './siraList.json';
+import { LANG } from './i18n';
 
 export const DATA = '/sira-data/';
 const STORE = 'lm-sira'; // public/sw.js keeps it (KEEP)
 const VOICES = 8; // the voice of an episode is about 4 MB: this many stay on the device, the oldest leave first
 const SIZE = LIST.size as Record<string, number>;
-type Ep = { page: string; voice: string; extra: string; maps: string[] };
+type Ep = { page: string; voice: string; voiceEn?: string; minEn?: string; extra: string; maps: string[] };
 export const epFiles = (n: number): Ep => (LIST as unknown as Record<string, Ep>)[n]!;
+/** The voice in the language of the app. An episode without an English recording keeps the Russian one. */
+export const voiceOf = (n: number): string => (LANG === 'en' && epFiles(n).voiceEn) || epFiles(n).voice;
 export const TEX = LIST.tex as Record<string, string>;
 export const landOf = (n: number): string[] => epFiles(n).maps.flatMap((m) => [`${m}.jpg`, `${m}_h.png`]);
 
@@ -55,7 +58,7 @@ let swept = false;
 /** Files of older releases leave the device, also those the service worker kept before 28.12.2026. */
 async function sweep(): Promise<void> {
   if (swept) return; swept = true;
-  const mine = new Set(Object.keys(SIZE).map((f) => DATA + f)), voices = new Set(Object.keys(LIST).flatMap((k) => { const v = (LIST as unknown as Record<string, Partial<Ep>>)[k]!.voice; return v ? [DATA + v] : []; }));
+  const mine = new Set(Object.keys(SIZE).map((f) => DATA + f)), voices = new Set(Object.keys(LIST).flatMap((k) => { const e = (LIST as unknown as Record<string, Partial<Ep>>)[k]!; return [e.voice, e.voiceEn].flatMap((v) => (v ? [DATA + v] : [])); }));
   const c = await store(); if (!c) return;
   const all = (await c.keys()).map((r) => new URL(r.url).pathname), v = all.filter((p) => voices.has(p));
   for (const p of [...all.filter((x) => !mine.has(x)), ...v.slice(0, Math.max(0, v.length - VOICES))]) await c.delete(p);
@@ -67,5 +70,5 @@ export async function warmEpisode(n: number): Promise<void> {
   await siraFiles(await mapFirst()); await siraFiles([TEX['big.jpg']!]); await sweep();
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
   const f = epFiles(n);
-  await siraFiles([f.page, f.extra, ...landOf(n).map((t) => TEX[t]!)]); await siraFiles([f.voice]);
+  await siraFiles([f.page, f.extra, ...landOf(n).map((t) => TEX[t]!)]); await siraFiles([voiceOf(n)]);
 }
