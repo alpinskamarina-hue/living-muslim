@@ -81,10 +81,13 @@ ok(['04:50:01', '12:50:00', '20:50:59', '22:59:30'].every((x) => mentorPushOk(T(
   const run = async (...plans) => {
     let n = 0; const seen = [];
     const client = { messages: { create: async (p) => {
-      const name = p.tools[0].name; seen.push(name);
-      return { usage: {}, stop_reason: 'tool_use', content: [{ type: 'tool_use', name, input: name === 'reply' ? { text: 'Отдохни.' } : { goal: 'g', hello: 'h', days: plans[Math.min(n++, plans.length - 1)] } }] };
+      // the plan is an answer bound to a schema (02.01.2027: as a tool it came broken), the talk is a tool
+      if (p.tools) return { usage: {}, stop_reason: 'tool_use', content: [{ type: 'tool_use', name: p.tools[0].name, input: { text: 'Отдохни.' } }] };
+      seen.push(p.output_config.format);
+      const days = plans[Math.min(n++, plans.length - 1)];
+      return { usage: {}, stop_reason: 'end_turn', content: [{ type: 'text', text: days === 'cut' ? '{"goal":"g","days":[{"items":[{"dir"' : JSON.stringify({ goal: 'g', hello: 'h', review: [], changes: [], days }) }] };
     } } };
-    return { got: await mentorProbe(client), plans: seen.filter((x) => x === 'save_plan').length };
+    return { got: await mentorProbe(client), plans: seen.length, format: seen[0] };
   };
   for (const [name, days] of Object.entries({ 'a list': week, 'a JSON text': JSON.stringify(week), 'days as lists': week.map((d) => d.items), 'items as text': week.map((d) => ({ items: JSON.stringify(d.items) })), 'one level deeper': { days: week }, 'another key': week.map((d) => ({ d: '2026-12-30', tasks: d.items })) })) {
     const r = await run(days);
@@ -92,6 +95,11 @@ ok(['04:50:01', '12:50:00', '20:50:59', '22:59:30'].every((x) => mentorPushOk(T(
   }
   const again = await run([], week);
   ok(again.got.plan === true && again.plans === 2, 'an empty plan is asked for once more');
+  const cut = await run('cut', week);
+  ok(cut.got.plan === true && cut.plans === 2, 'a plan cut off in the middle is asked for once more');
+  // what the API demands of a schema: every object is closed and names all its fields
+  const closed = (x) => (x?.type !== 'object' || (x.additionalProperties === false && Object.keys(x.properties).every((k) => x.required.includes(k)))) && Object.values(x?.properties || {}).concat(x?.items || []).every(closed);
+  ok(again.format.type === 'json_schema' && closed(again.format.schema), 'the plan is bound to a closed schema');
   const none = await run([]);
   ok(none.got.plan === false && none.plans === 2, 'still empty: refused, not an empty week');
 }
