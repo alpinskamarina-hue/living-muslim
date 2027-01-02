@@ -15,6 +15,7 @@ Up to five vacancies a day in the chat «Работа» (Круг → Личны
 
 - **The first letter always leaves from the person's own mail** (their Gmail opens with it ready). Resend and the like forbid letters to people who did not ask, so never send one through them. Resend only receives at `name@jobs.living-muslim.app` and answers those who wrote first.
 - `RESEND_API_KEY` in Vercel (a key with full access) is the switch of receiving. The domain and its DNS records are set; the webhook `email.received` the server makes and mends itself every 10 minutes (`jaWire`). Until the key is there and the domain is verified, letters do not name that address and the person pastes the answer into the chat.
+- «Поиск каждый день»: at night the server looks for companies near the person (`api/_jobsRound.js`, job `jobround` of `api/push-tick.js`), reads their own sites (`api/_jobsSite.js`) and at 8:30 the chat names who looks for people. `supabase/jobs-round.sql` (without it the app shows nothing of this). Google allows to keep only place ids: names, mails and phones come from the company's own site. At most 32 map searches a day for everybody. App: `src/jobsRound.ts`, `src/components/JobRound.tsx`. Tests: `unit-jobs-round.mjs`, `jobs-round.sql.cjs`.
 - At most 10 applications a day; letters are deleted after 180 days. Tests: `unit-jobs-agent.mjs`, `jobs-agent.sql.cjs`, `LM_AGENT=1 e2e-jobs.cjs`.
 
 ### The circle «Работа по миру»

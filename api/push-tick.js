@@ -33,7 +33,7 @@ import { asstCron } from './_asst.js';
 import { mentorCron } from './_mentor_check.js';
 import { mentorProbe } from './_mentor.js';
 import { jobsScout } from './_jobs.js';
-import { jaHook, jaTick, jaWire } from './_jobsAgent.js';
+import { jaHook, jaRound, jaTick, jaWire } from './_jobsAgent.js';
 import { MORNING, jobsChatTick, jobsMorning, talkEvents } from './_jobsPush.js';
 import { circleCron } from './_circle_watch.js';
 import { appCron } from './_app_watch.js';
@@ -823,6 +823,8 @@ export default async function handler(req, res) {
       run('safir', () => safirCron(secret, ai('safir'), oidc, { paused: off('safir') })),
       // Кутуби (библиотекарь): поиск книг по задачам владельца в 09:03 (api/_kutubi.js). Telegram приходит вебхуком выше.
       part('kutubi', 'kutubi', () => kutubiCron(secret, ai('kutubi'))),
+      // «Помощник сам обходит компании»: the nightly round for who switched it on (api/_jobsRound.js)
+      run('jobround', () => jaRound(secret, ai('mentor'))),
     ]);
     const [kt, am, kz, kb, bs, sf, ku] = rest;
     return [h, b, kt, am, kz, kb, bs, sf, ku, m[0], m[1]];

@@ -6,6 +6,8 @@ import { LANG, _t, _tj } from '../i18n';
 import { SRC, type Job } from '../jobsRules';
 import { failText, help, mailLinks, mailOf, readJobs, saveJobs, subjectOf, type Fail, type JobsMine } from '../jobs';
 import { JA_DAY, addrOf, agentReady, closing, draftAnswer, dropAgent, markApp, markSent, pasteAnswer, readMail, sendAnswer, setAgent, setDone, useAgent, useInbox, type Ja, type JaApp, type JaMail } from '../jobAgent';
+import { keepLetter, letterFor, useNear } from '../jobsRound';
+import { NearPage } from './JobRound';
 import { loadJobChat, openJobChat, openJobs, type JobsGo } from '../jobsChat';
 import { setJobChat } from '../jobsChatSet';
 import { isIOS } from '../push';
@@ -91,7 +93,7 @@ export function AgentView({ she, m, up, picks, toCv }: { she: boolean; m: JobsMi
 }
 
 // ───── over the chat ─────
-export type AV = { v: 'letter'; j: Job; remind?: boolean; msg?: number } | { v: 'reply'; mail: number; want: string; msg: number } | { v: 'mail'; mail: number } | { v: 'apps' } | { v: 'paste' };
+export type AV = { v: 'letter'; j: Job; remind?: boolean; msg?: number; /** the companies of one morning, one after another */ l?: Job[] } | { v: 'reply'; mail: number; want: string; msg: number } | { v: 'mail'; mail: number } | { v: 'apps' } | { v: 'paste' } | { v: 'near' };
 
 function Page({ title, back, children }: { title: string; back: () => void; children: ReactNode }) {
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -100,10 +102,11 @@ function Page({ title, back, children }: { title: string; back: () => void; chil
 export function AgentOver({ x, ja, she, close, go, run }: { x: AV; ja: Ja; she: boolean; close: () => void; go: (v: AV) => void; /** the switch of the morning */ run: { on: boolean; flip: () => void; busy: boolean } }) {
   useLayer(true, close);
   const k = x.v === 'letter' ? x.j.id : x.v === 'reply' || x.v === 'mail' ? x.mail : x.v;
-  if (x.v === 'letter') return <Letter key={k} j={x.j} remind={x.remind} msg={x.msg} ja={ja} she={she} close={close} />;
+  if (x.v === 'letter') return <Letter key={k} j={x.j} remind={x.remind} msg={x.msg} l={x.l} ja={ja} she={she} close={close} next={(j) => go({ ...x, j })} />;
   if (x.v === 'reply') return <Reply key={k} x={x} ja={ja} she={she} close={close} />;
   if (x.v === 'mail') return <Thread key={k} id={x.mail} ja={ja} close={close} />;
   if (x.v === 'paste') return <Paste close={close} />;
+  if (x.v === 'near') return <Page title={_t("Поиск каждый день")} back={close}><NearPage ja={ja} she={she} close={close} form={() => { close(); setTimeout(() => openJobs({ v: 'form' }), 90); }} /></Page>;
   return <AgentApps ja={ja} she={she} close={close} go={go} run={run} />;
 }
 
@@ -124,22 +127,24 @@ function Fix({ busy, fix }: { busy: boolean; fix: (s: string) => void }) {
 }
 const Asked = ({ t, yes, no, busy, she }: { t: string; yes: () => void; no: () => void; busy: boolean; she: boolean }) => <div className="jb-note jb-sure" role="status"><p>{t}</p><div className="jb-qr"><button type="button" disabled={busy} onClick={yes}>{she ? _t("Да, отправила") : _t("Да, отправил")}</button><button type="button" onClick={no}>{_t("Ещё нет")}</button></div></div>;
 
-function Letter({ j, remind, msg, ja, she, close }: { j: Job; remind?: boolean; msg?: number; ja: Ja; she: boolean; close: () => void }) {
+function Letter({ j, remind, msg, l, ja, she, close, next }: { j: Job; remind?: boolean; msg?: number; l?: Job[]; ja: Ja; she: boolean; close: () => void; next: (j: Job) => void }) {
   const [m] = useState(readJobs), inbox = useInbox();
+  const nr = l ? l.findIndex((x) => x.id === j.id) : -1, then = l?.slice(nr + 1).find((x) => !ja.apps.some((y) => y.jid === x.id));
   const old = remind ? undefined : m.letters.find((x) => x.full && x.t === j.t && x.c === j.c);
   const [out, setOut] = useState<{ letter: string; gloss: string } | Fail | null>(old ? { letter: old.text, gloss: old.gl ?? '' } : null);
-  const [busy, setBusy] = useState(false), [to, setTo] = useState<{ mail: string } | Fail | null>(j.ml ? null : { mail: '' }), [again, setAgain] = useState(0);
+  const [busy, setBusy] = useState(false), [to, setTo] = useState<{ mail: string } | Fail | null>(j.ml ? null : { mail: j.to ?? '' }), [again, setAgain] = useState(0);
   const [opened, setOpened] = useState(false), [err, setErr] = useState(''), [copied, setCopied] = useState<boolean | null>(null);
   const ok = out && typeof out === 'object' ? out : null;
   const make = async (fix = '') => {
     setBusy(true); track('jobs', remind ? 'agent-remind' : fix ? 'agent-fix' : 'agent-letter');
-    const r = await help('letter', { ad: { id: j.id, t: j.t, c: j.c, x: j.x }, me: [m.me, m.cv, `My name: ${ja.name}`].filter(Boolean).join('\n'), langs: m.a?.langs, mood: remind ? 'remind' : '', full: true, fix, prev: fix && ok ? ok.letter : undefined });
+    const r = !remind && !fix ? await letterFor(j, ja.name) : await help('letter', { ad: { id: j.id, t: j.t, c: j.c, x: j.x, l: j.l }, me: [m.me, m.cv, `My name: ${ja.name}`].filter(Boolean).join('\n'), langs: m.a?.langs, mood: remind ? 'remind' : '', full: true, fix, prev: fix && ok ? ok.letter : undefined });
     setBusy(false);
     if (typeof r !== 'object') { if (ok) setErr(failText(r)); else setOut(r); return; }
     setErr(''); setOut(r); setOpened(false);
-    if (!remind) { const y = readJobs(); saveJobs({ ...y, letters: [{ t: j.t, c: j.c, text: r.letter, gl: r.gloss, full: 1 as const, at: Date.now() }, ...y.letters.filter((x) => x.t !== j.t || x.c !== j.c)].slice(0, 20) }); }
+    if (!remind) keepLetter(j, r);
   };
   useEffect(() => { if (!old) void make(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ok && then && ja.today + 1 < JA_DAY) void letterFor(then, ja.name); }, [Boolean(ok), then?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!j.ml) return undefined; let off = false; void mailOf(j.ml).then((x) => { if (!off) setTo(x); }); return () => { off = true; }; }, [j.ml, again]);
   const known = ja.apps.some((x) => x.jid === j.id), full = !known && ja.today >= JA_DAY, mail = to && typeof to === 'object' ? to.mail : '';
   const end = { name: ja.name, tel: (m.tel ?? '').trim(), addr: inbox ? addrOf(ja) : undefined };
@@ -149,13 +154,14 @@ function Letter({ j, remind, msg, ja, she, close }: { j: Job; remind?: boolean; 
   const yes = async () => {
     setBusy(true); const e = known ? '' : await markSent(j, mail ? 'mail' : 'site'); setBusy(false);
     if (e) { setErr(e === 'limit' ? _tj("Сегодня уже {0} откликов. Завтра можно снова.", JA_DAY) : failText('net')); return; }
-    if (msg) setDone(msg);
-    close();
+    if (msg && !l) setDone(msg);
+    if (then) next(then); else close();
   };
+  const skip = () => { const y = readJobs(); saveJobs({ ...y, gone: [j.id, ...y.gone].slice(0, 300) }); track('jobs', 'round-skip'); if (then) next(then); else close(); };
   const open = () => { setOpened(true); if (k?.long) void copyText(text); };
   return (
-    <Page title={remind ? _t("Напомнить о себе") : _t("Письмо")} back={close}>
-      <div className="tb-card jb-to"><p><span>{_t("Вакансия")}</span><b>{jobLine(j)}</b></p><p><span>{_t("Кому")}</span><b>{mail || (to === null ? _t("Открываю адрес…") : typeof to === 'string' ? _t("Адрес не открылся") : SRC[j.s].n)}</b></p></div>
+    <Page title={remind ? _t("Напомнить о себе") : l && l.length > 1 ? _tj("Письмо {0} из {1}", nr + 1, l.length) : _t("Письмо")} back={close}>
+      <div className="tb-card jb-to"><p><span>{_t("Вакансия")}</span><b>{jobLine(j)}</b></p><p><span>{_t("Кому")}</span><b>{mail || (to === null ? _t("Открываю адрес…") : typeof to === 'string' ? _t("Адрес не открылся") : SRC[j.s].n)}</b></p>{j.s === 'site' && <a href={j.u} target="_blank" rel="noopener nofollow">{_t("Открыть вакансию на их сайте ↗")}</a>}</div>
       {!ok && typeof out !== 'string' && <p className="jb-wait" role="status">{_tj("{0} пишет письмо…", helper(she))}</p>}
       {typeof out === 'string' && <><Oops f={out} />{out !== 'signin' && <button type="button" className="tb-wh" disabled={busy} onClick={() => void make()}>{_t("Попробовать ещё раз")}</button>}</>}
       {typeof to === 'string' && <><Oops f={to} /><button type="button" className="tb-wh" onClick={() => { setTo(null); setAgain(again + 1); }}>{_t("Попробовать ещё раз")}</button></>}
@@ -180,6 +186,7 @@ function Letter({ j, remind, msg, ja, she, close }: { j: Job; remind?: boolean; 
               {copied === false && <p className="jb-note" role="alert">{_t("Скопировать не получилось. Открой «Оригинал» и скопируй текст оттуда.")}</p>}
             </>
           )}
+          {l && !busy && <button type="button" className="tb-wh" onClick={skip}>{_t("Пропустить эту компанию")}</button>}
           {!remind && <p className="tb-tiny">{_tj("Сегодня отправлено {0} из {1}.", ja.today, JA_DAY)}</p>}
         </>
       )}
@@ -293,7 +300,7 @@ export function AgentList({ ja, open, remind, jump = openJobs }: { ja: Ja; open:
             <div className="ja-app">
               <Chips label={_t("Что ответили")} l={[['wait', _t("Ждём ответ")], ['talk', _t("Зовут на разговор")], ['yes', _t("Берут на работу")], ['no', _t("Отказ")]]} on={(k) => x.st === k} tap={(k) => void set(x, k as JaApp['st'])} />
               {x.st === 'talk' && <div className="jb-when"><label>{_t("Когда разговор, по твоему времени")}<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label><button type="button" className="jb-green" disabled={!(Date.parse(when) > Date.now())} onClick={() => void set(x, 'talk', Date.parse(when))}>{_t("Сохранить и напомнить")}</button></div>}
-              <div className="jb-qr">{x.mail && <button type="button" onClick={() => open(x.mail!)}>{_t("Переписка")}</button>}{x.st === 'wait' && <button type="button" onClick={() => remind(x.job)}>{_t("Напомнить о себе")}</button>}{x.st === 'talk' && <button type="button" onClick={() => jump({ v: 'prep', ad: adOf(x.job) })}>{_t("Потренироваться")}</button>}<button type="button" onClick={() => jump({ v: 'ad', j: x.job })}>{_t("Вакансия")}</button></div>
+              <div className="jb-qr">{x.mail && <button type="button" onClick={() => open(x.mail!)}>{_t("Переписка")}</button>}{x.st === 'wait' && <button type="button" onClick={() => remind(x.job)}>{_t("Напомнить о себе")}</button>}{x.st === 'talk' && <button type="button" onClick={() => jump({ v: 'prep', ad: adOf(x.job) })}>{_t("Потренироваться")}</button>}{x.job.s === 'site' ? <a href={x.job.u} target="_blank" rel="noopener nofollow">{_t("Вакансия ↗")}</a> : <button type="button" onClick={() => jump({ v: 'ad', j: x.job })}>{_t("Вакансия")}</button>}</div>
             </div>
           )}
         </div>
@@ -304,7 +311,7 @@ export function AgentList({ ja, open, remind, jump = openJobs }: { ja: Ja; open:
 }
 export const adOf = (j: Job) => ({ id: j.id, t: j.t, c: j.c, x: j.x, l: j.l, j });
 function AgentApps({ ja, she, close, go, run }: { ja: Ja; she: boolean; close: () => void; go: (v: AV) => void; run: { on: boolean; flip: () => void; busy: boolean } }) {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(false), [won, setWon] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(false), [won, setWon] = useState(false), near = useNear(1);
   const jump = (x: JobsGo) => { close(); setTimeout(() => openJobs(x), 90); }; // first the page over the chat closes, with its step of «Back»
   const drop = async () => {
     if (!confirm(_t("Удалить адрес, отклики и всю переписку? Вернуть их будет нельзя."))) return;
@@ -314,6 +321,7 @@ function AgentApps({ ja, she, close, go, run }: { ja: Ja; she: boolean; close: (
     <Page title={_t("Мои отклики")} back={close}>
       <AgentList ja={ja} jump={jump} open={(mail) => go({ v: 'mail', mail })} remind={(j) => go({ v: 'letter', j, remind: true })} />
       <button type="button" className="tb-wh" onClick={() => go({ v: 'paste' })}>{_t("Ответ пришёл на мою почту")}</button>
+      {near !== undefined && <button type="button" className="tb-wh" onClick={() => go({ v: 'near' })}>{near?.near ? _t("Компании рядом: поиск каждый день") : _t("Искать и по компаниям рядом")}</button>}
       <div className="tb-card jb-morn"><div><b>{_tj("{0} ищет каждое утро", helper(she))}</b><small>{she ? _t("Выключи, если уже нашла работу") : _t("Выключи, если уже нашёл работу")}</small></div><button type="button" role="switch" className="jb-sw" aria-checked={run.on} aria-label={_tj("{0} ищет каждое утро", helper(she))} disabled={run.busy} onClick={run.flip}><i /></button></div>
       <div className="jb-ask"><Li k="ask" s={22} /><span><b>{_tj("Не больше {0} откликов в день", JA_DAY)}</b><small>{_t("Это защита: если слать всем подряд, письма попадут в спам.")}</small></span></div>
       <button type="button" className="tb-wh" onClick={() => jump({ v: 'agent' })}>{_t("О тебе: имя, телефон, опыт")}</button>
