@@ -51,7 +51,7 @@ writeFileSync('dist/index.html', fillLanding(readFileSync('landing/index.html', 
     MGR_RU: 'Илгиз Юсупов', MGR_EN: 'Ilgiz Yusupov',
     HELLO: 'hello@living-muslim.app', ADMIN: 'admin@living-muslim.app',
     DATE_RU: '8 декабря 2026', DATE_EN: '8 December 2026',
-    PRIV_RU: '1 января 2027', PRIV_EN: '1 January 2027',
+    PRIV_RU: '2 января 2027', PRIV_EN: '2 January 2027',
   };
   const PAGES = [
     ['privacy', 'Конфиденциальность', 'Privacy', 'Какие данные хранит Living Muslim, где и зачем. Privacy policy of Living Muslim.'],
