@@ -31,7 +31,7 @@ import { nicksReady, meRpc, serverHas, leaveCircle, cloudMe } from '../cloud';
 import { shareInvite } from './CloudCircle';
 import { TgBar } from './Together';
 import { isCloud, currentCircle, myCircles, switchCircle, kindOf, pendingInvite, isDm, soft, renameCircle, rootOf, suffixOf, circleTitle, SUFFIX_MAX } from '../cloud';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Anchor, AppState } from '../types';
 import { FamilySection } from './Family';
 import { CircleGoal, WeekSummary, DuaAsks, StreakLine, Challenges, AmirCard } from './CircleWeek';
@@ -100,6 +100,8 @@ interface Props {
   myCC?: CCourse | null;
   onCC?: (c: CCourse | null) => void;
   onOpenCourse?: (id: string) => void;
+  /** Laptop (02.01.2027): true while there is room for the useful column on the right (Лента, «Найти круг»…), false next to a chat. */
+  onRail?: (on: boolean) => void;
 }
 
 const REACTIONS = [
@@ -110,7 +112,7 @@ const REACTIONS = [
 /** An invite link (?c=) opens its circle once; later visits to the tab start on the list. */
 let cLinkUsed = false;
 
-export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah, myReady, khatm, iftar, state, update, current, onCircleGoal, myAsk, onAsk, ch, amir, onAmir, shura, onShura, adv, giveAdv, onNikah, chatUnread, onCC, onOpenCourse }: Props) {
+export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah, myReady, khatm, iftar, state, update, current, onCircleGoal, myAsk, onAsk, ch, amir, onAmir, shura, onShura, adv, giveAdv, onNikah, chatUnread, onCC, onOpenCourse, onRail }: Props) {
   const { status, me, members, reacts, names, isOwner } = circle;
   const [range, setRange] = useState<'today' | 'week'>('today');
   const [nameEdit, setNameEdit] = useState<string | null>(null);
@@ -328,14 +330,20 @@ export function Circle({ circle, joined, today, summary, onJoin, onLeave, umrah,
 
   const roomCode = isCloud ? currentCircle()?.code : undefined;
   const talk = useRoomLook(roomCode && joined && !isDm(roomCode) ? roomCode : undefined);
+  // «Лента» on a laptop has the same column on the right as the other sections: prayer times, «Сейчас», the assistant (02.01.2027, Ильгиз)
+  const newcomer = status === 'off' && isCloud && !pendingInvite();
+  const page = Boolean(umra || adding || findIn || inviting || made); // its own page over the list
+  const railOn = split0 && !page && (newcomer || (listWide && (status === 'loading' || (isCloud && myCircles().length > 0 && !kicked))));
+  useLayoutEffect(() => { onRail?.(railOn); }, [railOn]); // eslint-disable-line react-hooks/exhaustive-deps
   if (status === 'loading')
     return <div className="page"><h1 className="page-h">{_t("Круг")}</h1><p className="page-sub">{_t("Подключаюсь…")}</p></div>;
 
   // A newcomer with no circle (07.12.2026, Ильгиз): the same «Круг» as everyone, the Лента with the main circle Living Muslim
   // and Living Muslim News already inside, nothing to join by hand. Creating or finding a circle stays one tap away (＋).
-  if (status === 'off' && isCloud && !pendingInvite()) {
+  if (newcomer) {
     if (adding) return <CloudSetup onCancel={() => setAdding(false)} />;
-    return <CircleList state={state} me={null} unread={{}} members={[]} names={{}} today={today} newcomer onNew={() => { setAdding(true); window.scrollTo(0, 0); }} onOpen={(c) => switchCircle(c.code)} />;
+    const list = <CircleList state={state} me={null} unread={{}} members={[]} names={{}} today={today} newcomer onNew={() => { setAdding(true); window.scrollTo(0, 0); }} onOpen={(c) => switchCircle(c.code)} />;
+    return split0 ? <div className="cw-one"><div className="cw-feed">{list}</div></div> : list;
   }
   if (status === 'off' && isCloud) return asks.list.length ? <><div className="page"><AsksBox list={asks.list} reload={asks.reload} /></div><CloudSetup /></> : <CloudSetup />;
   if (isCloud && pendingInvite() && !myCircles().some((c) => c.code === pendingInvite())) return <CloudSetup onCancel={() => { try { sessionStorage.removeItem('lm.invite'); } catch { /* */ } location.reload(); }} />;

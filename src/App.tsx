@@ -788,9 +788,10 @@ export function App() {
   const nextUp = state.habits.find((h) => h.status === 'active' && h.anchor === current && !state.log[today]?.[h.id]);
 
   // «Ноутбук и планшет» (07.12.2026): the same app, only the layout changes. Menu on the left from 700px,
-  // the useful column on the right from 1100px (not in Круг, where the chat needs the room, and not in Profile).
+  // the useful column on the right from 1100px (in Круг only next to «Лента»: a chat needs the room; not in Profile).
   const wide = useWide();
-  const railOn = wide === 'desk' && tab !== 'circle' && tab !== 'profile';
+  const [circleRail, setCircleRail] = useState(false);
+  const railOn = wide === 'desk' && (tab === 'circle' ? circleRail : tab !== 'profile');
   const appBox = useRef<HTMLDivElement>(null);
   useEffect(() => (wide !== 'phone' && appBox.current ? startDeskCols(appBox.current) : undefined), [wide]);
   const toToday = () => { setTab('today'); window.scrollTo(0, 0); };
@@ -812,7 +813,7 @@ export function App() {
         {(tab === 'circle' || (tab === 'progress' && (goalOpen || reviewOpen))) && <div className="me-bar">{me}</div>}
         {tab === 'circle' && <Hint id="circle" />}
         {tab === 'circle' && (
-          <Circle key={voiceN} circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
+          <Circle key={voiceN} onRail={setCircleRail} circle={circle} joined={joined} today={today} summary={summary} onCircleGoal={setMyGoal} myAsk={askLive(myAsk, today) ? myAsk : null} onAsk={setMyAsk} ch={myCh} amir={myAmir} onAmir={setMyAmir} shura={myShura} onShura={setMyShura} adv={myAdv} giveAdv={giveAdv} chatUnread={chatUnread} myCC={myCC} onCC={setMyCC} onOpenCourse={(id) => { window.scrollTo(0, 0); setPracticeStart((x) => ({ n: x.n + 1, mode: 'videos', ref: id })); setTab('practice'); }} onNikah={() => go({ profile: 'nikah' })} onJoin={() => circle.join(summary)} onLeave={() => circle.leave()} umrah={umrah} myReady={umrahReady(state)} khatm={khatm} iftar={iftar} state={state} update={update} current={current} />
         )}
         {tab === 'umrah' && <UmrahHub key={umStart} start={umFrom} state={state} update={update} today={today} api={umrah} nameOf={(id) => umrah.names[id] || _t("Участник")} circle={circle} joined={joined} backLabel="Living Muslim" onCircle={() => { setTab('circle'); window.scrollTo(0, 0); }} onExit={() => { setTab(back === 'umrah' ? 'today' : back); window.scrollTo(0, 0); }} />}
         {(tab === 'practice' || tab === 'services') && <Practice onDays={() => go({ profile: 'days' })} view={svcView ? 'services' : undefined} avatar={me} times={times} onQibla={(t) => setQiblaOpen(t ?? 'qibla')} onAsk={(q?: string) => { setAiAsk(typeof q === 'string' ? q : ''); setAiOpen(true); }} umPinned={umTab} umBadge={umAsks.to_me.length} onUmrah={() => { setBack('services'); setUmFrom(umAsks.to_me.length ? 'group' : undefined); setUmStart((n) => n + 1); window.scrollTo(0, 0); setTab('umrah'); }} umrah={umrah} circle={circle} joined={joined} umrahStart={practiceStart.mode === 'umrah' ? (practiceStart.ref === 'group' ? 'group' : 'now') : undefined} key={`${svcView ? 's' : 'p'}${practiceStart.n}`} start={practiceStart.mode ? { mode: practiceStart.mode, ref: practiceStart.ref } : undefined} state={state} update={update} today={today} suggestedId={nextUp?.id} onSafar={() => setSafar(true)} onKhutba={() => setKhutba(true)} onHalal={() => setHalal('cam')} onRamadan={() => { say('ramadan_open'); setRamadan('auto'); }} onQuit={() => setQuitOpen({})} onTab={(t) => { window.scrollTo(0, 0); setTab(t); }} />}
