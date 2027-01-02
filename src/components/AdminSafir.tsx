@@ -83,7 +83,7 @@ function PlanBlock({ s, reload, short = false }: { s: SafirState; reload: () => 
         <textarea value={wish} rows={2} maxLength={600} onChange={(e) => setWish(e.target.value)} placeholder="Что не так? Например: меньше новостей, больше про намаз и азкары, один ролик про умру" />
         <div className="kt-acts">
           <button type="button" className="p" disabled={!!busy} onClick={() => again('replan')}>{busy === 'replan' ? 'Составляю, около минуты…' : 'Убрать всё и составить заново'}</button>
-          <button type="button" disabled={!!busy} onClick={() => { if (confirm('Убрать весь план недели? Новый придёт в воскресенье или по кнопке «Составить план сейчас».')) void again('clear'); }}>{busy === 'clear' ? '…' : 'Просто убрать всё'}</button>
+          <button type="button" disabled={!!busy} onClick={() => { if (confirm('Убрать весь план недели? Новый появится только по кнопке «Составить план сейчас».')) void again('clear'); }}>{busy === 'clear' ? '…' : 'Просто убрать всё'}</button>
           <button type="button" className="link-btn" disabled={!!busy} onClick={() => setRedo(false)}>Отмена</button>
         </div>
       </div>}
@@ -115,7 +115,7 @@ function IdeasBlock({ s, reload }: { s: SafirState; reload: () => void }) {
     if (await save([...list, { id: `i${Date.now().toString(36)}`, t: v.slice(0, 400), every, at: new Date().toISOString() }])) { setT(''); setEvery(false); setSay('Сохранил. Возьму в следующий план.'); }
   };
   const tag = (x: SfIdea) => {
-    if (x.every) return <span className="sf-k sf-mine">каждую неделю</span>;
+    if (x.every) return <span className="sf-k sf-mine">в каждый план</span>;
     const u = used[x.id];
     return u ? <span className="sf-k sf-used">в плане {fmtDay(u.week)} ✓</span> : <span className="sf-k sf-wait">ждёт плана</span>;
   };
@@ -125,7 +125,7 @@ function IdeasBlock({ s, reload }: { s: SafirState; reload: () => void }) {
       <textarea value={t} rows={2} maxLength={400} onChange={(e) => setT(e.target.value)} placeholder="Например: ролик про Джуму, как подготовиться к пятнице" />
       <div className="kt-acts">
         <button type="button" className="p" disabled={busy || t.trim().length < 3} onClick={add}>{busy ? '…' : 'Добавить идею'}</button>
-        <label className="sf-every"><input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> каждую неделю</label>
+        <label className="sf-every"><input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> в каждый план</label>
       </div>
       {say && <p className="tiny" role="status">{say}</p>}
       {list.length > 0 && <ul className="sf-ilist">{list.map((x) => (
@@ -362,7 +362,7 @@ function Room({ s, reload }: { s: SafirState; reload: () => void }) {
       <div className="hq-rule"><b>Новость Хабара</b><div className="hq-tri"><button type="button" aria-pressed={c.news_auto !== false} onClick={() => set({ news_auto: true })}>Сам кладёт пост в план</button><button type="button" aria-pressed={c.news_auto === false} onClick={() => set({ news_auto: false })}>Только задача мне</button></div>
         {c.news_auto !== false && <div className="hq-tri"><button type="button" aria-pressed={(c.news_slot || 'morning') === 'morning'} onClick={() => set({ news_slot: 'morning' })}>Утром следующего дня 08:30</button><button type="button" aria-pressed={c.news_slot === 'next'} onClick={() => set({ news_slot: 'next' })}>В ближайший свободный час</button></div>}
         <small>Когда Хабар публикует важную новость про Рамадан или умру, Сафир сам пишет пост о ней в Telegram{[s.conn.fb?.ok ? 'Facebook' : '', s.conn.th?.ok ? 'Threads' : ''].filter(Boolean).map((z) => ` + ${z}`).join('')} со ссылкой на новость и ставит в план; выходит только после твоего «Опубликовать». Не больше одного такого поста в день. Работает, пока включена связь «Хабар → Сафир» в «Команда» → «Связи».</small></div>
-      <div className="hq-rule"><b>План недели</b><div className="hq-tri">{[[0, 'вс 18:00'], [6, 'сб 18:00'], [5, 'пт 15:00']].map(([d, t]) => <button key={d} type="button" aria-pressed={(c.plan_dow ?? 0) === d} onClick={() => set({ plan_dow: d as number, plan_hh: d === 5 ? 15 : 18 })}>{t}</button>)}</div></div>
+      <div className="hq-rule"><b>План недели</b><small>Только по твоей просьбе: вкладка «План» → «Составить план сейчас». Сам по расписанию не составляет и деньги на это не тратит.</small></div>
       <div className="hq-rule"><b>Сафир работает</b><div className="hq-tri"><button type="button" aria-pressed={!c.off} onClick={() => set({ off: false })}>Да</button><button type="button" aria-pressed={Boolean(c.off)} onClick={() => set({ off: true })}>Пауза</button></div><small>На паузе не пишет и не планирует; то, что ты уже отправил кнопкой «Опубликовать», всё равно выйдет.</small></div>
       <div className="hq-sec"><span>Как выглядит пост в Telegram</span></div>
       <div className="bs-rule">Жирный заголовок · пустая строка между абзацами · аят: арабский отдельной строкой, перевод цитатой с сурой · 2–4 коротких абзаца по 1–3 предложения · «Что сделать сегодня» выделено · ссылка словами «👉 Открыть …», без голого адреса · 1–2 эмодзи на пост · длинный пост: картинка крупно над текстом одним сообщением</div>
@@ -393,10 +393,10 @@ function Hire({ s, onDone }: { s: SafirState; onDone: () => void }) {
       <div className="amn-can"><b>✓ Умеет</b>план недели, сценарии, раскадровка, подписи RU/EN, хэштеги · берёт материал у Хабара, блога и сервисов · видео через AI Gateway по твоей кнопке<br /><b className="no">✕ Не делает</b>не публикует без тебя · не отвечает людям (это Башир) · не рисует лица крупно и пророков</div>
       <button type="button" className="pri-btn big-btn sf-btn" disabled={busy} onClick={async () => {
         setBusy(true);
-        try { await safirCfgSet({ hired: true, budget, plats: ['ig', 'yt', 'tg'] }); const r = await safirOp({ act: 'plan' }); if (r.error && r.error !== 'nosecret') alert(errText(r)); onDone(); } catch (e) { alert(String((e as Error).message) === 'nosql' ? 'Сначала нужно запустить safir.sql в Supabase.' : 'Не получилось. Проверь интернет.'); }
+        try { await safirCfgSet({ hired: true, budget, plats: ['ig', 'yt', 'tg'] }); onDone(); } catch (e) { alert(String((e as Error).message) === 'nosql' ? 'Сначала нужно запустить safir.sql в Supabase.' : 'Не получилось. Проверь интернет.'); }
         setBusy(false);
-      }}>{busy ? 'Сафир составляет план…' : 'Нанять Сафира'}</button>
-      <p className="tiny">После найма сразу предложит план на следующую неделю. Потом каждое воскресенье в 18:00.</p>
+      }}>{busy ? 'Нанимаю…' : 'Нанять Сафира'}</button>
+      <p className="tiny">План недели составит, когда попросишь: вкладка «План» → «Составить план сейчас».</p>
     </div>
   );
 }
@@ -593,7 +593,7 @@ function SafirRoom({ onChange }: { onChange?: () => void }) {
       {msg && <p className="tiny" role="status">{msg}</p>}
       {!member && !s.conn.ig.ok && !s.conn.yt.ok && !s.st?.tg?.ok && view !== 'room' && view !== 'groups' && <p className="bs-warn">Площадки ещё не подключены: ролики будут готовиться, но выйти им некуда. <button type="button" className="link-btn" onClick={() => setView('room')}>Подключить</button></p>}
       {view === 'plan' && <>
-        <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Новый план каждое {['воскресенье', 'понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу'][s.cfg.plan_dow ?? 0]}.</p>
+        <p className="tiny">{s.cfg.off ? '⏸ На паузе. ' : ''}{s.st?.plan_at ? `План на неделю с ${s.st.plan_week} составлен ${when(s.st.plan_at)}.` : 'Плана ещё нет.'} Сам план не составляю, только по твоей кнопке.</p>
         <IdeasBlock s={s} reload={reload} />
         <div className="kh-run"><button type="button" className="ghost-btn" disabled={busy} onClick={() => op('plan')}>{busy ? 'Составляю, около минуты…' : `↻ Составить план сейчас${(s.cfg.ideas || []).some((x) => x.every || !s.st?.ideas_used?.[x.id]) ? ' (с моими идеями)' : ''}`}</button></div>
         <PlanBlock s={s} reload={reload} />
