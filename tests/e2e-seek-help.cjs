@@ -16,7 +16,7 @@ const wish = (kind, mode, age, left) => ({ kind, mode, title: '', note: '', vis:
       const J = (k, v) => s.setItem(k, JSON.stringify(v));
       J('lm.docs', { v: '2026-12-06', at: Date.now(), faith: Date.now() }); J('lm.ask', { first: five }); J('lm.ai.tipd', { d: new Date().toISOString().slice(0, 10), n: 3 });
       J('lm.fb', { first: five, asked: [Date.now() - 20 * 864e5], keys: ['d1', 'd3', 'd7'], real: true });
-      J('lm.cloud', { uid: 'c1', token: 't', name: 'Тимур', circles: [] });
+      J('lm.cloud', { uid: 'c1', token: 't', name: 'Тимур', circles: o.circles ?? [] });
       J('lm.auth', { access_token: 'x', refresh_token: 'y', expires_at: Date.now() + 36e5, user: { id: 'u1', email: 'one@test.dev' } });
       J('qadam.v1', { version: 1, joinedAt: '2026-11-01', habits: [], log: {}, prayers: {}, settings: { place: 'Амстердам', lat: 52.37, lng: 4.9, method: 'MuslimWorldLeague', madhab: 'shafi', name: 'Тимур', me: 'm', path: 'steady', onboarded: true, lang: o.en ? 'en' : 'ru', theme: o.dark ? 'dark' : 'light', words: false, ...o.set } }); }, o);
     await p.route('**/*.supabase.co/**', (r) => {
@@ -26,6 +26,8 @@ const wish = (kind, mode, age, left) => ({ kind, mode, title: '', note: '', vis:
       if (fn === 'lm_intents_feed') return J([]);
       if (fn === 'lm_intent_set') { list = list.filter((x) => x.kind !== a.p_kind); if (a.p) list.push({ ...wish(a.p_kind, a.p.mode, 0, 60), ...a.p }); return J('ok'); }
       if (fn === 'lm_seek_found') { list = list.filter((x) => x.kind !== a.p_kind); return J({ ok: true }); }
+      if (/^lm_common$/.test(fn)) return J(null);
+      if (fn === 'lm_open_list') return J(['study', 'family'].map((kind, i) => ({ id: 'o' + i, title: ['Коран по пятницам', 'Семьи города'][i], kind, about: '', who: 'all', join: 'open', lang: 'ru', city: '', max: 20, verified: false, n: 4, today: 0, member: false, asked: null })));
       return r.fulfill({ status: 404, json: { code: 'PGRST202' } });
     });
     await p.route('**/api/**', (r) => r.fulfill({ status: 503, body: '' }));
@@ -64,6 +66,11 @@ const wish = (kind, mode, age, left) => ({ kind, mode, title: '', note: '', vis:
       ok(!/[А-Яа-я]/.test(await p.locator('.ai-nudge').innerText()), 'English has no Russian in it');
       await p.getByText('Found it').click(); await p.waitForTimeout(700); ok(p.calls[0]?.[0] === 'lm_seek_found', '«Found it» takes the wish off'); await p.end('found');
     }),
+    ...[['nocircle', []], ['circle', [{ code: 'AAAA22', title: 'Братья', kind: 'brothers' }]]].map(([n, circles]) => part(n, async () => {
+      const p = await phone([wish('study', 'quran', 5, 50)], { circles }); await p.locator('.ai-nudge-bt.seek').waitFor({ timeout: 25000 });
+      await p.getByText('Показать, как это работает').click(); await p.locator('[aria-modal="true"] .pri-btn').last().click(); await p.waitForTimeout(2500); await p.shot(`9-${n}`);
+      const t = await p.locator('.oc-cat').innerText(); ok(/Коран по пятницам/.test(t) && !/Семьи города/.test(t), `${n}: «Найти круг» with «Учёба» chosen`); await p.end(n);
+    })),
     part('off', async () => {
       const p = await phone([wish('umrah', 'go', 5, 50)], { set: { aiSeek: false } }); await p.waitForTimeout(14000); ok(!await p.locator('.ai-nudge-bt.seek').count(), 'switched off: silent');
       await p.me(); await p.locator('button', { hasText: 'Настройки' }).first().click(); await p.getByText('Помощник Юсуф').first().click(); await p.waitForTimeout(700);
