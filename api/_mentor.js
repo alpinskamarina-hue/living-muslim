@@ -63,23 +63,22 @@ You studied these folders; lead the person by them. Use one thing at a time, in 
 ${knowText(dirsOf(b.dirs))}`;
 };
 
-const PLAN_TOOL = {
-  name: 'save_plan',
-  description: 'Save the plan for the next 7 days.',
-  input_schema: {
-    type: 'object',
-    properties: {
-      goal: { type: 'string', description: 'The goal of this week in one short line, all directions together (e.g. «читать арабские буквы · −1 кг · 3 тренировки · 1 джуз»).' },
-      review: { type: 'array', items: { type: 'string' }, description: 'Only when last week is given: 2 to 4 short lines of what went well and what did not, honest and kind.' },
-      changes: { type: 'array', items: { type: 'string' }, description: 'Only when last week is given: 2 to 4 short lines of what you change this week and why.' },
-      days: {
-        type: 'array', description: 'Exactly 7 days in order, starting with the first day given. 1 to 4 tasks a day; rest days may have 1 light task.',
-        items: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { dir: { type: 'string', description: 'One of the chosen direction ids.' }, t: { type: 'string', description: 'The task, max 60 characters, without the name of the service, the prayer and the minutes.' }, ...EXTRA }, required: ['dir', 't', 'at', 'go', 'min'] } } }, required: ['items'] },
-      },
-      hello: { type: 'string', description: 'Your first message to the person about this plan: 2 to 4 short sentences, what the week is about and what is first.' },
+// 02.01.2027: as a tool the week came broken in 7 of 11 calls (the list of days ends inside a text, most tasks are lost), and the
+// person got no plan. An answer bound to a schema cannot break, so the plan is asked for as JSON, not as a tool call.
+const TASK = { dir: { type: 'string', description: 'One of the chosen direction ids.' }, t: { type: 'string', description: 'The task, max 60 characters, without the name of the service, the prayer and the minutes.' }, ...EXTRA };
+const PLAN_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  properties: {
+    goal: { type: 'string', description: 'The goal of this week in one short line, all directions together (e.g. «читать арабские буквы · −1 кг · 3 тренировки · 1 джуз»).' },
+    review: { type: 'array', items: { type: 'string' }, description: 'When last week is given: 2 to 4 short lines of what went well and what did not, honest and kind. Otherwise an empty list.' },
+    changes: { type: 'array', items: { type: 'string' }, description: 'When last week is given: 2 to 4 short lines of what you change this week and why. Otherwise an empty list.' },
+    days: {
+      type: 'array', description: 'Exactly 7 days in order, starting with the first day given. 1 to 4 tasks a day; rest days may have 1 light task.',
+      items: { type: 'object', additionalProperties: false, properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, properties: TASK, required: Object.keys(TASK) } } }, required: ['items'] },
     },
-    required: ['goal', 'days', 'hello'],
+    hello: { type: 'string', description: 'Your first message to the person about this plan: 2 to 4 short sentences, what the week is about and what is first.' },
   },
+  required: ['goal', 'review', 'changes', 'days', 'hello'],
 };
 
 const REPLY_TOOL = {
@@ -132,9 +131,9 @@ Plan the 7 days ${dates[0]} … ${dates[6]} (week ${Number(b.week) || 1}).`;
   // A plan without tasks is not a plan: ask once more, then say honestly that it did not work.
   let out; let days = [];
   for (let n = 0; n < 2 && !days.some((d) => d.items.length); n++) {
-    const r = await askTool(client, { model: SONNET, max_tokens: 4000, system: RULES(b), tools: [PLAN_TOOL], messages: [{ role: 'user', content: user }] }, 'save_plan');
+    const r = await client.messages.create({ model: SONNET, max_tokens: 8000, system: RULES(b), messages: [{ role: 'user', content: user }], output_config: { format: { type: 'json_schema', schema: PLAN_SCHEMA } } });
     logUsage('mentor', SONNET, r.usage);
-    out = r.content.find((c) => c.type === 'tool_use')?.input;
+    try { out = JSON.parse(r.content.filter((c) => c.type === 'text').map((c) => c.text).join('')); } catch { out = null; } // cut off or refused
     const week = listOf(out?.days);
     days = dates.map((d, i) => ({ d, items: listOf(week[i]).slice(0, 4).map((x, j) => ({ id: `${d.slice(5)}-${j}`, dir: dirs.includes(x?.dir) ? x.dir : dirs[0], t: str(x?.t, 90), ...extra(x, dirs.includes(x?.dir) ? x.dir : dirs[0]) })).filter((x) => x.t) }));
     if (!days.some((d) => d.items.length)) console.warn('[mentor] a plan without tasks', r.stop_reason, shape(out)); // only the form, never the words
