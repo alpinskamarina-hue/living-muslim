@@ -10,7 +10,8 @@ import { SONNET, logUsage } from './_route.js';
 import { askTool } from './_tool.js';
 import { take } from './_rl.js';
 import { BASE, TOOLS } from './_jobs.js';
-import { SRC, shapeOf } from '../src/jobsRules.js';
+import { roundTick } from './_jobsRound.js';
+import { CAT, SRC, shapeOf } from '../src/jobsRules.js';
 
 export const JA_HOST = 'jobs.living-muslim.app';
 const SB = 'https://pbpllsoiesquknuibyyj.supabase.co', KEY = 'sb_publishable_hKSYzKUSU94W_1OXxQxvxQ_bhLfzzdo', RS = 'https://api.resend.com';
@@ -140,8 +141,17 @@ export async function jaHook(req, res, secret, client, ring) {
 export async function jaTick(secret, ring) {
   const l = (await rpc('lm_ja_tick', { p_secret: secret }).catch((e) => { if (/ 404$/.test(e.message)) return null; throw e; })) || [];
   for (const x of l) await ring(x.subs || [], (en) => jaWords(x.k, en, x.job, x.talk, x.tz), x.k === 'eve' || x.k === 'hour').catch(() => {});
-  return l.length ? `${l.length} said` : '';
+  const near = (await rpc('lm_ja_near_say', { p_secret: secret }).catch((e) => { if (/ 404$/.test(e.message)) return null; throw e; })) || [];
+  for (const x of near) await ring(x.subs || [], (en) => nearWords(x, en)).catch(() => {});
+  return l.length + near.length ? `${l.length + near.length} said` : '';
 }
+/** The morning after a round: how many companies look for people, and for whom. */
+export function nearWords(x, en) {
+  const i = en ? 1 : 0, n = Number(x.n) || 1, a = n % 10, one = a === 1 && n % 100 !== 11, job = CAT[x.job?.cat?.[0]]?.n[i] || '';
+  return { title: en ? `${n} ${n === 1 ? 'company' : 'companies'} near you ${n === 1 ? 'is' : 'are'} hiring` : one ? `${n} компания рядом ищет людей` : `${n} ${a > 1 && a < 5 && (n % 100 < 12 || n % 100 > 14) ? 'компании рядом ищут' : 'компаний рядом ищут'} людей`, body: job ? `${job}. ${en ? 'The letters wait for your yes.' : 'Письма ждут твоего «да».'}` : en ? 'Open the chat «Work».' : 'Открой чат «Работа».' };
+}
+/** The nightly round of companies near the person (api/_jobsRound.js). */
+export const jaRound = (secret, client) => roundTick(rpc, secret, client);
 
 const TYPES = { jpg: 1, jpeg: 1, png: 1, pdf: 1 };
 /** What the person adds to an answer: up to 3 pictures or PDF, together under 3 MB. null: something else. */

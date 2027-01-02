@@ -112,7 +112,7 @@ export async function sendAnswer(mail: number, text: string, files: { name: stri
 }
 
 /** The line that asks the employer to answer to the helper's address, in the language of the letter. */
-const BACK: Record<string, string> = { cs: 'Odpověď prosím pošlete na adresu {0}.', sv: 'Svara gärna till {0}.', no: 'Svar gjerne til {0}.', fr: 'Merci de me répondre à l’adresse {0}.', lv: 'Lūdzu, atbildiet uz adresi {0}.', lt: 'Prašau atsakyti adresu {0}.', ru: 'Ответ, пожалуйста, пришлите на {0}.', en: 'Please send your answer to {0}.' };
+const BACK: Record<string, string> = { cs: 'Odpověď prosím pošlete na adresu {0}.', sv: 'Svara gärna till {0}.', no: 'Svar gjerne til {0}.', fr: 'Merci de me répondre à l’adresse {0}.', lv: 'Lūdzu, atbildiet uz adresi {0}.', lt: 'Prašau atsakyti adresu {0}.', nl: 'Graag ontvang ik uw antwoord op {0}.', de: 'Bitte antworten Sie an {0}.', uz: 'Javobni shu manzilga yuboring: {0}.', ru: 'Ответ, пожалуйста, пришлите на {0}.', en: 'Please send your answer to {0}.' };
 /** The letter as it goes: the name, the phone and the address for the answer under it. */
 export const closing = (s: string, o: { name: string; tel: string; l: string; addr?: string }) => {
   const x = s.replace(/\[name\]/gi, o.name).trimEnd(), d = (v: string) => v.replace(/\D/g, '');
@@ -120,5 +120,5 @@ export const closing = (s: string, o: { name: string; tel: string; l: string; ad
 };
 
 export const said = (b: JMsg['b'], jobName: string): string => ({
-  sent: _t("Отклик отправлен"), reply: _t("Пришёл ответ"), answered: _t("Ответ ушёл"), quiet: _t("7 дней без ответа"), eve: _t("Завтра разговор"), hour: _t("Скоро разговор"),
+  sent: _t("Отклик отправлен"), reply: _t("Пришёл ответ"), answered: _t("Ответ ушёл"), near: _t("Компании рядом"), quiet: _t("7 дней без ответа"), eve: _t("Завтра разговор"), hour: _t("Скоро разговор"),
 } as Record<string, string>)[b.k] + (jobName ? `: ${jobName}` : '');

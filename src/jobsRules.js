@@ -168,6 +168,8 @@ export const SRC = {
   be: { n: 'Le Forem', home: 'https://www.leforem.be/recherche-offres', where: 'be', thin: 1 },
   cz: { n: 'Úřad práce ČR', home: 'https://up.gov.cz/volna-mista-v-cr', where: 'cz', upd: 1 },
   lv: { n: 'NVA', home: 'https://cvvp.nva.gov.lv', where: 'lv', thin: 1, upd: 1 },
+  // a company's own site, found by the nightly round of the helper (api/_jobsRound.js): its country is the person's own
+  site: { n: 'Сайт компании', home: 'https://living-muslim.app', where: 'own', off: 1, thin: 1 },
   no: { n: 'arbeidsplassen.no', home: 'https://arbeidsplassen.nav.no', where: 'no', off: 1, thin: 1 },
 };
 /** The ones people see now; off: waits for a permanent key. */

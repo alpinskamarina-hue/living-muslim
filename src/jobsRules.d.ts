@@ -8,6 +8,7 @@ export interface Job {
   sal: { a: number; b: number; cur: string; per: '' | 'hour' | 'day' | 'month' | 'year'; /** the same in euros, about */ e?: [number, number] } | null; salt?: string;
   cat: string[]; u: string; at: number; ex: number; x: string; f: Partial<Says>; d: string[]; h?: string; l: string;
   /** languages the employer asks for (ISO 639-1) */ lg?: string[]; /** papers and experience the ad names: ids of NEEDS */ n?: string[]; /** the employer's mail for applications, sealed: opened by our server for a ready letter (api/_jobsmail.js) */ ml?: string; /** there is such a mail, and the phone asks for it when the ad is opened (a digest of «Работа по миру») */ m?: 1;
+  /** of a company's own site (s: 'site', api/_jobsRound.js): its address and phone, the title in the person's language, its other vacancies, kilometres */ to?: string; tel?: string; tr?: string; more?: string[]; km?: number;
 }
 export const JOBS_PATH: string;
 export const CATS: Cat[];
